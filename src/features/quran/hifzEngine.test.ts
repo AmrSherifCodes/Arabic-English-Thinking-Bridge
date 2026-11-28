@@ -24,12 +24,21 @@ import {
   computeNextWirdSchedule,
   computeWordMask,
   createInitialHifzState,
+  estimateAudioDownloadMb,
   fetchSurahWithCache,
+  formatBytesMb,
   getDueWirdItems,
+  getGlobalAyahNumber,
+  getJuzAyahRange,
+  getMostPlayedSurahs,
+  getNextAyahPosition,
   getPinnedSurahs,
+  getPrevAyahPosition,
+  getReciterShortName,
   isValidReciterId,
   loadHifzState,
   normalizeArabicSearch,
+  recordSurahPlay,
   recordWirdReview,
   resetVerseSearchCorpusCache,
   saveHifzState,
@@ -37,8 +46,17 @@ import {
   searchSurahs,
   stripBismillahPrefix,
   toggleBookmark,
+  togglePinnedSurah,
   tokenizeAyahWords,
 } from './hifzEngine';
+import {
+  buildAyahFilePath,
+  createEmptyDownloadIndex,
+  getTotalDownloadedBytes,
+  isJuzFullyDownloaded,
+  isSurahFullyDownloaded,
+  makeDownloadRecordKey,
+} from './quranDownloadManager';
 import { HIFZ_PSYCHOLOGY_TIPS, getTipOfTheDay } from './hifzPsychologyTips';
 import { clearLocalLearningDataPreservingEntitlement } from '../../services/entitlementService';
 
@@ -433,4 +451,66 @@ test('10. 30 Juz index, Bismillah prefix stripping, and diacritic-insensitive of
     [QURAN_HIFZ_STORAGE_KEY]: JSON.stringify({ reciterId: 'ar.abdulbasitmurattal' }),
   });
   assert.equal(loadHifzState(legacyStorage).reciterId, 'ar.husary');
+});
+
+test('11. Continuous Quran traversal, 64/128 kbps quality, Juz ranges, Library pinning & Download index', () => {
+  // Default bitrate is 64 kbps for Egyptian mobile data savings
+  const initial = createInitialHifzState();
+  assert.equal(initial.audioBitrate, 64);
+
+  const urls64 = buildAyahAudioUrls(1, 'ar.husary', 64);
+  assert.equal(urls64.primary, 'https://cdn.islamic.network/quran/audio/64/ar.husary/1.mp3');
+  assert.equal(urls64.fallback, 'https://cdn.islamic.network/quran/audio/128/ar.husary/1.mp3');
+
+  // Global Ayah numbering & continuous cross-Surah auto-play (Surah N -> N+1 -> 114)
+  assert.equal(getGlobalAyahNumber(1, 1), 1);
+  assert.equal(getGlobalAyahNumber(2, 1), 8);
+  assert.equal(getGlobalAyahNumber(114, 6), 6236);
+  assert.deepEqual(getNextAyahPosition(1, 7), { surahNumber: 2, ayahNumber: 1, crossedSurah: true });
+  assert.deepEqual(getNextAyahPosition(113, 5), { surahNumber: 114, ayahNumber: 1, crossedSurah: true });
+  assert.equal(getNextAyahPosition(114, 6), null);
+  assert.deepEqual(getPrevAyahPosition(2, 1), { surahNumber: 1, ayahNumber: 7, crossedSurah: true });
+  assert.equal(getPrevAyahPosition(1, 1), null);
+
+  // All 30 Juzs sum cleanly to 6,236 Ayahs
+  let totalJuzAyahs = 0;
+  for (let j = 1; j <= 30; j += 1) {
+    totalJuzAyahs += getJuzAyahRange(j).length;
+  }
+  assert.equal(totalJuzAyahs, 6236);
+
+  // MB estimation & formatting
+  assert.ok(estimateAudioDownloadMb(110, 64) < estimateAudioDownloadMb(110, 128));
+  assert.equal(formatBytesMb(1024 * 1024 * 5), '5.0 MB');
+  assert.equal(getReciterShortName('ar.husary', true), 'محمود خليل الحصري');
+
+  // Personal Library pinning & Most Played tracking
+  let libState = createInitialHifzState();
+  const pinned1 = togglePinnedSurah(libState, 18);
+  assert.equal(pinned1.pinned, true);
+  libState = pinned1.nextState;
+  libState = recordSurahPlay(libState, 18);
+  libState = recordSurahPlay(libState, 18);
+  libState = recordSurahPlay(libState, 67);
+  const top = getMostPlayedSurahs(libState, 5);
+  assert.equal(top[0].surah.number, 18);
+  assert.equal(top[0].count, 2);
+  assert.equal(top[1].surah.number, 67);
+
+  // Download path & index helpers
+  assert.equal(buildAyahFilePath('ar.husary', 64, 18, 10), 'quran/ar.husary/64/18/10.mp3');
+  const idx = createEmptyDownloadIndex();
+  idx.records[makeDownloadRecordKey('ar.husary', 64, 112)] = {
+    sheikhId: 'ar.husary',
+    bitrate: 64,
+    surahNumber: 112,
+    ayahNumbers: [1, 2, 3, 4],
+    totalBytes: 220_000,
+    complete: true,
+    updatedAt: Date.now(),
+  };
+  assert.equal(isSurahFullyDownloaded(idx, 'ar.husary', 64, 112), true);
+  assert.equal(isSurahFullyDownloaded(idx, 'ar.husary', 128, 112), false);
+  assert.equal(isJuzFullyDownloaded(idx, 'ar.husary', 64, 30), false);
+  assert.equal(getTotalDownloadedBytes(idx), 220_000);
 });

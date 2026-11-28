@@ -2,56 +2,104 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   Gauge,
   Heart,
+  Info,
+  Infinity as InfinityIcon,
   Loader2,
   Moon,
   Pause,
+  Pin,
   Play,
   Repeat,
   Search,
   Settings,
+  SkipForward,
   Sun,
+  Trash2,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { API_BASE_URL } from '../../utils/api';
 import {
+  NativeQuranPlaybackSnapshot,
+  addNativeQuranStateListener,
+  isNativeQuranAudioAvailable,
+  nativeQuranGetState,
+  nativeQuranNext,
+  nativeQuranPause,
+  nativeQuranPlay,
+  nativeQuranPrevious,
+  nativeQuranResume,
+  nativeQuranSetOptions,
+  nativeQuranStop,
+  requestQuranNotificationPermission,
+} from '../../native/quranAudioBridge';
+import {
   EchoPauseSeconds,
-  EchoRepeatCount,
   FadeStage,
   JUZ_INDEX,
   QURAN_RECITERS,
+  QuranAudioBitrate,
   QuranAyah,
   QuranHifzStoreState,
   QuranReciterId,
+  QuranRepeatMode,
   QuranSurahData,
   QuranVerseSearchHit,
   SURAH_INDEX,
+  SleepTimerOption,
   SurahMeta,
-  advanceEchoShadowing,
   buildAyahAudioFallbackChain,
   clampFontScale,
   computeWordMask,
+  estimateAudioDownloadMb,
   fetchSurahWithCache,
+  getJuzAyahRange,
+  getNextAyahPosition,
+  getPrevAyahPosition,
+  getReciterShortName,
   getSurahMeta,
   loadHifzState,
+  recordSurahPlay,
   saveHifzState,
   searchQuranVersesOffline,
   searchSurahs,
   stripBismillahPrefix,
   toggleBookmark,
+  togglePinnedSurah,
   tokenizeAyahWords,
 } from './hifzEngine';
+import {
+  ActiveDownloadProgress,
+  QuranDownloadController,
+  QuranDownloadIndex,
+  deleteJuzAudio,
+  deleteSurahAudio,
+  downloadJuzAudio,
+  downloadSurahAudio,
+  isJuzFullyDownloaded,
+  isSurahDownloadedAnyBitrate,
+  isSurahFullyDownloaded,
+  loadDownloadIndex,
+  resolveLocalAyahAudioUrl,
+} from './quranDownloadManager';
+import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
+import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
 
 interface QuranSanctuaryViewProps {
   onBack: () => void;
@@ -89,10 +137,28 @@ export function QuranSanctuaryView({
     () => loadHifzState().lastAyahNumber || 1
   );
 
-  // Sheets (Settings Bottom Sheet & Index/Search Sheet)
+  // Sheets (Settings Bottom Sheet, Index/Search Sheet, Now Playing Sheet & My Library Drawer)
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
   const [indexTab, setIndexTab] = useState<IndexSheetTab>('surahs');
+  const [offlineOnlyFilter, setOfflineOnlyFilter] = useState(false);
+  const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>('favorites');
+
+  // Continue Listening banner ("أكمل من حيث توقفت")
+  const [showContinueBanner, setShowContinueBanner] = useState<boolean>(() => {
+    const initial = loadHifzState();
+    return Boolean(initial.lastPlayedAt || initial.lastSurahNumber > 1 || initial.lastAyahNumber > 1);
+  });
+
+  // Download manager state
+  const [downloadIndex, setDownloadIndex] = useState<QuranDownloadIndex>(() => loadDownloadIndex());
+  const [activeDownload, setActiveDownload] = useState<ActiveDownloadProgress | null>(null);
+  const downloadControllerRef = useRef<QuranDownloadController | null>(null);
+  if (!downloadControllerRef.current) {
+    downloadControllerRef.current = new QuranDownloadController();
+  }
 
   // Instant Surah + Offline Verse Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,11 +169,14 @@ export function QuranSanctuaryView({
   const [jumpSurah, setJumpSurah] = useState<number>(selectedSurahNumber);
   const [jumpAyah, setJumpAyah] = useState<number>(1);
 
-  // Hifz & Study settings (controlled cleanly from Settings Sheet & 4-button Bottom Dock)
+  // Hifz & Study settings (controlled cleanly from Settings Sheet, Now Playing Sheet & 4-button Bottom Dock)
   const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1.0);
-  const [repeatCount, setRepeatCount] = useState<EchoRepeatCount>(3);
+  const [repeatMode, setRepeatMode] = useState<QuranRepeatMode>(1);
   const [pauseSeconds, setPauseSeconds] = useState<EchoPauseSeconds>(0);
   const [chunkSize, setChunkSize] = useState<1 | 3>(3);
+  const [sleepTimer, setSleepTimer] = useState<SleepTimerOption>('off');
+  const [sleepTimerEndMs, setSleepTimerEndMs] = useState<number>(0);
+  const [sleepRemainingMin, setSleepRemainingMin] = useState<number | null>(null);
   const [fadeStage, setFadeStage] = useState<FadeStage>(0);
   const [revealedWordKeys, setRevealedWordKeys] = useState<Record<string, boolean>>({});
   const [showTafsir, setShowTafsir] = useState(false);
@@ -117,6 +186,8 @@ export function QuranSanctuaryView({
   // Audio playback state
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [hasPlayedInSession, setHasPlayedInSession] = useState(false);
+  const [isOfflineSource, setIsOfflineSource] = useState(false);
   const [audioLoading, setAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [silenceLeft, setSilenceLeft] = useState<number | null>(null);
@@ -124,41 +195,113 @@ export function QuranSanctuaryView({
 
   // Refs
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRevokeRef = useRef<(() => void) | null>(null);
   const playSessionIdRef = useRef<number>(0);
   const playbackSpeedRef = useRef<PlaybackSpeed>(1.0);
-  const repeatCountRef = useRef<EchoRepeatCount>(3);
+  const repeatModeRef = useRef<QuranRepeatMode>(1);
   const pauseSecondsRef = useRef<EchoPauseSeconds>(0);
+  const sleepTimerRef = useRef<SleepTimerOption>('off');
+  const sleepTimerEndMsRef = useRef<number>(0);
   const reciterIdRef = useRef<QuranReciterId>(hifzState.reciterId);
+  const bitrateRef = useRef<QuranAudioBitrate>(hifzState.audioBitrate || 64);
+  const selectedSurahRef = useRef<number>(selectedSurahNumber);
+  const activeAyahRef = useRef<number>(activeAyahNumber);
+  const notificationRequestedRef = useRef<boolean>(false);
   const ayahRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const revealTimersRef = useRef<Record<string, number>>({});
   const pauseTimerRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
   const pendingResumeRef = useRef<{
-    ayahs: QuranAyah[];
-    ayahIdx: number;
+    surahNumber: number;
+    ayahNumber: number;
     repeatIdx: number;
   } | null>(null);
   const pendingScrollAyahRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const isNativeAndroid = isNativeQuranAudioAvailable();
 
   useEffect(() => {
     playbackSpeedRef.current = playbackSpeed;
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackSpeed;
     }
-  }, [playbackSpeed]);
+    if (isNativeAndroid) {
+      void nativeQuranSetOptions({ playbackSpeed });
+    }
+  }, [isNativeAndroid, playbackSpeed]);
 
   useEffect(() => {
-    repeatCountRef.current = repeatCount;
-  }, [repeatCount]);
+    repeatModeRef.current = repeatMode;
+    if (isNativeAndroid) {
+      void nativeQuranSetOptions({
+        repeatCount: repeatMode === 'infinite' ? -1 : repeatMode,
+      });
+    }
+  }, [isNativeAndroid, repeatMode]);
 
   useEffect(() => {
     pauseSecondsRef.current = pauseSeconds;
   }, [pauseSeconds]);
 
   useEffect(() => {
+    sleepTimerRef.current = sleepTimer;
+    sleepTimerEndMsRef.current = sleepTimerEndMs;
+    if (isNativeAndroid) {
+      void nativeQuranSetOptions({
+        sleepTimerMode:
+          sleepTimer === 'off'
+            ? 'off'
+            : sleepTimer === 'end_of_surah'
+              ? 'end_of_surah'
+              : 'duration',
+        sleepTimerEndMs,
+      });
+    }
+  }, [isNativeAndroid, sleepTimer, sleepTimerEndMs]);
+
+  useEffect(() => {
     reciterIdRef.current = hifzState.reciterId;
   }, [hifzState.reciterId]);
+
+  useEffect(() => {
+    bitrateRef.current = hifzState.audioBitrate || 64;
+    if (isNativeAndroid) {
+      void nativeQuranSetOptions({ bitrate: hifzState.audioBitrate || 64 });
+    }
+  }, [hifzState.audioBitrate, isNativeAndroid]);
+
+  useEffect(() => {
+    selectedSurahRef.current = selectedSurahNumber;
+  }, [selectedSurahNumber]);
+
+  useEffect(() => {
+    activeAyahRef.current = activeAyahNumber;
+  }, [activeAyahNumber]);
+
+  // Live countdown ticker for duration Sleep Timer
+  useEffect(() => {
+    if (typeof sleepTimer !== 'number' || sleepTimerEndMs <= 0) {
+      setSleepRemainingMin(null);
+      return undefined;
+    }
+    const tick = () => {
+      const diff = sleepTimerEndMs - Date.now();
+      if (diff <= 0) {
+        setSleepTimer('off');
+        setSleepTimerEndMs(0);
+        setSleepRemainingMin(null);
+        if (!isNativeAndroid && audioRef.current) {
+          audioRef.current.pause();
+          setIsPaused(true);
+        }
+      } else {
+        setSleepRemainingMin(Math.max(1, Math.ceil(diff / 60_000)));
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(id);
+  }, [isNativeAndroid, sleepTimer, sleepTimerEndMs]);
 
   const updateHifzState = useCallback(
     (updater: (prev: QuranHifzStoreState) => QuranHifzStoreState) => {
@@ -191,30 +334,41 @@ export function QuranSanctuaryView({
     setSilenceLeft(null);
   }, []);
 
-  const stopAllAudio = useCallback(() => {
-    playSessionIdRef.current += 1;
-    pendingResumeRef.current = null;
-    clearEchoTimers();
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.onwaiting = null;
-      audioRef.current.onplaying = null;
-      audioRef.current.oncanplay = null;
-      audioRef.current.pause();
-      audioRef.current.removeAttribute('src');
-      audioRef.current.load();
-    }
-    setAudioLoading(false);
-    setIsPlaying(false);
-    setIsPaused(false);
-    setCurrentRepeatNum(1);
-  }, [clearEchoTimers]);
+  const stopAllAudio = useCallback(
+    (stopNative = true) => {
+      playSessionIdRef.current += 1;
+      pendingResumeRef.current = null;
+      clearEchoTimers();
+      if (activeObjectUrlRevokeRef.current) {
+        activeObjectUrlRevokeRef.current();
+        activeObjectUrlRevokeRef.current = null;
+      }
+      if (audioRef.current) {
+        audioRef.current.onended = null;
+        audioRef.current.onerror = null;
+        audioRef.current.onwaiting = null;
+        audioRef.current.onplaying = null;
+        audioRef.current.oncanplay = null;
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+      }
+      if (stopNative && isNativeAndroid) {
+        void nativeQuranStop();
+      }
+      setAudioLoading(false);
+      setIsPlaying(false);
+      setIsPaused(false);
+      setCurrentRepeatNum(1);
+    },
+    [clearEchoTimers, isNativeAndroid]
+  );
 
   useEffect(() => {
     return () => {
       clearAllRevealTimers();
-      stopAllAudio();
+      // Only stop HTML5 audio on unmount; native background MediaSession continues if user locks screen
+      stopAllAudio(false);
     };
   }, [clearAllRevealTimers, stopAllAudio]);
 
@@ -231,15 +385,13 @@ export function QuranSanctuaryView({
     }
   }, []);
 
-  const loadSurah = useCallback(
+  const loadSurahDataOnly = useCallback(
     async (surahNum: number, targetAyah = 1) => {
-      stopAllAudio();
       clearAllRevealTimers();
       setSelectedSurahNumber(surahNum);
       setActiveAyahNumber(targetAyah);
       setJumpSurah(surahNum);
       setJumpAyah(targetAyah);
-      setAudioError(null);
       setSurahError(null);
       setLoadingSurah(true);
       pendingScrollAyahRef.current = targetAyah > 1 ? targetAyah : null;
@@ -255,6 +407,7 @@ export function QuranSanctuaryView({
           apiBaseUrl: API_BASE_URL,
         });
         setSurahData(result.data);
+        return result.data;
       } catch {
         setSurahData(null);
         setSurahError(
@@ -262,12 +415,106 @@ export function QuranSanctuaryView({
             ? 'تعذّر تحميل السورة حالياً. حاول مرة أخرى.'
             : 'Could not load this Surah right now. Please retry.'
         );
+        return null;
       } finally {
         setLoadingSurah(false);
       }
     },
-    [clearAllRevealTimers, isArabic, stopAllAudio, updateHifzState]
+    [clearAllRevealTimers, isArabic, updateHifzState]
   );
+
+  const loadSurah = useCallback(
+    async (surahNum: number, targetAyah = 1) => {
+      stopAllAudio(true);
+      setAudioError(null);
+      return loadSurahDataOnly(surahNum, targetAyah);
+    },
+    [loadSurahDataOnly, stopAllAudio]
+  );
+
+  // Sync native Android Media3 playback snapshot into React state & highlight active Ayah
+  const applyNativeSnapshot = useCallback(
+    (snap: NativeQuranPlaybackSnapshot) => {
+      setIsPlaying(snap.isPlaying || snap.isPaused);
+      setIsPaused(snap.isPaused);
+      setAudioLoading(snap.isLoading);
+      setIsOfflineSource(Boolean(snap.isOfflineFile));
+      setCurrentRepeatNum(snap.currentRepeat || 1);
+      if (snap.isPlaying || snap.isPaused) {
+        setHasPlayedInSession(true);
+        setShowContinueBanner(false);
+      }
+      if (snap.error) {
+        setAudioError(snap.error);
+      }
+      if (snap.sleepTimerMode === 'off') {
+        setSleepTimer('off');
+        setSleepTimerEndMs(0);
+      } else if (snap.sleepTimerMode === 'end_of_surah') {
+        setSleepTimer('end_of_surah');
+        setSleepTimerEndMs(0);
+      } else if (snap.sleepTimerEndMs > 0) {
+        setSleepTimerEndMs(snap.sleepTimerEndMs);
+      }
+
+      if (snap.surahNumber >= 1 && snap.surahNumber <= 114) {
+        const targetAyah = Math.max(1, snap.ayahNumber || 1);
+        updateHifzState((prev) => ({
+          ...prev,
+          lastSurahNumber: snap.surahNumber,
+          lastAyahNumber: targetAyah,
+          lastPlayedAt: snap.isPlaying ? Date.now() : prev.lastPlayedAt,
+        }));
+
+        if (snap.surahNumber !== selectedSurahRef.current) {
+          void loadSurahDataOnly(snap.surahNumber, targetAyah);
+        } else {
+          setActiveAyahNumber(targetAyah);
+          scrollToAyah(targetAyah, false);
+        }
+      }
+    },
+    [loadSurahDataOnly, scrollToAyah, updateHifzState]
+  );
+
+  // Subscribe to native Android Media3 state changes & app resume sync
+  useEffect(() => {
+    if (!isNativeAndroid) return undefined;
+    let disposed = false;
+    let stateHandle: { remove: () => Promise<void> } | null = null;
+    let appHandle: { remove: () => Promise<void> } | null = null;
+
+    void addNativeQuranStateListener((snap) => {
+      if (!disposed) applyNativeSnapshot(snap);
+    }).then((h) => {
+      stateHandle = h;
+    });
+
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && !disposed) {
+        void nativeQuranGetState().then((snap) => {
+          if (snap && !disposed && (snap.isPlaying || snap.isPaused || snap.surahNumber !== selectedSurahRef.current)) {
+            applyNativeSnapshot(snap);
+          }
+        });
+      }
+    }).then((h) => {
+      appHandle = h;
+    });
+
+    // Check if native service is already playing when reopening /quran
+    void nativeQuranGetState().then((snap) => {
+      if (snap && !disposed && (snap.isPlaying || snap.isPaused)) {
+        applyNativeSnapshot(snap);
+      }
+    });
+
+    return () => {
+      disposed = true;
+      void stateHandle?.remove();
+      void appHandle?.remove();
+    };
+  }, [applyNativeSnapshot, isNativeAndroid]);
 
   // Initial load of saved Surah & Ayah
   useEffect(() => {
@@ -315,31 +562,82 @@ export function QuranSanctuaryView({
     };
   }, [indexOpen, searchQuery]);
 
-  // Audio playback engine with 3-reciter fallback chain (Islamic Network + EveryAyah)
-  const playAudioChain = useCallback(
-    (urls: string[], onFinished: () => void, ayahNumberForScroll: number) => {
-      if (urls.length === 0) {
+  // Web/PWA HTML5 Audio playback engine (checks local Cache/Directory.Data first -> streams with 64/128k fallback)
+  const playWebAyah = useCallback(
+    async (
+      surahNum: number,
+      ayahObj: QuranAyah,
+      repeatIdx: number,
+      surahAyahs: QuranAyah[]
+    ) => {
+      const sessionId = ++playSessionIdRef.current;
+      pendingResumeRef.current = null;
+      setIsPlaying(true);
+      setIsPaused(false);
+      setHasPlayedInSession(true);
+      setShowContinueBanner(false);
+      setSilenceLeft(null);
+      setActiveAyahNumber(ayahObj.numberInSurah);
+      setCurrentRepeatNum(repeatIdx + 1);
+      scrollToAyah(ayahObj.numberInSurah);
+
+      updateHifzState((prev) => ({
+        ...prev,
+        lastSurahNumber: surahNum,
+        lastAyahNumber: ayahObj.numberInSurah,
+        lastPlayedAt: Date.now(),
+      }));
+
+      // 1. Check local offline cache first (0 network data!)
+      const localMatch = await resolveLocalAyahAudioUrl(
+        reciterIdRef.current,
+        bitrateRef.current,
+        surahNum,
+        ayahObj.numberInSurah
+      );
+      if (sessionId !== playSessionIdRef.current) {
+        localMatch?.revoke?.();
+        return;
+      }
+
+      const remoteUrls = buildAyahAudioFallbackChain(
+        surahNum,
+        ayahObj,
+        reciterIdRef.current,
+        bitrateRef.current
+      );
+
+      const candidateUrls: string[] = [];
+      if (localMatch?.url) {
+        candidateUrls.push(localMatch.url);
+      } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setAudioError(
+          isArabic
+            ? 'أنت بدون إنترنت — حمّل السورة للاستماع بدون نت، أو اتصل بالإنترنت للبث.'
+            : 'Offline — download this Surah to listen offline, or connect to stream.'
+        );
+        stopAllAudio(false);
+        return;
+      }
+      for (const u of remoteUrls) candidateUrls.push(u);
+
+      if (candidateUrls.length === 0) {
         setAudioError(
           isArabic
             ? 'رابط التلاوة غير متوفر لهذه الآية.'
             : 'Recitation URL unavailable for this Ayah.'
         );
-        stopAllAudio();
+        stopAllAudio(false);
         return;
       }
 
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setAudioError(
-          isArabic
-            ? 'أنت بدون إنترنت — النص العثماني والبحث يعملان بدون إنترنت، والتلاوة الصوتية تحتاج اتصالاً.'
-            : 'Offline mode — Mushaf text & search work offline; audio streaming needs internet.'
-        );
-        stopAllAudio();
-        return;
+      if (activeObjectUrlRevokeRef.current) {
+        activeObjectUrlRevokeRef.current();
+        activeObjectUrlRevokeRef.current = null;
       }
-
-      scrollToAyah(ayahNumberForScroll);
-      const sessionId = ++playSessionIdRef.current;
+      if (localMatch?.revoke) {
+        activeObjectUrlRevokeRef.current = localMatch.revoke;
+      }
 
       if (!audioRef.current) {
         audioRef.current = new Audio();
@@ -349,17 +647,24 @@ export function QuranSanctuaryView({
       let urlIdx = 0;
 
       setAudioError(null);
-      setAudioLoading(true);
+      setAudioLoading(!localMatch);
 
-      const updateMediaSession = () => {
+      const updateWebMediaSession = () => {
         try {
           if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
-            const meta = getSurahMeta(selectedSurahNumber);
-            const rec =
-              QURAN_RECITERS.find((r) => r.id === reciterIdRef.current) || QURAN_RECITERS[0];
+            const meta = getSurahMeta(surahNum);
+            const sheikhShort = getReciterShortName(reciterIdRef.current, isArabic);
             navigator.mediaSession.metadata = new MediaMetadata({
-              title: meta ? `سورة ${meta.nameAr} · آية ${ayahNumberForScroll}` : 'القرآن الكريم',
-              artist: isArabic ? rec.nameAr : rec.nameEn,
+              title: meta
+                ? isArabic
+                  ? `سورة ${meta.nameAr} — ${sheikhShort}`
+                  : `${meta.nameEn} — ${sheikhShort}`
+                : 'القرآن الكريم',
+              artist: meta
+                ? isArabic
+                  ? `آية ${ayahObj.numberInSurah} من ${meta.ayahCount}`
+                  : `Ayah ${ayahObj.numberInSurah} of ${meta.ayahCount}`
+                : sheikhShort,
               album: 'Thinking Bridge · المصحف',
             });
           }
@@ -368,19 +673,105 @@ export function QuranSanctuaryView({
         }
       };
 
+      const handleWebAyahFinished = async () => {
+        if (sessionId !== playSessionIdRef.current) return;
+
+        // 1. Check duration sleep timer
+        if (
+          typeof sleepTimerRef.current === 'number' &&
+          sleepTimerEndMsRef.current > 0 &&
+          Date.now() >= sleepTimerEndMsRef.current
+        ) {
+          setSleepTimer('off');
+          setSleepTimerEndMs(0);
+          setIsPaused(true);
+          return;
+        }
+
+        // 2. Check Ayah repeat loop (1x / 3x / 5x / infinite)
+        const mode = repeatModeRef.current;
+        const shouldRepeatSame = mode === 'infinite' || repeatIdx + 1 < mode;
+        const pauseMs = pauseSecondsRef.current * 1000;
+
+        const scheduleNext = (nextFn: () => void, resumeTarget: { surahNumber: number; ayahNumber: number; repeatIdx: number }) => {
+          if (pauseMs > 0) {
+            pendingResumeRef.current = resumeTarget;
+            let secs = Math.ceil(pauseMs / 1000);
+            setSilenceLeft(secs);
+            countdownTimerRef.current = window.setInterval(() => {
+              if (sessionId !== playSessionIdRef.current) return;
+              secs -= 1;
+              setSilenceLeft(secs > 0 ? secs : null);
+            }, 1000);
+            pauseTimerRef.current = window.setTimeout(() => {
+              if (sessionId !== playSessionIdRef.current) return;
+              clearEchoTimers();
+              nextFn();
+            }, pauseMs);
+          } else {
+            nextFn();
+          }
+        };
+
+        if (shouldRepeatSame) {
+          scheduleNext(
+            () => void playWebAyah(surahNum, ayahObj, repeatIdx + 1, surahAyahs),
+            { surahNumber: surahNum, ayahNumber: ayahObj.numberInSurah, repeatIdx: repeatIdx + 1 }
+          );
+          return;
+        }
+
+        // 3. Advance to next Ayah in same Surah
+        const currentIdx = surahAyahs.findIndex((a) => a.numberInSurah === ayahObj.numberInSurah);
+        if (currentIdx >= 0 && currentIdx + 1 < surahAyahs.length) {
+          const nextAyah = surahAyahs[currentIdx + 1];
+          scheduleNext(
+            () => void playWebAyah(surahNum, nextAyah, 0, surahAyahs),
+            { surahNumber: surahNum, ayahNumber: nextAyah.numberInSurah, repeatIdx: 0 }
+          );
+          return;
+        }
+
+        // 4. End of Surah: check sleep timer "end_of_surah"
+        if (sleepTimerRef.current === 'end_of_surah') {
+          setSleepTimer('off');
+          setSleepTimerEndMs(0);
+          setIsPaused(true);
+          return;
+        }
+
+        // 5. Continuous Entire-Quran Auto-Play: Surah N -> Surah N+1 -> ... -> Surah 114
+        if (surahNum < 114) {
+          const nextSurahNum = surahNum + 1;
+          const nextSurahData = await loadSurahDataOnly(nextSurahNum, 1);
+          if (sessionId !== playSessionIdRef.current) return;
+          if (nextSurahData && nextSurahData.ayahs.length > 0) {
+            updateHifzState((prev) => recordSurahPlay(prev, nextSurahNum));
+            void playWebAyah(nextSurahNum, nextSurahData.ayahs[0], 0, nextSurahData.ayahs);
+            return;
+          }
+        }
+
+        // Completed Surah 114 (An-Nas) cleanly
+        stopAllAudio(false);
+      };
+
       const tryCurrentUrl = () => {
         if (sessionId !== playSessionIdRef.current) return;
-        const src = urls[urlIdx];
+        const src = candidateUrls[urlIdx];
         if (!src) {
           setAudioLoading(false);
           setAudioError(
             isArabic
-              ? 'تعذّر تشغيل التلاوة حالياً. تأكد من الاتصال بالإنترنت وحاول مجدداً.'
-              : 'Unable to play recitation right now. Check your connection and retry.'
+              ? 'تعذّر تشغيل التلاوة حالياً. تأكد من الاتصال بالإنترنت أو حمّل السورة.'
+              : 'Unable to play recitation right now. Check your connection or download the Surah.'
           );
-          stopAllAudio();
+          stopAllAudio(false);
           return;
         }
+
+        const isLocal = Boolean(localMatch && urlIdx === 0);
+        setIsOfflineSource(isLocal);
 
         audio.onwaiting = () => {
           if (sessionId === playSessionIdRef.current) setAudioLoading(true);
@@ -391,18 +782,18 @@ export function QuranSanctuaryView({
         audio.onplaying = () => {
           if (sessionId === playSessionIdRef.current) {
             setAudioLoading(false);
-            updateMediaSession();
+            updateWebMediaSession();
           }
         };
         audio.onended = () => {
           if (sessionId !== playSessionIdRef.current) return;
           setAudioLoading(false);
-          onFinished();
+          void handleWebAyahFinished();
         };
         audio.onerror = () => {
           if (sessionId !== playSessionIdRef.current) return;
           urlIdx += 1;
-          if (urlIdx < urls.length) {
+          if (urlIdx < candidateUrls.length) {
             tryCurrentUrl();
             return;
           }
@@ -412,7 +803,7 @@ export function QuranSanctuaryView({
               ? 'تعذّر تشغيل التلاوة من الخادم. تأكد من الاتصال بالإنترنت وحاول مجدداً.'
               : 'Unable to stream recitation. Check your internet connection and retry.'
           );
-          stopAllAudio();
+          stopAllAudio(false);
         };
 
         audio.src = src;
@@ -430,11 +821,11 @@ export function QuranSanctuaryView({
                 ? 'اضغط تشغيل مرة أخرى للسماح بالصوت.'
                 : 'Tap Play once more to allow audio.'
             );
-            stopAllAudio();
+            stopAllAudio(false);
             return;
           }
           urlIdx += 1;
-          if (urlIdx < urls.length) {
+          if (urlIdx < candidateUrls.length) {
             tryCurrentUrl();
           } else {
             setAudioLoading(false);
@@ -443,116 +834,95 @@ export function QuranSanctuaryView({
                 ? 'تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت وحاول مجدداً.'
                 : 'Unable to play recitation. Check your connection and retry.'
             );
-            stopAllAudio();
+            stopAllAudio(false);
           }
         });
       };
 
       tryCurrentUrl();
     },
-    [isArabic, scrollToAyah, selectedSurahNumber, stopAllAudio]
+    [clearEchoTimers, isArabic, loadSurahDataOnly, scrollToAyah, stopAllAudio, updateHifzState]
   );
 
-  const runPlaybackQueue = useCallback(
-    (ayahs: QuranAyah[], ayahIdx: number, repeatIdx: number) => {
-      const target = ayahs[ayahIdx];
-      if (!target) {
-        stopAllAudio();
-        return;
+  const startPlaybackAt = useCallback(
+    async (surahNum: number, ayahNum: number, explicitSurahData?: QuranSurahData | null) => {
+      setShowContinueBanner(false);
+      setHasPlayedInSession(true);
+      setAudioError(null);
+      updateHifzState((prev) => ({
+        ...recordSurahPlay(prev, surahNum),
+        lastSurahNumber: surahNum,
+        lastAyahNumber: ayahNum,
+      }));
+
+      // Native Android: hand off to Media3 Foreground ExoPlayer + MediaSessionService!
+      if (isNativeAndroid) {
+        if (!notificationRequestedRef.current) {
+          notificationRequestedRef.current = true;
+          void requestQuranNotificationPermission();
+        }
+        setActiveAyahNumber(ayahNum);
+        scrollToAyah(ayahNum, false);
+        const sheikhShort = getReciterShortName(reciterIdRef.current, true);
+        const started = await nativeQuranPlay({
+          surahNumber: surahNum,
+          ayahNumber: ayahNum,
+          reciterId: reciterIdRef.current,
+          reciterName: sheikhShort,
+          bitrate: bitrateRef.current,
+          repeatCount: repeatModeRef.current === 'infinite' ? -1 : repeatModeRef.current,
+          playbackSpeed: playbackSpeedRef.current,
+          sleepTimerMode:
+            sleepTimerRef.current === 'off'
+              ? 'off'
+              : sleepTimerRef.current === 'end_of_surah'
+                ? 'end_of_surah'
+                : 'duration',
+          sleepTimerEndMs: sleepTimerEndMsRef.current,
+          continueSurahs: true,
+        });
+        if (started) {
+          setIsPlaying(true);
+          setIsPaused(false);
+          return;
+        }
       }
 
-      pendingResumeRef.current = null;
-      setIsPlaying(true);
-      setIsPaused(false);
-      setSilenceLeft(null);
-      setActiveAyahNumber(target.numberInSurah);
-      setCurrentRepeatNum(repeatIdx + 1);
-      updateHifzState((prev) => ({ ...prev, lastAyahNumber: target.numberInSurah }));
+      // Web / PWA fallback (HTML5 Audio + MediaSession)
+      const dataToUse =
+        explicitSurahData ??
+        (surahData && surahData.number === surahNum ? surahData : await loadSurahDataOnly(surahNum, ayahNum));
+      if (!dataToUse || dataToUse.ayahs.length === 0) return;
 
-      const urls = buildAyahAudioFallbackChain(selectedSurahNumber, target, reciterIdRef.current);
-      playAudioChain(
-        urls,
-        () => {
-          const stepSessionId = playSessionIdRef.current;
-          const step = advanceEchoShadowing(
-            ayahIdx,
-            repeatIdx,
-            ayahs.length,
-            repeatCountRef.current,
-            pauseSecondsRef.current
-          );
-
-          if (step.action === 'complete') {
-            if (step.pauseMs > 0) {
-              let secs = Math.ceil(step.pauseMs / 1000);
-              setSilenceLeft(secs);
-              countdownTimerRef.current = window.setInterval(() => {
-                if (stepSessionId !== playSessionIdRef.current) return;
-                secs -= 1;
-                setSilenceLeft(secs > 0 ? secs : null);
-              }, 1000);
-              pauseTimerRef.current = window.setTimeout(() => {
-                if (stepSessionId !== playSessionIdRef.current) return;
-                stopAllAudio();
-              }, step.pauseMs);
-            } else {
-              stopAllAudio();
-            }
-            return;
-          }
-
-          if (step.pauseMs > 0) {
-            pendingResumeRef.current = {
-              ayahs,
-              ayahIdx: step.nextAyahIndex,
-              repeatIdx: step.nextRepeatIndex,
-            };
-            let secs = Math.ceil(step.pauseMs / 1000);
-            setSilenceLeft(secs);
-            countdownTimerRef.current = window.setInterval(() => {
-              if (stepSessionId !== playSessionIdRef.current) return;
-              secs -= 1;
-              setSilenceLeft(secs > 0 ? secs : null);
-            }, 1000);
-            pauseTimerRef.current = window.setTimeout(() => {
-              if (stepSessionId !== playSessionIdRef.current) return;
-              clearEchoTimers();
-              runPlaybackQueue(ayahs, step.nextAyahIndex, step.nextRepeatIndex);
-            }, step.pauseMs);
-          } else {
-            runPlaybackQueue(ayahs, step.nextAyahIndex, step.nextRepeatIndex);
-          }
-        },
-        target.numberInSurah
-      );
+      const idx = dataToUse.ayahs.findIndex((a) => a.numberInSurah === ayahNum);
+      const target = dataToUse.ayahs[idx >= 0 ? idx : 0];
+      stopAllAudio(false);
+      void playWebAyah(surahNum, target, 0, dataToUse.ayahs);
     },
-    [clearEchoTimers, playAudioChain, selectedSurahNumber, stopAllAudio, updateHifzState]
+    [isNativeAndroid, loadSurahDataOnly, playWebAyah, scrollToAyah, stopAllAudio, surahData, updateHifzState]
   );
 
   const startFromAyah = useCallback(
     (ayahNumberInSurah: number) => {
       if (!surahData || surahData.ayahs.length === 0) return;
-      stopAllAudio();
-      const idx = surahData.ayahs.findIndex((a) => a.numberInSurah === ayahNumberInSurah);
-      const safeIdx = idx >= 0 ? idx : 0;
-      const queue =
-        repeatCountRef.current > 1 && chunkSize === 1
-          ? [surahData.ayahs[safeIdx]]
-          : surahData.ayahs.slice(safeIdx);
-      runPlaybackQueue(queue, 0, 0);
+      void startPlaybackAt(surahData.number, ayahNumberInSurah, surahData);
     },
-    [chunkSize, runPlaybackQueue, stopAllAudio, surahData]
+    [startPlaybackAt, surahData]
   );
 
-  const handleDockPlayPause = () => {
+  const handleDockPlayPause = useCallback(() => {
     if (!surahData || surahData.ayahs.length === 0) return;
     if (isPlaying) {
       if (isPaused) {
         setIsPaused(false);
+        if (isNativeAndroid) {
+          void nativeQuranResume();
+          return;
+        }
         if (pendingResumeRef.current) {
           const pending = pendingResumeRef.current;
           pendingResumeRef.current = null;
-          runPlaybackQueue(pending.ayahs, pending.ayahIdx, pending.repeatIdx);
+          void startPlaybackAt(pending.surahNumber, pending.ayahNumber);
           return;
         }
         if (audioRef.current) {
@@ -562,6 +932,10 @@ export function QuranSanctuaryView({
       } else {
         setIsPaused(true);
         clearEchoTimers();
+        if (isNativeAndroid) {
+          void nativeQuranPause();
+          return;
+        }
         if (audioRef.current) {
           audioRef.current.pause();
         }
@@ -569,14 +943,122 @@ export function QuranSanctuaryView({
       return;
     }
     startFromAyah(activeAyahNumber || 1);
-  };
+  }, [activeAyahNumber, clearEchoTimers, isNativeAndroid, isPaused, isPlaying, startFromAyah, startPlaybackAt, surahData]);
+
+  const handleNextAyah = useCallback(() => {
+    if (isNativeAndroid && (isPlaying || isPaused)) {
+      void nativeQuranNext();
+      return;
+    }
+    const next = getNextAyahPosition(selectedSurahRef.current, activeAyahRef.current);
+    if (!next) {
+      stopAllAudio(true);
+      return;
+    }
+    if (next.crossedSurah) {
+      void loadSurahDataOnly(next.surahNumber, next.ayahNumber).then((loaded) => {
+        if (loaded) void startPlaybackAt(next.surahNumber, next.ayahNumber, loaded);
+      });
+    } else {
+      void startPlaybackAt(next.surahNumber, next.ayahNumber);
+    }
+  }, [isNativeAndroid, isPaused, isPlaying, loadSurahDataOnly, startPlaybackAt, stopAllAudio]);
+
+  const handlePrevAyah = useCallback(() => {
+    if (isNativeAndroid && (isPlaying || isPaused)) {
+      void nativeQuranPrevious();
+      return;
+    }
+    const prev = getPrevAyahPosition(selectedSurahRef.current, activeAyahRef.current);
+    if (!prev) {
+      void startPlaybackAt(1, 1);
+      return;
+    }
+    if (prev.crossedSurah) {
+      void loadSurahDataOnly(prev.surahNumber, prev.ayahNumber).then((loaded) => {
+        if (loaded) void startPlaybackAt(prev.surahNumber, prev.ayahNumber, loaded);
+      });
+    } else {
+      void startPlaybackAt(prev.surahNumber, prev.ayahNumber);
+    }
+  }, [isNativeAndroid, isPaused, isPlaying, loadSurahDataOnly, startPlaybackAt]);
+
+  // Register Web/PWA navigator.mediaSession action handlers
+  useEffect(() => {
+    if (isNativeAndroid || typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+      return undefined;
+    }
+    try {
+      navigator.mediaSession.setActionHandler('play', () => handleDockPlayPause());
+      navigator.mediaSession.setActionHandler('pause', () => handleDockPlayPause());
+      navigator.mediaSession.setActionHandler('nexttrack', () => handleNextAyah());
+      navigator.mediaSession.setActionHandler('previoustrack', () => handlePrevAyah());
+      navigator.mediaSession.setActionHandler('stop', () => stopAllAudio(false));
+    } catch {
+      // Ignore unsupported actions
+    }
+    return undefined;
+  }, [handleDockPlayPause, handleNextAyah, handlePrevAyah, isNativeAndroid, stopAllAudio]);
 
   const handleCycleSpeed = () => {
     setPlaybackSpeed((prev) => (prev === 0.75 ? 1.0 : prev === 1.0 ? 1.25 : 0.75));
   };
 
   const handleCycleRepeat = () => {
-    setRepeatCount((prev) => (prev === 1 ? 3 : prev === 3 ? 5 : 1));
+    setRepeatMode((prev) => (prev === 1 ? 3 : prev === 3 ? 5 : prev === 5 ? 'infinite' : 1));
+  };
+
+  const handleSelectSleepTimer = (opt: SleepTimerOption) => {
+    setSleepTimer(opt);
+    if (typeof opt === 'number') {
+      setSleepTimerEndMs(Date.now() + opt * 60_000);
+    } else {
+      setSleepTimerEndMs(0);
+    }
+  };
+
+  const handleSelectBitrate = (rate: QuranAudioBitrate) => {
+    updateHifzState((prev) => ({ ...prev, audioBitrate: rate }));
+  };
+
+  const handleTogglePinSurah = (surahNum: number) => {
+    updateHifzState((prev) => togglePinnedSurah(prev, surahNum).nextState);
+  };
+
+  const handleDownloadSurah = (surahNum: number) => {
+    if (!downloadControllerRef.current) return;
+    void downloadSurahAudio(
+      downloadControllerRef.current,
+      hifzState.reciterId,
+      hifzState.audioBitrate || 64,
+      surahNum,
+      setActiveDownload,
+      setDownloadIndex
+    );
+  };
+
+  const handleDownloadJuz = (juzNum: number) => {
+    if (!downloadControllerRef.current) return;
+    void downloadJuzAudio(
+      downloadControllerRef.current,
+      hifzState.reciterId,
+      hifzState.audioBitrate || 64,
+      juzNum,
+      setActiveDownload,
+      setDownloadIndex
+    );
+  };
+
+  const handleDeleteSurah = (sheikhId: QuranReciterId, bitrate: QuranAudioBitrate, surahNum: number) => {
+    void deleteSurahAudio(sheikhId, bitrate, surahNum).then((nextIdx) => {
+      setDownloadIndex(nextIdx);
+    });
+  };
+
+  const handleDeleteJuz = (juzNum: number) => {
+    void deleteJuzAudio(hifzState.reciterId, hifzState.audioBitrate || 64, juzNum).then((nextIdx) => {
+      setDownloadIndex(nextIdx);
+    });
   };
 
   const handleCycleMask = () => {
@@ -627,7 +1109,7 @@ export function QuranSanctuaryView({
     updateHifzState((prev) => ({ ...prev, reciterId }));
   };
 
-  const handleJumpTo = (surahNum: number, ayahNum = 1) => {
+  const handleJumpTo = (surahNum: number, ayahNum = 1, autoPlay = false) => {
     setIndexOpen(false);
     setSearchQuery('');
     setVerseHits([]);
@@ -635,19 +1117,40 @@ export function QuranSanctuaryView({
       setActiveAyahNumber(ayahNum);
       updateHifzState((prev) => ({ ...prev, lastAyahNumber: ayahNum }));
       window.setTimeout(() => scrollToAyah(ayahNum, false), 80);
+      if (autoPlay) {
+        void startPlaybackAt(surahNum, ayahNum, surahData);
+      }
     } else {
-      void loadSurah(surahNum, ayahNum);
+      void loadSurah(surahNum, ayahNum).then((loaded) => {
+        if (autoPlay && loaded) {
+          void startPlaybackAt(surahNum, ayahNum, loaded);
+        }
+      });
     }
   };
 
   const filteredSurahs = useMemo(() => searchSurahs(searchQuery), [searchQuery]);
+  const displayedSurahList = useMemo(() => {
+    if (!offlineOnlyFilter) return SURAH_INDEX;
+    return SURAH_INDEX.filter((s) =>
+      isSurahDownloadedAnyBitrate(downloadIndex, hifzState.reciterId, s.number)
+    );
+  }, [downloadIndex, hifzState.reciterId, offlineOnlyFilter]);
   const currentSurahMeta: SurahMeta | undefined = getSurahMeta(selectedSurahNumber);
   const jumpSurahMeta = getSurahMeta(jumpSurah);
   const maxJumpAyah = jumpSurahMeta?.ayahCount ?? 7;
 
   const isDarkMushaf = hifzState.mushafTheme === 'dark';
   const currentFontScale = clampFontScale(hifzState.fontScale || 1.0);
+  const currentBitrate: QuranAudioBitrate = hifzState.audioBitrate || 64;
   const isActivelyPlaying = isPlaying && !isPaused;
+  const isMiniPlayerVisible = isPlaying || isPaused || hasPlayedInSession;
+  const isCurrentSurahOffline = isSurahDownloadedAnyBitrate(
+    downloadIndex,
+    hifzState.reciterId,
+    selectedSurahNumber
+  );
+  const sheikhShortName = getReciterShortName(hifzState.reciterId, isArabic);
   const isMaskingActive = fadeStage > 0;
   const showBismillahBanner = selectedSurahNumber !== 1 && selectedSurahNumber !== 9;
   const isSearching = searchQuery.trim().length > 0;
@@ -727,26 +1230,99 @@ export function QuranSanctuaryView({
             )}
           </button>
 
-          {/* Left (RTL end): Single Settings Button */}
-          <button
-            type="button"
-            data-testid="quran-settings-btn"
-            onClick={() => setSettingsOpen(true)}
-            aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-            className="h-10 w-10 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
-            style={{
-              backgroundColor: 'var(--qs-surface-alt)',
-              borderColor: 'var(--qs-border)',
-              color: 'var(--qs-ink)',
-            }}
-          >
-            <Settings size={19} />
-          </button>
+          {/* Left (RTL end): My Library + Settings Buttons (48px touch targets) */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="quran-library-btn"
+              onClick={() => {
+                setLibraryTab('favorites');
+                setLibraryOpen(true);
+              }}
+              aria-label={isArabic ? 'مكتبتي القرآنية' : 'My Library'}
+              className="h-12 min-w-[48px] px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+                color: 'var(--qs-gold)',
+              }}
+            >
+              <BookOpen size={17} />
+              <span className="hidden sm:inline">{isArabic ? 'مكتبتي' : 'Library'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="quran-settings-btn"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
+              className="h-12 w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+                color: 'var(--qs-ink)',
+              }}
+            >
+              <Settings size={19} />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* 2. MUSHAF-FIRST READING CANVAS (Verses own 75%+ of the screen immediately above the fold) */}
-      <main className="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-5 pt-2.5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
+      <main
+        className={`flex-1 w-full max-w-3xl mx-auto px-3 sm:px-5 pt-2.5 ${
+          isMiniPlayerVisible
+            ? 'pb-[calc(9.75rem+env(safe-area-inset-bottom,0px))]'
+            : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
+        }`}
+      >
+        {/* 1-Tap Continue Listening Banner ("أكمل من حيث توقفت") */}
+        {showContinueBanner && !isPlaying && currentSurahMeta && (
+          <div
+            data-testid="quran-continue-banner"
+            className="mb-2 px-3 py-2 rounded-2xl border flex items-center justify-between gap-2"
+            style={{
+              backgroundColor: 'var(--qs-surface)',
+              borderColor: 'var(--qs-gold)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => void startPlaybackAt(selectedSurahNumber, activeAyahNumber || 1, surahData)}
+              className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 text-start cursor-pointer"
+            >
+              <span
+                className="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--qs-gold)',
+                  color: '#0A101D',
+                }}
+              >
+                <Play size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-black truncate" style={{ color: 'var(--qs-gold)' }}>
+                  {isArabic ? 'أكمل من حيث توقفت' : 'Continue Listening'}
+                </p>
+                <p className="text-[11px] font-bold truncate" style={{ color: 'var(--qs-ink-muted)' }}>
+                  {isArabic
+                    ? `سورة ${currentSurahMeta.nameAr} · آية ${activeAyahNumber} · ${sheikhShortName}`
+                    : `${currentSurahMeta.nameEn} · Ayah ${activeAyahNumber} · ${sheikhShortName}`}
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowContinueBanner(false)}
+              aria-label={isArabic ? 'إغلاق' : 'Dismiss'}
+              className="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+              style={{ color: 'var(--qs-ink-muted)' }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
         {/* Ornamental Surah Header — Compact so 4-6 verses sit immediately above the fold */}
         {currentSurahMeta && (
           <div
@@ -841,8 +1417,8 @@ export function QuranSanctuaryView({
             }}
           >
             {isArabic
-              ? `ردّد الآية الآن… (${silenceLeft}ث) · تكرار ${currentRepeatNum}/${repeatCount}`
-              : `Repeat aloud… (${silenceLeft}s) · ${currentRepeatNum}/${repeatCount}`}
+              ? `ردّد الآية الآن… (${silenceLeft}ث) · تكرار ${currentRepeatNum}/${repeatMode === 'infinite' ? '∞' : repeatMode}`
+              : `Repeat aloud… (${silenceLeft}s) · ${currentRepeatNum}/${repeatMode === 'infinite' ? '∞' : repeatMode}`}
           </div>
         )}
 
@@ -1090,6 +1666,102 @@ export function QuranSanctuaryView({
         )}
       </main>
 
+      {/* 2.5. SPOTIFY-STYLE PERSISTENT MINI-PLAYER BAR (Docked cleanly above bottom bar) */}
+      {isMiniPlayerVisible && currentSurahMeta && (
+        <div
+          data-testid="quran-mini-player"
+          className="fixed left-0 right-0 z-40 px-2.5 pb-1.5 pointer-events-none"
+          style={{
+            bottom: 'calc(4.15rem + env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          <div
+            className="max-w-3xl mx-auto rounded-2xl border shadow-xl px-2.5 py-1.5 flex items-center justify-between gap-2 pointer-events-auto"
+            style={{
+              backgroundColor: 'var(--qs-surface)',
+              borderColor: 'var(--qs-gold)',
+            }}
+          >
+            {/* Tap main area to open Expanded Now Playing & Hifz Sheet */}
+            <button
+              type="button"
+              data-testid="quran-mini-player-expand"
+              onClick={() => setNowPlayingOpen(true)}
+              className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2.5 text-start cursor-pointer"
+            >
+              <span
+                className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 text-xs font-black tabular-nums"
+                style={{
+                  backgroundColor: isOfflineSource || isCurrentSurahOffline ? 'var(--qs-accent-soft)' : 'var(--qs-gold-soft)',
+                  color: isOfflineSource || isCurrentSurahOffline ? 'var(--qs-accent)' : 'var(--qs-gold)',
+                }}
+              >
+                {isOfflineSource || isCurrentSurahOffline ? <WifiOff size={16} /> : activeAyahNumber}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-black truncate" style={{ color: 'var(--qs-ink)' }}>
+                  {isArabic ? `سورة ${currentSurahMeta.nameAr}` : currentSurahMeta.nameEn}
+                  {' • '}
+                  <span style={{ color: 'var(--qs-gold)' }}>{sheikhShortName}</span>
+                </p>
+                <p className="text-[11px] font-bold truncate tabular-nums" style={{ color: 'var(--qs-ink-muted)' }}>
+                  {isArabic
+                    ? `آية ${activeAyahNumber} من ${currentSurahMeta.ayahCount}`
+                    : `Ayah ${activeAyahNumber} of ${currentSurahMeta.ayahCount}`}
+                  {sleepTimer !== 'off' && (
+                    <span style={{ color: 'var(--qs-accent)' }}>
+                      {' · '}
+                      {sleepTimer === 'end_of_surah'
+                        ? isArabic
+                          ? 'نهاية السورة'
+                          : 'End of Surah'
+                        : `${sleepRemainingMin ?? sleepTimer}m`}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </button>
+
+            {/* Quick Play/Pause & Next buttons (48px touch targets) */}
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-testid="quran-mini-play"
+                onClick={handleDockPlayPause}
+                aria-label={isActivelyPlaying ? (isArabic ? 'إيقاف مؤقت' : 'Pause') : (isArabic ? 'تشغيل' : 'Play')}
+                className="w-12 h-12 rounded-xl inline-flex items-center justify-center cursor-pointer active:scale-95 transition"
+                style={{
+                  backgroundColor: isActivelyPlaying ? 'var(--qs-accent)' : 'var(--qs-gold)',
+                  color: '#0A101D',
+                }}
+              >
+                {audioLoading ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : isActivelyPlaying ? (
+                  <Pause size={18} />
+                ) : (
+                  <Play size={18} />
+                )}
+              </button>
+              <button
+                type="button"
+                data-testid="quran-mini-next"
+                onClick={handleNextAyah}
+                aria-label={isArabic ? 'الآية التالية' : 'Next Ayah'}
+                className="w-12 h-12 rounded-xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition"
+                style={{
+                  backgroundColor: 'var(--qs-surface-alt)',
+                  borderColor: 'var(--qs-border)',
+                  color: 'var(--qs-ink)',
+                }}
+              >
+                <SkipForward size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 3. CLEAN, NON-TRUNCATED 4-BUTTON BOTTOM DOCK (64px) */}
       <nav
         data-testid="quran-thumb-dock"
@@ -1168,7 +1840,7 @@ export function QuranSanctuaryView({
             <span className="tabular-nums">{playbackSpeed.toFixed(playbackSpeed === 1.0 ? 1 : 2)}×</span>
           </button>
 
-          {/* Button 3: Repeat (×1 / ×3 / ×5) */}
+          {/* Button 3: Repeat (×1 / ×3 / ×5 / ∞) */}
           <button
             type="button"
             data-testid="quran-dock-repeat"
@@ -1176,7 +1848,7 @@ export function QuranSanctuaryView({
             aria-label={isArabic ? 'تكرار الآية' : 'Repeat count'}
             className="h-12 px-2 rounded-2xl border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={
-              repeatCount > 1
+              repeatMode !== 1
                 ? {
                     backgroundColor: 'var(--qs-accent-soft)',
                     borderColor: 'var(--qs-accent)',
@@ -1190,7 +1862,11 @@ export function QuranSanctuaryView({
             }
           >
             <Repeat size={16} className="shrink-0" />
-            <span className="tabular-nums">×{repeatCount}</span>
+            {repeatMode === 'infinite' ? (
+              <InfinityIcon size={16} className="shrink-0" />
+            ) : (
+              <span className="tabular-nums">×{repeatMode}</span>
+            )}
           </button>
 
           {/* Button 4: Masking (ظاهر / 30% / 70% / 100%) — Never truncated */}
@@ -1479,101 +2155,314 @@ export function QuranSanctuaryView({
                   )}
                 </div>
               ) : indexTab === 'surahs' ? (
-                /* TAB 1: 114 Surahs — Clean Single-Line Rows */
-                <div className="space-y-1">
-                  {SURAH_INDEX.map((surah) => {
-                    const isSelected = surah.number === selectedSurahNumber;
-                    return (
-                      <button
-                        key={surah.number}
-                        type="button"
-                        data-testid={`quran-surah-row-${surah.number}`}
-                        onClick={() => handleJumpTo(surah.number, 1)}
-                        className="w-full px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-start cursor-pointer transition"
-                        style={
-                          isSelected
-                            ? {
-                                backgroundColor: 'var(--qs-gold-soft)',
-                                borderColor: 'var(--qs-gold)',
-                              }
-                            : {
-                                backgroundColor: 'var(--qs-bg)',
-                                borderColor: 'var(--qs-border)',
-                              }
-                        }
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className="w-7 h-7 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
-                            style={{
-                              backgroundColor: isSelected
-                                ? 'var(--qs-gold)'
-                                : 'var(--qs-surface-alt)',
-                              color: isSelected ? '#0A101D' : 'var(--qs-gold)',
-                            }}
-                          >
-                            {surah.number}
-                          </span>
-                          <span className="text-sm font-black truncate">
-                            {isArabic ? `سورة ${surah.nameAr}` : `${surah.nameEn}`}
-                          </span>
-                        </div>
-                        <span
-                          className="text-[11px] font-bold shrink-0 whitespace-nowrap"
-                          style={{ color: 'var(--qs-ink-muted)' }}
-                        >
-                          {surah.revelationType === 'Meccan'
-                            ? isArabic
-                              ? 'مكية'
-                              : 'Meccan'
-                            : isArabic
-                              ? 'مدنية'
-                              : 'Medinan'}{' '}
-                          · {surah.ayahCount} {isArabic ? 'آية' : 'v'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : indexTab === 'juz' ? (
-                /* TAB 2: 30 Juz */
-                <div className="space-y-1.5">
-                  {JUZ_INDEX.map((j) => (
+                /* TAB 1: 114 Surahs — Offline Filter Pill + Download/Pin Actions */
+                <div className="space-y-2">
+                  {/* Offline Only ("المُحمَّل فقط") Filter Pill + Active Download Progress */}
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <button
-                      key={j.juz}
                       type="button"
-                      data-testid={`quran-juz-row-${j.juz}`}
-                      onClick={() => handleJumpTo(j.startSurah, j.startAyah)}
-                      className="w-full px-3.5 py-3 rounded-xl border flex items-center justify-between gap-2 text-start cursor-pointer"
+                      data-testid="quran-offline-only-pill"
+                      onClick={() => setOfflineOnlyFilter((v) => !v)}
+                      className="h-10 px-3.5 rounded-full border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition"
+                      style={
+                        offlineOnlyFilter
+                          ? {
+                              backgroundColor: 'var(--qs-accent)',
+                              borderColor: 'var(--qs-accent)',
+                              color: '#071318',
+                            }
+                          : {
+                              backgroundColor: 'var(--qs-bg)',
+                              borderColor: 'var(--qs-border)',
+                              color: 'var(--qs-ink)',
+                            }
+                      }
+                    >
+                      <WifiOff size={14} />
+                      <span>{isArabic ? 'المُحمَّل فقط' : 'Offline Only'}</span>
+                    </button>
+                    <span className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
+                      {currentBitrate} kbps · {sheikhShortName}
+                    </span>
+                  </div>
+
+                  {activeDownload && (
+                    <div
+                      className="rounded-2xl border p-3 space-y-2"
                       style={{
-                        backgroundColor: 'var(--qs-bg)',
-                        borderColor: 'var(--qs-border)',
+                        backgroundColor: 'var(--qs-accent-soft)',
+                        borderColor: 'var(--qs-accent)',
                       }}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-8 h-8 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
-                          style={{
-                            backgroundColor: 'var(--qs-gold-soft)',
-                            color: 'var(--qs-gold)',
-                          }}
-                        >
-                          {j.juz}
+                      <div className="flex items-center justify-between gap-2 text-xs font-black">
+                        <span className="truncate">
+                          {isArabic ? activeDownload.labelAr : activeDownload.labelEn}
                         </span>
-                        <span className="text-sm font-black truncate">
-                          {isArabic ? `الجزء ${toArabicNumeral(j.juz)}` : `Juz ${j.juz}`}
+                        <span className="tabular-nums shrink-0" style={{ color: 'var(--qs-accent)' }}>
+                          {isArabic
+                            ? `آية ${activeDownload.completed} من ${activeDownload.total}`
+                            : `Ayah ${activeDownload.completed} of ${activeDownload.total}`}
                         </span>
                       </div>
-                      <span
-                        className="text-xs font-bold shrink-0 whitespace-nowrap"
-                        style={{ color: 'var(--qs-ink-muted)' }}
+                      <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--qs-bg)' }}>
+                        <div
+                          className="h-full transition-all"
+                          style={{
+                            width: `${Math.round((activeDownload.completed / Math.max(1, activeDownload.total)) * 100)}%`,
+                            backgroundColor: 'var(--qs-accent)',
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            activeDownload.paused
+                              ? downloadControllerRef.current?.resume()
+                              : downloadControllerRef.current?.pause()
+                          }
+                          className="flex-1 h-10 rounded-xl border text-xs font-black cursor-pointer"
+                          style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
+                        >
+                          {activeDownload.paused
+                            ? isArabic
+                              ? 'استئناف'
+                              : 'Resume'
+                            : isArabic
+                              ? 'إيقاف مؤقت'
+                              : 'Pause'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => downloadControllerRef.current?.cancel()}
+                          className="flex-1 h-10 rounded-xl border text-xs font-black cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--qs-surface)',
+                            borderColor: 'rgba(239, 68, 68, 0.45)',
+                            color: '#F87171',
+                          }}
+                        >
+                          {isArabic ? 'إلغاء' : 'Cancel'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {displayedSurahList.length === 0 ? (
+                    <p
+                      className="py-8 text-center text-xs font-bold"
+                      style={{ color: 'var(--qs-ink-muted)' }}
+                    >
+                      {isArabic
+                        ? 'لا توجد سور محمّلة لهذا القارئ بعد.'
+                        : 'No downloaded Surahs for this reciter yet.'}
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {displayedSurahList.map((surah) => {
+                        const isSelected = surah.number === selectedSurahNumber;
+                        const isDownloaded = isSurahFullyDownloaded(
+                          downloadIndex,
+                          hifzState.reciterId,
+                          currentBitrate,
+                          surah.number
+                        );
+                        const isAnyDownloaded = isSurahDownloadedAnyBitrate(
+                          downloadIndex,
+                          hifzState.reciterId,
+                          surah.number
+                        );
+                        const isPinned = (hifzState.pinnedSurahs || []).includes(surah.number);
+                        const estMb = estimateAudioDownloadMb(surah.ayahCount, currentBitrate);
+
+                        return (
+                          <div
+                            key={surah.number}
+                            data-testid={`quran-surah-row-${surah.number}`}
+                            className="w-full px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 transition"
+                            style={
+                              isSelected
+                                ? {
+                                    backgroundColor: 'var(--qs-gold-soft)',
+                                    borderColor: 'var(--qs-gold)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--qs-bg)',
+                                    borderColor: isAnyDownloaded ? 'var(--qs-accent)' : 'var(--qs-border)',
+                                  }
+                            }
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleJumpTo(surah.number, 1)}
+                              className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2 text-start cursor-pointer"
+                            >
+                              <span
+                                className="w-7 h-7 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
+                                style={{
+                                  backgroundColor: isSelected
+                                    ? 'var(--qs-gold)'
+                                    : 'var(--qs-surface-alt)',
+                                  color: isSelected ? '#0A101D' : 'var(--qs-gold)',
+                                }}
+                              >
+                                {surah.number}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-black truncate">
+                                    {isArabic ? `سورة ${surah.nameAr}` : surah.nameEn}
+                                  </span>
+                                  {isAnyDownloaded && (
+                                    <CheckCircle2
+                                      size={14}
+                                      className="shrink-0"
+                                      style={{ color: 'var(--qs-accent)' }}
+                                    />
+                                  )}
+                                </div>
+                                <p
+                                  className="text-[11px] font-bold truncate"
+                                  style={{ color: 'var(--qs-ink-muted)' }}
+                                >
+                                  {surah.ayahCount} {isArabic ? 'آية' : 'v'} · ~{estMb} MB
+                                </p>
+                              </div>
+                            </button>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePinSurah(surah.number)}
+                                aria-label={isArabic ? 'تثبيت في مكتبتي' : 'Pin to My Library'}
+                                className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                                style={{
+                                  color: isPinned ? 'var(--qs-gold)' : 'var(--qs-ink-muted)',
+                                }}
+                              >
+                                <Pin size={15} />
+                              </button>
+
+                              {isDownloaded ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDeleteSurah(hifzState.reciterId, currentBitrate, surah.number)
+                                  }
+                                  aria-label={isArabic ? 'حذف التحميل' : 'Delete download'}
+                                  className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                                  style={{ color: '#F87171' }}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(activeDownload)}
+                                  onClick={() => handleDownloadSurah(surah.number)}
+                                  aria-label={
+                                    isArabic
+                                      ? `تحميل سورة ${surah.nameAr}`
+                                      : `Download ${surah.nameEn}`
+                                  }
+                                  className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                                  style={{
+                                    backgroundColor: 'var(--qs-accent-soft)',
+                                    color: 'var(--qs-accent)',
+                                  }}
+                                >
+                                  <Download size={15} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : indexTab === 'juz' ? (
+                /* TAB 2: 30 Juz — Jump or Download Entire Juz */
+                <div className="space-y-1.5">
+                  {JUZ_INDEX.map((j) => {
+                    const juzAyahs = getJuzAyahRange(j.juz);
+                    const estMb = estimateAudioDownloadMb(juzAyahs.length, currentBitrate);
+                    const isJuzOffline = isJuzFullyDownloaded(
+                      downloadIndex,
+                      hifzState.reciterId,
+                      currentBitrate,
+                      j.juz
+                    );
+
+                    return (
+                      <div
+                        key={j.juz}
+                        data-testid={`quran-juz-row-${j.juz}`}
+                        className="w-full px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2"
+                        style={{
+                          backgroundColor: 'var(--qs-bg)',
+                          borderColor: isJuzOffline ? 'var(--qs-accent)' : 'var(--qs-border)',
+                        }}
                       >
-                        {isArabic
-                          ? `سورة ${j.surahNameAr} · آية ${j.startAyah}`
-                          : `${j.surahNameEn} · v.${j.startAyah}`}
-                      </span>
-                    </button>
-                  ))}
+                        <button
+                          type="button"
+                          onClick={() => handleJumpTo(j.startSurah, j.startAyah)}
+                          className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 text-start cursor-pointer"
+                        >
+                          <span
+                            className="w-8 h-8 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
+                            style={{
+                              backgroundColor: 'var(--qs-gold-soft)',
+                              color: 'var(--qs-gold)',
+                            }}
+                          >
+                            {j.juz}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-black truncate">
+                                {isArabic ? `الجزء ${toArabicNumeral(j.juz)}` : `Juz ${j.juz}`}
+                              </span>
+                              {isJuzOffline && (
+                                <CheckCircle2 size={14} style={{ color: 'var(--qs-accent)' }} />
+                              )}
+                            </div>
+                            <p className="text-[11px] font-bold truncate" style={{ color: 'var(--qs-ink-muted)' }}>
+                              {isArabic
+                                ? `سورة ${j.surahNameAr} · آية ${j.startAyah} · ~${estMb} MB`
+                                : `${j.surahNameEn} · v.${j.startAyah} · ~${estMb} MB`}
+                            </p>
+                          </div>
+                        </button>
+
+                        {isJuzOffline ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteJuz(j.juz)}
+                            aria-label={isArabic ? `حذف الجزء ${j.juz}` : `Delete Juz ${j.juz}`}
+                            className="w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+                            style={{ color: '#F87171' }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={Boolean(activeDownload)}
+                            onClick={() => handleDownloadJuz(j.juz)}
+                            aria-label={isArabic ? `تحميل الجزء ${j.juz}` : `Download Juz ${j.juz}`}
+                            className="w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+                            style={{
+                              backgroundColor: 'var(--qs-accent-soft)',
+                              color: 'var(--qs-accent)',
+                            }}
+                          >
+                            <Download size={16} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 /* TAB 3: Direct Surah + Ayah Jumper */
@@ -1736,6 +2625,51 @@ export function QuranSanctuaryView({
                         {active && (
                           <Check size={18} className="shrink-0" style={{ color: 'var(--qs-accent)' }} />
                         )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 1.5. Audio Quality (64 kbps default data-saver vs 128 kbps high quality) */}
+              <div className="space-y-2">
+                <p className="text-xs font-black" style={{ color: 'var(--qs-gold)' }}>
+                  {isArabic ? 'جودة الصوت والتحميل' : 'Audio & Download Quality'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([64, 128] as const).map((rate) => {
+                    const active = currentBitrate === rate;
+                    return (
+                      <button
+                        key={rate}
+                        type="button"
+                        data-testid={`quran-settings-bitrate-${rate}`}
+                        onClick={() => handleSelectBitrate(rate)}
+                        className="min-h-[52px] px-3 py-2 rounded-2xl border text-start cursor-pointer transition"
+                        style={
+                          active
+                            ? {
+                                backgroundColor: 'var(--qs-accent-soft)',
+                                borderColor: 'var(--qs-accent)',
+                                color: 'var(--qs-accent)',
+                              }
+                            : {
+                                backgroundColor: 'var(--qs-bg)',
+                                borderColor: 'var(--qs-border)',
+                                color: 'var(--qs-ink)',
+                              }
+                        }
+                      >
+                        <p className="text-xs font-black">{rate} kbps</p>
+                        <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
+                          {rate === 64
+                            ? isArabic
+                              ? 'توفير البيانات (افتراضي · ~10 MB/جزء)'
+                              : 'Data Saver (Default · ~10 MB/Juz)'
+                            : isArabic
+                              ? 'جودة عالية (~20 MB/جزء)'
+                              : 'High Quality (~20 MB/Juz)'}
+                        </p>
                       </button>
                     );
                   })}
@@ -1979,10 +2913,85 @@ export function QuranSanctuaryView({
                   ))}
                 </div>
               </div>
+              {/* 6. Sources & Copyright Credits ("مصادر الصوت والحقوق") */}
+              <button
+                type="button"
+                data-testid="quran-open-sources-btn"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setLibraryTab('sources');
+                  setLibraryOpen(true);
+                }}
+                className="w-full h-12 px-4 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--qs-bg)',
+                  borderColor: 'var(--qs-border)',
+                  color: 'var(--qs-gold)',
+                }}
+              >
+                <Info size={16} />
+                <span>{isArabic ? 'مصادر الصوت والحقوق' : 'Audio Sources & Credits'}</span>
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* 6. EXPANDED NOW PLAYING & HIFZ SHEET */}
+      <QuranNowPlayingSheet
+        open={nowPlayingOpen}
+        onClose={() => setNowPlayingOpen(false)}
+        isArabic={isArabic}
+        surahMeta={currentSurahMeta}
+        ayahNumber={activeAyahNumber}
+        reciterId={hifzState.reciterId}
+        bitrate={currentBitrate}
+        isPlaying={isPlaying}
+        isPaused={isPaused}
+        audioLoading={audioLoading}
+        isOfflineSource={isOfflineSource}
+        isSurahDownloaded={isCurrentSurahOffline}
+        isDownloadingThisSurah={
+          Boolean(activeDownload) &&
+          activeDownload?.scope === 'surah' &&
+          activeDownload?.targetId === selectedSurahNumber
+        }
+        repeatMode={repeatMode}
+        currentRepeatNum={currentRepeatNum}
+        playbackSpeed={playbackSpeed}
+        sleepTimer={sleepTimer}
+        sleepRemainingMin={sleepRemainingMin}
+        onTogglePlayPause={handleDockPlayPause}
+        onNextAyah={handleNextAyah}
+        onPrevAyah={handlePrevAyah}
+        onSelectRepeat={setRepeatMode}
+        onSelectSpeed={setPlaybackSpeed}
+        onSelectSleepTimer={handleSelectSleepTimer}
+        onSelectBitrate={handleSelectBitrate}
+        onDownloadSurah={() => handleDownloadSurah(selectedSurahNumber)}
+        onDeleteSurah={() => handleDeleteSurah(hifzState.reciterId, currentBitrate, selectedSurahNumber)}
+      />
+
+      {/* 7. 3-TAB MY LIBRARY ("مكتبتي") DRAWER */}
+      <QuranLibrarySheet
+        open={libraryOpen}
+        activeTab={libraryTab}
+        onSelectTab={setLibraryTab}
+        onClose={() => setLibraryOpen(false)}
+        isArabic={isArabic}
+        hifzState={hifzState}
+        downloadIndex={downloadIndex}
+        activeDownload={activeDownload}
+        onOpenSurah={(s, a = 1, autoPlay = false) => handleJumpTo(s, a, autoPlay)}
+        onTogglePinSurah={handleTogglePinSurah}
+        onSelectBitrate={handleSelectBitrate}
+        onDownloadJuz={handleDownloadJuz}
+        onDeleteSurah={handleDeleteSurah}
+        onDeleteJuz={handleDeleteJuz}
+        onPauseDownload={() => downloadControllerRef.current?.pause()}
+        onResumeDownload={() => downloadControllerRef.current?.resume()}
+        onCancelDownload={() => downloadControllerRef.current?.cancel()}
+      />
     </div>
   );
 }

@@ -1,7 +1,11 @@
 {
-  "version": "10.0.0",
-  "releaseDate": "2026-11-26",
-  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v10.0.0/ThinkingBridge-v10.0.0.apk",
-  "notesAr": "v10.0.0: بوابة البداية السريعة، تحديد المستوى التكيفي الذكي، الوضع البسيط 56px+، بنك الكلمات الشخصي، ومجاني 100% بدون إنترنت.",
-  "notesEn": "v10.0.0: 2-Icon Launch Gate, Adaptive OR Placement Engine, Easy Mode 56px+ Thumb UI, Personal Word Bank, and 100% Free Forever Offline-First."
+  "version": "11.0.0",
+  "versionCode": 11000,
+  "releaseDate": "2026-11-29",
+  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk",
+  "apkSizeBytes": 39985557,
+  "apkSizeMb": "38.13",
+  "apkSha256": "2B1E77CA79990293F74BC0A13799DAE94E68D156FA440C44056038FDEA457DDD",
+  "notesAr": "v11.0.0: مشغل القرآن بالخلفية وشاشة القفل، مستكشف صحيح البخاري بالسند المصوّر، أكاديمية النحو والصرف، محو الأمية وتعليم القراءة والكتابة بالصوت والرسم، نطق الكلمات بدون إنترنت، ومؤشر التحميلات.",
+  "notesEn": "v11.0.0: Background Quran Media3 player, Sahih al-Bukhari with visual Sanad, Nahw Academy, Voice-Guided Adult Literacy, Offline Play-Word TTS, and Privacy-Respecting GitHub Download Stats."
 }

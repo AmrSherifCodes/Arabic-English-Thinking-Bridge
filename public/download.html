@@ -126,6 +126,23 @@
       font-size: 1rem;
       color: #D1D5DB;
     }
+    .downloads-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      margin: -0.75rem auto 0;
+      padding: 0.4rem 1rem;
+      border-radius: 9999px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.32);
+      color: #67E8F9;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .downloads-pill[hidden] {
+      display: none;
+    }
     .footer {
       margin-top: 1.5rem;
       font-size: 0.85rem;
@@ -158,35 +175,41 @@
 
     <!-- DIRECT ANDROID APK DOWNLOAD CTA -->
     <a
-      href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v10.0.0/ThinkingBridge-v10.0.0.apk"
-      download="ThinkingBridge-v10.0.0.apk"
+      href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk"
+      download="ThinkingBridge-v11.0.0.apk"
       class="btn-secondary"
       style="padding: 1.15rem 1.5rem; font-size: 1.15rem; background: rgba(0, 229, 255, 0.18); color: #00E5FF; border-color: rgba(0, 229, 255, 0.55); border-radius: 16px;"
-      aria-label="تحميل تطبيق الأندرويد V10 (v10.0.0) Direct APK Download"
+      aria-label="تحميل تطبيق الأندرويد V11 (v11.0.0) Direct APK Download"
     >
       <span>📱</span>
-      <span>تحميل تطبيق الأندرويد (V10 · v10.0.0 APK · 36.58 MB) — Direct Download</span>
+      <span>تحميل تطبيق الأندرويد (V11 · v11.0.0 APK · 38.13 MB) — Direct Download</span>
     </a>
+
+    <!-- LIVE PRIVACY-RESPECTING DOWNLOAD COUNT PILL (hidden when offline/zero/null) -->
+    <div id="apk-downloads-badge" class="downloads-pill" hidden>
+      <span aria-hidden="true">⬇️</span>
+      <span id="apk-downloads-text"></span>
+    </div>
 
     <!-- RELEASE & SHA-256 INTEGRITY VERIFICATION -->
     <div class="why-card" style="padding: 1.1rem 1.25rem; border-color: rgba(0, 229, 255, 0.28);">
       <div style="display: flex; flex-direction: column; gap: 0.5rem; text-align: center;">
         <a
-          href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v10.0.0"
+          href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v11.0.0"
           target="_blank"
           rel="noopener noreferrer"
           style="color: #34D399; font-weight: 800; font-size: 0.95rem; text-decoration: underline;"
         >
-          📦 صفحة الإصدار الرسمي على GitHub (v10.0.0) · Release Notes
+          📦 صفحة الإصدار الرسمي على GitHub (v11.0.0) · Release Notes
         </a>
         <div style="font-size: 0.85rem; color: #D1D5DB;">
-          ThinkingBridge-v10.0.0.apk · 36.58 MB (38,357,681 bytes) · versionCode 10000
+          ThinkingBridge-v11.0.0.apk · 38.13 MB (39,985,557 bytes) · versionCode 11000
         </div>
         <div
           dir="ltr"
           style="direction: ltr; word-break: break-all; font-family: monospace; font-size: 0.75rem; color: #9CA3AF; background: rgba(0, 0, 0, 0.35); padding: 0.5rem 0.75rem; border-radius: 10px; user-select: all;"
         >
-          SHA-256: BC47D05E7B0B7DF591287751010924710E64923553701CA4B68051AD75D74383
+          SHA-256: 2B1E77CA79990293F74BC0A13799DAE94E68D156FA440C44056038FDEA457DDD
         </div>
       </div>
     </div>
@@ -259,5 +282,6 @@
       With thanks to Mihalis Eleftheriou & Language Transfer.
     </div>
   </div>
+  <script src="/download-stats.js" defer></script>
 </body>
 </html>

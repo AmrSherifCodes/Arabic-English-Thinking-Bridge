@@ -4,10 +4,11 @@
  * - Native Capacitor (Android/iOS): uses @capacitor-community/text-to-speech
  *   with strict BCP-47 locale mapping, language availability verification,
  *   automatic base-language fallback (e.g. de-DE -> de), and a non-intrusive
- *   Egyptian Arabic guidance toast if the offline voice pack is missing.
- * - Web / PWA browsers: uses window.speechSynthesis with explicit voice
- *   matching (waiting for voiceschanged if the voice list is not yet ready)
- *   and cancel() before every speak().
+ *   bilingual Arabic/English guidance toast if the offline voice pack is missing.
+ * - Web / PWA browsers: uses window.speechSynthesis with proper voice loading
+ *   (onvoiceschanged + timeout fallback), a 50ms delay after cancel() before
+ *   speak() to prevent the Chromium silent-cancel race condition, active
+ *   utterance retention to prevent Chrome GC bugs, and zero silent failures.
  */
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -19,9 +20,20 @@ export interface UnifiedSpeakOptions {
   pitch?: number;
   volume?: number;
   preferredVoiceName?: string;
+  isArabic?: boolean;
+  onStart?: () => void;
   onBoundary?: (charIndex: number) => void;
   onEnd?: () => void;
+  onError?: (reason: TtsFailureReason) => void;
 }
+
+export type TtsFailureReason = 'unsupported' | 'no-voice' | 'failed';
+
+/**
+ * Delay (ms) between speechSynthesis.cancel() and speechSynthesis.speak()
+ * to prevent Chromium/Chrome from silently cancelling the newly queued utterance.
+ */
+export const TTS_CANCEL_DELAY_MS = 50;
 
 const STRICT_LANG_MAP: Record<string, string> = {
   de: 'de-DE',
@@ -41,6 +53,8 @@ const STRICT_LANG_MAP: Record<string, string> = {
   ru: 'ru-RU',
   ko: 'ko-KR',
   hi: 'hi-IN',
+  el: 'el-GR',
+  he: 'he-IL',
 };
 
 const LANGUAGE_NAME_AR: Record<string, string> = {
@@ -53,15 +67,42 @@ const LANGUAGE_NAME_AR: Record<string, string> = {
   it: 'الإيطالي',
   pt: 'البرتغالي',
   ja: 'الياباني',
+  zh: 'الصيني',
+  ru: 'الروسي',
+  ko: 'الكوري',
+  hi: 'الهندي',
+  el: 'اليوناني',
+  he: 'العبري',
+};
+
+const LANGUAGE_NAME_EN: Record<string, string> = {
+  de: 'German',
+  en: 'English',
+  ar: 'Arabic',
+  tr: 'Turkish',
+  es: 'Spanish',
+  fr: 'French',
+  it: 'Italian',
+  pt: 'Portuguese',
+  ja: 'Japanese',
+  zh: 'Chinese',
+  ru: 'Russian',
+  ko: 'Korean',
+  hi: 'Hindi',
+  el: 'Greek',
+  he: 'Hebrew',
 };
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesReadyPromise: Promise<SpeechSynthesisVoice[]> | null = null;
 let lastToastAt = 0;
+let speakSequenceId = 0;
+let pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
+const activeUtterances = new Set<SpeechSynthesisUtterance>();
 
 /**
- * Strictly maps short language codes to BCP-47 locales:
- * de -> de-DE, en -> en-US, ar -> ar-EG, tr -> tr-TR.
+ * Strictly maps short language codes to explicit BCP-47 locales:
+ * en -> en-US, ar -> ar-EG, de -> de-DE, es -> es-ES, it -> it-IT, fr -> fr-FR, etc.
  */
 export function normalizeTtsLang(lang?: string, text?: string): string {
   const raw = (lang || '').trim().replace('_', '-');
@@ -99,34 +140,67 @@ export function normalizeTtsLang(lang?: string, text?: string): string {
   return 'en-US';
 }
 
-export function showMissingVoiceToast(lang: string): void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+export function buildMissingVoiceMessage(
+  lang: string,
+  reason: TtsFailureReason = 'no-voice',
+  isArabic?: boolean
+): string {
+  const base = lang.split('-')[0].toLowerCase();
+  const langAr = LANGUAGE_NAME_AR[base] || lang;
+  const langEn = LANGUAGE_NAME_EN[base] || lang;
+
+  let arMsg: string;
+  let enMsg: string;
+
+  if (reason === 'unsupported') {
+    arMsg = '🔊 محرك النطق الصوتي غير مدعوم على هذا المتصفح أو الجهاز — جرّب Chrome أو فعّل خدمة النطق في إعدادات الجهاز.';
+    enMsg = '🔊 Speech audio engine is unavailable on this browser/device — try Chrome or enable Text-to-Speech in device settings.';
+  } else if (reason === 'failed') {
+    arMsg = `🔊 تعذّر تشغيل نطق ${langAr} (${lang}) — تأكد من رفع الصوت وتفعيل خدمة النطق على جهازك.`;
+    enMsg = `🔊 Could not play ${langEn} (${lang}) audio — check device volume and Text-to-Speech settings.`;
+  } else {
+    arMsg = `🔊 صوت ${langAr} (${lang}) غير متاح على جهازك — فعّل محرك النطق وحمّل حزمة اللغة من إعدادات الجهاز.`;
+    enMsg = `🔊 ${langEn} (${lang}) voice is not installed on this device — download the language voice pack in system TTS settings.`;
+  }
+
+  if (isArabic === true) return arMsg;
+  if (isArabic === false) return enMsg;
+  return `${arMsg}\n${enMsg}`;
+}
+
+export function showMissingVoiceToast(
+  lang: string,
+  reason: TtsFailureReason = 'no-voice',
+  isArabic?: boolean
+): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
   const now = Date.now();
-  if (now - lastToastAt < 2500) return;
+  if (now - lastToastAt < 2000) return;
   lastToastAt = now;
 
   const existing = document.getElementById('tb-offline-voice-toast');
   if (existing) existing.remove();
 
-  const base = lang.split('-')[0].toLowerCase();
-  const langLabel = LANGUAGE_NAME_AR[base] || lang;
-
   const toast = document.createElement('div');
   toast.id = 'tb-offline-voice-toast';
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
-  toast.setAttribute('dir', 'rtl');
+  toast.setAttribute('dir', isArabic === false ? 'ltr' : 'rtl');
   toast.className =
-    'fixed bottom-24 start-1/2 -translate-x-1/2 z-[120] max-w-[92vw] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0B1C33]/95 text-amber-200 border border-amber-400/60 shadow-2xl text-xs font-bold text-center leading-relaxed backdrop-blur-md';
-  toast.innerText =
-    base === 'de'
-      ? '🔊 صوت الألماني أوفلاين غير متاح على جهازك — فعّل Google Speech Services وحمّل حزمة اللغة الألمانية (Deutsch) من إعدادات أندرويد.'
-      : `🔊 حزمة الصوت ${langLabel} أوفلاين غير مثبتة — فعّل Google Speech Services وحمّل اللغة (${lang}) من إعدادات أندرويد.`;
+    'fixed bottom-24 start-1/2 -translate-x-1/2 z-[120] max-w-[92vw] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0B1C33]/95 text-amber-200 border border-amber-400/60 shadow-2xl text-xs font-bold text-center leading-relaxed backdrop-blur-md whitespace-pre-line';
+  toast.textContent = buildMissingVoiceMessage(lang, reason, isArabic);
 
   document.body.appendChild(toast);
   window.setTimeout(() => {
     if (toast.parentNode) toast.parentNode.removeChild(toast);
   }, 5000);
+}
+
+/**
+ * Reset internal toast throttle (useful in unit tests).
+ */
+export function resetTtsToastThrottle(): void {
+  lastToastAt = 0;
 }
 
 function loadWebVoices(): Promise<SpeechSynthesisVoice[]> {
@@ -230,7 +304,7 @@ export function pickWebVoice(
     if (isOffline) {
       s += v.localService ? 100 : -100;
     } else {
-      if (/google|natural|neural|anna|petra|markus|helena|katja|conrad/i.test(v.name)) s += 30;
+      if (/google|natural|neural|anna|petra|markus|helena|katja|conrad|aria|ava|salma/i.test(v.name)) s += 30;
       if (v.localService) s += 10;
     }
     return s;
@@ -240,22 +314,39 @@ export function pickWebVoice(
 }
 
 export async function speakWithWebSpeech(options: UnifiedSpeakOptions): Promise<boolean> {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    options.onEnd?.();
-    return false;
-  }
+  const clean = (options.text || '').trim();
+  const resolvedLang = normalizeTtsLang(options.lang, clean);
 
-  const clean = options.text.trim();
   if (!clean) {
     options.onEnd?.();
     return false;
   }
 
-  const resolvedLang = normalizeTtsLang(options.lang, clean);
+  if (
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window) ||
+    typeof SpeechSynthesisUtterance === 'undefined'
+  ) {
+    showMissingVoiceToast(resolvedLang, 'unsupported', options.isArabic);
+    options.onError?.('unsupported');
+    options.onEnd?.();
+    return false;
+  }
+
   const clampedRate = Math.max(0.5, Math.min(1.5, options.rate ?? 1.0));
+  const seqId = ++speakSequenceId;
+
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
 
   try {
     const voices = await loadWebVoices();
+    if (seqId !== speakSequenceId) {
+      options.onEnd?.();
+      return false;
+    }
 
     try {
       window.speechSynthesis.cancel();
@@ -264,36 +355,98 @@ export async function speakWithWebSpeech(options: UnifiedSpeakOptions): Promise<
       /* ignore */
     }
 
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.lang = resolvedLang;
-    utterance.rate = clampedRate;
-    utterance.pitch = options.pitch ?? 1.0;
-    utterance.volume = options.volume ?? 1.0;
-
     const chosenVoice = pickWebVoice(voices, resolvedLang, options.preferredVoiceName);
-    if (chosenVoice) {
-      utterance.voice = chosenVoice;
-      utterance.lang = chosenVoice.lang || resolvedLang;
-    } else if (typeof navigator !== 'undefined' && navigator.onLine === false && voices.length > 0) {
-      showMissingVoiceToast(resolvedLang);
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    if (!chosenVoice && voices.length > 0 && isOffline) {
+      showMissingVoiceToast(resolvedLang, 'no-voice', options.isArabic);
     }
 
-    if (options.onBoundary) {
-      utterance.onboundary = (e: SpeechSynthesisEvent) => {
-        options.onBoundary?.(e.charIndex);
-      };
-    }
-    utterance.onend = () => {
-      options.onEnd?.();
-    };
-    utterance.onerror = () => {
-      options.onEnd?.();
-    };
+    // 50ms delay after cancel() prevents the Chromium/Chrome silent-cancel race condition
+    return await new Promise<boolean>((resolve) => {
+      pendingSpeakTimer = setTimeout(() => {
+        pendingSpeakTimer = null;
+        if (seqId !== speakSequenceId) {
+          options.onEnd?.();
+          resolve(false);
+          return;
+        }
 
-    window.speechSynthesis.speak(utterance);
-    return true;
+        let finished = false;
+        let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+        const finish = (ok: boolean, reason?: TtsFailureReason) => {
+          if (finished) return;
+          finished = true;
+          if (safetyTimer !== null) {
+            clearTimeout(safetyTimer);
+            safetyTimer = null;
+          }
+          activeUtterances.delete(utterance);
+          if (reason) {
+            showMissingVoiceToast(resolvedLang, reason, options.isArabic);
+            options.onError?.(reason);
+          }
+          options.onEnd?.();
+          resolve(ok);
+        };
+
+        const utterance = new SpeechSynthesisUtterance(clean);
+        utterance.lang = chosenVoice?.lang || resolvedLang;
+        utterance.rate = clampedRate;
+        utterance.pitch = options.pitch ?? 1.0;
+        utterance.volume = options.volume ?? 1.0;
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
+
+        activeUtterances.add(utterance);
+
+        utterance.onstart = () => {
+          options.onStart?.();
+        };
+
+        if (options.onBoundary) {
+          utterance.onboundary = (e: SpeechSynthesisEvent) => {
+            options.onBoundary?.(e.charIndex);
+          };
+        }
+
+        utterance.onend = () => {
+          finish(true);
+        };
+
+        utterance.onerror = (ev: SpeechSynthesisErrorEvent) => {
+          const errCode = ev?.error;
+          if (errCode === 'canceled' || errCode === 'interrupted') {
+            finish(false);
+            return;
+          }
+          const reason: TtsFailureReason =
+            errCode === 'language-unavailable' || errCode === 'voice-unavailable'
+              ? 'no-voice'
+              : 'failed';
+          finish(false, reason);
+        };
+
+        // Safety timeout in case a mobile browser swallows onend without firing it
+        const estimatedMs = Math.max(4000, Math.min(20000, Math.ceil((clean.length * 140) / clampedRate) + 2500));
+        safetyTimer = setTimeout(() => {
+          finish(true);
+        }, estimatedMs);
+
+        try {
+          options.onStart?.();
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('[offlineTts] Web Speech speak error:', err);
+          finish(false, 'failed');
+        }
+      }, TTS_CANCEL_DELAY_MS);
+    });
   } catch (err) {
     console.warn('[offlineTts] Web Speech error:', err);
+    showMissingVoiceToast(resolvedLang, 'failed', options.isArabic);
+    options.onError?.('failed');
     options.onEnd?.();
     return false;
   }
@@ -339,6 +492,13 @@ async function resolveNativeSupportedLang(requestedLang: string): Promise<string
 }
 
 export async function stopUnifiedTts(): Promise<void> {
+  speakSequenceId++;
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  activeUtterances.clear();
+
   if (Capacitor.isNativePlatform()) {
     try {
       await TextToSpeech.stop();
@@ -374,14 +534,19 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
 
       const supportedLang = await resolveNativeSupportedLang(resolvedLang);
       if (!supportedLang) {
-        showMissingVoiceToast(resolvedLang);
-        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-          return speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
+        // Attempt direct speak with resolvedLang if engine reports empty list on some OEMs,
+        // otherwise fall back or show friendly toast.
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          const webOk = await speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
+          if (webOk) return true;
         }
+        showMissingVoiceToast(resolvedLang, 'no-voice', options.isArabic);
+        options.onError?.('no-voice');
         options.onEnd?.();
         return false;
       }
 
+      options.onStart?.();
       await TextToSpeech.speak({
         text: clean,
         lang: supportedLang,
@@ -394,16 +559,38 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
       return true;
     } catch (err) {
       console.warn('[offlineTts] Native TTS error:', err);
-      showMissingVoiceToast(resolvedLang);
-      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        return speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const webOk = await speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
+        if (webOk) return true;
       }
+      showMissingVoiceToast(resolvedLang, 'failed', options.isArabic);
+      options.onError?.('failed');
       options.onEnd?.();
       return false;
     }
   }
 
   return speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
+}
+
+/**
+ * Unified `speakText(text, lang, rate)` service:
+ * - On Android/Capacitor native: uses `@capacitor-community/text-to-speech` as primary.
+ * - On Web/PWA: uses `window.speechSynthesis` with voice loading + 50ms cancel() delay + explicit lang codes.
+ * - Zero silent failures: shows a friendly Arabic/English toast if no voice/engine is available.
+ */
+export function speakText(
+  text: string,
+  lang: string = 'en-US',
+  rate: number = 1.0,
+  extraOptions?: Omit<UnifiedSpeakOptions, 'text' | 'lang' | 'rate'>
+): Promise<boolean> {
+  return speakUnified({
+    ...extraOptions,
+    text,
+    lang,
+    rate,
+  });
 }
 
 // Pre-warm voices on browser load

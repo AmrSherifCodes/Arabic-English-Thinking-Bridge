@@ -35,12 +35,16 @@ const TravelScenariosModal = lazy(() => import('../components/TravelScenariosMod
 const TravelSprintModal = lazy(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
 const WordBankModal = lazy(() => import('../components/WordBankModal').then((m) => ({ default: m.WordBankModal })));
 const QuranSanctuaryView = lazy(() => import('../features/quran/QuranSanctuaryView').then((m) => ({ default: m.QuranSanctuaryView })));
+const NahwAcademyView = lazy(() => import('../features/nahw/NahwAcademyView').then((m) => ({ default: m.NahwAcademyView })));
+const BukhariExplorerView = lazy(() => import('../features/hadith/BukhariExplorerView').then((m) => ({ default: m.BukhariExplorerView })));
+const LiteracyHubView = lazy(() => import('../features/literacy/LiteracyHubView').then((m) => ({ default: m.LiteracyHubView })));
 
-/** Lightweight Midnight Navy inline skeleton — never a full-screen dark splash blocker */
+/** Lightweight Midnight Navy inline skeleton — zero white flash on lazy route transitions */
 export function InlineFallback() {
   return (
-    <div className="w-full p-4 flex items-center justify-center">
-      <div className="w-full max-w-md h-32 rounded-3xl bg-[#131C31] animate-pulse border border-slate-400/15" />
+    <div className="min-h-[100dvh] w-full bg-[#0B1120] p-4 flex flex-col items-center justify-center gap-4">
+      <div className="w-full max-w-md h-24 rounded-3xl bg-[#131C31] animate-pulse border border-slate-400/15" />
+      <div className="w-full max-w-md h-40 rounded-3xl bg-[#131C31]/80 animate-pulse border border-slate-400/10" />
     </div>
   );
 }
@@ -266,6 +270,53 @@ export function LazyRouteOverlays({
             modals.setLaunchGateOpen(false);
             setView({ name: 'shell' });
           }}
+        />
+      )}
+
+      {view.name === 'nahw' && (
+        <NahwAcademyView
+          onBack={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/app');
+              }
+            } catch {}
+            modals.setLaunchGateOpen(false);
+            setView({ name: 'shell' });
+          }}
+          onXpEarned={onScenarioXpEarned}
+          onToast={onToast}
+        />
+      )}
+
+      {view.name === 'hadith' && (
+        <BukhariExplorerView
+          isArabic={isArabic}
+          onBack={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/app');
+              }
+            } catch {}
+            setView({ name: 'shell' });
+            modals.setLaunchGateOpen(true);
+          }}
+        />
+      )}
+
+      {view.name === 'literacy' && (
+        <LiteracyHubView
+          onBack={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/app');
+              }
+            } catch {}
+            setView({ name: 'shell' });
+            modals.setLaunchGateOpen(true);
+          }}
+          onXpEarned={onScenarioXpEarned}
+          onToast={onToast}
         />
       )}
 

@@ -458,9 +458,9 @@ export function PathView({
         : `${targetNameEn} Name Forge`;
 
   // ============================================================
-  // TRUE KIDS / ELDERLY EASY MODE HOME (uiMode === 'simple')
-  // Zero XP noise, zero secondary tabs, zero dense badges.
-  // Only: Active Lesson Giant Card + Giant Word Bank + Giant Change Mode
+  // CALM, DIGNIFIED SIMPLE MODE HOME (uiMode === 'simple')
+  // Intentional single-column cards, balanced Arabic typography,
+  // 1 clear 56px pill action per card, zero neon clutter.
   // ============================================================
   if (uiMode === 'simple') {
     const activeTitle = nextLessonToPlay
@@ -474,39 +474,57 @@ export function PathView({
     const speakEasyPrompt = () => {
       unlockAudio();
       const text = isArabic
-        ? `اضغط على الزر الأخضر الكبير للبدء في ${activeTitle}`
-        : `Tap the big green button to start ${activeTitle}`;
+        ? `درسك الآن هو ${activeTitle}. اضغط على ابدأ الدرس الآن.`
+        : `Your lesson is ${activeTitle}. Tap Start Lesson Now.`;
       void speakUnified({ text, lang: isArabic ? 'ar-EG' : 'en-US', rate: 0.85 });
     };
 
     return (
       <div
         data-testid="easy-mode-home"
-        className="w-full max-w-md mx-auto min-h-[calc(100dvh-2rem)] flex flex-col justify-between gap-4 py-2"
+        className="w-full max-w-md mx-auto flex flex-col gap-4 py-1 pb-10"
         dir={isArabic ? 'rtl' : 'ltr'}
       >
-        {/* Center Stage: Giant Glowing Active Lesson Card */}
-        <section className="flex-1 flex flex-col justify-center p-5 rounded-[28px] border-2 border-[#10B981]/60 bg-[#131C31] shadow-2xl space-y-5 text-center">
+        {/* Card 1: Active Lesson — Calm Primary Focus */}
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 flex flex-col gap-5 text-start"
+          style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42)' }}
+        >
           <div className="flex items-center justify-between gap-3">
-            <AmrGuide mood="welcome" isArabic={isArabic} size={84} />
+            <div className="flex items-center gap-3 min-w-0">
+              <AmrGuide mood="welcome" isArabic={isArabic} size={64} />
+              <div className="min-w-0">
+                <span className="text-[15px] font-bold text-emerald-300/90 block">
+                  {isArabic ? 'درسك الجاهز الآن' : 'Ready For You'}
+                </span>
+                <span className="text-[14px] text-[#94A3B8] block">
+                  {isArabic
+                    ? `${completedLevelCount} من ${allLevelLessons.length} دروس مكتملة`
+                    : `${completedLevelCount} of ${allLevelLessons.length} completed`}
+                </span>
+              </div>
+            </div>
+
             <button
               type="button"
               data-testid="easy-home-audio-btn"
               onClick={speakEasyPrompt}
               aria-label={isArabic ? 'استمع للإرشاد' : 'Listen to guide'}
-              className="min-h-[60px] min-w-[60px] rounded-2xl bg-[#10B981]/20 border-2 border-[#10B981] text-[#10B981] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+              className="h-12 w-12 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-emerald-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
             >
-              <Volume2 size={30} />
+              <Volume2 size={22} />
             </button>
           </div>
 
-          <div className="space-y-1.5 text-start">
-            <span className="inline-block px-3 py-1 rounded-full text-xs font-black bg-[#10B981]/20 text-[#10B981]">
-              {isArabic ? 'الدرس الجاهز لك الآن' : 'Ready For You Now'}
-            </span>
-            <h1 className="text-2xl font-black text-[#F8FAFC] leading-snug">
+          <div className="space-y-1.5">
+            <h1 className="text-[24px] font-bold text-[#F8FAFC] leading-relaxed break-words">
               {activeTitle}
             </h1>
+            <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+              {isArabic
+                ? 'تمرين هادئ وواضح بالصوت — بدون استعجال.'
+                : 'A calm, clear audio lesson at your own pace.'}
+            </p>
           </div>
 
           <button
@@ -515,40 +533,75 @@ export function PathView({
             onClick={() => {
               if (nextLessonToPlay) onSelectLesson(nextLessonToPlay);
             }}
-            className="w-full min-h-[68px] px-5 py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-3 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate"
+            className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition"
+            style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
           >
-            <Play size={26} className="fill-current shrink-0" />
-            <span>{isArabic ? 'اضغط هنا للبدء' : 'Tap Here to Start'}</span>
+            <Play size={22} className="fill-current shrink-0" />
+            <span>{isArabic ? 'ابدأ الدرس الآن' : 'Start Lesson Now'}</span>
           </button>
         </section>
 
-        {/* Bottom Giant 2-Button Thumb Stack: Word Bank + Change Mode */}
-        <div className="space-y-3 shrink-0">
+        {/* Card 2: Personal Word Bank */}
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/12 border border-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+              <BookmarkCheck size={24} />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                {isArabic ? 'بنك الكلمات' : 'Word Bank'}
+              </h2>
+              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                {isArabic
+                  ? `${wordBankCount} كلمة محفوظة للمراجعة الهادئة`
+                  : `${wordBankCount} saved words to review`}
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
             data-testid="easy-home-wordbank"
             onClick={() => onOpenWordBank?.()}
-            className="w-full min-h-[62px] px-5 py-3.5 rounded-2xl border-2 border-[#F59E0B]/50 bg-[#131C31] text-[#F8FAFC] font-black text-lg flex items-center justify-between gap-3 cursor-pointer tb-btn-3d"
+            className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-amber-400/25 text-[#FEF3C7] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
           >
-            <span className="flex items-center gap-3">
-              <BookmarkCheck size={26} className="text-[#FBBF24] shrink-0" />
-              <span>{isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
-            </span>
-            <span className="px-3 py-1 rounded-full text-sm font-black bg-[#F59E0B]/20 text-[#FBBF24]">
-              {wordBankCount}
-            </span>
+            <span>{isArabic ? 'افتح بنك الكلمات' : 'Open Word Bank'}</span>
           </button>
+        </section>
+
+        {/* Card 3: Settings & Dialect */}
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-sky-500/12 border border-sky-400/20 text-sky-300 flex items-center justify-center shrink-0">
+              <SlidersHorizontal size={22} />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                {isArabic ? 'اللغة والإعدادات' : 'Language & Settings'}
+              </h2>
+              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                {isArabic
+                  ? 'غيّر أسلوب الشرح أو افتح بوابة البداية'
+                  : 'Change dialect or open the Launch Gate'}
+              </p>
+            </div>
+          </div>
 
           <button
             type="button"
             data-testid="easy-home-change-mode"
             onClick={() => (onOpenModeSettings ? onOpenModeSettings() : onOpenPreferences?.())}
-            className="w-full min-h-[62px] px-5 py-3.5 rounded-2xl border-2 border-slate-500/40 bg-[#1B2742] text-[#F8FAFC] font-black text-lg flex items-center justify-center gap-3 cursor-pointer tb-btn-3d"
+            className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
           >
-            <SlidersHorizontal size={24} className="text-[#22D3EE] shrink-0" />
-            <span>{isArabic ? 'تغيير الوضع / الإعدادات' : 'Change Mode / Settings'}</span>
+            <span>{isArabic ? 'فتح الإعدادات' : 'Open Settings'}</span>
           </button>
-        </div>
+        </section>
 
         {placementOpen && (
           <Suspense fallback={null}>
@@ -605,18 +658,6 @@ export function PathView({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setUiMode('simple')}
-              className="min-h-[48px] px-3 py-1.5 rounded-2xl text-xs font-black border cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--ink)',
-              }}
-            >
-              {isArabic ? 'بسيط' : 'Easy'}
-            </button>
             <button
               type="button"
               onClick={() => setLevelMapOpen(true)}

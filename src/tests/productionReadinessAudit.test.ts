@@ -65,7 +65,7 @@ describe('Production Readiness & Human-Use Audit Regressions (v6.0.0 V6 Edition)
     assert.equal(normalizeTtsLang('tr'), 'tr-TR');
   });
 
-  it('4. V10 manifests and APK download links align cleanly on v10.0.0 (versionCode 10000)', () => {
+  it('4. V11 manifests and APK download links align cleanly on v11.0.0 (versionCode 11000)', () => {
     const filesToCheck = [
       'src/components/LandingPage.tsx',
       'src/App.tsx',
@@ -78,18 +78,18 @@ describe('Production Readiness & Human-Use Audit Regressions (v6.0.0 V6 Edition)
       for (const match of matches) {
         assert.equal(
           match,
-          'releases/download/v10.0.0/ThinkingBridge-v10.0.0.apk',
+          'releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk',
           `Outdated APK URL "${match}" found in ${relPath}`
         );
       }
     }
 
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkg.version, '10.0.0', 'package.json version must be 10.0.0');
+    assert.equal(pkg.version, '11.0.0', 'package.json version must be 11.0.0');
 
     const gradleContent = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
-    assert.ok(gradleContent.includes('versionCode 10000'), 'build.gradle must specify versionCode 10000');
-    assert.ok(gradleContent.includes('versionName "10.0.0"'), 'build.gradle must specify versionName "10.0.0"');
+    assert.ok(gradleContent.includes('versionCode 11000'), 'build.gradle must specify versionCode 11000');
+    assert.ok(gradleContent.includes('versionName "11.0.0"'), 'build.gradle must specify versionName "11.0.0"');
 
     const qrPath = path.join(ROOT, 'public/paypal-qr.png');
     assert.ok(fs.existsSync(qrPath), 'public/paypal-qr.png must exist');

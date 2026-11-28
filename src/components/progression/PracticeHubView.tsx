@@ -93,73 +93,88 @@ export function PracticeHubView({
 
   if (uiMode === 'simple') {
     return (
-      <div className="space-y-6 max-w-md md:max-w-2xl lg:max-w-3xl mx-auto pb-32 sm:pb-36" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/90 via-[#0B1C33] to-[#0E2746] border-2 border-emerald-500/50 shadow-2xl text-start space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              🟢 الوضع البسيط — القاموس والتدريب
-            </span>
-            <button
-              onClick={() => setUiMode('pro')}
-              className="min-h-[48px] px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-xs transition border border-amber-500/40 cursor-pointer"
-            >
-              ⚡ الوضع المتقدم
-            </button>
-          </div>
-          <h2 className="text-xl font-black text-white">أدوات التعلم الأساسية</h2>
-          <p className="text-xs text-slate-300">أدوات سهلة ومباشرة لممارسة النطق والكلمات.</p>
-        </div>
+      <div className="flex flex-col gap-4 max-w-md mx-auto pb-16" dir={isArabic ? 'rtl' : 'ltr'}>
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 text-start space-y-2"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+        >
+          <span className="text-[15px] font-bold text-emerald-300/90 block">
+            {isArabic ? 'الوضع البسيط' : 'Simple Mode'}
+          </span>
+          <h2 className="text-[24px] font-bold text-[#F8FAFC] leading-relaxed">
+            {isArabic ? 'أدوات التدريب الأساسية' : 'Core Practice Tools'}
+          </h2>
+          <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+            {isArabic ? 'أدوات هادئة ومباشرة لممارسة النطق والكلمات.' : 'Calm, direct tools to practice words and pronunciation.'}
+          </p>
+        </section>
 
-        <div className="grid grid-cols-1 gap-4">
-          {onOpenDictionary && (
-            <button
-              onClick={onOpenDictionary}
-              className="p-5 rounded-3xl bg-[#0B1C33] border border-cyan-500/30 hover:border-cyan-400 transition text-start flex items-center justify-between cursor-pointer shadow-lg"
-            >
-              <div className="space-y-1">
-                <span className="text-2xl">📖</span>
-                <h3 className="font-black text-base text-white">القاموس الناطق</h3>
-                <p className="text-xs text-slate-300">بحث سريع في الكلمات مع الصوت والمعنى.</p>
-              </div>
-              <span className="text-xl text-cyan-300 font-bold">←</span>
-            </button>
-          )}
-
-          {onOpenPronunciation && (
-            <button
-              onClick={onOpenPronunciation}
-              className="p-5 rounded-3xl bg-[#0B1C33] border border-cyan-500/30 hover:border-cyan-400 transition text-start flex items-center justify-between cursor-pointer shadow-lg"
-            >
-              <div className="space-y-1">
-                <span className="text-2xl">🎙️</span>
-                <h3 className="font-black text-base text-white">تمرين النطق البسيط</h3>
-                <p className="text-xs text-slate-300">سجّل صوتك وقارن نطقك محلياً.</p>
-              </div>
-              <span className="text-xl text-cyan-300 font-bold">←</span>
-            </button>
-          )}
-
-          <button
-            onClick={onOpenFlashcards}
-            className="p-5 rounded-3xl bg-[#0B1C33] border border-cyan-500/30 hover:border-cyan-400 transition text-start flex items-center justify-between cursor-pointer shadow-lg"
+        {onOpenDictionary && (
+          <section
+            className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.34)' }}
           >
             <div className="space-y-1">
-              <span className="text-2xl">🃏</span>
-              <h3 className="font-black text-base text-white">بطاقات المراجعة السريعة</h3>
-              <p className="text-xs text-slate-300">راجع الكلمات وحافظ على الذاكرة.</p>
+              <h3 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                {isArabic ? 'القاموس الناطق' : 'Speaking Dictionary'}
+              </h3>
+              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                {isArabic ? 'ابحث عن أي كلمة واسمع نطقها بوضوح.' : 'Look up any word and hear it clearly.'}
+              </p>
             </div>
-            <span className="text-xl text-cyan-300 font-bold">←</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onOpenDictionary}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[18px] cursor-pointer active:scale-[0.98] transition"
+            >
+              {isArabic ? 'افتح القاموس' : 'Open Dictionary'}
+            </button>
+          </section>
+        )}
 
-        <div className="text-center pt-2">
-          <button
-            onClick={() => setUiMode('pro')}
-            className="min-h-[48px] inline-flex items-center justify-center text-xs font-bold text-[var(--accent)] hover:underline cursor-pointer p-2"
+        {onOpenPronunciation && (
+          <section
+            className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.34)' }}
           >
-            عرض كل أدوات الوضع المتقدم (المحادثة، Corporate، القصة...) ⚡
+            <div className="space-y-1">
+              <h3 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                {isArabic ? 'تمرين النطق' : 'Pronunciation Practice'}
+              </h3>
+              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                {isArabic ? 'سجّل صوتك وقارن نطقك بسهولة.' : 'Record your voice and compare calmly.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenPronunciation}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-[18px] cursor-pointer active:scale-[0.98] transition"
+            >
+              {isArabic ? 'ابدأ تمرين النطق' : 'Start Pronunciation'}
+            </button>
+          </section>
+        )}
+
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.34)' }}
+        >
+          <div className="space-y-1">
+            <h3 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+              {isArabic ? 'بطاقات المراجعة' : 'Review Flashcards'}
+            </h3>
+            <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+              {isArabic ? 'راجع الكلمات وحافظ على الذاكرة.' : 'Review words and strengthen memory.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenFlashcards}
+            className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-[18px] cursor-pointer active:scale-[0.98] transition"
+          >
+            {isArabic ? 'افتح البطاقات' : 'Open Flashcards'}
           </button>
-        </div>
+        </section>
       </div>
     );
   }

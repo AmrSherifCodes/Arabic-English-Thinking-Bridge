@@ -844,7 +844,7 @@ export function LessonRunner({
         <div className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b border-border flex items-center gap-2 bg-[#06101c]/95 backdrop-blur-md shrink-0 overflow-hidden">
           <button
             onClick={() => setShowExitConfirm(true)}
-            className="px-3 py-2 min-h-[46px] min-w-[46px] flex items-center justify-center gap-1 rounded-2xl bg-[#1B2742] border border-slate-500/40 text-[#F8FAFC] hover:text-white font-black text-xs sm:text-sm transition cursor-pointer shrink-0 whitespace-nowrap"
+            className={`${uiMode === 'simple' ? 'px-4 h-11 rounded-full text-sm' : 'px-3 py-2 min-h-[46px] min-w-[46px] rounded-2xl text-xs sm:text-sm'} flex items-center justify-center gap-1 bg-[#1B2742] border border-slate-400/25 text-[#F8FAFC] hover:text-white font-bold transition cursor-pointer shrink-0 whitespace-nowrap`}
             aria-label={isArabic ? 'رجوع' : 'Back'}
           >
             <span>{isArabic ? '→ رجوع' : '← Back'}</span>
@@ -855,6 +855,15 @@ export function LessonRunner({
               style={{ width: `${progressPercent}%` }}
             />
           </div>
+          {uiMode === 'simple' && (
+            <span
+              data-testid="lesson-step-counter"
+              className="text-sm font-bold text-[#CBD5E1] tabular-nums whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full bg-[#131C31] border border-slate-400/20"
+              dir="ltr"
+            >
+              {currentIndex + 1} / {exercises.length}
+            </span>
+          )}
           {uiMode !== 'simple' && (
             <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
               {/* Auto-hide ❤️ ∞ when Fever Mode (x2/x3/x5) activates so header NEVER squeezes */}
@@ -871,11 +880,10 @@ export function LessonRunner({
               ) : (
                 <span
                   data-testid="combo-flame"
-                  className={`px-2 py-1 rounded-full border text-xs font-black whitespace-nowrap ${
-                    isGoldFever
-                      ? 'bg-amber-400/25 border-amber-400 text-amber-200'
-                      : 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
-                  }`}
+                  className={`px-2 py-1 rounded-full border text-xs font-black whitespace-nowrap ${isGoldFever
+                    ? 'bg-amber-400/25 border-amber-400 text-amber-200'
+                    : 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                    }`}
                 >
                   🔥 x{sessionStreak >= 5 ? 5 : sessionStreak >= 3 ? 3 : 2}
                 </span>
@@ -1044,6 +1052,7 @@ export function LessonRunner({
               word={pendingNewWord.word}
               translationAr={pendingNewWord.translationAr}
               egyptianHook={pendingNewWord.egyptianHook}
+              targetLang={activeTargetLang}
               isArabic={isArabic}
               onCollect={() => {
                 const res = unlockWordInBank({
@@ -1062,7 +1071,14 @@ export function LessonRunner({
           ) : (
             <>
               {/* Top Visual Stage: Reacting 2D Guide Avatar + Full-Width Clean Prompt Card */}
-              <div className="p-3.5 rounded-3xl border space-y-2.5" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+              <div
+                className={`${uiMode === 'simple' ? 'p-5 space-y-3 border-slate-400/15' : 'p-3.5 space-y-2.5'} rounded-3xl border`}
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: uiMode === 'simple' ? 'rgba(148, 163, 184, 0.16)' : 'var(--border)',
+                  boxShadow: uiMode === 'simple' ? '0 10px 28px rgba(2, 6, 23, 0.36)' : undefined,
+                }}
+              >
                 {uiMode !== 'simple' && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-black uppercase tracking-wider text-[#10B981]">
@@ -1091,7 +1107,7 @@ export function LessonRunner({
                     </div>
                   </div>
                 )}
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <AmrGuide
                     mood={((): MascotMood => {
                       if (isAnswered) return isCorrect ? (sessionStreak >= 5 ? 'cheer' : sessionStreak >= 2 ? 'celebrate' : 'proud') : 'encourage';
@@ -1101,9 +1117,9 @@ export function LessonRunner({
                       return 'study';
                     })()}
                     isArabic={isArabic}
-                    size={uiMode === 'simple' ? 58 : 56}
+                    size={uiMode === 'simple' ? 60 : 56}
                   />
-                  <div className="min-w-0 flex-1 text-start">
+                  <div className="min-w-0 flex-1 text-start space-y-1">
                     {isFever && (
                       <span
                         data-testid="fever-hype-line"
@@ -1116,11 +1132,14 @@ export function LessonRunner({
                       </span>
                     )}
                     {uiMode === 'simple' && (
-                      <span className="text-xs font-black text-[#10B981] block mb-0.5">
+                      <span className="text-[15px] font-bold text-emerald-300/90 block">
                         {isArabic ? 'رتّب الجملة بالإنجليزي:' : 'Build in English:'}
                       </span>
                     )}
-                    <h2 className="text-lg sm:text-xl font-black text-[#F8FAFC] leading-snug break-words" dir={!isArabic ? 'ltr' : 'auto'}>
+                    <h2
+                      className={`${uiMode === 'simple' ? 'text-[22px] sm:text-[24px] font-bold leading-relaxed' : 'text-lg sm:text-xl font-black leading-snug'} text-[#F8FAFC] break-words`}
+                      dir={!isArabic ? 'ltr' : 'auto'}
+                    >
                       {isArabic ? currentExercise.promptAr : (currentExercise.promptEn || currentExercise.promptAr)}
                     </h2>
                   </div>
@@ -1164,8 +1183,7 @@ export function LessonRunner({
                             }}
                             dir={isTargetRtl ? 'rtl' : 'ltr'}
                             style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
-                            className={`${uiMode === 'simple' ? 'px-4 py-2.5 min-h-[56px] text-base' : 'px-3.5 py-2 min-h-[50px] text-sm'} rounded-2xl font-black flex flex-col items-center justify-center cursor-pointer tb-btn-3d ${deGenderClass ? deGenderClass : 'bg-[#22D3EE]/20 border border-[#22D3EE] text-[#F8FAFC]'
-                              }`}
+                            className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border border-emerald-400/40 bg-emerald-500/15 text-[#F8FAFC]' : 'px-3.5 py-2 min-h-[50px] text-sm rounded-2xl font-black tb-btn-3d ' + (deGenderClass ? deGenderClass : 'bg-[#22D3EE]/20 border border-[#22D3EE] text-[#F8FAFC]')} flex flex-col items-center justify-center cursor-pointer transition active:scale-[0.97]`}
                           >
                             <span>{chip}</span>
                             {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold text-[#CBD5E1] mt-0.5 leading-none" dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
@@ -1401,11 +1419,13 @@ export function LessonRunner({
                         }}
                         dir={isTargetRtl ? 'rtl' : 'ltr'}
                         style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
-                        className={`${uiMode === 'simple' ? 'px-5 py-3 min-h-[58px] text-base' : 'px-4 py-2.5 min-h-[52px] text-sm'} rounded-2xl font-black flex flex-col items-center justify-center transition cursor-pointer tb-btn-3d ${isSelected
-                          ? 'opacity-30 bg-[#131C31] border border-slate-500/20 text-[#CBD5E1] cursor-not-allowed'
+                        className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border' : 'px-4 py-2.5 min-h-[52px] text-sm rounded-2xl font-black tb-btn-3d'} flex flex-col items-center justify-center transition cursor-pointer active:scale-[0.97] ${isSelected
+                          ? 'opacity-30 bg-[#131C31] border-slate-500/20 text-[#CBD5E1] cursor-not-allowed'
                           : deGenderClass
                             ? `${deGenderClass} hover:opacity-90`
-                            : 'tb-btn-surface hover:border-[#10B981]/60'
+                            : uiMode === 'simple'
+                              ? 'bg-[#1B2742] border-slate-400/20 text-[#F8FAFC] hover:border-emerald-400/45'
+                              : 'tb-btn-surface hover:border-[#10B981]/60'
                           }`}
                       >
                         <span>{chip}</span>
@@ -1492,20 +1512,36 @@ export function LessonRunner({
                     : !userInput.trim()
                 }
                 aria-label={isArabic ? 'تحقق من البناء' : 'Check Structure'}
-                className={`w-full min-h-[60px] py-3.5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald ${(inputMode === 'tiles' ? selectedChips.length > 0 : Boolean(userInput.trim()))
-                  ? 'animate-anticipate'
-                  : ''
-                  }`}
+                className={
+                  uiMode === 'simple'
+                    ? 'w-full min-h-[56px] px-6 rounded-full font-bold text-[19px] flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] bg-[#10B981] hover:bg-[#0ea572] text-[#071318] disabled:bg-[#1B2742] disabled:text-slate-400 disabled:cursor-not-allowed'
+                    : `w-full min-h-[60px] py-3.5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald ${(inputMode === 'tiles' ? selectedChips.length > 0 : Boolean(userInput.trim()))
+                      ? 'animate-anticipate'
+                      : ''
+                      }`
+                }
               >
-                <span>{isArabic ? 'تحقق 🚀' : 'Check 🚀'}</span>
+                <span>
+                  {uiMode === 'simple'
+                    ? isArabic
+                      ? 'تحقق من الإجابة'
+                      : 'Check Answer'
+                    : isArabic
+                      ? 'تحقق 🚀'
+                      : 'Check 🚀'}
+                </span>
               </button>
             ) : (
               <button
                 onClick={handleNextExercise}
                 aria-label={isArabic ? 'التالي' : 'Next'}
-                className="w-full min-h-[60px] py-3.5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate"
+                className={
+                  uiMode === 'simple'
+                    ? 'w-full min-h-[56px] px-6 rounded-full font-bold text-[19px] flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] bg-[#10B981] hover:bg-[#0ea572] text-[#071318]'
+                    : 'w-full min-h-[60px] py-3.5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate'
+                }
               >
-                <span>{isArabic ? 'التالي' : 'Next'}</span>
+                <span>{uiMode === 'simple' ? (isArabic ? 'السؤال التالي' : 'Next Question') : isArabic ? 'التالي' : 'Next'}</span>
                 <ArrowRight size={22} className={isArabic ? 'rotate-180' : ''} />
               </button>
             )}

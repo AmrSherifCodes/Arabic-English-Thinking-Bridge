@@ -31,7 +31,10 @@ export type AppView =
   | { name: 'hacker-terminal' }
   | { name: 'exam' }
   | { name: 'dictionary' }
-  | { name: 'quran' };
+  | { name: 'quran' }
+  | { name: 'hadith' }
+  | { name: 'nahw' }
+  | { name: 'literacy' };
 
 export function normalizePath(pathname: string): string {
   return pathname.toLowerCase().replace(/\/+$/, '') || '/';
@@ -44,6 +47,9 @@ function resolveViewFromLocation(): AppView {
       const urlParams = new URLSearchParams(window.location.search);
 
       if (path === '/quran') return { name: 'quran' };
+      if (path === '/hadith') return { name: 'hadith' };
+      if (path === '/nahw') return { name: 'nahw' };
+      if (path === '/literacy') return { name: 'literacy' };
       if (path === '/exam') return { name: 'exam' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };
@@ -170,6 +176,51 @@ export function useAppNavigation() {
     setView({ name: 'quran' });
   }, []);
 
+  const openHadith = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.history && normalizePath(window.location.pathname) !== '/hadith') {
+          window.history.pushState({}, '', '/hadith');
+        }
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore history errors
+    }
+    setLaunchGateOpen(false);
+    setView({ name: 'hadith' });
+  }, []);
+
+  const openNahw = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.history && normalizePath(window.location.pathname) !== '/nahw') {
+          window.history.pushState({}, '', '/nahw');
+        }
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore history errors
+    }
+    setLaunchGateOpen(false);
+    setView({ name: 'nahw' });
+  }, []);
+
+  const openLiteracy = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.history && normalizePath(window.location.pathname) !== '/literacy') {
+          window.history.pushState({}, '', '/literacy');
+        }
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore history errors
+    }
+    setLaunchGateOpen(false);
+    setView({ name: 'literacy' });
+  }, []);
+
   const openLanding = useCallback(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -196,6 +247,9 @@ export function useAppNavigation() {
     goHome,
     launchApp,
     openQuran,
+    openHadith,
+    openNahw,
+    openLiteracy,
     openLanding,
     modals: {
       shopOpen,

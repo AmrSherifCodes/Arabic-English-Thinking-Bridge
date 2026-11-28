@@ -11,13 +11,17 @@
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.style.colorScheme = 'dark';
 
-    var uiMode = localStorage.getItem('tb.uiMode');
-    if (uiMode === 'easy' || uiMode === 'standard' || uiMode === 'pro') {
-      document.documentElement.setAttribute('data-ui-mode', uiMode);
+    var uiModeRaw = localStorage.getItem('tb.ui_mode') || localStorage.getItem('tb.uiMode');
+    if (uiModeRaw === 'simple' || uiModeRaw === 'easy') {
+      document.documentElement.classList.add('tb-simple-mode');
+      document.documentElement.setAttribute('data-ui-mode', 'easy');
+    } else if (uiModeRaw === 'standard' || uiModeRaw === 'pro') {
+      document.documentElement.classList.remove('tb-simple-mode');
+      document.documentElement.setAttribute('data-ui-mode', uiModeRaw);
     }
-  } catch (e) {}
+  } catch (e) { }
 
-  setTimeout(function() {
+  setTimeout(function () {
     var root = document.getElementById('root');
     if (root && document.documentElement.dataset.appReady !== 'true') {
       var msg = document.createElement('div');

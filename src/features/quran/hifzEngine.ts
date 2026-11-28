@@ -66,7 +66,10 @@ export interface AyahBridgeLink {
 }
 
 export type EchoRepeatCount = 1 | 3 | 5;
+export type QuranRepeatMode = 1 | 3 | 5 | 'infinite';
 export type EchoPauseSeconds = 0 | 3 | 5;
+export type QuranAudioBitrate = 64 | 128;
+export type SleepTimerOption = 'off' | 15 | 30 | 60 | 'end_of_surah';
 
 export interface EchoStepResult {
   action: 'replay_same' | 'pause_then_replay' | 'next_ayah' | 'pause_then_next' | 'complete';
@@ -145,10 +148,14 @@ export interface QuranHifzStoreState {
   version: 1;
   lastSurahNumber: number;
   lastAyahNumber: number;
+  lastPlayedAt?: number;
   fontSize: MushafFontSize;
   fontScale: number;
   mushafTheme: MushafThemeMode;
   reciterId: QuranReciterId;
+  audioBitrate: QuranAudioBitrate;
+  pinnedSurahs: number[];
+  surahPlayCounts: Record<number, number>;
   bookmarks: Record<string, QuranBookmark>;
   wirdEntries: Record<string, QuranWirdEntry>;
 }
@@ -588,15 +595,18 @@ export function isValidReciterId(value: unknown): value is QuranReciterId {
 
 export function buildAyahAudioUrls(
   globalAyahNumber: number,
-  reciterId: QuranReciterId = 'ar.husary'
+  reciterId: QuranReciterId = 'ar.husary',
+  bitrate: QuranAudioBitrate = 128
 ): { primary: string | null; fallback: string | null } {
   if (!Number.isInteger(globalAyahNumber) || globalAyahNumber < 1 || globalAyahNumber > 6236) {
     return { primary: null, fallback: null };
   }
   const safeReciter: QuranReciterId = isValidReciterId(reciterId) ? reciterId : 'ar.husary';
+  const primaryRate: QuranAudioBitrate = bitrate === 64 ? 64 : 128;
+  const fallbackRate: QuranAudioBitrate = primaryRate === 64 ? 128 : 64;
   return {
-    primary: `https://cdn.islamic.network/quran/audio/128/${safeReciter}/${globalAyahNumber}.mp3`,
-    fallback: `https://cdn.islamic.network/quran/audio/64/${safeReciter}/${globalAyahNumber}.mp3`,
+    primary: `https://cdn.islamic.network/quran/audio/${primaryRate}/${safeReciter}/${globalAyahNumber}.mp3`,
+    fallback: `https://cdn.islamic.network/quran/audio/${fallbackRate}/${safeReciter}/${globalAyahNumber}.mp3`,
   };
 }
 
@@ -606,10 +616,17 @@ const EVERY_AYAH_RECITER_FOLDERS: Record<QuranReciterId, string> = {
   'ar.alafasy': 'Alafasy_128kbps',
 };
 
+const EVERY_AYAH_RECITER_FOLDERS_64: Record<QuranReciterId, string> = {
+  'ar.husary': 'Husary_64kbps',
+  'ar.minshawi': 'Minshawy_Murattal_128kbps',
+  'ar.alafasy': 'Alafasy_64kbps',
+};
+
 export function buildEveryAyahUrl(
   surahNumber: number,
   ayahNumberInSurah: number,
-  reciterId: QuranReciterId = 'ar.husary'
+  reciterId: QuranReciterId = 'ar.husary',
+  bitrate: QuranAudioBitrate = 128
 ): string | null {
   if (
     !Number.isInteger(surahNumber) ||
@@ -622,7 +639,8 @@ export function buildEveryAyahUrl(
     return null;
   }
   const safeReciter: QuranReciterId = isValidReciterId(reciterId) ? reciterId : 'ar.husary';
-  const folder = EVERY_AYAH_RECITER_FOLDERS[safeReciter];
+  const folder =
+    bitrate === 64 ? EVERY_AYAH_RECITER_FOLDERS_64[safeReciter] : EVERY_AYAH_RECITER_FOLDERS[safeReciter];
   const sss = String(surahNumber).padStart(3, '0');
   const aaa = String(ayahNumberInSurah).padStart(3, '0');
   return `https://everyayah.com/data/${folder}/${sss}${aaa}.mp3`;
@@ -631,7 +649,8 @@ export function buildEveryAyahUrl(
 export function buildAyahAudioFallbackChain(
   surahNumber: number,
   ayah: Pick<QuranAyah, 'number' | 'numberInSurah' | 'audioUrl' | 'audioFallbackUrl'>,
-  reciterId: QuranReciterId = 'ar.husary'
+  reciterId: QuranReciterId = 'ar.husary',
+  bitrate: QuranAudioBitrate = 128
 ): string[] {
   const urls: string[] = [];
   const pushUnique = (u: string | null | undefined) => {
@@ -640,15 +659,185 @@ export function buildAyahAudioFallbackChain(
     }
   };
 
-  const built = buildAyahAudioUrls(ayah.number, reciterId);
+  const built = buildAyahAudioUrls(ayah.number, reciterId, bitrate);
   pushUnique(built.primary);
-  pushUnique(buildEveryAyahUrl(surahNumber, ayah.numberInSurah, reciterId));
+  pushUnique(buildEveryAyahUrl(surahNumber, ayah.numberInSurah, reciterId, bitrate));
   pushUnique(built.fallback);
+  if (bitrate === 64) {
+    pushUnique(buildEveryAyahUrl(surahNumber, ayah.numberInSurah, reciterId, 128));
+  }
   if (reciterId === 'ar.husary') {
     pushUnique(ayah.audioUrl);
     pushUnique(ayah.audioFallbackUrl);
   }
   return urls;
+}
+
+const SURAH_GLOBAL_OFFSETS: ReadonlyArray<number> = (() => {
+  const offsets: number[] = [];
+  let sum = 0;
+  for (const s of SURAH_INDEX) {
+    offsets.push(sum);
+    sum += s.ayahCount;
+  }
+  return offsets;
+})();
+
+export function getGlobalAyahNumber(surahNumber: number, ayahNumberInSurah: number): number | null {
+  const meta = getSurahMeta(surahNumber);
+  if (!meta) return null;
+  if (!Number.isInteger(ayahNumberInSurah) || ayahNumberInSurah < 1 || ayahNumberInSurah > meta.ayahCount) {
+    return null;
+  }
+  return SURAH_GLOBAL_OFFSETS[surahNumber - 1] + ayahNumberInSurah;
+}
+
+export function getNextAyahPosition(
+  surahNumber: number,
+  ayahNumberInSurah: number
+): { surahNumber: number; ayahNumber: number; crossedSurah: boolean } | null {
+  const meta = getSurahMeta(surahNumber);
+  if (!meta) return null;
+  if (ayahNumberInSurah < meta.ayahCount) {
+    return { surahNumber, ayahNumber: ayahNumberInSurah + 1, crossedSurah: false };
+  }
+  if (surahNumber < 114) {
+    return { surahNumber: surahNumber + 1, ayahNumber: 1, crossedSurah: true };
+  }
+  return null;
+}
+
+export function getPrevAyahPosition(
+  surahNumber: number,
+  ayahNumberInSurah: number
+): { surahNumber: number; ayahNumber: number; crossedSurah: boolean } | null {
+  const meta = getSurahMeta(surahNumber);
+  if (!meta) return null;
+  if (ayahNumberInSurah > 1) {
+    return { surahNumber, ayahNumber: ayahNumberInSurah - 1, crossedSurah: false };
+  }
+  if (surahNumber > 1) {
+    const prevMeta = getSurahMeta(surahNumber - 1);
+    if (!prevMeta) return null;
+    return { surahNumber: surahNumber - 1, ayahNumber: prevMeta.ayahCount, crossedSurah: true };
+  }
+  return null;
+}
+
+export interface JuzAyahRef {
+  surahNumber: number;
+  ayahNumber: number;
+  globalAyahNumber: number;
+}
+
+export function getJuzAyahRange(juzNumber: number): JuzAyahRef[] {
+  if (!Number.isInteger(juzNumber) || juzNumber < 1 || juzNumber > 30) return [];
+  const start = JUZ_INDEX[juzNumber - 1];
+  const next = juzNumber < 30 ? JUZ_INDEX[juzNumber] : null;
+  const endSurah = next ? (next.startAyah === 1 ? next.startSurah - 1 : next.startSurah) : 114;
+  const endAyah = next
+    ? next.startAyah === 1
+      ? (getSurahMeta(next.startSurah - 1)?.ayahCount ?? 1)
+      : next.startAyah - 1
+    : (getSurahMeta(114)?.ayahCount ?? 6);
+
+  const items: JuzAyahRef[] = [];
+  for (let s = start.startSurah; s <= endSurah; s += 1) {
+    const meta = getSurahMeta(s);
+    if (!meta) continue;
+    const firstA = s === start.startSurah ? start.startAyah : 1;
+    const lastA = s === endSurah ? Math.min(endAyah, meta.ayahCount) : meta.ayahCount;
+    for (let a = firstA; a <= lastA; a += 1) {
+      const globalNum = getGlobalAyahNumber(s, a);
+      if (globalNum !== null) {
+        items.push({ surahNumber: s, ayahNumber: a, globalAyahNumber: globalNum });
+      }
+    }
+  }
+  return items;
+}
+
+export function getJuzSurahNumbers(juzNumber: number): number[] {
+  const refs = getJuzAyahRange(juzNumber);
+  const seen = new Set<number>();
+  for (const r of refs) seen.add(r.surahNumber);
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
+/**
+ * Estimates download size in MB for a given number of Ayahs and bitrate.
+ * Average Murattal Ayah duration ~6.5s => ~52 KB/ayah at 64 kbps, ~104 KB/ayah at 128 kbps.
+ */
+export function estimateAudioDownloadMb(ayahCount: number, bitrate: QuranAudioBitrate = 64): number {
+  const safeCount = Math.max(0, Math.floor(ayahCount));
+  const kbPerAyah = bitrate === 128 ? 104 : 52;
+  const mb = (safeCount * kbPerAyah) / 1024;
+  return Math.max(safeCount > 0 ? 0.1 : 0, Math.round(mb * 10) / 10);
+}
+
+export function formatBytesMb(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
+  const mb = bytes / (1024 * 1024);
+  return `${mb < 0.1 ? mb.toFixed(2) : mb.toFixed(1)} MB`;
+}
+
+export function getReciterShortName(reciterId: QuranReciterId, isArabic = true): string {
+  if (reciterId === 'ar.minshawi') return isArabic ? 'محمد صديق المنشاوي' : 'Al-Minshawi';
+  if (reciterId === 'ar.alafasy') return isArabic ? 'مشاري راشد العفاسي' : 'Alafasy';
+  return isArabic ? 'محمود خليل الحصري' : 'Al-Husary';
+}
+
+export function togglePinnedSurah(
+  state: QuranHifzStoreState,
+  surahNumber: number
+): { nextState: QuranHifzStoreState; pinned: boolean } {
+  const current = Array.isArray(state.pinnedSurahs) ? state.pinnedSurahs : [];
+  if (current.includes(surahNumber)) {
+    return {
+      pinned: false,
+      nextState: {
+        ...state,
+        pinnedSurahs: current.filter((n) => n !== surahNumber),
+      },
+    };
+  }
+  return {
+    pinned: true,
+    nextState: {
+      ...state,
+      pinnedSurahs: [surahNumber, ...current],
+    },
+  };
+}
+
+export function recordSurahPlay(
+  state: QuranHifzStoreState,
+  surahNumber: number,
+  nowMs = Date.now()
+): QuranHifzStoreState {
+  if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) return state;
+  const counts = { ...(state.surahPlayCounts || {}) };
+  counts[surahNumber] = (counts[surahNumber] || 0) + 1;
+  return {
+    ...state,
+    lastPlayedAt: nowMs,
+    surahPlayCounts: counts,
+  };
+}
+
+export function getMostPlayedSurahs(
+  state: QuranHifzStoreState,
+  limit = 6
+): Array<{ surah: SurahMeta; count: number }> {
+  const counts = state.surahPlayCounts || {};
+  return Object.entries(counts)
+    .map(([numStr, count]) => ({
+      surah: getSurahMeta(Number(numStr)),
+      count: Number(count) || 0,
+    }))
+    .filter((entry): entry is { surah: SurahMeta; count: number } => Boolean(entry.surah) && entry.count > 0)
+    .sort((a, b) => b.count - a.count || a.surah.number - b.surah.number)
+    .slice(0, limit);
 }
 
 export function clampFontScale(value: unknown): number {
@@ -665,6 +854,9 @@ export function createInitialHifzState(): QuranHifzStoreState {
     fontScale: 1.0,
     mushafTheme: 'dark',
     reciterId: 'ar.husary',
+    audioBitrate: 64,
+    pinnedSurahs: [],
+    surahPlayCounts: {},
     bookmarks: {},
     wirdEntries: {},
   };
@@ -708,6 +900,18 @@ export function loadHifzState(storageOverride?: Storage | null): QuranHifzStoreS
       fontScale: clampFontScale(parsed.fontScale),
       mushafTheme: parsed.mushafTheme === 'light' ? 'light' : 'dark',
       reciterId: isValidReciterId(parsed.reciterId) ? parsed.reciterId : 'ar.husary',
+      audioBitrate: parsed.audioBitrate === 128 ? 128 : 64,
+      lastPlayedAt:
+        typeof parsed.lastPlayedAt === 'number' && Number.isFinite(parsed.lastPlayedAt)
+          ? parsed.lastPlayedAt
+          : undefined,
+      pinnedSurahs: Array.isArray(parsed.pinnedSurahs)
+        ? parsed.pinnedSurahs.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 114)
+        : [],
+      surahPlayCounts:
+        parsed.surahPlayCounts && typeof parsed.surahPlayCounts === 'object'
+          ? parsed.surahPlayCounts
+          : {},
       bookmarks:
         parsed.bookmarks && typeof parsed.bookmarks === 'object' ? parsed.bookmarks : {},
       wirdEntries:

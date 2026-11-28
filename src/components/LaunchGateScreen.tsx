@@ -2,10 +2,12 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect } from 'react';
-import { Globe, Volume2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Globe, Volume2, ArrowRight, ArrowLeft, Sparkles, LayoutGrid, BookOpen, PenTool } from 'lucide-react';
 import { AmrGuide } from './AmrGuide';
+import { DownloadsBadge } from './DownloadsBadge';
 import { speakUnified } from '../utils/offlineTts';
 import { unlockAudio } from '../utils/audio';
+import { useUiMode } from '../utils/uiMode';
 
 export const LAUNCH_GATE_SEEN_KEY = 'tb.launchGateSeen.v1';
 
@@ -65,6 +67,9 @@ export interface LaunchGateScreenProps {
   isArabic?: boolean;
   onSelectLanguages: () => void;
   onSelectQuran: () => void;
+  onSelectHadith?: () => void;
+  onSelectNahw?: () => void;
+  onSelectLiteracy?: () => void;
   onClose?: () => void;
 }
 
@@ -72,8 +77,14 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
   isArabic = true,
   onSelectLanguages,
   onSelectQuran,
+  onSelectHadith,
+  onSelectNahw,
+  onSelectLiteracy,
   onClose,
 }) => {
+  const [uiMode, setUiMode] = useUiMode();
+  const isSimple = uiMode === 'simple';
+
   const greetingText = isArabic
     ? 'أهلاً بك! اختر طريقك بضغطة واحدة.'
     : 'Welcome! Pick where to begin in one tap.';
@@ -110,51 +121,346 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
     onSelectQuran();
   };
 
-  return (
-    <div
-      data-testid="launch-gate-screen"
-      dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[220] h-[100dvh] w-full overflow-hidden flex flex-col justify-between px-4 sm:px-6 pt-safe pb-safe select-none"
-      style={{ backgroundColor: '#0B1120', color: '#F8FAFC' }}
-    >
-      {/* Top Anchor: Optional Back + AmrGuide Greeting + Auto-Speak */}
-      <header className="w-full max-w-lg mx-auto pt-2 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <AmrGuide mood="welcome" isArabic={isArabic} size={68} />
-          <div className="min-w-0 text-start">
-            <h1 className="text-base sm:text-xl font-black text-[#F8FAFC] leading-snug">
+  const handleOpenHadith = () => {
+    markLaunchGateSeen();
+    onSelectHadith?.();
+  };
+
+  const handleOpenNahw = () => {
+    markLaunchGateSeen();
+    onSelectNahw?.();
+  };
+
+  const handleOpenLiteracy = () => {
+    markLaunchGateSeen();
+    onSelectLiteracy?.();
+  };
+
+  if (isSimple) {
+    return (
+      <div
+        data-testid="launch-gate-screen"
+        dir={isArabic ? 'rtl' : 'ltr'}
+        className="fixed inset-0 z-[220] h-[100dvh] w-full max-w-[100vw] overflow-y-auto overflow-x-hidden flex flex-col px-4 sm:px-6 pt-safe pb-safe select-none"
+        style={{ backgroundColor: '#0B1120', color: '#F8FAFC' }}
+      >
+        {/* Top Bar: Clean Mode Switch + Audio + Optional Back */}
+        <header className="w-full max-w-lg mx-auto pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isArabic ? 'رجوع' : 'Back'}
+                className="h-11 px-3.5 rounded-full border border-slate-400/20 bg-[#131C31] text-[#F8FAFC] font-bold text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+              >
+                {isArabic ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}
+                <span>{isArabic ? 'رجوع' : 'Back'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="launch-gate-speak-greeting"
+              onClick={() => speakPrompt(greetingText, isArabic ? 'ar' : 'en')}
+              aria-label={isArabic ? 'استمع للترحيب' : 'Listen to greeting'}
+              className="h-11 w-11 rounded-full border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+            >
+              <Volume2 size={20} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-testid="launch-gate-mode-toggle"
+            onClick={() => setUiMode('standard')}
+            className="h-11 px-3.5 rounded-full border border-slate-400/25 bg-[#131C31] text-[#E2E8F0] font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+          >
+            <LayoutGrid size={15} className="text-slate-400 shrink-0" />
+            <span>{isArabic ? 'الوضع العادي' : 'Standard Mode'}</span>
+          </button>
+        </header>
+
+        {/* Calm Greeting */}
+        <div className="w-full max-w-lg mx-auto pt-2 pb-4 flex items-center gap-3.5 shrink-0">
+          <AmrGuide mood="welcome" isArabic={isArabic} size={64} />
+          <div className="min-w-0 text-start space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-300/90">
+              <Sparkles size={14} />
+              <span>{isArabic ? 'الوضع البسيط' : 'Simple Mode'}</span>
+            </span>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#F8FAFC] leading-relaxed">
               {greetingText}
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="launch-gate-speak-greeting"
-            onClick={() => speakPrompt(greetingText, isArabic ? 'ar' : 'en')}
-            aria-label={isArabic ? 'استمع للترحيب' : 'Listen to greeting'}
-            className="min-h-[52px] min-w-[52px] rounded-2xl border-2 border-[#10B981]/60 bg-[#131C31] text-[#10B981] flex items-center justify-center cursor-pointer active:scale-95 transition"
+        {/* Clean Single-Column Cards — 1 Clear 56px Primary Action per Card */}
+        <main className="w-full max-w-lg mx-auto flex-1 flex flex-col gap-4 pb-6">
+          {/* Featured Voice-Guided Card: Learn Reading & Writing */}
+          <section
+            data-testid="launch-gate-simple-literacy-card"
+            className="rounded-3xl p-5 bg-[#131C31] border-2 border-emerald-400/35 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.45)' }}
           >
-            <Volume2 size={24} />
-          </button>
-
-          {onClose && (
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                  <PenTool size={30} strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                    {isArabic ? 'اتعلّم القراءة والكتابة' : 'Learn Reading & Writing'}
+                  </h2>
+                  <p className="text-[17px] text-[#CBD5E1] leading-relaxed">
+                    {isArabic
+                      ? 'من أول حرف لحد ما تقرأ وتكتب لوحدك'
+                      : 'From the first letter to reading and writing independently'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="launch-gate-speak-literacy"
+                aria-label={isArabic ? 'اسمع شرح اتعلّم القراءة والكتابة' : 'Hear Learn Reading and Writing'}
+                onClick={() =>
+                  speakPrompt(
+                    isArabic
+                      ? 'اتعلّم القراءة والكتابة، من أول حرف لحد ما تقرأ وتكتب لوحدك. دوس على الزرار الأخضر عشان تبدأ.'
+                      : 'Learn Reading and Writing. Tap the green button to start from the first letter.',
+                    isArabic ? 'ar' : 'en'
+                  )
+                }
+                className="h-12 w-12 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              >
+                <Volume2 size={22} />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={onClose}
-              aria-label={isArabic ? 'رجوع' : 'Back'}
-              className="min-h-[52px] px-3.5 rounded-2xl border-2 border-slate-500/40 bg-[#1B2742] text-[#F8FAFC] font-black text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+              data-testid="launch-gate-literacy"
+              onClick={handleOpenLiteracy}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
             >
-              {isArabic ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
-              <span>{isArabic ? 'رجوع' : 'Back'}</span>
+              <span>{isArabic ? 'ابدأ من أول حرف' : 'Start From Letter One'}</span>
             </button>
-          )}
+          </section>
+
+          {/* Card 1: Learn Languages */}
+          <section
+            className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42)' }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/12 border border-emerald-400/20 flex items-center justify-center text-emerald-300 shrink-0">
+                  <Globe size={30} strokeWidth={2} />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                    {isArabic ? 'تعلّم اللغات' : 'Learn Languages'}
+                  </h2>
+                  <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                    {isArabic ? 'دروس هادئة وواضحة خطوة بخطوة' : 'Calm, clear step-by-step lessons'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="launch-gate-speak-languages"
+                aria-label={isArabic ? 'استمع لخيار تعلم اللغات' : 'Hear Learn Languages'}
+                onClick={() =>
+                  speakPrompt(
+                    isArabic ? 'تعلم اللغات. اضغط على ابدأ التعلم.' : 'Learn Languages. Tap Start Learning.',
+                    isArabic ? 'ar' : 'en'
+                  )
+                }
+                className="h-11 w-11 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              >
+                <Volume2 size={20} />
+              </button>
+            </div>
+            <button
+              type="button"
+              data-testid="launch-gate-languages"
+              onClick={handleOpenLanguages}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
+            >
+              <span>{isArabic ? 'ابدأ التعلم' : 'Start Learning'}</span>
+            </button>
+          </section>
+
+          {/* Card 2: Holy Quran */}
+          <section
+            className="rounded-3xl p-5 bg-[#131C31] border border-amber-400/20 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42)' }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/12 border border-amber-400/20 flex items-center justify-center text-amber-300 shrink-0">
+                  <OpenMushafIcon size={32} />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                    {isArabic ? 'القرآن الكريم' : 'Holy Quran'}
+                  </h2>
+                  <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                    {isArabic ? 'قراءة واستماع وحفظ بدون إنترنت' : 'Read, listen, and memorize offline'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="launch-gate-speak-quran"
+                aria-label={isArabic ? 'استمع لخيار القرآن الكريم' : 'Hear Quran Hifz'}
+                onClick={() =>
+                  speakPrompt(
+                    isArabic ? 'القرآن الكريم. اضغط على افتح المصحف.' : 'Holy Quran. Tap Open Mushaf.',
+                    isArabic ? 'ar' : 'en'
+                  )
+                }
+                className="h-11 w-11 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              >
+                <Volume2 size={20} />
+              </button>
+            </div>
+            <button
+              type="button"
+              data-testid="launch-gate-quran"
+              onClick={handleOpenQuran}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#F59E0B] hover:bg-[#e59208] text-[#0B1120] font-bold text-[19px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              style={{ boxShadow: '0 8px 20px rgba(245, 158, 11, 0.2)' }}
+            >
+              <span>{isArabic ? 'افتح المصحف' : 'Open Mushaf'}</span>
+            </button>
+          </section>
+
+          {/* Card 3: Sahih al-Bukhari */}
+          <section
+            data-testid="launch-gate-sunnah-nahw"
+            className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-400/20 flex items-center justify-center text-amber-300 shrink-0">
+                <BookOpen size={28} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                  {isArabic ? 'صحيح البخاري' : 'Sahih al-Bukhari'}
+                </h2>
+                <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                  {isArabic ? 'الأحاديث النبوية بخط واضح ومريح' : 'Prophetic traditions with clear reading'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="launch-gate-hadith"
+              onClick={handleOpenHadith}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-amber-400/25 text-[#FEF3C7] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            >
+              <span>{isArabic ? 'افتح صحيح البخاري' : 'Open Sahih al-Bukhari'}</span>
+            </button>
+          </section>
+
+          {/* Card 4: Arabic Grammar (Nahw) */}
+          <section
+            className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
+            style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-sky-500/10 border border-sky-400/20 flex items-center justify-center text-sky-300 shrink-0">
+                <PenTool size={26} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+                  {isArabic ? 'تعلّم النحو' : 'Learn Nahw'}
+                </h2>
+                <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+                  {isArabic ? 'قواعد اللغة العربية بأسلوب مبسّط' : 'Arabic grammar made clear and easy'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="launch-gate-nahw"
+              onClick={handleOpenNahw}
+              className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-sky-400/25 text-[#E0F2FE] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            >
+              <span>{isArabic ? 'افتح دروس النحو' : 'Open Grammar Lessons'}</span>
+            </button>
+          </section>
+
+          <footer className="w-full pt-1 pb-2 text-center">
+            <p className="text-[15px] font-medium text-[#94A3B8]">
+              {isArabic ? 'مجاني بالكامل · يعمل بدون إنترنت' : '100% Free · Works Offline'}
+            </p>
+          </footer>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="launch-gate-screen"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      className="fixed inset-0 z-[220] h-[100dvh] w-full max-w-[100vw] overflow-y-auto overflow-x-hidden flex flex-col justify-between px-4 sm:px-6 pt-safe pb-safe select-none"
+      style={{ backgroundColor: '#0B1120', color: '#F8FAFC' }}
+    >
+      {/* Top Anchor: Row 1 Utility Bar (Uniform RTL Back + Audio + Simple Toggle) + Row 2 Greeting */}
+      <header className="w-full max-w-lg mx-auto pt-2 flex flex-col gap-2 shrink-0">
+        <div className="w-full flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isArabic ? 'رجوع' : 'Back'}
+                className="h-11 px-3.5 rounded-2xl border border-slate-500/35 bg-[#1B2742] text-[#F8FAFC] font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition shrink-0"
+              >
+                {isArabic ? <ArrowRight size={16} /> : <ArrowLeft size={16} />}
+                <span>{isArabic ? 'رجوع' : 'Back'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="launch-gate-speak-greeting"
+              onClick={() => speakPrompt(greetingText, isArabic ? 'ar' : 'en')}
+              aria-label={isArabic ? 'استمع للترحيب' : 'Listen to greeting'}
+              className="h-11 w-11 rounded-2xl border border-[#10B981]/45 bg-[#131C31] text-[#10B981] flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+            >
+              <Volume2 size={20} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-testid="launch-gate-mode-toggle"
+            onClick={() => setUiMode('simple')}
+            aria-label={isArabic ? 'تفعيل الوضع البسيط' : 'Enable Simple Mode'}
+            className="h-11 px-3.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition whitespace-nowrap shrink-0"
+          >
+            <Sparkles size={14} className="shrink-0" />
+            <span>{isArabic ? 'الوضع البسيط' : 'Simple Mode'}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 min-w-0">
+          <AmrGuide mood="welcome" isArabic={isArabic} size={54} />
+          <div className="min-w-0 flex-1 text-start">
+            <h1 className="text-base sm:text-xl font-black text-[#F8FAFC] leading-snug">
+              {greetingText}
+            </h1>
+          </div>
         </div>
       </header>
 
-      {/* Center Stage (~70% of viewport): 2 Giant 3D Tappable Cards */}
-      <main className="w-full max-w-lg mx-auto flex-1 min-h-0 py-4 flex flex-col justify-center gap-4">
+      {/* Center Stage: 2 Primary 3D Tappable Cards + Compact 3rd Slot (Sunnah & Nahw) */}
+      <main className="w-full max-w-lg mx-auto flex-1 min-h-0 py-3 flex flex-col justify-center gap-3.5">
         {/* Card 1: Emerald 3D — Learn Languages */}
         <div
           role="button"
@@ -167,7 +473,7 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
               handleOpenLanguages();
             }
           }}
-          className="flex-1 min-h-[150px] max-h-[36dvh] w-full rounded-[28px] p-5 sm:p-6 flex items-center justify-between gap-4 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate border-2 border-[#34D399]"
+          className="flex-1 min-h-[116px] max-h-[29dvh] w-full rounded-[28px] p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate border-2 border-[#34D399]"
           style={{
             boxShadow: '0 10px 30px rgba(16, 185, 129, 0.28)',
           }}
@@ -217,7 +523,7 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
               handleOpenQuran();
             }
           }}
-          className="flex-1 min-h-[150px] max-h-[36dvh] w-full rounded-[28px] p-5 sm:p-6 flex items-center justify-between gap-4 cursor-pointer tb-btn-3d tb-btn-gold border-2 border-[#FCD34D]"
+          className="flex-1 min-h-[116px] max-h-[29dvh] w-full rounded-[28px] p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer tb-btn-3d tb-btn-gold border-2 border-[#FCD34D]"
         >
           <div className="flex items-center gap-4 min-w-0 flex-1 text-start">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#0B1120]/15 flex items-center justify-center shrink-0 text-[#0B1120]">
@@ -251,13 +557,67 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
             <Volume2 size={26} />
           </button>
         </div>
+
+        {/* Compact 3rd Slot: Sunnah & Arabic Grammar (السنة والنحو) */}
+        <section
+          data-testid="launch-gate-sunnah-nahw"
+          aria-label={isArabic ? 'السنة والنحو' : 'Sunnah & Arabic Grammar'}
+          className="w-full rounded-[24px] p-3.5 sm:p-4 border border-slate-500/30 bg-[#131C31]/95 shrink-0"
+          style={{
+            boxShadow: '0 8px 24px rgba(2, 6, 23, 0.45)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-2.5 px-1">
+            <h2 className="text-sm sm:text-base font-black text-[#F8FAFC] leading-tight">
+              {isArabic ? 'السنة والنحو' : 'Sunnah & Arabic Grammar'}
+            </h2>
+            <span className="text-[11px] font-bold text-[#94A3B8] shrink-0">
+              {isArabic ? 'علوم شرعية ولغوية' : 'Hadith & Grammar'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 w-full">
+            <button
+              type="button"
+              data-testid="launch-gate-hadith"
+              onClick={handleOpenHadith}
+              className="min-h-[50px] w-full px-3 py-2.5 rounded-2xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-[#FEF3C7] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition text-center"
+            >
+              <span aria-hidden="true">📜</span>
+              <span className="truncate">{isArabic ? 'صحيح البخاري' : 'Sahih al-Bukhari'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="launch-gate-nahw"
+              onClick={handleOpenNahw}
+              className="min-h-[50px] w-full px-3 py-2.5 rounded-2xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 text-[#E0F2FE] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition text-center"
+            >
+              <span aria-hidden="true">✍️</span>
+              <span className="truncate">{isArabic ? 'تعلّم النحو' : 'Learn Nahw'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="launch-gate-literacy"
+              onClick={handleOpenLiteracy}
+              className="col-span-2 min-h-[50px] w-full px-3.5 py-2.5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[#D1FAE5] font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition text-center"
+            >
+              <PenTool size={16} className="text-emerald-300 shrink-0" />
+              <span className="truncate">
+                {isArabic ? 'اتعلّم القراءة والكتابة' : 'Learn Reading & Writing'}
+              </span>
+            </button>
+          </div>
+        </section>
       </main>
 
       {/* Subtle Footer Tag */}
-      <footer className="w-full max-w-lg mx-auto pb-2 text-center shrink-0">
+      <footer className="w-full max-w-lg mx-auto pb-2 flex flex-wrap items-center justify-center gap-2 text-center shrink-0">
         <p className="text-xs font-bold text-[#CBD5E1]/80">
           {isArabic ? 'مجاني 100% · يعمل بدون إنترنت' : '100% Free · Works Offline'}
         </p>
+        <DownloadsBadge isArabic={isArabic} variant="subtle" />
       </footer>
     </div>
   );

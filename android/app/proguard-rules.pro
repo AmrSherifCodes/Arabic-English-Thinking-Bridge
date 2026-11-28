@@ -15,6 +15,10 @@
 # App Native Classes & Local Plugins
 -keep class com.amrsherif.thinkingenglish.** { *; }
 
+# AndroidX Media3 (ExoPlayer & MediaSessionService)
+-keep class androidx.media3.** { *; }
+-dontwarn androidx.media3.**
+
 # Google ML Kit On-Device Translation
 -keep class com.google.mlkit.** { *; }
 -dontwarn com.google.mlkit.**

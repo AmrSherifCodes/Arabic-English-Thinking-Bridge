@@ -1,28 +1,19 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, BookmarkCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useWordBank } from '../utils/wordBank';
 import { useUiMode } from '../utils/uiMode';
 import { AmrGuide } from './AmrGuide';
 import { loadAdaptiveProfile, optimizeSessionItems } from '../engine/orAdaptiveEngine';
+import { unlockAudio } from '../utils/audio';
+import { speakText } from '../utils/offlineTts';
 
 export interface WordBankModalProps {
   isOpen: boolean;
   onClose: () => void;
   isArabic?: boolean;
-}
-
-function speakText(text: string, rate = 1.0) {
-  try {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = rate;
-    window.speechSynthesis.speak(u);
-  } catch { }
 }
 
 export const WordBankModal: React.FC<WordBankModalProps> = ({
@@ -32,8 +23,35 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
 }) => {
   const { words } = useWordBank();
   const [uiMode] = useUiMode();
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const mountedRef = useRef(true);
   const isSimple = uiMode === 'simple';
   const defaultRate = isSimple ? 0.85 : 1.0;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const handleSpeakWord = (id: string, word: string, targetLang: string, rate: number, speedTag: 'normal' | 'slow') => {
+    const key = `${id}:${speedTag}`;
+    unlockAudio();
+    setSpeakingKey(key);
+    void speakText(word, targetLang || 'en', rate, {
+      isArabic,
+      onStart: () => {
+        if (mountedRef.current) setSpeakingKey(key);
+      },
+      onEnd: () => {
+        if (mountedRef.current) setSpeakingKey((prev) => (prev === key ? null : prev));
+      },
+      onError: () => {
+        if (mountedRef.current) setSpeakingKey(null);
+      },
+    });
+  };
 
   const prioritizedIds = useMemo(() => {
     if (words.length === 0) return new Set<string>();
@@ -142,23 +160,40 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => speakText(item.word, defaultRate)}
+                      onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, defaultRate, 'normal')}
                       aria-label={`${defaultRate}x`}
-                      className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center justify-center gap-1 cursor-pointer active:scale-95`}
-                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'rgba(16,185,129,0.45)' }}
+                      aria-pressed={speakingKey === `${item.id}:normal`}
+                      className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
+                        speakingKey === `${item.id}:normal` ? 'ring-2 ring-[#10B981] bg-[#10B981]/20' : ''
+                      }`}
+                      style={
+                        speakingKey === `${item.id}:normal`
+                          ? { borderColor: '#10B981' }
+                          : { backgroundColor: 'var(--surface-2)', borderColor: 'rgba(16,185,129,0.45)' }
+                      }
                     >
-                      <Volume2 size={isSimple ? 22 : 15} className="text-[#10B981]" />
+                      <Volume2
+                        size={isSimple ? 22 : 15}
+                        className={`text-[#10B981] ${speakingKey === `${item.id}:normal` ? 'animate-pulse scale-110' : ''}`}
+                      />
                       <span>{defaultRate}x</span>
                     </button>
                     {!isSimple && (
                       <button
                         type="button"
-                        onClick={() => speakText(item.word, 0.75)}
+                        onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, 0.75, 'slow')}
                         aria-label="0.75x"
-                        className="min-h-[48px] px-2.5 rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center gap-1 cursor-pointer active:scale-95"
-                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                        aria-pressed={speakingKey === `${item.id}:slow`}
+                        className={`min-h-[48px] px-2.5 rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center gap-1 cursor-pointer active:scale-95 ${
+                          speakingKey === `${item.id}:slow` ? 'ring-2 ring-[#F59E0B] bg-[#F59E0B]/20' : ''
+                        }`}
+                        style={
+                          speakingKey === `${item.id}:slow`
+                            ? { borderColor: '#F59E0B' }
+                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }
+                        }
                       >
-                        <span aria-hidden="true">🐢</span>
+                        <span aria-hidden="true" className={speakingKey === `${item.id}:slow` ? 'animate-pulse' : ''}>🐢</span>
                         <span>0.75x</span>
                       </button>
                     )}

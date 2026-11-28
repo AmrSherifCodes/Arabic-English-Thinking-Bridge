@@ -907,80 +907,74 @@ export function ProfileView({
 
   if (uiMode === 'simple') {
     return (
-      <div className="space-y-5 w-full pb-12 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div
-          className="tb-card-surface p-5 rounded-3xl border shadow-xl text-start space-y-4"
-          style={{
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
-            color: '#F8FAFC',
-          }}
+      <div className="flex flex-col gap-4 max-w-md mx-auto w-full pb-12 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 text-start space-y-4"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-lg font-black text-[#F8FAFC]">{isArabic ? 'حسابي وإنجازاتك' : 'Account & Progress'}</h3>
+            <h3 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+              {isArabic ? 'ملفي وإنجازاتي' : 'My Progress'}
+            </h3>
             {onOpenPreferences && (
               <button
                 type="button"
                 onClick={onOpenPreferences}
-                className="px-3.5 py-2 min-h-[44px] rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                className="h-11 px-4 rounded-full border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 text-sm font-bold flex items-center gap-1.5 cursor-pointer"
               >
-                <Settings size={14} />
+                <Settings size={16} />
                 <span>{isArabic ? 'الإعدادات' : 'Settings'}</span>
               </button>
             )}
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="p-3 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <span className="text-xl block">🔥</span>
-              <span className="text-lg font-black text-[#FBBF24]">{state?.streak || 0}</span>
-              <span className="text-[11px] font-bold block text-[#CBD5E1]">{isArabic ? 'السلسلة' : 'Streak'}</span>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
+              <span className="text-2xl font-bold text-amber-300 block">{state?.streak || 0}</span>
+              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'السلسلة' : 'Streak'}</span>
             </div>
-            <div className="p-3 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <span className="text-xl block">🪙</span>
-              <span className="text-lg font-black text-[#FBBF24]">{economy.coins}</span>
-              <span className="text-[11px] font-bold block text-[#CBD5E1]">{isArabic ? 'العملات' : 'Coins'}</span>
+            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
+              <span className="text-2xl font-bold text-amber-300 block">{economy.coins}</span>
+              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'العملات' : 'Coins'}</span>
             </div>
-            <div className="p-3 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
-              <span className="text-xl block">✅</span>
-              <span className="text-lg font-black text-[#10B981]">{state?.completedLessonIds?.length || 0}</span>
-              <span className="text-[11px] font-bold block text-[#CBD5E1]">{isArabic ? 'الدروس' : 'Lessons'}</span>
+            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
+              <span className="text-2xl font-bold text-emerald-400 block">{state?.completedLessonIds?.length || 0}</span>
+              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'الدروس' : 'Lessons'}</span>
             </div>
           </div>
-        </div>
+        </section>
 
         {guidePreferenceCard}
 
         {/* Consolidated Backup & Sync Card */}
-        <div
-          className="tb-card-surface p-5 rounded-3xl border space-y-3 shadow-xl text-start"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: '#F8FAFC' }}
+        <section
+          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 space-y-4 text-start"
+          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
         >
-          <h4 className="text-sm font-black text-[#F8FAFC]">{isArabic ? 'النسخ الاحتياطي والخصوصية' : 'Backup & Sync'}</h4>
-          <div className="flex flex-wrap gap-2.5">
+          <h4 className="text-[20px] font-bold text-[#F8FAFC] leading-relaxed">
+            {isArabic ? 'النسخ الاحتياطي والخصوصية' : 'Backup & Privacy'}
+          </h4>
+          <div className="flex flex-col gap-3">
             {onExportData && (
               <button
                 type="button"
                 onClick={onExportData}
-                className="px-4 py-2 min-h-[46px] rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer text-[#F8FAFC]"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                className="w-full min-h-[56px] px-5 rounded-full border border-slate-400/20 bg-[#1B2742] text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer text-[#F8FAFC]"
               >
-                <Download size={14} /> {isArabic ? 'حفظ نسخة من تقدمك' : 'Export Progress'}
+                <Download size={18} /> {isArabic ? 'حفظ نسخة من تقدمك' : 'Export Progress'}
               </button>
             )}
             {onOpenPrivacyPolicy && (
               <button
                 type="button"
                 onClick={onOpenPrivacyPolicy}
-                className="px-4 py-2 min-h-[46px] rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer text-[#F8FAFC]"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                className="w-full min-h-[56px] px-5 rounded-full border border-slate-400/20 bg-[#1B2742] text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer text-[#F8FAFC]"
               >
-                <Shield size={14} /> {isArabic ? 'عن التطبيق والخصوصية' : 'About & Privacy'}
+                <Shield size={18} /> {isArabic ? 'عن التطبيق والخصوصية' : 'About & Privacy'}
               </button>
             )}
           </div>
           {diagnosticConfirmBox}
-        </div>
+        </section>
       </div>
     );
   }

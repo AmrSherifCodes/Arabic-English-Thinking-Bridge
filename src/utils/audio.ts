@@ -328,7 +328,14 @@ export function speakWithNativeSpeechSynthesis(
     };
 
     try {
-      window.speechSynthesis.speak(utterance);
+      window.setTimeout(() => {
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('[speechSynthesis] speak invocation error:', err);
+          if (onEnd) onEnd();
+        }
+      }, 50);
     } catch (err) {
       console.warn('[speechSynthesis] speak invocation error:', err);
     }

@@ -109,6 +109,9 @@ export default function App() {
     goHome,
     launchApp,
     openQuran,
+    openHadith,
+    openNahw,
+    openLiteracy,
     openLanding,
     modals,
   } = useAppNavigation();
@@ -386,19 +389,17 @@ export default function App() {
           style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
           dir={isArabic ? 'rtl' : 'ltr'}
         >
-          {!isSimpleMode && (
-            <TopScoreboardBar
-              isArabic={isArabic}
-              targetLang={targetLang}
-              progression={progression}
-              guideBadge={guideBadge}
-              onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
-              onOpenScoreboard={() => setActiveTab('arcade')}
-              onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
-            />
-          )}
+          <TopScoreboardBar
+            isArabic={isArabic}
+            targetLang={targetLang}
+            progression={progression}
+            guideBadge={guideBadge}
+            onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
+            onOpenScoreboard={() => setActiveTab('arcade')}
+            onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
+          />
 
-          <main className={`flex-1 w-full max-w-[480px] lg:max-w-[1120px] mx-auto px-3 sm:px-5 pt-3 ${isSimpleMode ? 'pt-safe pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
+          <main className={`flex-1 w-full max-w-[480px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               <DesktopSidebar
                 isArabic={isArabic}
@@ -625,6 +626,9 @@ export default function App() {
             if (!hasCompletedUserSetup()) modals.setUserSetupOpen(true);
           }}
           onSelectQuran={openQuran}
+          onSelectHadith={openHadith}
+          onSelectNahw={openNahw}
+          onSelectLiteracy={openLiteracy}
           onClose={hasSeenLaunchGate() ? () => modals.setLaunchGateOpen(false) : undefined}
         />
       )}
@@ -682,11 +686,11 @@ export default function App() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-black break-words text-[#F8FAFC]">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
-              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · V10' : '100% Free & Offline · V10'}</span>
+              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · V11' : '100% Free & Offline · V11'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v10.0.0/ThinkingBridge-v10.0.0.apk" download="ThinkingBridge-v10.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk" download="ThinkingBridge-v11.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button

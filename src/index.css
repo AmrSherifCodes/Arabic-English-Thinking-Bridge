@@ -76,15 +76,26 @@ html {
   color: var(--ink);
 }
 
-/* UI Complexity Modes: Easy / Elder (بسيط), Standard (عادي), Technical / Pro (متقدم) */
+/* UI Complexity Modes: Easy / Elder (بسيط), Standard (عادي), Technical / Pro (متقدم)
+   Intentional layout & typography per component — NEVER raw root zoom or blanket button stretching. */
 html[data-ui-mode="easy"],
-html.ui-mode-easy {
-  --font-scale: 1.28;
+html.ui-mode-easy,
+html.tb-simple-mode {
+  --font-scale: 1;
 }
 
-html.tb-simple-mode button,
-html.tb-simple-mode [role="button"] {
-  min-height: 56px;
+/* Calm, dignified simple-mode visual softening: remove harsh neon pulses & heavy 3D lips */
+html.tb-simple-mode .animate-anticipate {
+  animation: none !important;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.22);
+}
+
+html.tb-simple-mode .tb-btn-gold {
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.18);
+}
+
+html.tb-simple-mode body::before {
+  opacity: 0.08;
 }
 
 html[data-ui-mode="standard"],

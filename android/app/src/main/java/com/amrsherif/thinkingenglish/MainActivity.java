@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(OfflineSTTPlugin.class);
         registerPlugin(LocalTranslatorPlugin.class);
+        registerPlugin(QuranAudioPlugin.class);
         super.onCreate(savedInstanceState);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
