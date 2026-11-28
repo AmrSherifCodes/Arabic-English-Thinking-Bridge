@@ -29,9 +29,11 @@ import { Stage3Stitching } from './components/Stage3Stitching';
 import { Stage4MaddSukoon } from './components/Stage4MaddSukoon';
 import { Stage5DailyLife } from './components/Stage5DailyLife';
 import { Stage6FirstReading } from './components/Stage6FirstReading';
+import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface LiteracyHubViewProps {
   onBack: () => void;
+  onOpenRescue?: () => void;
   onXpEarned?: (xp: number) => void;
   onToast?: (ar: string, en: string) => void;
 }
@@ -56,6 +58,7 @@ function StageIcon({ id }: { id: LiteracyStageId }) {
 
 export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
   onBack,
+  onOpenRescue,
   onXpEarned,
   onToast,
 }) => {
@@ -99,12 +102,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
 
   const awardItemProgress = <
     K extends
-      | 'practicedLetters'
-      | 'masteredTashkeelIds'
-      | 'stitchedWordIds'
-      | 'masteredMaddIds'
-      | 'practicedSignIds'
-      | 'readSentenceIds',
+    | 'practicedLetters'
+    | 'masteredTashkeelIds'
+    | 'stitchedWordIds'
+    | 'masteredMaddIds'
+    | 'practicedSignIds'
+    | 'readSentenceIds',
   >(
     key: K,
     itemId: string,
@@ -173,9 +176,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
             </h1>
           </div>
 
-          <div className="min-h-[48px] px-3 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0">
-            <Award size={16} className="shrink-0" />
-            <span>{progress.totalXp} نقطة</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="min-h-[42px] px-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-black text-xs sm:text-sm flex items-center gap-1 shrink-0">
+              <Award size={15} className="shrink-0" />
+              <span>{progress.totalXp} نقطة</span>
+            </div>
+            {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={true} />}
           </div>
         </div>
       </header>
@@ -218,19 +224,17 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                   <section
                     key={stage.id}
                     data-testid={`literacy-stage-card-${stage.id}`}
-                    className={`w-full rounded-3xl bg-[#131C31] border p-4 flex flex-col gap-3.5 ${
-                      isDone ? 'border-emerald-400/40' : 'border-slate-400/20'
-                    }`}
+                    className={`w-full rounded-3xl bg-[#131C31] border p-4 flex flex-col gap-3.5 ${isDone ? 'border-emerald-400/40' : 'border-slate-400/20'
+                      }`}
                     style={{ boxShadow: '0 10px 26px rgba(2, 6, 23, 0.36)' }}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 ${
-                            isDone
-                              ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
-                              : 'bg-amber-500/12 border-amber-400/25 text-amber-300'
-                          }`}
+                          className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 ${isDone
+                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                            : 'bg-amber-500/12 border-amber-400/25 text-amber-300'
+                            }`}
                         >
                           {isDone ? <CheckCircle2 size={28} /> : <StageIcon id={stage.id} />}
                         </div>
@@ -263,11 +267,10 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                       type="button"
                       data-testid={`literacy-open-stage-${stage.id}`}
                       onClick={() => handleOpenStage(stage.id)}
-                      className={`w-full min-h-[56px] px-5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition ${
-                        isDone
-                          ? 'bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/35 text-emerald-200'
-                          : 'bg-[#10B981] hover:bg-[#0ea572] text-[#071318]'
-                      }`}
+                      className={`w-full min-h-[56px] px-5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition ${isDone
+                        ? 'bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/35 text-emerald-200'
+                        : 'bg-[#10B981] hover:bg-[#0ea572] text-[#071318]'
+                        }`}
                     >
                       <span>{isDone ? 'راجع المرحلة تاني' : 'ابدأ المرحلة'}</span>
                     </button>

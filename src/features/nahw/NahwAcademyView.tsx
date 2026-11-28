@@ -30,14 +30,16 @@ import { StageConceptCards } from './components/StageConceptCards';
 import { StageIrabPicker } from './components/StageIrabPicker';
 import { StageBossChallenge } from './components/StageBossChallenge';
 import { SarfCheatSheetSandbox } from './components/SarfCheatSheetSandbox';
+import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface NahwAcademyViewProps {
   onBack: () => void;
+  onOpenRescue?: () => void;
   onXpEarned?: (xp: number) => void;
   onToast?: (ar: string, en: string) => void;
 }
 
-export function NahwAcademyView({ onBack, onXpEarned, onToast }: NahwAcademyViewProps) {
+export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: NahwAcademyViewProps) {
   const [academyState, setAcademyState] = useState<NahwAcademyState>(() => loadNahwState());
   const [topTab, setTopTab] = useState<NahwTopTab>('road');
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
@@ -163,11 +165,12 @@ export function NahwAcademyView({ onBack, onXpEarned, onToast }: NahwAcademyView
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-black text-amber-300">
               <Zap size={14} />
               {academyState.totalNahwXp} نقطة
             </span>
+            {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={true} />}
           </div>
         </div>
 

@@ -13,7 +13,7 @@ import {
   calculateLevelSkillNodes,
 } from '../../progression/courseData';
 import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictionaries';
-import { Map, CheckCircle, Play, Sparkles, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward } from 'lucide-react';
+import { Map, CheckCircle, Play, Sparkles, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench } from 'lucide-react';
 import { TargetLanguage, UserProgress } from '../../types';
 import { TARGET_LANGUAGE_META } from '../../data/languages';
 import { SkillRadar } from './SkillRadar';
@@ -78,6 +78,10 @@ interface PathViewProps {
   onOpenModeSettings?: () => void;
   onOpenPreferences?: () => void;
   onOpenTravelSprint?: () => void;
+  onOpenLiveTranslator?: () => void;
+  onOpenLightningBlitz?: () => void;
+  onOpenLeaderboard?: () => void;
+  onOpenDictionary?: () => void;
   travelReadinessPct?: number;
   wordBankCount?: number;
   isPro?: boolean;
@@ -157,6 +161,10 @@ export function PathView({
   onOpenModeSettings,
   onOpenPreferences,
   onOpenTravelSprint,
+  onOpenLiveTranslator,
+  onOpenLightningBlitz,
+  onOpenLeaderboard,
+  onOpenDictionary,
   travelReadinessPct = 0,
   wordBankCount = 0,
   isArabic = true,
@@ -180,6 +188,7 @@ export function PathView({
   const [levelMapOpen, setLevelMapOpen] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [nameForgeOpen, setNameForgeOpen] = useState(false);
+  const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [statsExpanded, setStatsExpanded] = useState(false);
   const [capstoneModalTarget, setCapstoneModalTarget] = useState<{
     levelId?: CefrLevelId;
@@ -624,9 +633,9 @@ export function PathView({
       style={{ maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {/* Compact Journey Header Card */}
+      {/* Anti-Maze Decluttered Hero Card: ONLY 2 prominent actions (Continue Lesson + Practice & Tools Drawer) */}
       <section
-        className="tb-card-surface p-4 rounded-[20px] border space-y-3.5 text-start"
+        className="tb-card-surface p-4 rounded-3xl border space-y-3.5 text-start"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
@@ -636,7 +645,7 @@ export function PathView({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-base shrink-0 border"
+              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shrink-0 border"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-ink)',
@@ -646,142 +655,80 @@ export function PathView({
               {currentLevelNode.level}
             </div>
             <div className="min-w-0">
+              <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
+                <span>{TARGET_LANGUAGE_META[targetLang]?.flag || '🇬🇧'}</span>
+                <span>{isArabic ? (langNamesAr[targetLang] || 'الإنجليزية') : (TARGET_LANGUAGE_META[targetLang]?.nameEn || 'English')}</span>
+                <span>·</span>
+                <span>{levelProgressPct}%</span>
+              </div>
               <h2 className="text-base font-black leading-tight break-words" style={{ color: 'var(--ink)' }}>
                 {isArabic ? currentLevelNode.titleAr : currentLevelNode.titleEn}
               </h2>
-              <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic
-                  ? `${completedLevelCount} من ${allLevelLessons.length} دروس · ${levelProgressPct}%`
-                  : `${completedLevelCount} of ${allLevelLessons.length} lessons · ${levelProgressPct}%`}
-              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setLevelMapOpen(true)}
-              aria-label={isArabic ? 'خريطة المستويات' : 'Level Map'}
-              className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--accent)',
-              }}
-            >
-              <Map size={16} />
-            </button>
-          </div>
-        </div>
-
-        {/* Clean Single-Line Free Forever Advantage Strip */}
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold px-1"
-          style={{ color: 'var(--ink-muted)' }}
-          data-testid="path-advantage-strip"
-        >
-          <span>❤️ {isArabic ? '∞ قلوب مجانية' : '∞ Free Hearts'}</span>
-          <span>✈️ {isArabic ? '100% بدون إنترنت' : '100% Offline'}</span>
-          <span>🚫 {isArabic ? 'بدون إعلانات' : 'No Ads'}</span>
-          <span style={{ color: 'var(--accent)' }}>
-            {trackMeta.icon} {trackLabel}
-          </span>
-          {learnerTrack === 'teacher' && onOpenTeacherMode && (
-            <button
-              type="button"
-              onClick={onOpenTeacherMode}
-              className="px-2.5 py-1 rounded-full text-[11px] font-black border cursor-pointer"
-              style={{ backgroundColor: 'var(--gold)', borderColor: 'var(--gold)', color: 'var(--gold-ink)' }}
-            >
-              {isArabic ? 'افتح وضع المعلم 🏫' : 'Open Teacher Mode 🏫'}
-            </button>
-          )}
-        </div>
-
-        {/* Primary Play CTA + Compact Secondary Actions */}
-        <div className="space-y-2">
           <button
             type="button"
-            onClick={() => {
-              if (nextLessonToPlay) onSelectLesson(nextLessonToPlay);
-            }}
-            className="w-full min-h-[48px] px-4 py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.99]"
+            onClick={() => setLevelMapOpen(true)}
+            aria-label={isArabic ? 'خريطة المستويات' : 'Level Map'}
+            className="min-h-[46px] min-w-[46px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
             style={{
-              backgroundColor: 'var(--accent)',
-              color: 'var(--accent-ink)',
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--accent)',
             }}
           >
-            <Play size={16} className="fill-current shrink-0" />
-            <span>
-              {hasCompletedAny
-                ? isArabic
-                  ? 'كمّل التحدي التالي'
-                  : 'Continue Next Challenge'
-                : isArabic
-                  ? 'ابدأ المرحلة 1 الآن'
-                  : 'Start Level 1 Now'}
-            </span>
+            <Map size={18} />
           </button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setPlacementOpen(true)}
-              className="min-h-[48px] px-3 py-2 rounded-2xl text-xs font-bold border cursor-pointer flex items-center justify-center gap-1.5"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--ink)',
-              }}
-            >
-              <span>🎯</span>
-              <span className="truncate">{isArabic ? 'اختبار 60 ثانية' : '60s Level Test'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setNameForgeOpen(true)}
-              title={nameForgeBtnLabel}
-              className="min-h-[48px] px-3 py-2 rounded-2xl text-xs font-bold border cursor-pointer flex items-center justify-center gap-1.5"
-              style={{
-                backgroundColor: 'var(--bg)',
-                borderColor: 'var(--border)',
-                color: 'var(--ink)',
-              }}
-            >
-              <Sparkles size={14} className="shrink-0" style={{ color: 'var(--gold)' }} />
-              <span className="truncate">{nameForgeBtnLabel}</span>
-            </button>
-          </div>
-
-          {onOpenTravelSprint && (
-            <button
-              type="button"
-              data-testid="path-travel-sprint-btn"
-              onClick={onOpenTravelSprint}
-              className="w-full min-h-[54px] px-4 py-2.5 rounded-2xl border-2 flex items-center justify-between gap-2 text-start cursor-pointer transition active:scale-[0.99]"
-              style={{
-                background: 'linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(16, 185, 129, 0.14))',
-                borderColor: 'rgba(34, 211, 238, 0.55)',
-                color: '#F8FAFC',
-              }}
-            >
-              <div className="min-w-0">
-                <div className="text-xs font-black text-[#F8FAFC] flex items-center gap-1.5">
-                  <span>✈️</span>
-                  <span>{isArabic ? 'تحدي السفر في 21 يوم' : '21-Day Travel Abroad Sprint'}</span>
-                </div>
-                <div className="text-[11px] font-bold text-[#22D3EE]">
-                  {isArabic ? `جاهزيتك للسفر: ${travelReadinessPct}% ✈️` : `Travel Readiness: ${travelReadinessPct}% ✈️`}
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-xl bg-[#22D3EE] text-[#0B1120] text-[11px] font-black shrink-0">
-                {isArabic ? 'ابدأ' : 'Go'}
-              </span>
-            </button>
-          )}
         </div>
 
-        {/* Collapsible Level Skill Radar */}
+        {/* Element 1: Primary "كمّل درسك" CTA */}
+        <button
+          type="button"
+          data-testid="path-continue-lesson-btn"
+          onClick={() => {
+            if (nextLessonToPlay) onSelectLesson(nextLessonToPlay);
+          }}
+          className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]"
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: 'var(--accent-ink)',
+          }}
+        >
+          <Play size={18} className="fill-current shrink-0" />
+          <span>
+            {hasCompletedAny
+              ? isArabic
+                ? 'كمّل درسك'
+                : 'Continue Your Lesson'
+              : isArabic
+                ? 'ابدأ أول درس الآن'
+                : 'Start First Lesson'}
+          </span>
+        </button>
+
+        {/* Element 2: Single Clean "أدوات وممارسة" Drawer Trigger */}
+        <button
+          type="button"
+          data-testid="path-tools-drawer-btn"
+          onClick={() => setToolsDrawerOpen(true)}
+          className="w-full min-h-[50px] px-4 py-2.5 rounded-2xl border font-bold text-sm flex items-center justify-between gap-2 cursor-pointer transition active:scale-[0.98]"
+          style={{
+            backgroundColor: 'var(--bg)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <Wrench size={16} className="text-cyan-400 shrink-0" />
+            <span>{isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}</span>
+          </span>
+          <span className="text-xs font-bold text-slate-400">
+            {isArabic ? 'مترجم · قاموس · تحديات' : 'Translator · Dict · Drills'}
+          </span>
+        </button>
+
+        {/* Collapsible Level Skill Radar (Pro Mode only) */}
         {uiMode === 'pro' && (
           <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <button
@@ -819,6 +766,123 @@ export function PathView({
           </div>
         )}
       </section>
+
+      {/* Practice & Tools Bottom Drawer — houses secondary modes without cluttering Home */}
+      {toolsDrawerOpen && (
+        <div
+          data-testid="path-tools-drawer-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
+          className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
+          onClick={() => setToolsDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-[#131C31] border border-slate-400/25 p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <div className="flex items-center gap-2">
+                <Wrench size={20} className="text-cyan-400 shrink-0" />
+                <h3 className="text-lg font-black text-[#F8FAFC]">
+                  {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setToolsDrawerOpen(false)}
+                aria-label={isArabic ? 'إغلاق' : 'Close'}
+                className="h-11 w-11 rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {onOpenLiveTranslator && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLiveTranslator(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🎙️ {isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
+                </button>
+              )}
+              {onOpenTravelSprint && (
+                <button
+                  type="button"
+                  data-testid="path-travel-sprint-btn"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenTravelSprint(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-cyan-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>✈️ {isArabic ? 'تحدي السفر 21 يوم' : 'Travel Sprint'}</span>
+                  <span className="text-[11px] text-cyan-300">{travelReadinessPct}%</span>
+                </button>
+              )}
+              {onOpenLightningBlitz && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLightningBlitz(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>⚡ {isArabic ? 'تحدي 60 ثانية' : '60s Blitz'}</span>
+                </button>
+              )}
+              {onOpenWordBank && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenWordBank(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🔖 {isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
+                  <span className="text-[11px] text-emerald-300">{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
+                </button>
+              )}
+              {onOpenLeaderboard && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLeaderboard(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🏆 {isArabic ? 'لوحة الصدارة' : 'Leaderboard'}</span>
+                </button>
+              )}
+              {onOpenDictionary && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenDictionary(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>📖 {isArabic ? 'القاموس الناطق' : 'Dictionary'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { setToolsDrawerOpen(false); setPlacementOpen(true); }}
+                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>🎯 {isArabic ? 'تحديد المستوى' : '60s Level Test'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setToolsDrawerOpen(false); setNameForgeOpen(true); }}
+                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>✨ {nameForgeBtnLabel}</span>
+              </button>
+              {learnerTrack === 'teacher' && onOpenTeacherMode && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenTeacherMode(); }}
+                  className="col-span-2 min-h-[54px] p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🏫 {isArabic ? 'افتح وضع المعلم' : 'Open Teacher Mode'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Phase Selector Pills (single horizontal strip so Journey Map Node 1 stays above the fold) */}
       {currentLevelNode.phases.length > 1 && (

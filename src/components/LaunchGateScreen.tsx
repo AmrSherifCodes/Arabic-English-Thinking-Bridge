@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Globe, Volume2, ArrowRight, ArrowLeft, Sparkles, LayoutGrid, BookOpen, PenTool } from 'lucide-react';
 import { AmrGuide } from './AmrGuide';
 import { DownloadsBadge } from './DownloadsBadge';
@@ -102,14 +102,7 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
     }
   };
 
-  useEffect(() => {
-    // Gentle non-blocking auto-speak greeting on first render
-    const timer = window.setTimeout(() => {
-      speakPrompt(greetingText, isArabic ? 'ar' : 'en');
-    }, 350);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // No auto-playing robotic TTS voice on mount — user taps any speaker icon intentionally.
 
   const handleOpenLanguages = () => {
     markLaunchGateSeen();

@@ -28,13 +28,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*ort-wasm*'
         }
     }
-    packagingOptions {
+    packaging {
         jniLibs {
             // Compress native .so libs (ML Kit Translate + LiteRT) inside APK for lean low-end Android distribution
             useLegacyPackaging = true
         }
     }
-    lintOptions {
+    lint {
         checkReleaseBuilds false
         abortOnError false
     }

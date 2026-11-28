@@ -445,17 +445,7 @@ export function LessonRunner({
     [isAnswered, showSummary, currentExercise, placedTileIds, wordBankTiles, userInput, isArabic, inputMode]
   );
 
-  // Automatic 30-second Idle Guard
-  useEffect(() => {
-    if (isAnswered || showSummary) return;
-    const timer = window.setTimeout(() => {
-      const msg = isArabic
-        ? '💡 تجاوزت 30 ثانية — إليك تلميح تلقائي'
-        : '💡 Over 30s — auto hint triggered';
-      triggerAutoHelper(msg);
-    }, 30000);
-    return () => window.clearTimeout(timer);
-  }, [currentIndex, isAnswered, showSummary, triggerAutoHelper, isArabic]);
+  // Removed clingy 30-second auto-idle hint — hints only open calmly when the learner taps Hint.
 
   useEffect(() => {
     if (autoHintPill) {
@@ -890,16 +880,13 @@ export function LessonRunner({
               )}
               <button
                 type="button"
-                onClick={() => {
-                  const addedWord = triggerAutoHelper();
-                  if (addedWord) setLastAddedHintWord(addedWord);
-                  setHintDrawerOpen(true);
-                }}
-                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold transition active:scale-95 cursor-pointer"
-                title={isArabic ? 'تلميح ذكي' : 'Smart Hint'}
-                aria-label={isArabic ? 'تلميح ذكي' : 'Smart Hint'}
+                data-testid="lesson-hint-btn"
+                onClick={() => setHintDrawerOpen((open) => !open)}
+                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 hover:bg-amber-500/25 text-xs font-bold transition active:scale-[0.98] cursor-pointer"
+                title={isArabic ? 'تلميح' : 'Hint'}
+                aria-label={isArabic ? 'تلميح' : 'Hint'}
               >
-                <Brain size={16} className="text-cyan-400 shrink-0" />
+                <Brain size={16} className="text-amber-300 shrink-0" />
                 <span className="hidden sm:inline ms-1.5">{isArabic ? 'تلميح' : 'Hint'}</span>
               </button>
               <button
@@ -1145,6 +1132,28 @@ export function LessonRunner({
                   </div>
                 </div>
               </div>
+
+              {/* Single Calm Minimal Inline Hint Card (auto-clears when answered) */}
+              {hintDrawerOpen && !isAnswered && (
+                <div
+                  data-testid="lesson-inline-hint-card"
+                  role="status"
+                  className="rounded-2xl border border-amber-400/30 bg-[#131C31] px-4 py-3 flex items-center justify-between gap-3 text-start"
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                >
+                  <p className="text-sm font-medium text-amber-100 leading-relaxed flex-1">
+                    💡 {getSmartGrammarClue(currentExercise, isArabic, activeTargetLang)}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="lesson-inline-hint-close"
+                    onClick={() => setHintDrawerOpen(false)}
+                    className="min-h-[40px] px-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-black shrink-0 cursor-pointer active:scale-[0.98] transition"
+                  >
+                    {isArabic ? 'فهمت' : 'Got it'}
+                  </button>
+                </div>
+              )}
 
               <DualSpeedAudio
                 text={currentExercise.targetSentence}
@@ -1439,63 +1448,7 @@ export function LessonRunner({
           )}
         </motion.div>
 
-        {/* Docked Non-Overlapping Smart Assistant Bottom Sheet */}
-        {hintDrawerOpen && (
-          <div
-            role="region"
-            aria-label={isArabic ? 'المساعد الذكي' : 'Smart Hint Assistant'}
-            className="shrink-0 max-h-[42dvh] overflow-y-auto bg-[#0B1C33] border-t-2 border-cyan-500/50 shadow-[0_-8px_28px_rgba(0,0,0,0.45)] px-4 py-3 space-y-2.5 text-start"
-            dir={isArabic ? 'rtl' : 'ltr'}
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-cyan-500/20 pb-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-base shrink-0">💡</span>
-                <h3 className="text-sm font-black text-white">{isArabic ? 'المساعد الذكي' : 'Smart Hint Assistant'}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setHintDrawerOpen(false)}
-                aria-label={isArabic ? 'إغلاق المساعد الذكي' : 'Close Smart Assistant'}
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 cursor-pointer text-sm font-black shrink-0"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {lastAddedHintWord && (
-              <div className="flex items-center justify-between gap-2 bg-slate-950/90 p-2.5 rounded-xl border border-cyan-500/30">
-                <span className="text-xs font-bold text-emerald-300 shrink-0">✅ أضفنا الكلمة:</span>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono font-black text-amber-300 text-sm px-2 py-0.5 bg-amber-500/15 rounded-lg" dir="ltr">
-                    {lastAddedHintWord}
-                  </span>
-                  <DualSpeedAudio text={lastAddedHintWord} showLabels={false} targetLang={activeTargetLang} className="flex items-center gap-1.5" />
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1 text-xs">
-              <div className="flex items-center gap-1.5 text-cyan-300 font-bold">
-                <span>🧠 القاعدة وسر التركيب:</span>
-              </div>
-              <p className="text-slate-200 leading-relaxed font-medium">
-                {getSmartGrammarClue(currentExercise, isArabic, activeTargetLang)}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled={isAnswered || isSentenceSlotsFull}
-              onClick={() => {
-                const nextAdded = triggerAutoHelper();
-                if (nextAdded) setLastAddedHintWord(nextAdded);
-              }}
-              className="w-full py-2.5 min-h-[48px] rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-black text-xs transition cursor-pointer shadow-md flex items-center justify-center gap-1.5"
-            >
-              <span>{isSentenceSlotsFull ? (isArabic ? '✅ اكتملت كلمات الجملة' : '✅ All words placed') : '➕ ضيف الكلمة الجاية'}</span>
-            </button>
-          </div>
-        )}
+        {/* Inline Hint is rendered directly below the question prompt (no stacked bottom sheet) */}
 
         {/* Sticky Bottom Thumb-Zone Action Bar */}
         {!(pendingNewWord && !isAnswered) && (

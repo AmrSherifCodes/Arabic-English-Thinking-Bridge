@@ -35,7 +35,9 @@ import { useAmrClickEasterEgg } from './utils/easterEgg';
 import { syncUiModeClass, useUiMode } from './utils/uiMode';
 import { syncLearnerModeClass } from './utils/learnerMode';
 import { UserSetupModal } from './components/UserSetupModal';
-import { LaunchGateScreen, hasSeenLaunchGate } from './components/LaunchGateScreen';
+import { LaunchGateScreen, hasSeenLaunchGate, markLaunchGateSeen } from './components/LaunchGateScreen';
+import { MascotOnboardingModal, savePreferredDoor } from './components/MascotOnboardingModal';
+import { RescueSheetModal } from './components/RescueSheetModal';
 import { AmrGuideDock } from './components/AmrGuide';
 import { LevelSwitcherSheet } from './components/LevelSwitcherSheet';
 import { DialectModePopover } from './components/DialectModePopover';
@@ -397,6 +399,8 @@ export default function App() {
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
             onOpenScoreboard={() => setActiveTab('arcade')}
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
+            onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
+            onOpenRescue={() => modals.setRescueOpen(true)}
           />
 
           <main className={`flex-1 w-full max-w-[480px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
@@ -438,6 +442,10 @@ export default function App() {
                     onOpenModeSettings={() => modals.setDialectPopoverOpen(true)}
                     onOpenPreferences={() => setView({ name: 'preferences' })}
                     onOpenTravelSprint={() => modals.setTravelSprintOpen(true)}
+                    onOpenLiveTranslator={() => modals.setLiveTranslatorOpen(true)}
+                    onOpenLightningBlitz={() => modals.setLightningBlitzOpen(true)}
+                    onOpenLeaderboard={() => setActiveTab('arcade')}
+                    onOpenDictionary={() => setView({ name: 'dictionary' })}
                     travelReadinessPct={travelReadinessPct}
                     wordBankCount={wordBankCount}
                     isPro={true}
@@ -582,6 +590,8 @@ export default function App() {
         }}
         onToast={(ar, en) => showToast(T(ar, en))}
         onRawToast={(msg) => showToast(T(msg, msg))}
+        onOpenRescue={() => modals.setRescueOpen(true)}
+        onOpenNahw={openNahw}
         modals={modals}
       />
 
@@ -618,23 +628,94 @@ export default function App() {
         onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
       />
 
-      {view.name === 'shell' && modals.launchGateOpen && (
+      {view.name === 'shell' && modals.launchGateOpen && !modals.mascotOnboardingOpen && (
         <LaunchGateScreen
           isArabic={isArabic}
           onSelectLanguages={() => {
+            savePreferredDoor('languages');
             modals.setLaunchGateOpen(false);
             if (!hasCompletedUserSetup()) modals.setUserSetupOpen(true);
           }}
-          onSelectQuran={openQuran}
-          onSelectHadith={openHadith}
+          onSelectQuran={() => {
+            savePreferredDoor('quran');
+            openQuran();
+          }}
+          onSelectHadith={() => {
+            savePreferredDoor('hadith');
+            openHadith();
+          }}
           onSelectNahw={openNahw}
-          onSelectLiteracy={openLiteracy}
+          onSelectLiteracy={() => {
+            savePreferredDoor('literacy');
+            openLiteracy();
+          }}
           onClose={hasSeenLaunchGate() ? () => modals.setLaunchGateOpen(false) : undefined}
         />
       )}
 
+      <MascotOnboardingModal
+        isOpen={modals.mascotOnboardingOpen}
+        isArabic={isArabic}
+        initialTargetLang={targetLang}
+        onSelectDoor={(door, chosenLang) => {
+          markLaunchGateSeen();
+          try {
+            localStorage.setItem('tb.userSetupDone.v1', 'true');
+            localStorage.setItem('tb.onboardingComplete', 'true');
+          } catch {}
+          modals.setMascotOnboardingOpen(false);
+          modals.setUserSetupOpen(false);
+          modals.setLaunchGateOpen(false);
+          if (door === 'quran') {
+            openQuran();
+          } else if (door === 'literacy') {
+            openLiteracy();
+          } else if (door === 'hadith') {
+            openHadith();
+          } else {
+            if (chosenLang && chosenLang !== targetLang) {
+              setPair('arz', chosenLang);
+              updateProgression((prev) => ({ ...prev, currentStage: 'A0', currentUnitId: 'a0-unit-1' }));
+            }
+            setActiveTab('path');
+            setView({ name: 'shell' });
+          }
+        }}
+        onSkip={() => {
+          markLaunchGateSeen();
+          try {
+            localStorage.setItem('tb.userSetupDone.v1', 'true');
+            localStorage.setItem('tb.onboardingComplete', 'true');
+          } catch {}
+          modals.setMascotOnboardingOpen(false);
+          modals.setUserSetupOpen(false);
+          modals.setLaunchGateOpen(true);
+        }}
+      />
+
+      <RescueSheetModal
+        isOpen={modals.rescueOpen}
+        isArabic={isArabic}
+        onClose={() => modals.setRescueOpen(false)}
+        onGoHomeDoor={() => {
+          setActiveLessonNode(null);
+          try {
+            if (typeof window !== 'undefined' && window.history) {
+              window.history.pushState({}, '', '/app');
+            }
+          } catch {}
+          setView({ name: 'shell' });
+          modals.setLaunchGateOpen(true);
+        }}
+        onReplayOnboarding={() => {
+          setActiveLessonNode(null);
+          modals.setLaunchGateOpen(false);
+          modals.setMascotOnboardingOpen(true);
+        }}
+      />
+
       <UserSetupModal
-        isOpen={view.name === 'shell' && !modals.launchGateOpen && modals.userSetupOpen}
+        isOpen={view.name === 'shell' && !modals.mascotOnboardingOpen && !modals.launchGateOpen && modals.userSetupOpen}
         initialGuideMode={guideMode}
         initialTrack={learnerTrack}
         onClose={() => {

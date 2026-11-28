@@ -100,10 +100,12 @@ import {
 } from './quranDownloadManager';
 import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
 import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
+import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 interface QuranSanctuaryViewProps {
   onBack: () => void;
   onSwitchToLanguages?: () => void;
+  onOpenRescue?: () => void;
   isArabic?: boolean;
 }
 
@@ -122,6 +124,7 @@ function toArabicNumeral(n: number): string {
 
 export function QuranSanctuaryView({
   onBack,
+  onOpenRescue,
   isArabic = true,
 }: QuranSanctuaryViewProps) {
   const [hifzState, setHifzState] = useState<QuranHifzStoreState>(() => loadHifzState());
@@ -1256,15 +1259,23 @@ export function QuranSanctuaryView({
               data-testid="quran-settings-btn"
               onClick={() => setSettingsOpen(true)}
               aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-              className="h-12 w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-10 w-10 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
                 color: 'var(--qs-ink)',
               }}
             >
-              <Settings size={19} />
+              <Settings size={18} />
             </button>
+
+            {onOpenRescue && (
+              <RescueHelpButton
+                onClick={onOpenRescue}
+                isArabic={isArabic}
+                className="h-10 min-h-[40px] min-w-[40px] px-2 rounded-xl"
+              />
+            )}
           </div>
         </div>
       </header>

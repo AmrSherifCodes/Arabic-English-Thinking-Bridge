@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { hasSeenLaunchGate } from '../components/LaunchGateScreen';
+import { getPreferredDoor, hasSeenMascotOnboarding } from '../components/MascotOnboardingModal';
 import { hasCompletedUserSetup } from '../utils/guideMode';
 import type { LessonNode } from '../progression/types';
 
@@ -60,13 +61,30 @@ function resolveViewFromLocation(): AppView {
         return { name: 'verify', code: code || undefined };
       }
       if (urlParams.get('admin') === 'true') return { name: 'studio' };
-      if (urlParams.get('app') === 'true' || path === '/app') return { name: 'shell' };
-      if (Capacitor.isNativePlatform()) return { name: 'shell' };
+      const isAppEntry =
+        urlParams.get('app') === 'true' || path === '/app' || Capacitor.isNativePlatform();
+      if (isAppEntry) {
+        if (hasSeenMascotOnboarding()) {
+          const preferred = getPreferredDoor();
+          if (preferred === 'quran') return { name: 'quran' };
+          if (preferred === 'literacy') return { name: 'literacy' };
+          if (preferred === 'hadith') return { name: 'hadith' };
+        }
+        return { name: 'shell' };
+      }
     }
   } catch {
     // Fallback below
   }
-  if (Capacitor.isNativePlatform()) return { name: 'shell' };
+  if (Capacitor.isNativePlatform()) {
+    if (hasSeenMascotOnboarding()) {
+      const preferred = getPreferredDoor();
+      if (preferred === 'quran') return { name: 'quran' };
+      if (preferred === 'literacy') return { name: 'literacy' };
+      if (preferred === 'hadith') return { name: 'hadith' };
+    }
+    return { name: 'shell' };
+  }
   return { name: 'landing' };
 }
 
@@ -93,20 +111,29 @@ export function useAppNavigation() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [langSelectorOpen, setLangSelectorOpen] = useState(false);
   const [showSettingsPointer, setShowSettingsPointer] = useState(false);
+  const [rescueOpen, setRescueOpen] = useState(false);
 
-  // First-launch Launch Gate + 1-screen UserSetupModal
+  // Interactive 3-step Mascot Onboarding on first launch (replaces Launch Gate maze)
+  const [mascotOnboardingOpen, setMascotOnboardingOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
+      return false;
+    }
+    return !hasSeenMascotOnboarding();
+  });
+
+  // Launch Gate opens on demand via Home/Rescue switcher (never forces a maze on repeat launches)
   const [launchGateOpen, setLaunchGateOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
       return false;
     }
-    return !hasSeenLaunchGate();
+    return hasSeenMascotOnboarding() && !getPreferredDoor() && !hasSeenLaunchGate();
   });
 
   const [userSetupOpen, setUserSetupOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
       return false;
     }
-    return !hasCompletedUserSetup();
+    return hasSeenMascotOnboarding() && !hasCompletedUserSetup();
   });
 
   // Sync browser popstate with view state
@@ -278,6 +305,10 @@ export function useAppNavigation() {
       setLangSelectorOpen,
       launchGateOpen,
       setLaunchGateOpen,
+      mascotOnboardingOpen,
+      setMascotOnboardingOpen,
+      rescueOpen,
+      setRescueOpen,
       userSetupOpen,
       setUserSetupOpen,
       showSettingsPointer,

@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,6 +15,7 @@
       padding: 2rem 1rem;
       margin: 0;
     }
+
     .container {
       max-width: 600px;
       margin: 0 auto;
@@ -21,6 +23,7 @@
       flex-direction: column;
       gap: 1.5rem;
     }
+
     .badge {
       display: inline-block;
       background: rgba(16, 185, 129, 0.2);
@@ -31,6 +34,7 @@
       font-weight: 700;
       font-size: 0.95rem;
     }
+
     .btn-primary {
       display: flex;
       align-items: center;
@@ -46,11 +50,13 @@
       box-shadow: 0 12px 30px -5px rgba(16, 185, 129, 0.45);
       transition: all 0.25s ease;
     }
+
     .btn-primary:hover {
       background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
       transform: translateY(-2px);
       box-shadow: 0 16px 35px -5px rgba(16, 185, 129, 0.6);
     }
+
     .btn-secondary {
       display: inline-flex;
       align-items: center;
@@ -66,10 +72,12 @@
       text-decoration: none;
       transition: all 0.2s ease;
     }
+
     .btn-secondary:hover {
       background: rgba(255, 255, 255, 0.1);
       color: #EEF2F5;
     }
+
     .instructions-card {
       background: #141A22;
       padding: 1.75rem;
@@ -77,15 +85,18 @@
       border: 1px solid rgba(16, 185, 129, 0.3);
       text-align: right;
     }
+
     .step-item {
       display: flex;
       align-items: flex-start;
       gap: 1.25rem;
       margin-bottom: 1.25rem;
     }
+
     .step-item:last-child {
       margin-bottom: 0;
     }
+
     .step-num {
       background: #10B981;
       color: #0A0E13;
@@ -100,10 +111,12 @@
       flex-shrink: 0;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
     }
+
     .step-text {
       line-height: 1.6;
       font-size: 1.05rem;
     }
+
     .why-card {
       background: #0E151D;
       padding: 1.5rem;
@@ -111,6 +124,7 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
       text-align: right;
     }
+
     .why-list {
       list-style: none;
       padding: 0;
@@ -119,6 +133,7 @@
       flex-direction: column;
       gap: 0.75rem;
     }
+
     .why-item {
       display: flex;
       align-items: center;
@@ -126,6 +141,7 @@
       font-size: 1rem;
       color: #D1D5DB;
     }
+
     .downloads-pill {
       display: inline-flex;
       align-items: center;
@@ -140,9 +156,11 @@
       font-size: 0.88rem;
       font-weight: 700;
     }
+
     .downloads-pill[hidden] {
       display: none;
     }
+
     .footer {
       margin-top: 1.5rem;
       font-size: 0.85rem;
@@ -151,6 +169,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <div>
@@ -164,25 +183,18 @@
     </div>
 
     <!-- MAIN VISUALLY DOMINANT PWA CTA -->
-    <a
-      href="/app"
-      class="btn-primary"
-      aria-label="ابدأ الآن مجاناً وبدون إنترنت - Start Now Free Offline"
-    >
+    <a href="/app" class="btn-primary" aria-label="ابدأ الآن مجاناً وبدون إنترنت - Start Now Free Offline">
       <span>🚀</span>
       <span>ابدأ في المتصفح مجاناً — Open Web App</span>
     </a>
 
     <!-- DIRECT ANDROID APK DOWNLOAD CTA -->
-    <a
-      href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk"
-      download="ThinkingBridge-v11.0.0.apk"
-      class="btn-secondary"
+    <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk"
+      download="ThinkingBridge-v11.0.0.apk" class="btn-secondary"
       style="padding: 1.15rem 1.5rem; font-size: 1.15rem; background: rgba(0, 229, 255, 0.18); color: #00E5FF; border-color: rgba(0, 229, 255, 0.55); border-radius: 16px;"
-      aria-label="تحميل تطبيق الأندرويد V11 (v11.0.0) Direct APK Download"
-    >
+      aria-label="تحميل تطبيق الأندرويد V11 (v11.0.0) Direct APK Download">
       <span>📱</span>
-      <span>تحميل تطبيق الأندرويد (V11 · v11.0.0 APK · 38.13 MB) — Direct Download</span>
+      <span>تحميل تطبيق الأندرويد (V11 · v11.0.0 APK · 38.14 MB) — Direct Download</span>
     </a>
 
     <!-- LIVE PRIVACY-RESPECTING DOWNLOAD COUNT PILL (hidden when offline/zero/null) -->
@@ -194,22 +206,19 @@
     <!-- RELEASE & SHA-256 INTEGRITY VERIFICATION -->
     <div class="why-card" style="padding: 1.1rem 1.25rem; border-color: rgba(0, 229, 255, 0.28);">
       <div style="display: flex; flex-direction: column; gap: 0.5rem; text-align: center;">
-        <a
-          href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v11.0.0"
-          target="_blank"
+        <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v11.0.0" target="_blank"
           rel="noopener noreferrer"
-          style="color: #34D399; font-weight: 800; font-size: 0.95rem; text-decoration: underline;"
-        >
+          style="color: #34D399; font-weight: 800; font-size: 0.95rem; text-decoration: underline;">
           📦 صفحة الإصدار الرسمي على GitHub (v11.0.0) · Release Notes
         </a>
         <div style="font-size: 0.85rem; color: #D1D5DB;">
-          ThinkingBridge-v11.0.0.apk · 38.13 MB (39,985,557 bytes) · versionCode 11000
+          ThinkingBridge-v11.0.0.apk · 38.14 MB (39,989,269 bytes) · versionCode 11000
         </div>
         <div
           dir="ltr"
           style="direction: ltr; word-break: break-all; font-family: monospace; font-size: 0.75rem; color: #9CA3AF; background: rgba(0, 0, 0, 0.35); padding: 0.5rem 0.75rem; border-radius: 10px; user-select: all;"
         >
-          SHA-256: 2B1E77CA79990293F74BC0A13799DAE94E68D156FA440C44056038FDEA457DDD
+          SHA-256: DF0E1410D593BEABF83C336E11CD192E37D51F01F1A5ACA4801BB784CBFCC73A
         </div>
       </div>
     </div>
@@ -230,14 +239,16 @@
       <div class="step-item">
         <div class="step-num">٢</div>
         <div class="step-text">
-          <strong>اضغط "تثبيت" من المتصفح (Install)</strong> — Tap "Install" or "Add to Home Screen" for an instant app icon.
+          <strong>اضغط "تثبيت" من المتصفح (Install)</strong> — Tap "Install" or "Add to Home Screen" for an instant app
+          icon.
         </div>
       </div>
 
       <div class="step-item">
         <div class="step-num">٣</div>
         <div class="step-text">
-          <strong>افتح التطبيق في أي وقت</strong> — Open the app anytime. It works 100% offline with zero internet required.
+          <strong>افتح التطبيق في أي وقت</strong> — Open the app anytime. It works 100% offline with zero internet
+          required.
         </div>
       </div>
     </div>
@@ -265,13 +276,9 @@
 
     <!-- DEVELOPER SOURCE LINK -->
     <div style="margin-top: 0.5rem;">
-      <a
-        href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn-secondary"
-        aria-label="كود المصدر للمطورين على GitHub - Source Code on GitHub"
-      >
+      <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge" target="_blank"
+        rel="noopener noreferrer" class="btn-secondary"
+        aria-label="كود المصدر للمطورين على GitHub - Source Code on GitHub">
         <span>💻</span>
         <span>المصدر للمطورين على GitHub (CC0 1.0)</span>
       </a>
@@ -284,4 +291,5 @@
   </div>
   <script src="/download-stats.js" defer></script>
 </body>
+
 </html>

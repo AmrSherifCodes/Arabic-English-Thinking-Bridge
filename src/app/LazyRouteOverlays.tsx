@@ -86,6 +86,8 @@ export interface LazyRouteOverlaysProps {
   onScenarioXpEarned: (earned: number) => void;
   onToast: (ar: string, en: string) => void;
   onRawToast: (msg: string) => void;
+  onOpenRescue?: () => void;
+  onOpenNahw?: () => void;
   modals: {
     lightningBlitzOpen: boolean;
     setLightningBlitzOpen: (v: boolean) => void;
@@ -134,6 +136,8 @@ export function LazyRouteOverlays({
   onScenarioXpEarned,
   onToast,
   onRawToast,
+  onOpenRescue,
+  onOpenNahw,
   modals,
 }: LazyRouteOverlaysProps) {
   return (
@@ -252,6 +256,7 @@ export function LazyRouteOverlays({
       {view.name === 'quran' && (
         <QuranSanctuaryView
           isArabic={isArabic}
+          onOpenRescue={onOpenRescue}
           onBack={() => {
             try {
               if (typeof window !== 'undefined' && window.history) {
@@ -275,6 +280,7 @@ export function LazyRouteOverlays({
 
       {view.name === 'nahw' && (
         <NahwAcademyView
+          onOpenRescue={onOpenRescue}
           onBack={() => {
             try {
               if (typeof window !== 'undefined' && window.history) {
@@ -292,6 +298,8 @@ export function LazyRouteOverlays({
       {view.name === 'hadith' && (
         <BukhariExplorerView
           isArabic={isArabic}
+          onOpenRescue={onOpenRescue}
+          onOpenNahw={onOpenNahw}
           onBack={() => {
             try {
               if (typeof window !== 'undefined' && window.history) {
@@ -306,6 +314,7 @@ export function LazyRouteOverlays({
 
       {view.name === 'literacy' && (
         <LiteracyHubView
+          onOpenRescue={onOpenRescue}
           onBack={() => {
             try {
               if (typeof window !== 'undefined' && window.history) {

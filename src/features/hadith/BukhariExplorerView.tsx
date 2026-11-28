@@ -44,9 +44,12 @@ import {
   toggleHadithBookmark,
 } from './bukhariStore';
 import { HadithCard, toArabicDigits } from './HadithCard';
+import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface BukhariExplorerViewProps {
   onBack: () => void;
+  onOpenRescue?: () => void;
+  onOpenNahw?: () => void;
   isArabic?: boolean;
 }
 
@@ -56,6 +59,8 @@ const PAGE_SIZE = 25;
 
 export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   onBack,
+  onOpenRescue,
+  onOpenNahw,
   isArabic = true,
 }) => {
   const [library, setLibrary] = useState<HadithLibraryState>(() => loadHadithLibraryState());
@@ -358,19 +363,22 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </div>
             </div>
 
-            {/* Sources & Credits Modal Trigger */}
-            <button
-              type="button"
-              data-testid="bukhari-credits-btn"
-              onClick={() => setCreditsOpen(true)}
-              aria-label={isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
-              className="h-11 w-11 rounded-2xl border border-slate-500/30 bg-[#131C31] text-slate-300 hover:text-amber-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
-            >
-              <Info size={18} />
-            </button>
+            {/* Sources & Credits Modal Trigger + Universal ؟ Rescue */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="bukhari-credits-btn"
+                onClick={() => setCreditsOpen(true)}
+                aria-label={isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
+                className="h-11 w-11 rounded-2xl border border-slate-500/30 bg-[#131C31] text-slate-300 hover:text-amber-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              >
+                <Info size={18} />
+              </button>
+              {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
+            </div>
           </div>
 
-          {/* Row 2: Compact Reading Utility Strip (Font Size + Optional English) */}
+          {/* Row 2: Compact Reading Utility Strip (Font Size + Quick Nahw Tab + Optional English) */}
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-500/15">
             <div className="inline-flex items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">
@@ -404,22 +412,36 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </button>
             </div>
 
-            {/* Optional English toggle */}
-            <button
-              type="button"
-              data-testid="bukhari-english-toggle"
-              onClick={handleToggleEnglish}
-              aria-pressed={library.showEnglish}
-              title={isArabic ? 'إظهار/إخفاء الترجمة الإنجليزية' : 'Toggle English Translation'}
-              className={`h-9 px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
-                library.showEnglish
-                  ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                  : 'border-slate-500/30 bg-[#131C31] text-slate-300'
-              }`}
-            >
-              <Languages size={15} />
-              <span>{isArabic ? 'الترجمة EN' : 'EN'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              {onOpenNahw && (
+                <button
+                  type="button"
+                  data-testid="bukhari-quick-nahw-btn"
+                  onClick={onOpenNahw}
+                  className="h-9 px-3 rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-200 text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span aria-hidden="true">✍️</span>
+                  <span>{isArabic ? 'النحو' : 'Nahw'}</span>
+                </button>
+              )}
+
+              {/* Optional English toggle */}
+              <button
+                type="button"
+                data-testid="bukhari-english-toggle"
+                onClick={handleToggleEnglish}
+                aria-pressed={library.showEnglish}
+                title={isArabic ? 'إظهار/إخفاء الترجمة الإنجليزية' : 'Toggle English Translation'}
+                className={`h-9 px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
+                  library.showEnglish
+                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                    : 'border-slate-500/30 bg-[#131C31] text-slate-300'
+                }`}
+              >
+                <Languages size={15} />
+                <span>{isArabic ? 'الترجمة EN' : 'EN'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
