@@ -197,6 +197,105 @@ const GREETING_UNIT_EXERCISES_EN: ExerciseItem[] = [
   },
 ];
 
+const GREETING_UNIT_EXERCISES_DE: ExerciseItem[] = [
+  {
+    id: 'de-a1.1-u1-greet-1',
+    type: 'structure_builder',
+    promptAr: 'أهلاً، إزيك؟',
+    promptEn: 'Hello, how are you?',
+    targetSentence: 'Hallo, wie geht es dir?',
+    acceptableAlternatives: ['Hallo, wie gehts?', "Hallo, wie geht's?", 'Hallo, wie geht es dir'],
+    wordChips: ['Hallo,', 'wie', 'geht', 'es', 'dir?', 'bin'],
+    breakdownChunks: [
+      { arabicText: 'أهلاً', englishText: 'Hallo', role: 'modifier', explanation: 'تحية يومية ودودة بالألماني' },
+      { arabicText: 'إزيك؟', englishText: 'wie geht es dir?', role: 'modifier', explanation: 'السؤال عن الحال بالألماني' },
+    ],
+    explanationAr: 'في الألماني بنبدأ التحية بـ Hallo وبعدها بنسأل عن الحال بـ wie geht es dir?',
+    explanationEn: 'Start with "Hallo," and ask how someone is doing with "wie geht es dir?".',
+    skillAxes: ['vocabulary', 'speaking'],
+  },
+  {
+    id: 'de-a1.1-u1-greet-2',
+    type: 'translate_thought',
+    promptAr: 'صباح الخير',
+    promptEn: 'Good morning',
+    targetSentence: 'Guten Morgen',
+    acceptableAlternatives: ['Morgen'],
+    wordChips: ['Guten', 'Morgen', 'Abend', 'Tag'],
+    breakdownChunks: [
+      { arabicText: 'الخير / طيّب', englishText: 'Guten', role: 'modifier', explanation: 'صفة بمعنى طيّب' },
+      { arabicText: 'صباح', englishText: 'Morgen', role: 'modifier', explanation: 'الصباح (تُكتب بحرف كبير في الألماني)' },
+    ],
+    explanationAr: 'لتحية الصباح بالألماني بنقول Guten Morgen (والأسماء دائماً تبدأ بحرف كبير).',
+    explanationEn: 'Use "Guten Morgen" for a warm German morning greeting.',
+    skillAxes: ['vocabulary', 'speaking'],
+  },
+  {
+    id: 'de-a1.1-u1-greet-3',
+    type: 'structure_builder',
+    promptAr: 'أنا بخير، شكراً',
+    promptEn: 'I am fine, thank you',
+    targetSentence: 'Mir geht es gut, danke',
+    acceptableAlternatives: ['Es geht mir gut, danke', 'Gut, danke'],
+    wordChips: ['Mir', 'geht', 'es', 'gut,', 'danke', 'Hallo'],
+    breakdownChunks: [
+      { arabicText: 'أنا بخير', englishText: 'Mir geht es gut', role: 'subject', explanation: 'تعبير ثابت يعني حالي بخير' },
+      { arabicText: 'شكراً', englishText: 'danke', role: 'modifier', explanation: 'شكر يومي لطيف' },
+    ],
+    explanationAr: 'الرد الطبيعي بالألماني هو Mir geht es gut وبعدها danke.',
+    explanationEn: 'The natural German reply is "Mir geht es gut, danke".',
+    skillAxes: ['structure', 'vocabulary'],
+  },
+  {
+    id: 'de-a1.1-u1-greet-4',
+    type: 'translate_thought',
+    promptAr: 'نهارك سعيد',
+    promptEn: 'Good day / Hello',
+    targetSentence: 'Guten Tag',
+    acceptableAlternatives: ['Hallo'],
+    wordChips: ['Guten', 'Tag', 'Morgen', 'Nacht'],
+    breakdownChunks: [
+      { arabicText: 'سعيد / طيّب', englishText: 'Guten', role: 'modifier', explanation: 'تحية مهذبة' },
+      { arabicText: 'نهار / يوم', englishText: 'Tag', role: 'modifier', explanation: 'اليوم أو النهار' },
+    ],
+    explanationAr: 'تحية النهار المهذبة في ألمانيا طوال اليوم: Guten Tag.',
+    explanationEn: 'The polite daytime greeting across German-speaking countries: "Guten Tag".',
+    skillAxes: ['vocabulary', 'speaking'],
+  },
+  {
+    id: 'de-a1.1-u1-greet-5',
+    type: 'structure_builder',
+    promptAr: 'شكراً جزيلاً',
+    promptEn: 'Thank you very much',
+    targetSentence: 'Vielen Dank',
+    acceptableAlternatives: ['Danke schön', 'Danke sehr', 'Danke'],
+    wordChips: ['Vielen', 'Dank', 'Bitte', 'gut'],
+    breakdownChunks: [
+      { arabicText: 'جزيلاً / كثيراً', englishText: 'Vielen', role: 'modifier', explanation: 'كثير' },
+      { arabicText: 'شكراً', englishText: 'Dank', role: 'verb', explanation: 'الشكر' },
+    ],
+    explanationAr: 'عبارة الشكر اليومية الأشهر بالألماني: Vielen Dank.',
+    explanationEn: 'A warm, everyday German way to say thank you very much.',
+    skillAxes: ['vocabulary', 'speaking'],
+  },
+  {
+    id: 'de-a1.1-u1-greet-6',
+    type: 'translate_thought',
+    promptAr: 'مع السلامة، أشوفك بعدين',
+    promptEn: 'Goodbye, see you later',
+    targetSentence: 'Tschüss, bis später',
+    acceptableAlternatives: ['Tschüss', 'Bis später', 'Auf Wiedersehen'],
+    wordChips: ['Tschüss,', 'bis', 'später', 'Morgen'],
+    breakdownChunks: [
+      { arabicText: 'مع السلامة', englishText: 'Tschüss', role: 'modifier', explanation: 'وداع يومي ودود' },
+      { arabicText: 'أشوفك بعدين', englishText: 'bis später', role: 'verb', explanation: 'إلى اللقاء لاحقاً' },
+    ],
+    explanationAr: 'للوداع الودود بالألماني بنقول Tschüss وبعدها bis später.',
+    explanationEn: 'A natural, friendly German sign-off: "Tschüss, bis später".',
+    skillAxes: ['vocabulary', 'speaking'],
+  },
+];
+
 function createExercisesForUnit(
   unitId: string,
   unitTitleEn: string,
@@ -205,9 +304,17 @@ function createExercisesForUnit(
   count: number = 5,
   targetLang: TargetLanguage = 'en'
 ): ExerciseItem[] {
-  // Dedicated everyday greetings for A1.1 Unit 1 (never pull unrelated exercises like "ليس لدي وقت كافٍ")
+  // Dedicated everyday greetings for A1.1 Unit 1 (never pull unrelated exercises like "heute" or "ليس لدي وقت كافٍ")
   if (targetLang === 'en' && unitId.startsWith('a1.1-u1')) {
     return GREETING_UNIT_EXERCISES_EN.slice(0, Math.min(count, GREETING_UNIT_EXERCISES_EN.length)).map(
+      (item, idx) => ({
+        ...item,
+        id: `${unitId}-ex-${idx + 1}`,
+      })
+    );
+  }
+  if (targetLang === 'de' && unitId.startsWith('a1.1-u1')) {
+    return GREETING_UNIT_EXERCISES_DE.slice(0, Math.min(count, GREETING_UNIT_EXERCISES_DE.length)).map(
       (item, idx) => ({
         ...item,
         id: `${unitId}-ex-${idx + 1}`,

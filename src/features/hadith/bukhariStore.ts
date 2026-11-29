@@ -561,7 +561,11 @@ export function searchBukhariHadiths(
   return hits;
 }
 
-export function formatMegabytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+export function formatMegabytes(bytes: number, isArabic: boolean = false): string {
+  const num = !Number.isFinite(bytes) || bytes <= 0 ? '0.0' : (bytes / (1024 * 1024)).toFixed(1);
+  if (isArabic) {
+    const arNum = num.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace('.', '٫');
+    return `${arNum} ميجابايت`;
+  }
+  return `${num} MB`;
 }

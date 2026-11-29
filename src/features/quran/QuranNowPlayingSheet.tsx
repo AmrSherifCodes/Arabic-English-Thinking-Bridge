@@ -136,7 +136,7 @@ export function QuranNowPlayingSheet({
               ) : (
                 <>
                   <Wifi size={12} />
-                  <span>{isArabic ? `بث ${bitrate} kbps` : `Stream ${bitrate}k`}</span>
+                  <span>{isArabic ? `بث ${bitrate === 64 ? 'توفير البيانات' : 'جودة عالية'}` : `Stream ${bitrate}k`}</span>
                 </>
               )}
             </span>
@@ -322,7 +322,9 @@ export function QuranNowPlayingSheet({
                           }
                     }
                   >
-                    {spd.toFixed(spd === 1.0 ? 1 : 2)}×
+                    {isArabic
+                      ? `${spd === 1.0 ? '١' : spd.toFixed(2).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace('.', '٫')}×`
+                      : `${spd.toFixed(spd === 1.0 ? 1 : 2)}×`}
                   </button>
                 );
               })}
@@ -421,7 +423,7 @@ export function QuranNowPlayingSheet({
                             }
                       }
                     >
-                      {rate} kbps
+                      {isArabic ? (rate === 64 ? '٦٤ كيلوبت/ث' : '١٢٨ كيلوبت/ث') : `${rate} kbps`}
                     </button>
                   );
                 })}
@@ -478,7 +480,7 @@ export function QuranNowPlayingSheet({
                           ? 'جاري تحميل السورة…'
                           : 'Downloading Surah…'
                         : isArabic
-                          ? `تحميل سورة ${surahMeta.nameAr} للاستماع بدون نت (~${estMb} MB)`
+                          ? `تحميل سورة ${surahMeta.nameAr} للاستماع بدون نت (~${estMb} ميجابايت)`
                           : `Download ${surahMeta.nameEn} for Offline (~${estMb} MB)`}
                     </span>
                   </button>

@@ -153,14 +153,14 @@ export function buildMissingVoiceMessage(
   let enMsg: string;
 
   if (reason === 'unsupported') {
-    arMsg = '🔊 محرك النطق الصوتي غير مدعوم على هذا المتصفح أو الجهاز — جرّب Chrome أو فعّل خدمة النطق في إعدادات الجهاز.';
-    enMsg = '🔊 Speech audio engine is unavailable on this browser/device — try Chrome or enable Text-to-Speech in device settings.';
+    arMsg = '💡 النطق الصوتي غير متاح في هذا المتصفح حالياً — يمكنك متابعة الدرس بقراءة النطق المكتوب.';
+    enMsg = '💡 Speech audio engine is unavailable on this browser/device — you can continue with the visual phonetic guide.';
   } else if (reason === 'failed') {
-    arMsg = `🔊 تعذّر تشغيل نطق ${langAr} (${lang}) — تأكد من رفع الصوت وتفعيل خدمة النطق على جهازك.`;
-    enMsg = `🔊 Could not play ${langEn} (${lang}) audio — check device volume and Text-to-Speech settings.`;
+    arMsg = `💡 صوت ${langAr} (${lang}) غير متاح حالياً على هذا الجهاز — يمكنك متابعة التمرين باستخدام دليل النطق المكتوب.`;
+    enMsg = `💡 ${langEn} (${lang}) voice is unavailable right now — you can continue using the visual guide.`;
   } else {
-    arMsg = `🔊 صوت ${langAr} (${lang}) غير متاح على جهازك — فعّل محرك النطق وحمّل حزمة اللغة من إعدادات الجهاز.`;
-    enMsg = `🔊 ${langEn} (${lang}) voice is not installed on this device — download the language voice pack in system TTS settings.`;
+    arMsg = `💡 صوت ${langAr} (${lang}) غير مثبّت على جهازك بعد — يمكنك المتابعة بدليل النطق المكتوب أو تنزيل الصوت من إعدادات الجهاز.`;
+    enMsg = `💡 ${langEn} (${lang}) voice is not installed on this device yet — continue with the visual guide or download the voice pack in device settings.`;
   }
 
   if (isArabic === true) return arMsg;
@@ -187,7 +187,7 @@ export function showMissingVoiceToast(
   toast.setAttribute('aria-live', 'polite');
   toast.setAttribute('dir', isArabic === false ? 'ltr' : 'rtl');
   toast.className =
-    'fixed bottom-24 start-1/2 -translate-x-1/2 z-[120] max-w-[92vw] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0B1C33]/95 text-amber-200 border border-amber-400/60 shadow-2xl text-xs font-bold text-center leading-relaxed backdrop-blur-md whitespace-pre-line';
+    'fixed bottom-24 inset-x-4 mx-auto w-fit z-[120] max-w-[calc(100vw-2rem)] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0F172A]/95 text-slate-200 border border-slate-400/35 shadow-xl text-xs font-semibold text-center leading-relaxed backdrop-blur-md whitespace-pre-line';
   toast.textContent = buildMissingVoiceMessage(lang, reason, isArabic);
 
   document.body.appendChild(toast);

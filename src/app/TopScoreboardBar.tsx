@@ -4,7 +4,7 @@
 import { SlidersHorizontal, Sparkles, LayoutGrid, Home } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
-import type { ProgressionState } from '../progression/types';
+import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import { useUiMode } from '../utils/uiMode';
 import { RescueHelpButton } from '../components/RescueSheetModal';
 
@@ -46,10 +46,7 @@ export function TopScoreboardBar({
   const [uiMode, setUiMode] = useUiMode();
   const isSimpleMode = uiMode === 'simple';
 
-  const activeLevelLabel =
-    progression.currentStage === 'Pre-A0' || progression.currentStage === 'A0'
-      ? progression.currentStage
-      : progression.currentLevelId || progression.currentStage || 'A1';
+  const activeLevelLabel = getActiveLevelLabel(progression);
 
   if (isSimpleMode) {
     return (
@@ -151,7 +148,7 @@ export function TopScoreboardBar({
               }}
             >
               <Home size={15} className="text-emerald-400 shrink-0" />
-              <span className="hidden xs:inline sm:inline">{isArabic ? 'الرئيسية' : 'Home'}</span>
+              <span>{isArabic ? 'الرئيسية' : 'Home'}</span>
             </button>
           )}
 

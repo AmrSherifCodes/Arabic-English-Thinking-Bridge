@@ -7,6 +7,7 @@ import {
   LessonNode,
   CefrLevelId,
   PhaseId,
+  getActiveLevelLabel,
 } from '../../progression/types';
 import {
   getCefrLevelHierarchy,
@@ -310,6 +311,32 @@ export function PathView({
   }, [orCalibration.activeNodeId, roadLessons, allLevelLessons, state.completedLessonIds]);
 
   const hasCompletedAny = (state.completedLessonIds?.length || 0) > 0;
+  const activeLevelDisplay = getActiveLevelLabel(state);
+  const activeLevelHeading =
+    activeLevelDisplay === 'Pre-A0'
+      ? isArabic
+        ? 'المستوى Pre-A0 · الاتصال الأول'
+        : 'Level Pre-A0 · First Contact'
+      : activeLevelDisplay === 'A0'
+        ? isArabic
+          ? 'المستوى A0 · بداية الشارع'
+          : 'Level A0 · Street Starter'
+        : isArabic
+          ? currentLevelNode.titleAr
+          : currentLevelNode.titleEn;
+
+  const handleLaunchActiveLesson = () => {
+    const targetLesson =
+      nextLessonToPlay ||
+      roadLessons[0] ||
+      allLevelLessons[0] ||
+      hierarchy?.[0]?.phases?.[0]?.modules?.[0]?.units?.[0]?.lessons?.[0];
+    if (!targetLesson) return;
+    const roadIdx = roadLessons.findIndex((l) => l.id === targetLesson.id);
+    const lessonNum = roadIdx >= 0 ? roadIdx + 1 : 1;
+    const isBoss = lessonNum === 5 || (roadLessons.length > 0 && lessonNum === roadLessons.length);
+    onSelectLesson({ ...targetLesson, isBossGate: isBoss });
+  };
 
   // Build winding S-curve items (lessons + milestone chests after every 3rd node + final crown chest)
   const { mapItems, totalHeight, svgPathD, completedPathD } = useMemo(() => {
@@ -539,9 +566,7 @@ export function PathView({
           <button
             type="button"
             data-testid="easy-home-start-lesson"
-            onClick={() => {
-              if (nextLessonToPlay) onSelectLesson(nextLessonToPlay);
-            }}
+            onClick={handleLaunchActiveLesson}
             className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition"
             style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
           >
@@ -645,14 +670,14 @@ export function PathView({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shrink-0 border"
+              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 border"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-ink)',
                 borderColor: 'var(--accent)',
               }}
             >
-              {currentLevelNode.level}
+              {activeLevelDisplay}
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
@@ -662,7 +687,7 @@ export function PathView({
                 <span>{levelProgressPct}%</span>
               </div>
               <h2 className="text-base font-black leading-tight break-words" style={{ color: 'var(--ink)' }}>
-                {isArabic ? currentLevelNode.titleAr : currentLevelNode.titleEn}
+                {activeLevelHeading}
               </h2>
             </div>
           </div>
@@ -686,9 +711,7 @@ export function PathView({
         <button
           type="button"
           data-testid="path-continue-lesson-btn"
-          onClick={() => {
-            if (nextLessonToPlay) onSelectLesson(nextLessonToPlay);
-          }}
+          onClick={handleLaunchActiveLesson}
           className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]"
           style={{
             backgroundColor: 'var(--accent)',
@@ -884,9 +907,9 @@ export function PathView({
         </div>
       )}
 
-      {/* Phase Selector Pills (single horizontal strip so Journey Map Node 1 stays above the fold) */}
+      {/* Phase Selector Pills (clean wrapping pills — zero horizontal scrollbar or text clipping) */}
       {currentLevelNode.phases.length > 1 && (
-        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex flex-wrap items-center gap-2">
           {currentLevelNode.phases.map((phase) => {
             const isSelected = phase.id === selectedPhaseId;
             const rawTitle = isArabic ? phase.titleAr : phase.titleEn;
@@ -896,7 +919,7 @@ export function PathView({
                 key={phase.id}
                 type="button"
                 onClick={() => setSelectedPhaseId(phase.id)}
-                className="min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-black border cursor-pointer transition whitespace-nowrap shrink-0"
+                className="min-h-[48px] px-3 py-2 rounded-2xl text-xs font-black border cursor-pointer transition text-start leading-snug"
                 style={
                   isSelected
                     ? {

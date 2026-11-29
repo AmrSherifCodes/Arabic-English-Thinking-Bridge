@@ -353,8 +353,8 @@ export default function App() {
     const starText = '⭐'.repeat(starsEarned);
     showToast(
       nextStage
-        ? T(`🔓 فتحت المرحلة ${nextStage}! +${earnedXp} XP · +${coinsEarned} 🪙 ${starText}`, `🔓 ${nextStage} unlocked! +${earnedXp} XP · +${coinsEarned} 🪙 ${starText}`)
-        : T(`🎉 +${earnedXp} XP · +${coinsEarned} 🪙 (${starText})`, `🎉 +${earnedXp} XP · +${coinsEarned} 🪙 (${starText})`)
+        ? T(`🔓 فتحت المرحلة ${nextStage}! +${earnedXp} نقطة · +${coinsEarned} 🪙 ${starText}`, `🔓 ${nextStage} unlocked! +${earnedXp} XP · +${coinsEarned} 🪙 ${starText}`)
+        : T(`🎉 +${earnedXp} نقطة · +${coinsEarned} 🪙 (${starText})`, `🎉 +${earnedXp} XP · +${coinsEarned} 🪙 (${starText})`)
     );
   };
 
@@ -498,7 +498,7 @@ export default function App() {
                       updateProgression((prev) => ({ ...prev, xp: (prev.xp || 0) + earned, weeklyXp: (prev.weeklyXp || 0) + earned }));
                       if (earned > 0) {
                         const coinRes = awardArcadeWinCoins(true);
-                        showToast(T(`🪙 +${coinRes.coinsEarned} عملة جسر · +${earned} XP`, `🪙 +${coinRes.coinsEarned} Bridge Coins · +${earned} XP`));
+                        showToast(T(`🪙 +${coinRes.coinsEarned} عملة جسر · +${earned} نقطة`, `🪙 +${coinRes.coinsEarned} Bridge Coins · +${earned} XP`));
                       }
                     }}
                     onNavigateToCoursePath={() => setActiveTab('path')}
@@ -571,7 +571,7 @@ export default function App() {
           updateProgression((prev) => ({ ...prev, xp: (prev.xp || 0) + earned, weeklyXp: (prev.weeklyXp || 0) + earned }));
           if (earned > 0) {
             const coinRes = awardArcadeWinCoins(true);
-            showToast(T(`⚡ +${earned} XP · 🪙 +${coinRes.coinsEarned} عملة جسر`, `⚡ +${earned} XP · 🪙 +${coinRes.coinsEarned} Bridge Coins`));
+            showToast(T(`⚡ +${earned} نقطة · 🪙 +${coinRes.coinsEarned} عملة جسر`, `⚡ +${earned} XP · 🪙 +${coinRes.coinsEarned} Bridge Coins`));
           }
         }}
         onScenarioXpEarned={(earned) => {

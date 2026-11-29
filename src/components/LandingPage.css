@@ -43,9 +43,9 @@ body:has(.egyptian-landing) {
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.7);
     --radius: 20px;
     --radius-sm: 14px;
-    --font-display: 'Cairo', 'Tajawal', system-ui, sans-serif;
+    --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
 
-    font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+    font-family: 'Readex Pro', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
     background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0, 229, 255, 0.16), transparent 70%),
       radial-gradient(ellipse 60% 40% at 85% 35%, rgba(255, 199, 44, 0.13), transparent 60%),
       linear-gradient(180deg, #030914 0%, #0A192F 50%, #040A14 100%) !important;
@@ -100,9 +100,17 @@ body:has(.egyptian-landing) {
 
   /* --- Reusable Container & Section --- */
   .egyptian-landing .el-container {
+    width: 100%;
     max-width: 1180px;
     margin: 0 auto;
-    padding-inline: 24px;
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+
+  @media (min-width: 640px) {
+    .egyptian-landing .el-container {
+      padding-inline: 24px;
+    }
   }
 
   .egyptian-landing .section {
@@ -114,14 +122,15 @@ body:has(.egyptian-landing) {
     display: inline-block;
     font-size: 0.92rem;
     font-weight: 800;
-    color: #00E5FF !important;
-    background: rgba(0, 229, 255, 0.15);
-    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: #22D3EE !important;
+    -webkit-text-fill-color: #22D3EE !important;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
     padding: 6px 18px;
     border-radius: 100px;
     margin-bottom: 20px;
     letter-spacing: 0.02em;
-    box-shadow: 0 4px 16px rgba(0, 229, 255, 0.15);
+    opacity: 1 !important;
   }
 
   .egyptian-landing .h2 {
@@ -130,6 +139,11 @@ body:has(.egyptian-landing) {
     font-weight: 900;
     line-height: 1.25;
     color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    background: none !important;
+    background-clip: border-box !important;
+    -webkit-background-clip: border-box !important;
+    opacity: 1 !important;
     margin-bottom: 16px;
   }
 
@@ -360,8 +374,14 @@ body:has(.egyptian-landing) {
     margin-bottom: 0;
     letter-spacing: -0.01em;
     color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    background: none !important;
+    background-clip: border-box !important;
+    -webkit-background-clip: border-box !important;
+    opacity: 1 !important;
   }
 
+  .egyptian-landing .hero h1 span,
   .egyptian-landing .hero h1 .accent {
     color: #22D3EE !important;
     -webkit-text-fill-color: #22D3EE !important;
@@ -370,6 +390,7 @@ body:has(.egyptian-landing) {
     background-clip: border-box !important;
     font-weight: 900;
     display: inline-block;
+    opacity: 1 !important;
   }
 
   .egyptian-landing .hero p {

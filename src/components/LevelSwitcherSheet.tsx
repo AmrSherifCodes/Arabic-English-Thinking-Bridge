@@ -137,7 +137,7 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
         <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
           <div>
             <h2 className="text-base font-black text-[#F8FAFC]">
-              {isArabic ? 'سُلّم الإتقان الكامل (Pre-A0 → C1)' : '7-Tier Mastery Ladder (Pre-A0 → C1)'}
+              {isArabic ? 'سُلّم الإتقان الكامل (من الصفر للاحتراف)' : '7-Tier Mastery Ladder (Pre-A0 → C1)'}
             </h2>
             <p className="text-[11px] font-bold text-[#CBD5E1]">
               {isArabic ? 'كل المستويات مفتوحة 100% مجاناً وبدون إنترنت' : 'All 7 CEFR tiers unlocked — 100% free & offline'}

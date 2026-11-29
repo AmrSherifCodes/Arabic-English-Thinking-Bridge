@@ -775,10 +775,11 @@ export function estimateAudioDownloadMb(ayahCount: number, bitrate: QuranAudioBi
   return Math.max(safeCount > 0 ? 0.1 : 0, Math.round(mb * 10) / 10);
 }
 
-export function formatBytesMb(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
+export function formatBytesMb(bytes: number, isArabic = false): string {
+  const unit = isArabic ? 'ميجابايت' : 'MB';
+  if (!Number.isFinite(bytes) || bytes <= 0) return `0.0 ${unit}`;
   const mb = bytes / (1024 * 1024);
-  return `${mb < 0.1 ? mb.toFixed(2) : mb.toFixed(1)} MB`;
+  return `${mb < 0.1 ? mb.toFixed(2) : mb.toFixed(1)} ${unit}`;
 }
 
 export function getReciterShortName(reciterId: QuranReciterId, isArabic = true): string {

@@ -1225,7 +1225,7 @@ export function QuranSanctuaryView({
             <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--qs-gold)' }} />
             {currentSurahMeta && (
               <span
-                className="text-[11px] font-bold shrink-0 whitespace-nowrap"
+                className="hidden sm:inline text-[11px] font-bold shrink-0 whitespace-nowrap"
                 style={{ color: 'var(--qs-ink-muted)' }}
               >
                 · {currentSurahMeta.ayahCount} {isArabic ? 'آية' : 'v'}
@@ -1273,7 +1273,11 @@ export function QuranSanctuaryView({
               <RescueHelpButton
                 onClick={onOpenRescue}
                 isArabic={isArabic}
-                className="h-10 min-h-[40px] min-w-[40px] px-2 rounded-xl"
+                className={`h-10 min-h-[40px] min-w-[40px] px-2 rounded-xl ${
+                  !isDarkMushaf
+                    ? '!bg-[#F4E6CA] !border-[#B8863B] !text-[#7A4A0B]'
+                    : ''
+                }`}
               />
             )}
           </div>
@@ -1848,7 +1852,11 @@ export function QuranSanctuaryView({
             }
           >
             <Gauge size={16} className="shrink-0" />
-            <span className="tabular-nums">{playbackSpeed.toFixed(playbackSpeed === 1.0 ? 1 : 2)}×</span>
+            <span className="tabular-nums">
+              {isArabic
+                ? `${(playbackSpeed === 1.0 ? '١' : playbackSpeed.toFixed(2).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace('.', '٫'))}×`
+                : `${playbackSpeed.toFixed(playbackSpeed === 1.0 ? 1 : 2)}×`}
+            </span>
           </button>
 
           {/* Button 3: Repeat (×1 / ×3 / ×5 / ∞) */}
@@ -2193,7 +2201,7 @@ export function QuranSanctuaryView({
                       <span>{isArabic ? 'المُحمَّل فقط' : 'Offline Only'}</span>
                     </button>
                     <span className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
-                      {currentBitrate} kbps · {sheikhShortName}
+                      {isArabic ? `${currentBitrate === 64 ? 'توفير البيانات' : 'جودة عالية'} · ${sheikhShortName}` : `${currentBitrate} kbps · ${sheikhShortName}`}
                     </span>
                   </div>
 
@@ -2336,7 +2344,7 @@ export function QuranSanctuaryView({
                                   className="text-[11px] font-bold truncate"
                                   style={{ color: 'var(--qs-ink-muted)' }}
                                 >
-                                  {surah.ayahCount} {isArabic ? 'آية' : 'v'} · ~{estMb} MB
+                                  {surah.ayahCount} {isArabic ? 'آية' : 'v'} · ~{estMb} {isArabic ? 'ميجابايت' : 'MB'}
                                 </p>
                               </div>
                             </button>
@@ -2440,7 +2448,7 @@ export function QuranSanctuaryView({
                             </div>
                             <p className="text-[11px] font-bold truncate" style={{ color: 'var(--qs-ink-muted)' }}>
                               {isArabic
-                                ? `سورة ${j.surahNameAr} · آية ${j.startAyah} · ~${estMb} MB`
+                                ? `سورة ${j.surahNameAr} · آية ${j.startAyah} · ~${estMb} ميجابايت`
                                 : `${j.surahNameEn} · v.${j.startAyah} · ~${estMb} MB`}
                             </p>
                           </div>
@@ -2671,14 +2679,16 @@ export function QuranSanctuaryView({
                               }
                         }
                       >
-                        <p className="text-xs font-black">{rate} kbps</p>
+                        <p className="text-xs font-black">
+                          {isArabic ? (rate === 64 ? '٦٤ كيلوبت/ث' : '١٢٨ كيلوبت/ث') : `${rate} kbps`}
+                        </p>
                         <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
                           {rate === 64
                             ? isArabic
-                              ? 'توفير البيانات (افتراضي · ~10 MB/جزء)'
+                              ? 'توفير البيانات (افتراضي · ~١٠ ميجابايت/جزء)'
                               : 'Data Saver (Default · ~10 MB/Juz)'
                             : isArabic
-                              ? 'جودة عالية (~20 MB/جزء)'
+                              ? 'جودة عالية (~٢٠ ميجابايت/جزء)'
                               : 'High Quality (~20 MB/Juz)'}
                         </p>
                       </button>
@@ -2830,7 +2840,7 @@ export function QuranSanctuaryView({
                               }
                         }
                       >
-                        {sec}s
+                        {isArabic ? `${sec === 0 ? 'بدون' : `${sec} ث`}` : `${sec}s`}
                       </button>
                     ))}
                   </div>

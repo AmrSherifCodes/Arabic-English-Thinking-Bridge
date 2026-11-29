@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { BUKHARI_BOOKS, BukhariBookMeta, getBukhariBookMeta } from './bukhariBooks';
+import { BUKHARI_STARTER_BOOK_1 } from './bukhariStarterBook1';
 import {
   BUKHARI_AR_URL,
   BUKHARI_EN_URL,
@@ -69,8 +70,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   const [highlightedHadith, setHighlightedHadith] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
-  // Lazy-loaded dataset state (NEVER bundled in initial JS)
-  const [hadiths, setHadiths] = useState<BukhariHadith[]>([]);
+  // Pre-bundled Book 1 (كتاب بدء الوحي — 7 hadiths) is immediately readable; full 7,563-hadith archive downloads on demand
+  const [hadiths, setHadiths] = useState<BukhariHadith[]>(BUKHARI_STARTER_BOOK_1);
   const [englishMap, setEnglishMap] = useState<Map<number, string> | null>(null);
   const [cacheStatus, setCacheStatus] = useState<HadithCacheStatus>({
     arCached: false,
@@ -211,7 +212,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
       deleteCachedEdition('ara-bukhari'),
       deleteCachedEdition('eng-bukhari'),
     ]);
-    setHadiths([]);
+    setHadiths(BUKHARI_STARTER_BOOK_1);
     setEnglishMap(null);
     setSelectedBook(null);
     setCacheStatus({ arCached: false, arBytes: 0, enCached: false, enBytes: 0 });
@@ -395,7 +396,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 aria-label={isArabic ? 'تصغير الخط' : 'Decrease font size'}
                 className="h-9 min-w-[40px] px-2.5 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
               >
-                A-
+                {isArabic ? 'تصغير' : 'A-'}
               </button>
               <button
                 type="button"
@@ -408,7 +409,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 aria-label={isArabic ? 'تكبير الخط' : 'Increase font size'}
                 className="h-9 min-w-[40px] px-2.5 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
               >
-                A+
+                {isArabic ? 'تكبير' : 'A+'}
               </button>
             </div>
 
@@ -439,7 +440,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 }`}
               >
                 <Languages size={15} />
-                <span>{isArabic ? 'الترجمة EN' : 'EN'}</span>
+                <span>{isArabic ? 'ترجمة إنجليزية' : 'EN'}</span>
               </button>
             </div>
           </div>
@@ -468,8 +469,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                         : 'Downloading English translation...'}
                   </span>
                   <span>
-                    {formatMegabytes(downloadProgress.loadedBytes)} /{' '}
-                    {formatMegabytes(downloadProgress.totalBytes)} ({downloadProgress.percent}%)
+                    {formatMegabytes(downloadProgress.loadedBytes, isArabic)} /{' '}
+                    {formatMegabytes(downloadProgress.totalBytes, isArabic)} ({isArabic ? toArabicDigits(downloadProgress.percent) : downloadProgress.percent}%)
                   </span>
                 </div>
                 <div className="w-full h-2.5 rounded-full bg-[#0B1120] overflow-hidden">
@@ -486,14 +487,14 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     <WifiOff size={18} className="text-amber-400 shrink-0" />
                     <span>
                       {isArabic
-                        ? 'حمّل صحيح البخاري مرة واحدة واقرأه بدون إنترنت'
-                        : 'Download Sahih al-Bukhari once for 100% offline reading'}
+                        ? 'حمّل صحيح البخاري كاملاً للقراءة بدون إنترنت'
+                        : 'Download Full Sahih al-Bukhari for Offline Reading'}
                     </span>
                   </div>
                   <p className="text-xs font-bold text-slate-300">
                     {isArabic
-                      ? `النص العربي الموثّق كاملاً (٧٬٥٦٣ حديثاً · ${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'])}) — يُحفظ محلياً على جهازك دون تضخيم حجم التطبيق.`
-                      : `Complete verified Arabic edition (7,563 hadiths · ${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'])}) cached locally on your device.`}
+                      ? `كتاب بدء الوحي جاهز للقراءة الآن · حمّل باقي الكتب (٧٬٥٦٣ حديثاً · ${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], true)}) لحفظها على جهازك.`
+                      : `Book 1 (Revelation) is ready to read now · download the full 7,563-hadith collection (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], false)}) for offline access.`}
                   </p>
                 </div>
 
@@ -506,8 +507,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   <Download size={18} />
                   <span>
                     {isArabic
-                      ? `تحميل صحيح البخاري للقراءة بدون إنترنت (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'])})`
-                      : `Download for Offline Reading (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'])})`}
+                      ? `تحميل النسخة الكاملة (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], true)})`
+                      : `Download Full Archive (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], false)})`}
                   </span>
                 </button>
               </div>
@@ -517,8 +518,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   <CheckCircle2 size={18} className="shrink-0" />
                   <span>
                     {isArabic
-                      ? `محفوظ للقراءة بدون إنترنت (${formatMegabytes(cacheStatus.arBytes + cacheStatus.enBytes)})`
-                      : `Cached Offline (${formatMegabytes(cacheStatus.arBytes + cacheStatus.enBytes)})`}
+                      ? `محفوظ للقراءة بدون إنترنت (${formatMegabytes(cacheStatus.arBytes + cacheStatus.enBytes, true)})`
+                      : `Cached Offline (${formatMegabytes(cacheStatus.arBytes + cacheStatus.enBytes, false)})`}
                   </span>
                 </div>
 
@@ -530,8 +531,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       className="min-h-[40px] px-3 rounded-xl border border-slate-500/30 bg-[#0B1120] text-xs font-bold text-slate-200 hover:text-white cursor-pointer"
                     >
                       {isArabic
-                        ? `+ تحميل الترجمة الإنجليزية (${formatMegabytes(EDITION_APPROX_BYTES['eng-bukhari'])})`
-                        : `+ Cache EN (${formatMegabytes(EDITION_APPROX_BYTES['eng-bukhari'])})`}
+                        ? `+ تحميل الترجمة الإنجليزية (${formatMegabytes(EDITION_APPROX_BYTES['eng-bukhari'], true)})`
+                        : `+ Cache EN (${formatMegabytes(EDITION_APPROX_BYTES['eng-bukhari'], false)})`}
                     </button>
                   )}
                   <button
@@ -587,21 +588,13 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
         {/* Selected Book Reader View */}
         {selectedBook !== null && activeBookMeta ? (
           <section className="space-y-4">
-            {hadiths.length === 0 ? (
-              <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-3">
+            {activeBookHadiths.length === 0 ? (
+              <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-2">
                 <p className="text-sm font-bold text-slate-200">
                   {isArabic
-                    ? `لتصفح أحاديث ${activeBookMeta.nameAr}، اضغط على زر التحميل بالأعلى لحفظ صحيح البخاري على جهازك.`
-                    : `Tap Download above to cache Sahih al-Bukhari locally and read ${activeBookMeta.nameEn}.`}
+                    ? `أحاديث «${activeBookMeta.nameAr}» ضمن النسخة الكاملة — اضغط على زر التحميل بالأعلى لحفظ جميع الكتب على جهازك.`
+                    : `${activeBookMeta.nameEn} is included in the full offline archive — use the Download button above to cache all 97 books.`}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadArabic()}
-                  className="min-h-[48px] px-5 py-2.5 rounded-2xl tb-btn-3d tb-btn-gold text-[#0B1120] font-black text-sm inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <Download size={18} />
-                  <span>{isArabic ? 'تحميل صحيح البخاري الآن' : 'Download Now'}</span>
-                </button>
               </div>
             ) : (
               <>
@@ -610,7 +603,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     <HadithCard
                       key={`${h.hadithNumber}-${h.hadithInBook}`}
                       hadith={h}
-                      englishText={englishMap?.get(h.hadithNumber)}
+                      englishText={englishMap?.get(h.hadithNumber) ?? h.textEn}
                       showEnglish={library.showEnglish}
                       fontScale={library.fontScale}
                       isBookmarked={Boolean(library.bookmarks[h.hadithNumber])}
@@ -780,9 +773,11 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                               <div className="text-sm font-black text-[#F8FAFC] truncate">
                                 {isArabic ? book.nameAr : book.nameEn}
                               </div>
-                              <div className="text-[11px] font-bold text-slate-400 truncate">
-                                {isArabic ? book.nameEn : book.nameAr}
-                              </div>
+                              {(!isArabic || library.showEnglish) && (
+                                <div className="text-[11px] font-bold text-slate-400 truncate">
+                                  {isArabic ? book.nameEn : book.nameAr}
+                                </div>
+                              )}
                             </div>
                           </div>
                           <span className="text-[11px] font-bold text-amber-200/90 shrink-0">
@@ -842,20 +837,12 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 </div>
 
                 {hadiths.length === 0 ? (
-                  <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-3">
+                  <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-2">
                     <p className="text-sm font-bold text-slate-300">
                       {isArabic
-                        ? 'حمّل صحيح البخاري أولاً لتفعيل البحث الفوري في جميع الأحاديث بدون إنترنت.'
-                        : 'Download Sahih al-Bukhari first to enable instant offline search across all 7,563 hadiths.'}
+                        ? 'حمّل النسخة الكاملة من الأعلى لتفعيل البحث الفوري في جميع الأحاديث بدون إنترنت.'
+                        : 'Download the full archive above to enable instant offline search across all 7,563 hadiths.'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => void handleDownloadArabic()}
-                      className="min-h-[48px] px-5 py-2.5 rounded-2xl tb-btn-3d tb-btn-gold text-[#0B1120] font-black text-sm inline-flex items-center gap-2 cursor-pointer"
-                    >
-                      <Download size={18} />
-                      <span>{isArabic ? 'تحميل صحيح البخاري' : 'Download Sahih al-Bukhari'}</span>
-                    </button>
                   </div>
                 ) : searchQuery.trim() ? (
                   <div className="space-y-3">

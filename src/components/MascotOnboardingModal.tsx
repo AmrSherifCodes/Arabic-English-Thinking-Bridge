@@ -2,9 +2,11 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useState } from 'react';
-import { BookOpen, Globe, PenTool, ScrollText, ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { BookOpen, Globe, PenTool, ScrollText, ArrowLeft, ArrowRight, Check, Volume2 } from 'lucide-react';
 import { AmrGuide } from './AmrGuide';
 import type { TargetLanguage } from '../types';
+import { speakUnified } from '../utils/offlineTts';
+import { unlockAudio } from '../utils/audio';
 
 export const MASCOT_ONBOARDING_SEEN_KEY = 'tb.mascotOnboardingSeen.v1';
 export const PREFERRED_DOOR_KEY = 'tb.preferredDoor';
@@ -96,6 +98,21 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
 
   if (!isOpen) return null;
 
+  // Strictly manual tap-to-hear helper (NEVER auto-plays)
+  const speakStepGuide = (textAr: string, textEn: string) => {
+    try {
+      unlockAudio();
+      void speakUnified({
+        text: isArabic ? textAr : textEn,
+        lang: isArabic ? 'ar-EG' : 'en-US',
+        rate: 0.92,
+        isArabic,
+      });
+    } catch {
+      // Ignore TTS errors on restricted devices
+    }
+  };
+
   const handleSkip = () => {
     markMascotOnboardingSeen();
     setStep(1);
@@ -174,6 +191,21 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
                   ? 'تطبيق مصري مجاني للقرآن والقراءة واللغات'
                   : 'Free Egyptian offline app for Quran, Literacy & Languages'}
               </p>
+              <button
+                type="button"
+                data-testid="onboarding-speak-step-1"
+                onClick={() =>
+                  speakStepGuide(
+                    'أهلاً بيك في اقرأ — جسر التفكير. تطبيق مصري مجاني للقرآن والقراءة واللغات. اضغط على يلا نبدأ.',
+                    'Welcome to Thinking Bridge. Free offline app for Quran, Literacy, and Languages. Tap Let us Start.'
+                  )
+                }
+                aria-label={isArabic ? 'اسمع الشرح بصوت واضح' : 'Listen to instructions'}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 text-sm font-bold cursor-pointer active:scale-95 transition mt-1"
+              >
+                <Volume2 size={18} />
+                <span>{isArabic ? 'اسمع الشرح' : 'Listen'}</span>
+              </button>
             </div>
 
             <button
@@ -195,7 +227,7 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
           >
             <AmrGuide mood="pointSettings" isArabic={isArabic} size={96} />
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <h1 className="text-2xl font-black text-[#F8FAFC] leading-snug">
                 {isArabic ? 'تحب تبدأ بإيه النهارده؟' : 'What would you like to start with?'}
               </h1>
@@ -204,6 +236,21 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
                   ? 'بنحفظ اختيارك وتقدر تغيّره في أي وقت'
                   : 'Saved as your home door — switch anytime'}
               </p>
+              <button
+                type="button"
+                data-testid="onboarding-speak-step-2"
+                onClick={() =>
+                  speakStepGuide(
+                    'تحب تبدأ بإيه النهارده؟ عندك القرآن الكريم، اتعلّم القراءة والكتابة، اتعلّم لغات، أو صحيح البخاري والنحو.',
+                    'What would you like to start with today? Holy Quran, Reading and Writing, Learn Languages, or Bukhari and Nahw.'
+                  )
+                }
+                aria-label={isArabic ? 'اسمع الاختيارات' : 'Listen to options'}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 text-sm font-bold cursor-pointer active:scale-95 transition"
+              >
+                <Volume2 size={18} />
+                <span>{isArabic ? 'اسمع الاختيارات' : 'Listen'}</span>
+              </button>
             </div>
 
             <div className="w-full grid grid-cols-2 gap-3 pt-1">
@@ -273,7 +320,7 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
           >
             <AmrGuide mood="excited" isArabic={isArabic} size={100} />
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <h1 className="text-2xl font-black text-[#F8FAFC] leading-snug">
                 {isArabic ? 'اختار لغة واحدة تبدأ بيها' : 'Pick 1 language to start with'}
               </h1>
@@ -282,6 +329,21 @@ export const MascotOnboardingModal: React.FC<MascotOnboardingModalProps> = ({
                   ? 'تقدر تضيف أو تبدّل اللغات في أي وقت'
                   : 'You can add or switch languages anytime'}
               </p>
+              <button
+                type="button"
+                data-testid="onboarding-speak-step-3"
+                onClick={() =>
+                  speakStepGuide(
+                    'اختار لغة واحدة تبدأ بيها: إنجليزي أو ألماني أو فرنسي أو إسباني أو إيطالي، وبعدها اضغط على ابدأ دلوقتي.',
+                    'Pick one language to start with: English, German, French, Spanish, or Italian, then tap Start Now.'
+                  )
+                }
+                aria-label={isArabic ? 'اسمع التعليمات' : 'Listen to instructions'}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 text-sm font-bold cursor-pointer active:scale-95 transition"
+              >
+                <Volume2 size={18} />
+                <span>{isArabic ? 'اسمع التعليمات' : 'Listen'}</span>
+              </button>
             </div>
 
             <div className="w-full flex flex-wrap items-center justify-center gap-2.5">

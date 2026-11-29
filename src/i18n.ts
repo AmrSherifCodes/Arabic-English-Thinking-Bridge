@@ -32,10 +32,26 @@ export function getInitialLanguage(): 'ar' | 'en' | 'tr' {
       if (parsed?.language === 'english') return 'en'; // Non-Arabic user → English UI
     }
 
-    // 4. Check browser language
+    // 4. Check browser language & Arabic/Egyptian locale/timezone
     const navLang = (navigator.language || (navigator as { userLanguage?: string }).userLanguage || '').toLowerCase();
+    const navLangs = Array.isArray(navigator.languages) ? navigator.languages.map((l) => l.toLowerCase()) : [];
+    const hasArabicLocale = navLang.startsWith('ar') || navLangs.some((l) => l.startsWith('ar'));
+    if (hasArabicLocale) return 'ar';
+
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (
+        /^(Africa\/(Cairo|Alexandria|Casablanca|Algiers|Tunis|Tripoli|Khartoum)|Asia\/(Riyadh|Dubai|Qatar|Kuwait|Bahrain|Muscat|Amman|Beirut|Damascus|Baghdad|Aden|Gaza|Hebron))$/.test(
+          tz
+        )
+      ) {
+        return 'ar';
+      }
+    } catch {
+      // Ignore Intl errors
+    }
+
     if (navLang.startsWith('en')) return 'en';
-    if (navLang.startsWith('ar')) return 'ar';
     return 'ar'; // Default to Arabic-first as per Constitution
   } catch {
     return 'ar';

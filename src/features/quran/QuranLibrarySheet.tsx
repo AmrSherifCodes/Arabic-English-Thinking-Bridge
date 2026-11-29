@@ -370,12 +370,12 @@ export function QuranLibrarySheet({
                         {isArabic ? 'المساحة المستخدمة' : 'Offline Storage Used'}
                       </p>
                       <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
-                        {currentSheikhShort} · {hifzState.audioBitrate} kbps
+                        {currentSheikhShort} · {isArabic ? `${hifzState.audioBitrate} كيلوبت/ث` : `${hifzState.audioBitrate} kbps`}
                       </p>
                     </div>
                   </div>
                   <span className="text-sm font-black tabular-nums" style={{ color: 'var(--qs-accent)' }}>
-                    {formatBytesMb(totalBytes)}
+                    {formatBytesMb(totalBytes, isArabic)}
                   </span>
                 </div>
 
@@ -406,10 +406,10 @@ export function QuranLibrarySheet({
                       >
                         {rate === 64
                           ? isArabic
-                            ? '64 kbps · توفير البيانات'
+                            ? 'توفير البيانات (٦٤ كيلوبت/ث)'
                             : '64 kbps · Data Saver'
                           : isArabic
-                            ? '128 kbps · جودة عالية'
+                            ? 'جودة عالية (١٢٨ كيلوبت/ث)'
                             : '128 kbps · High Quality'}
                       </button>
                     );
@@ -536,8 +536,9 @@ export function QuranLibrarySheet({
                               </span>
                             </div>
                             <p className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
-                              {getReciterShortName(rec.sheikhId, isArabic)} · {rec.bitrate}k ·{' '}
-                              {formatBytesMb(rec.totalBytes)}
+                              {getReciterShortName(rec.sheikhId, isArabic)} ·{' '}
+                              {isArabic ? `${rec.bitrate} كيلوبت/ث` : `${rec.bitrate}k`} ·{' '}
+                              {formatBytesMb(rec.totalBytes, isArabic)}
                             </p>
                           </button>
                           <button
@@ -601,7 +602,7 @@ export function QuranLibrarySheet({
                             </span>
                           </div>
                           <p className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--qs-ink-muted)' }}>
-                            {juzAyahs.length} {isArabic ? 'آية' : 'ayahs'} · ~{estMb} MB ({hifzState.audioBitrate}k)
+                            {juzAyahs.length} {isArabic ? 'آية' : 'ayahs'} · ~{estMb} {isArabic ? 'ميجابايت' : `MB (${hifzState.audioBitrate}k)`}
                           </p>
                         </div>
 

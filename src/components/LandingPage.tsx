@@ -102,7 +102,7 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
     >
       {/* ================= NAV (Clean single-line EN & AR, zero collisions) ================= */}
       <header className="nav" style={{ background: 'rgba(11, 17, 32, 0.92)', borderBottomColor: 'rgba(148, 163, 184, 0.16)' }}>
-        <div className="el-container nav-inner">
+        <div className="el-container px-4 sm:px-6 nav-inner">
           <a
             href="#top"
             className="brand shrink-0"
@@ -160,85 +160,64 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
 
       {/* ================= 1-SCREEN INTERACTIVE HERO ================= */}
       <section className="hero" style={{ background: '#0B1120', minHeight: 'min(88dvh, 760px)' }}>
-        <div className="el-container hero-inner" style={{ paddingBlock: 'clamp(32px, 5vh, 64px)' }}>
+        <div className="el-container px-4 sm:px-6 hero-inner" style={{ paddingBlock: 'clamp(32px, 5vh, 64px)' }}>
           <div className="hero-grid">
-            {/* Hero Copy */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-              className="hero-copy text-start space-y-4 sm:space-y-5 min-w-0"
-            >
-              {returningLevel && (
-                <button
-                  type="button"
-                  data-testid="landing-continue-returning-btn"
-                  onClick={handleLaunchApp}
-                  className="w-full sm:w-auto px-5 py-3 min-h-[52px] rounded-2xl border-2 border-[#22D3EE] bg-[#22D3EE]/15 text-[#F8FAFC] font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.99]"
-                >
-                  <span>🚀</span>
-                  <span>
-                    {isAr
-                      ? `كمّل من مكان ما وقفت (المستوى ${returningLevel})`
-                      : `Continue Where You Left Off (Level ${returningLevel})`}
-                  </span>
-                  <ArrowRight size={16} className={isAr ? 'rotate-180' : ''} />
-                </button>
-              )}
-
+            {/* Hero Copy — rendered at opacity: 1 on initial paint (zero invisible-heading flicker) */}
+            <div className="hero-copy text-start space-y-4 sm:space-y-5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/45 text-[#10B981] text-xs font-black">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 text-[#34D399] text-xs font-bold">
                   <ShieldCheck size={15} />
-                  <span>{isAr ? 'Anki + Duolingo + تحدي السفر 21 يوم · مجاني 100% وأوفلاين' : 'Anki + Duolingo + 21-Day Travel Immersion — 100% Free & Offline'}</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/45 text-[#FBBF24] text-xs font-black">
-                  <Sparkles size={15} />
-                  <span>{isAr ? 'إصدار v10.2 · Pre-A0 → C1' : 'v10.2 · Pre-A0 → C1'}</span>
+                  <span>{isAr ? 'مجاني 100% · يعمل بدون إنترنت · من الصفر للاحتراف' : '100% Free · Works Offline · From Zero to Fluency'}</span>
                 </div>
                 <DownloadsBadge isArabic={isAr} variant="pill" />
               </div>
 
-              <h1 className="leading-tight" style={{ color: '#FFFFFF' }}>
+              <h1 className="leading-tight" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
                 {isAr ? 'فكّر بالإنجليزي،' : 'Think in English,'}<br />
-                <span style={{ color: '#22D3EE' }}>{isAr ? 'مش تترجم.' : "don't translate."}</span>
+                <span className="accent" style={{ color: '#22D3EE', WebkitTextFillColor: '#22D3EE' }}>
+                  {isAr ? 'مش تترجم.' : "don't translate."}
+                </span>
               </h1>
 
               <p className="text-[#CBD5E1] font-medium text-base sm:text-lg leading-relaxed max-w-xl">
                 {isAr
-                  ? 'أفضل 5 لغات عالمية من Pre-A0 حتى C1 + تحدي السفر في 21 يوم. اضغط على الكلمة أمامك وجرّب النطق وبنك الكلمات فوراً!'
-                  : 'Top 5 global languages from Pre-A0 to C1 + 21-Day Travel Sprint. Tap the live card to hear audio and collect your first word instantly!'}
+                  ? 'تعلّم الإنجليزية و4 لغات عالمية من الصفر للاحتراف، بالإضافة إلى القرآن الكريم، صحيح البخاري، النحو، ومحو الأمية — كلها بدون إنترنت.'
+                  : 'Master English and 4 global languages from beginner to fluent — plus offline flashcards, audio drills, and structured daily practice.'}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              {/* Single unmistakable primary CTA + 1 quiet secondary link */}
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="button"
-                  data-testid="landing-start-learning-btn"
+                  data-testid={returningLevel ? 'landing-continue-returning-btn' : 'landing-start-learning-btn'}
                   onClick={handleLaunchApp}
                   className="px-6 py-3.5 min-h-[54px] rounded-2xl text-sm sm:text-base font-black flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald w-full sm:w-auto"
                 >
-                  <span>{isAr ? 'ابدأ التعلم الآن 🚀' : 'Start Learning Now 🚀'}</span>
+                  <span>
+                    {returningLevel
+                      ? isAr
+                        ? `كمّل من مكان ما وقفت (المستوى ${returningLevel})`
+                        : `Continue Learning (Level ${returningLevel})`
+                      : isAr
+                        ? 'ابدأ التعلم مجاناً'
+                        : 'Start Learning Free'}
+                  </span>
                   <ArrowRight size={18} className={isAr ? 'rotate-180' : ''} />
                 </button>
                 {!Capacitor.isNativePlatform() && (
                   <a
-                    href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk"
-                    download="ThinkingBridge-v11.0.0.apk"
-                    className="px-5 py-3.5 min-h-[54px] rounded-2xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-gold w-full sm:w-auto"
+                    href="#download-section"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 text-sm font-bold text-[#94A3B8] hover:text-[#F8FAFC] underline underline-offset-4 transition"
                   >
-                    <Download size={18} />
-                    <span>{isAr ? 'تحميل تطبيق الأندرويد (APK)' : 'Download Android App (APK)'}</span>
+                    <Download size={16} />
+                    <span>{isAr ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}</span>
                   </a>
                 )}
               </div>
-            </motion.div>
+            </div>
 
             {/* Hero Right Column: Live Mini New-Word Pop-Up Preview */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.12, ease: 'easeOut' }}
-              className="hero-mockup flex flex-col items-center justify-center gap-3"
-            >
+            <div className="hero-mockup flex flex-col items-center justify-center gap-3">
               <NewWordPopup
                 word="actually"
                 translationAr="في الحقيقة / بصراحة"
@@ -259,16 +238,16 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
                   {isAr ? '🚀 ممتاز! بنفتحلك أول درس دلوقتي...' : '🚀 Awesome! Launching your first lesson...'}
                 </p>
               )}
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ================= WHY ================= */}
       <section className="section why" id="why" style={{ background: '#0B1120' }}>
-        <div className="el-container">
-          <span className="eyebrow">{isAr ? 'ليه جسر التفكير؟' : 'Why Thinking Bridge?'}</span>
-          <h2 className="h2" style={{ color: '#FFFFFF' }}>
+        <div className="el-container px-4 sm:px-6">
+          <span className="eyebrow" style={{ color: '#22D3EE', WebkitTextFillColor: '#22D3EE' }}>{isAr ? 'ليه جسر التفكير؟' : 'Why Thinking Bridge?'}</span>
+          <h2 className="h2" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
             {isAr ? 'مش مجرد كورس إنجليزي.' : 'Not just an English course.'}<br />
             {isAr ? 'طريقة تفكير جديدة.' : 'A new way of thinking.'}
           </h2>
@@ -369,7 +348,9 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
               <Smartphone size={32} className="text-[#10B981]" />
               <div className="mb-4 text-center">
                 <span className="font-bold text-lg block text-[#F8FAFC]">Android</span>
-                <span className="text-sm text-[#CBD5E1] block">V11 (v11.0.0) · Offline APK</span>
+                <span className="text-sm text-[#CBD5E1] block">
+                  {isAr ? 'تطبيق مجاني · يعمل بدون إنترنت' : 'Android App · Works Offline'}
+                </span>
               </div>
               <a
                 href="/app"
@@ -386,7 +367,7 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
                     download="ThinkingBridge-v11.0.0.apk"
                     className="w-full mt-1 py-2.5 px-3 rounded-2xl text-xs font-black text-center block tb-btn-3d tb-btn-gold"
                   >
-                    <span>{isAr ? 'تحميل APK (V11.0.0)' : 'Download APK (V11.0.0)'}</span>
+                    <span>{isAr ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}</span>
                   </a>
                   <div className="flex justify-center mt-2">
                     <DownloadsBadge isArabic={isAr} variant="subtle" />

@@ -45,6 +45,27 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
   const [activeStage, setActiveStage] = useState<NahwStage>('concepts');
   const [inspectedWord, setInspectedWord] = useState<AnalyzedWord | null>(null);
+  const [freeReviewMode, setFreeReviewMode] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('tb.nahwFreeReview.v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleFreeReviewMode = () => {
+    setFreeReviewMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('tb.nahwFreeReview.v1', next ? 'true' : 'false');
+      } catch {}
+      onToast?.(
+        next ? '🔓 تم تفعيل وضع المراجعة الحرة — جميع المستويات مفتوحة الآن!' : '🔒 تم العودة للمسار المتدرّج.',
+        next ? '🔓 Free Review Mode enabled — all levels unlocked!' : '🔒 Returned to guided progression.'
+      );
+      return next;
+    });
+  };
 
   useEffect(() => {
     saveNahwState(academyState);
@@ -57,8 +78,8 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
   );
 
   const openLevel = (levelId: number) => {
-    if (!isLevelUnlocked(academyState, levelId)) {
-      onToast?.('أكمل تحدي المستوى السابق أولاً لفتح هذا المستوى 🔒', 'Complete the previous boss challenge to unlock this level');
+    if (!freeReviewMode && !isLevelUnlocked(academyState, levelId)) {
+      onToast?.('أكمل تحدي المستوى السابق أو فعّل «وضع المراجعة الحرة» بالأعلى لفتح أي مستوى مباشرة 🔒', 'Complete the previous challenge or enable Free Review Mode above to open any level');
       return;
     }
     const progress = getLevelProgress(academyState, levelId);
@@ -78,7 +99,7 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
     setAcademyState(nextState);
     if (xpAwarded > 0) {
       onXpEarned?.(xpAwarded);
-      onToast?.(`✨ +${xpAwarded} XP لإتقان القواعد!`, `✨ +${xpAwarded} XP for mastering concepts!`);
+      onToast?.(`✨ +${xpAwarded} نقطة لإتقان القواعد!`, `✨ +${xpAwarded} XP for mastering concepts!`);
     }
     setActiveStage('picker');
     try {
@@ -92,7 +113,7 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
     setAcademyState(nextState);
     if (xpAwarded > 0) {
       onXpEarned?.(xpAwarded);
-      onToast?.(`🎯 +${xpAwarded} XP للتدريب التفاعلي!`, `🎯 +${xpAwarded} XP for interactive I'rab!`);
+      onToast?.(`🎯 +${xpAwarded} نقطة للتدريب التفاعلي!`, `🎯 +${xpAwarded} XP for interactive I'rab!`);
     }
     setActiveStage('boss');
     try {
@@ -116,8 +137,8 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
       onXpEarned?.(result.xpAwarded);
       onToast?.(
         result.unlockedNextLevel
-          ? `🏆 +${result.xpAwarded} XP · تم فتح المستوى ${activeLevel.id + 1}!`
-          : `🏆 +${result.xpAwarded} XP لإتقان تحدي النحو!`,
+          ? `🏆 +${result.xpAwarded} نقطة · تم فتح المستوى ${activeLevel.id + 1}!`
+          : `🏆 +${result.xpAwarded} نقطة لإتقان تحدي النحو!`,
         `🏆 +${result.xpAwarded} XP earned in Nahw Academy!`
       );
     }
@@ -332,12 +353,38 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
                   />
                 </div>
               </div>
+
+              {/* Free Review Mode Toggle for High-School / University Students */}
+              <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-400/15">
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-black text-[#F8FAFC]">
+                    وضع المراجعة الحرة
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-300">
+                    لطلاب الثانوي والجامعة — افتح أي مستوى مباشرة بدون انتظار
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={freeReviewMode}
+                  data-testid="nahw-free-review-toggle"
+                  onClick={toggleFreeReviewMode}
+                  className={`min-h-[44px] px-4 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition active:scale-95 ${
+                    freeReviewMode
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                      : 'bg-[#0B1120] border-slate-500/30 text-slate-300 hover:border-slate-400/50'
+                  }`}
+                >
+                  {freeReviewMode ? 'مُفعّل ✓' : 'تفعيل'}
+                </button>
+              </div>
             </section>
 
             {/* 10-Level Vertical Path */}
             <ol className="space-y-3">
               {NAHW_LEVELS.map((level) => {
-                const unlocked = isLevelUnlocked(academyState, level.id);
+                const unlocked = freeReviewMode || isLevelUnlocked(academyState, level.id);
                 const progress = getLevelProgress(academyState, level.id);
                 const isCurrent = unlocked && !progress.bossCompleted && level.id === academyState.unlockedLevelId;
 

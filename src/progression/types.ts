@@ -234,3 +234,17 @@ export interface ProgressionState {
   isUnder13: boolean;
   anonymousAlias: string;
 }
+
+/**
+ * Single source of truth for the displayed active CEFR level/stage label
+ * across TopScoreboardBar, PathView, DesktopSidebar, and LevelSwitcherSheet.
+ */
+export function getActiveLevelLabel(state: {
+  currentStage?: string;
+  currentLevelId?: string;
+}): string {
+  if (state.currentStage === 'Pre-A0' || state.currentStage === 'A0') {
+    return state.currentStage;
+  }
+  return state.currentLevelId || state.currentStage || 'A1';
+}

@@ -5,12 +5,12 @@ import { Map, Gamepad2, BookOpen, User, BookmarkCheck, Flame, Trophy } from 'luc
 import { AmrGuide } from '../components/AmrGuide';
 import { QuestsView } from '../components/progression/QuestsView';
 import { LeagueView } from '../components/progression/LeagueView';
-import type { ProgressionState } from '../progression/types';
+import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import type { AppTab, AppView } from './useAppNavigation';
 
 const NAV_TABS = [
   { id: 'path' as const, ar: 'الخريطة', en: 'Map', Icon: Map },
-  { id: 'arcade' as const, ar: 'الأركيد', en: 'Arcade', Icon: Gamepad2 },
+  { id: 'arcade' as const, ar: 'التحديات', en: 'Arcade', Icon: Gamepad2 },
   { id: 'practice' as const, ar: 'التدريب', en: 'Practice', Icon: BookOpen },
   { id: 'profile' as const, ar: 'ملفي', en: 'Profile', Icon: User },
 ];
@@ -56,7 +56,7 @@ export function DesktopSidebar({
             {isArabic ? 'ملخص مستواك' : 'Level Summary'}
           </span>
           <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#10B981] text-[#0B1120]">
-            {progression.currentLevelId || 'A1'}
+            {getActiveLevelLabel(progression)}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -70,7 +70,7 @@ export function DesktopSidebar({
           <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#CBD5E1]">
               <Trophy size={14} className="text-[#22D3EE]" />
-              <span>XP</span>
+              <span>{isArabic ? 'النقاط' : 'XP'}</span>
             </div>
             <div className="text-xl font-black text-[#22D3EE] mt-1">{progression.xp || 0}</div>
           </div>
@@ -198,7 +198,7 @@ export function ArcadeTabView({
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="text-base font-black text-[#F8FAFC]">
-            🎮 {isArabic ? 'الأركيد والتحديات السريعة' : 'Arcade & Quick Challenges'}
+            🎮 {isArabic ? 'التحديات السريعة' : 'Arcade & Quick Challenges'}
           </h2>
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#F59E0B] text-[#0B1120]">
             +40 🪙
@@ -240,7 +240,7 @@ export function ArcadeTabView({
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'rgba(245, 158, 11, 0.45)', color: '#F8FAFC' }}
           >
             <span className="text-base block">⚔️</span>
-            <span className="text-xs font-black block">{isArabic ? 'الأركيد والزعماء' : 'Arcade & Bosses'}</span>
+            <span className="text-xs font-black block">{isArabic ? 'التحديات السريعة' : 'Arcade & Bosses'}</span>
           </button>
           <button
             type="button"

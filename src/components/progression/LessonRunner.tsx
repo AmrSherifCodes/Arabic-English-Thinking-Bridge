@@ -69,6 +69,36 @@ function normalizeChipDisplay(word: string): string {
   return stripped.toLowerCase();
 }
 
+const TARGET_LANG_LABEL_AR: Record<string, string> = {
+  en: 'بالإنجليزي',
+  de: 'بالألماني',
+  fr: 'بالفرنسي',
+  es: 'بالإسباني',
+  it: 'بالإيطالي',
+  tr: 'بالتركي',
+  ru: 'بالروسي',
+  pt: 'بالبرتغالي',
+  ja: 'بالياباني',
+  zh: 'بالصيني',
+  hi: 'بالهندي',
+  el: 'باليوناني',
+};
+
+const TARGET_LANG_LABEL_EN: Record<string, string> = {
+  en: 'English',
+  de: 'German',
+  fr: 'French',
+  es: 'Spanish',
+  it: 'Italian',
+  tr: 'Turkish',
+  ru: 'Russian',
+  pt: 'Portuguese',
+  ja: 'Japanese',
+  zh: 'Chinese',
+  hi: 'Hindi',
+  el: 'Greek',
+};
+
 function getGermanGenderClass(word: string, targetLang: string): string {
   if (targetLang !== 'de') return '';
   const clean = word.replace(/[.,!?;:]/g, '').trim().toLowerCase();
@@ -833,7 +863,15 @@ export function LessonRunner({
         {/* Top Header Progress Bar (un-squeezed on narrow screens & Fever Mode) */}
         <div className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b border-border flex items-center gap-2 bg-[#06101c]/95 backdrop-blur-md shrink-0 overflow-hidden">
           <button
-            onClick={() => setShowExitConfirm(true)}
+            type="button"
+            data-testid="lesson-back-btn"
+            onClick={() => {
+              if (currentIndex === 0 && !isAnswered && !showSummary) {
+                onClose();
+              } else {
+                setShowExitConfirm(true);
+              }
+            }}
             className={`${uiMode === 'simple' ? 'px-4 h-11 rounded-full text-sm' : 'px-3 py-2 min-h-[46px] min-w-[46px] rounded-2xl text-xs sm:text-sm'} flex items-center justify-center gap-1 bg-[#1B2742] border border-slate-400/25 text-[#F8FAFC] hover:text-white font-bold transition cursor-pointer shrink-0 whitespace-nowrap`}
             aria-label={isArabic ? 'رجوع' : 'Back'}
           >
@@ -943,7 +981,13 @@ export function LessonRunner({
               }}
             >
               <span className={`text-[11px] font-black whitespace-nowrap ${isGoldFever ? 'text-[#FBBF24]' : 'text-[#22D3EE]'}`}>
-                {multiplier > 1 ? `🔥 FEVER x${multiplier}` : isArabic ? '⚡ شريط الكومبو' : '⚡ Combo Fever'}
+                {multiplier > 1
+                  ? isArabic
+                    ? `🔥 سلسلة ×${multiplier}`
+                    : `🔥 FEVER x${multiplier}`
+                  : isArabic
+                    ? '⚡ سلسلة الإجابات'
+                    : '⚡ Combo Fever'}
               </span>
               <div className="flex-1 h-2 rounded-full overflow-hidden bg-[#0B1120] border border-slate-500/25">
                 <div
@@ -1069,7 +1113,9 @@ export function LessonRunner({
                 {uiMode !== 'simple' && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-black uppercase tracking-wider text-[#10B981]">
-                      {isArabic ? 'عَبّر عن الفكرة بالإنجليزي:' : 'Express the thought in English:'}
+                      {isArabic
+                        ? `عَبّر عن الفكرة ${TARGET_LANG_LABEL_AR[activeTargetLang] || 'باللغة الهدف'}:`
+                        : `Express the thought in ${TARGET_LANG_LABEL_EN[activeTargetLang] || 'the target language'}:`}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {inputMode === 'tiles' && (
@@ -1120,7 +1166,9 @@ export function LessonRunner({
                     )}
                     {uiMode === 'simple' && (
                       <span className="text-[15px] font-bold text-emerald-300/90 block">
-                        {isArabic ? 'رتّب الجملة بالإنجليزي:' : 'Build in English:'}
+                        {isArabic
+                          ? `رتّب الجملة ${TARGET_LANG_LABEL_AR[activeTargetLang] || 'باللغة الهدف'}:`
+                          : `Build in ${TARGET_LANG_LABEL_EN[activeTargetLang] || 'the target language'}:`}
                       </span>
                     )}
                     <h2
@@ -1502,7 +1550,7 @@ export function LessonRunner({
         )}
 
         {showExitConfirm && (
-          <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
             <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 text-center space-y-4 shadow-2xl">
               <h3 className="text-base font-black text-text">
                 {isArabic ? 'إنهاء الدرس؟' : 'Leave the lesson?'}

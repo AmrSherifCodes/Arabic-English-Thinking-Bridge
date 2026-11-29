@@ -140,7 +140,7 @@ export function LanguageSelectorModal({
                     ? 'ما هي لغتك الحالية التي تفكر بها تلقائياً؟'
                     : 'Which language do you naturally think in?'
                   : isArabic
-                    ? 'كل المسارات مجانية 100% — مسارات أوفلاين كاملة + الوضع العالمي.'
+                    ? 'كل المسارات مجانية 100% — مسارات تعمل بدون إنترنت + الوضع العالمي.'
                     : '100% Free — Full Offline Flagship Courses + Universal Mode.'}
               </p>
             </div>
@@ -246,7 +246,7 @@ export function LanguageSelectorModal({
                       {isTop5
                         ? isArabic ? '★ مسار كامل A0 → C1' : '★ Full A0 → C1'
                         : isFlagship
-                          ? isArabic ? '⭐ أوفلاين كامل' : '⭐ Full Offline'
+                          ? isArabic ? '⭐ يعمل بدون إنترنت' : '⭐ Full Offline'
                           : isArabic ? '🌐 الوضع العالمي' : '🌐 Universal Mode'}
                     </span>
                   </button>
