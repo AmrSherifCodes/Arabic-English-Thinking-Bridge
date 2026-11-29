@@ -31,6 +31,7 @@ import {
   createWordBankTiles,
   ensureRequiredWordBankTokens,
   normalizeAnswerForComparison,
+  normalizeTileWord,
   selectNextHintTile,
   tokenizeTargetSentence,
 } from '../../utils/sentenceBuilderHelper';
@@ -92,10 +93,12 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
 
   // Per-turn tracking
   const [firstAttemptMissedTurnIds, setFirstAttemptMissedTurnIds] = useState<string[]>([]);
+  const [shieldProtectedTurnIds, setShieldProtectedTurnIds] = useState<string[]>([]);
   const [shieldSavedBanner, setShieldSavedBanner] = useState(false);
 
   // dialogue_reply state
   const [selectedChoice, setSelectedChoice] = useState<CommsDialogueChoice | null>(null);
+  const [triedWrongChoiceIds, setTriedWrongChoiceIds] = useState<string[]>([]);
   const [eliminatedChoiceIds, setEliminatedChoiceIds] = useState<string[]>([]);
   const [dialoguePassed, setDialoguePassed] = useState(false);
 
@@ -107,6 +110,7 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
   const [debrief, setDebrief] = useState<CommsMissionCompletionResult | null>(null);
   const [savedPhrases, setSavedPhrases] = useState<Record<string, boolean>>({});
   const completionGuardRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const turns = mission.turns;
   const currentTurn: CommsMissionTurn | undefined = turns[turnIndex];
@@ -118,8 +122,10 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
     setPeekTranslation(false);
     setBoostArmed(false);
     setFirstAttemptMissedTurnIds([]);
+    setShieldProtectedTurnIds([]);
     setShieldSavedBanner(false);
     setSelectedChoice(null);
+    setTriedWrongChoiceIds([]);
     setEliminatedChoiceIds([]);
     setDialoguePassed(false);
     setPlacedTileIds([]);
@@ -129,16 +135,23 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
     completionGuardRef.current = false;
   }, [mission.id]);
 
-  // Reset per-turn state when turnIndex advances
+  // Reset per-turn state and scroll to top when turnIndex or debrief changes
   useEffect(() => {
     setPeekTranslation(false);
     setShieldSavedBanner(false);
     setSelectedChoice(null);
+    setTriedWrongChoiceIds([]);
     setEliminatedChoiceIds([]);
     setDialoguePassed(false);
     setPlacedTileIds([]);
     setBridgeChecked('idle');
   }, [turnIndex, mission.id]);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0;
+    }
+  }, [turnIndex, debrief, mission.id]);
 
   const bridgeTiles = useMemo(() => {
     if (!currentTurn || currentTurn.kind !== 'bridge_build') return [];
@@ -167,10 +180,16 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
 
   const handleTurnMistake = (turnId: string) => {
     playSoftRetryTone();
-    if (firstAttemptMissedTurnIds.includes(turnId)) return;
+    if (
+      firstAttemptMissedTurnIds.includes(turnId) ||
+      shieldProtectedTurnIds.includes(turnId)
+    ) {
+      return;
+    }
 
     const shieldAttempt = consumeShield();
     if (shieldAttempt.ok) {
+      setShieldProtectedTurnIds((prev) => [...prev, turnId]);
       setShieldSavedBanner(true);
       return;
     }
@@ -180,6 +199,7 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
   const handleSelectChoice = (choice: CommsDialogueChoice) => {
     if (!currentTurn || currentTurn.kind !== 'dialogue_reply') return;
     if (dialoguePassed) return;
+    if (triedWrongChoiceIds.includes(choice.id)) return;
 
     setSelectedChoice(choice);
     if (choice.isOptimal) {
@@ -187,6 +207,7 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
       setDialoguePassed(true);
       speakEn(choice.textEn);
     } else {
+      setTriedWrongChoiceIds((prev) => [...prev, choice.id]);
       handleTurnMistake(currentTurn.id);
     }
   };
@@ -252,13 +273,30 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
 
     if (currentTurn.kind === 'bridge_build') {
       if (bridgeChecked === 'correct') return;
-      const nextTile = selectNextHintTile(currentTurn.targetSentence, placedTileIds, bridgeTiles);
-      if (!nextTile) return;
+      const tileMap = new Map(bridgeTiles.map((t) => [t.id, t]));
+      let validPrefixCount = 0;
+      for (let i = 0; i < placedTileIds.length && i < bridgeTargetTokens.length; i += 1) {
+        const placedWord = tileMap.get(placedTileIds[i])?.word ?? '';
+        if (normalizeTileWord(placedWord) === normalizeTileWord(bridgeTargetTokens[i])) {
+          validPrefixCount += 1;
+        } else {
+          break;
+        }
+      }
+      const healedPrefix = placedTileIds.slice(0, validPrefixCount);
+      const nextTile = selectNextHintTile(currentTurn.targetSentence, healedPrefix, bridgeTiles);
+      if (!nextTile) {
+        if (healedPrefix.length !== placedTileIds.length) {
+          setBridgeChecked('idle');
+          setPlacedTileIds(healedPrefix);
+        }
+        return;
+      }
       const consumed = consumeHintToken();
       if (consumed.ok) {
         setBridgeChecked('idle');
-        setPlacedTileIds((prev) =>
-          appendPlacedTileId(prev, nextTile.id, bridgeTargetTokens.length + 2)
+        setPlacedTileIds(
+          appendPlacedTileId(healedPrefix, nextTile.id, bridgeTargetTokens.length + 2)
         );
       }
     }
@@ -326,8 +364,45 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
       ? dialoguePassed
       : bridgeChecked === 'correct';
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === 'Enter' && !debrief) {
+        const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+        if (activeTag === 'button' || activeTag === 'a') return;
+        if (isTurnReadyToAdvance) {
+          event.preventDefault();
+          handleAdvanceTurn();
+        } else if (
+          currentTurn?.kind === 'bridge_build' &&
+          placedTileIds.length > 0 &&
+          bridgeChecked !== 'correct'
+        ) {
+          event.preventDefault();
+          handleCheckBridge();
+        }
+      }
+    };
+    const handleHardwareBack = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('tb:hardware-back', handleHardwareBack);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('tb:hardware-back', handleHardwareBack);
+    };
+  });
+
   return (
     <div
+      ref={containerRef}
       data-testid="comms-mission-runner"
       role="dialog"
       aria-modal="true"
@@ -687,21 +762,22 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
               <section className="space-y-2.5">
                 {currentTurn.choices.map((choice) => {
                   const isEliminated = eliminatedChoiceIds.includes(choice.id);
+                  const isTriedWrong = triedWrongChoiceIds.includes(choice.id);
                   const isSelected = selectedChoice?.id === choice.id;
                   const showSuccess = isSelected && choice.isOptimal;
-                  const showWrong = isSelected && !choice.isOptimal;
+                  const showWrong = (isSelected && !choice.isOptimal) || isTriedWrong;
 
                   return (
                     <button
                       key={choice.id}
                       type="button"
-                      disabled={isEliminated || dialoguePassed}
+                      disabled={isEliminated || isTriedWrong || dialoguePassed}
                       onClick={() => handleSelectChoice(choice)}
                       className={`w-full p-4 rounded-2xl border-2 text-start transition cursor-pointer disabled:cursor-default ${
                         showSuccess
                           ? 'bg-emerald-500/15 border-emerald-400 text-[#F8FAFC]'
                           : showWrong
-                            ? 'bg-rose-500/15 border-rose-400 text-rose-100'
+                            ? 'bg-rose-500/15 border-rose-400/70 text-rose-100 opacity-75'
                             : isEliminated
                               ? 'bg-[#0B1120]/40 border-slate-700/40 opacity-40 line-through'
                               : 'bg-[#131C31] border-slate-400/20 hover:border-cyan-400/50 text-[#F8FAFC]'

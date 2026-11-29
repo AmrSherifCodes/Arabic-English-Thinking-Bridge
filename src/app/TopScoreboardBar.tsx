@@ -63,23 +63,23 @@ export function TopScoreboardBar({
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        <div className="h-[60px] max-w-[480px] lg:max-w-[1120px] mx-auto px-3 sm:px-5 flex items-center justify-between gap-2 flex-nowrap">
+        <div className="h-[60px] max-w-[480px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
           {/* RTL Start: 1-tap الرئيسية Home Switcher + Coins */}
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
             {onOpenHomeDoor && (
               <button
                 type="button"
                 data-testid="hud-home-door-btn"
                 onClick={onOpenHomeDoor}
                 aria-label={isArabic ? 'الرئيسية' : 'Home'}
-                className="h-[42px] px-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
+                className="h-[40px] sm:h-[42px] px-2.5 sm:px-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
                 style={{
                   backgroundColor: '#131C31',
                   borderColor: 'rgba(148, 163, 184, 0.24)',
                   color: '#F8FAFC',
                 }}
               >
-                <Home size={16} className="text-emerald-400 shrink-0" />
+                <Home size={15} className="text-emerald-400 shrink-0" />
                 <span>{isArabic ? 'الرئيسية' : 'Home'}</span>
               </button>
             )}
@@ -89,7 +89,7 @@ export function TopScoreboardBar({
               data-testid="hud-coins-pill"
               onClick={onOpenShop}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="h-[42px] px-2.5 rounded-2xl border text-xs font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
+              className="h-[40px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border text-xs font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
                 borderColor: 'rgba(245, 158, 11, 0.45)',
@@ -102,13 +102,13 @@ export function TopScoreboardBar({
           </div>
 
           {/* RTL End: Standard toggle + Settings + Universal ؟ Rescue */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               data-testid="hud-toggle-simple-mode"
               onClick={() => setUiMode('standard')}
               aria-label={isArabic ? 'التبديل إلى الوضع العادي' : 'Switch to Standard Mode'}
-              className="h-[42px] px-3 rounded-2xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
+              className="h-[40px] sm:h-[42px] px-2.5 sm:px-3 rounded-2xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
                 borderColor: 'rgba(148, 163, 184, 0.24)',
@@ -124,14 +124,14 @@ export function TopScoreboardBar({
               data-testid="hud-mode-pill"
               onClick={onOpenModePopover}
               aria-label={isArabic ? 'الإعدادات' : 'Settings'}
-              className="h-[42px] w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="h-[40px] w-[40px] sm:h-[42px] sm:w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
                 borderColor: 'rgba(148, 163, 184, 0.22)',
                 color: '#CBD5E1',
               }}
             >
-              <SlidersHorizontal size={17} />
+              <SlidersHorizontal size={16} />
             </button>
 
             {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
@@ -151,7 +151,7 @@ export function TopScoreboardBar({
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
-      <div className="h-[56px] max-w-[480px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
+      <div className="h-[56px] max-w-[480px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
         {/* 1. 1-Tap الرئيسية Home Switcher + Active Language & Level Pill */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenHomeDoor && (
@@ -160,7 +160,7 @@ export function TopScoreboardBar({
               data-testid="hud-home-door-btn"
               onClick={onOpenHomeDoor}
               aria-label={isArabic ? 'الرئيسية' : 'Home'}
-              className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
                 borderColor: 'var(--border)',
@@ -168,7 +168,7 @@ export function TopScoreboardBar({
               }}
             >
               <Home size={15} className="text-emerald-400 shrink-0" />
-              <span className="hidden xs:inline sm:inline">{isArabic ? 'الرئيسية' : 'Home'}</span>
+              <span className="hidden sm:inline">{isArabic ? 'الرئيسية' : 'Home'}</span>
             </button>
           )}
 
@@ -177,7 +177,7 @@ export function TopScoreboardBar({
             data-testid="hud-level-pill"
             onClick={onOpenLevelSwitcher}
             aria-label={isArabic ? 'تبديل اللغة والمستوى' : 'Switch Language & Level'}
-            className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-1.5 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               color: '#F8FAFC',
@@ -198,15 +198,15 @@ export function TopScoreboardBar({
             data-testid="hud-scoreboard-pill"
             onClick={onOpenScoreboard}
             aria-label={isArabic ? 'لوحة الصدارة وتحدي اليوم' : 'Scoreboard & Daily Self-Battle'}
-            className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap min-w-0 truncate cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-1.5 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap min-w-0 truncate cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               borderColor: 'rgba(34, 211, 238, 0.35)',
               color: '#F8FAFC',
             }}
           >
-            <span className="shrink-0">🔥 {progression.streak || 0}</span>
-            <span className="opacity-40 shrink-0">·</span>
+            <span className="hidden sm:inline shrink-0">🔥 {progression.streak || 0}</span>
+            <span className="hidden sm:inline opacity-40 shrink-0">·</span>
             <span className="text-[#22D3EE] truncate tabular-nums">⚡ {progression.xp || 0}</span>
           </button>
 
@@ -215,7 +215,7 @@ export function TopScoreboardBar({
             data-testid="hud-coins-pill"
             onClick={onOpenShop}
             aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-            className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               borderColor: 'rgba(245, 158, 11, 0.45)',
@@ -235,7 +235,7 @@ export function TopScoreboardBar({
             onClick={() => setUiMode('simple')}
             aria-label={isArabic ? 'تفعيل الوضع البسيط' : 'Enable Simple Mode'}
             title={isArabic ? 'الوضع البسيط الهادئ' : 'Calm Simple Mode'}
-            className="min-h-[42px] h-[42px] px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: 'rgba(16, 185, 129, 0.1)',
               borderColor: 'rgba(16, 185, 129, 0.32)',
@@ -252,7 +252,7 @@ export function TopScoreboardBar({
             onClick={onOpenModePopover}
             aria-label={isArabic ? 'الوضع والإعدادات' : 'Mode & Settings'}
             title={isArabic ? guideBadge.fullLabelAr : guideBadge.fullLabelEn}
-            className="min-h-[42px] min-w-[42px] h-[42px] px-2 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[38px] min-w-[38px] h-[38px] sm:min-h-[42px] sm:min-w-[42px] sm:h-[42px] px-1.5 sm:px-2 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               borderColor: 'var(--border)',

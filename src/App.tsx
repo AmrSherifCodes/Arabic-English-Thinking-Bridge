@@ -57,6 +57,7 @@ import {
   LearnerTrack,
   getGuideModeBadge,
   hasCompletedUserSetup,
+  saveGuidePreferences,
   syncGuideDocumentDirection,
   useGuidePreferences,
 } from './utils/guideMode';
@@ -856,6 +857,7 @@ export default function App() {
         initialTargetLang={targetLang}
         onSelectDoor={(door, chosenLang, options) => {
           markLaunchGateSeen();
+          saveGuidePreferences({ setupCompleted: true });
           try {
             localStorage.setItem('tb.userSetupDone.v1', 'true');
             localStorage.setItem('tb.onboardingComplete', 'true');
@@ -884,6 +886,7 @@ export default function App() {
         }}
         onSkip={() => {
           markLaunchGateSeen();
+          saveGuidePreferences({ setupCompleted: true });
           try {
             localStorage.setItem('tb.userSetupDone.v1', 'true');
             localStorage.setItem('tb.onboardingComplete', 'true');
@@ -944,6 +947,7 @@ export default function App() {
       <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
       {activeCommsMission && (
         <CommsMissionRunner
+          key={activeCommsMission.id}
           mission={activeCommsMission}
           isArabic={isArabic}
           onClose={() => setActiveCommsMission(null)}
@@ -987,7 +991,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-1.5rem)] px-4 py-2.5 border text-xs font-bold rounded-2xl shadow-xl pointer-events-none text-center break-words"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-[260] max-w-[calc(100vw-1.5rem)] px-4 py-2.5 border text-xs font-bold rounded-2xl shadow-xl pointer-events-none text-center break-words"
           style={{ backgroundColor: 'var(--surface)', borderColor: '#10B981', color: '#F8FAFC' }}
         >
           {toastMsg}

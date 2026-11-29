@@ -350,9 +350,9 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
       <nav
         data-testid="comms-az-scrubber"
         aria-label={isArabic ? 'شريط التنقل A إلى Z' : 'A to Z Mission Jump Bar'}
-        className="rounded-2xl p-2.5 bg-[#131C31] border border-slate-400/20 overflow-x-auto"
+        className="rounded-2xl p-2.5 bg-[#131C31] border border-slate-400/20"
       >
-        <div className="flex lg:flex-wrap items-center gap-1.5 min-w-max lg:min-w-0">
+        <div className="flex flex-wrap justify-center items-center gap-1.5">
           {COMMS_MISSIONS.map((mission) => {
             const status = getMissionStatus(mission, timeline, economy);
             const isCurrent = status === 'current';

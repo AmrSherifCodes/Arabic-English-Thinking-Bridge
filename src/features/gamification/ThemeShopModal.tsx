@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Check,
@@ -54,6 +54,26 @@ export function ThemeShopModal({
   const { economy } = useEconomy();
   const { timeline } = useCommsTimeline();
   const { themeId, themes, selectTheme } = useThemeStore();
+
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    const onHardwareBack = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('tb:hardware-back', onHardwareBack);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -161,6 +181,7 @@ export function ThemeShopModal({
       aria-modal="true"
       aria-label={isArabic ? 'متجر عملات الجسر' : 'Bridge Coin Store'}
       dir={isArabic ? 'rtl' : 'ltr'}
+      onClick={onClose}
     >
       <div
         className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-4 border shadow-2xl"
@@ -169,6 +190,7 @@ export function ThemeShopModal({
           color: 'var(--ink)',
           borderColor: 'var(--border)',
         }}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3">

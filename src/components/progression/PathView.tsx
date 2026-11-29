@@ -203,7 +203,12 @@ export function PathView({
   const [uiMode, setUiMode] = useUiMode();
   const { economy } = useEconomy();
   const { timeline } = useCommsTimeline();
-  const [pathViewMode, setPathViewMode] = useState<'timeline' | 'classic'>('timeline');
+  const [pathViewMode, setPathViewMode] = useState<'timeline' | 'classic'>(
+    targetLang === 'en' ? 'timeline' : 'classic'
+  );
+  useEffect(() => {
+    setPathViewMode(targetLang === 'en' ? 'timeline' : 'classic');
+  }, [targetLang]);
   const [dictionaryVersion, setDictionaryVersion] = useState(0);
 
   // Modal Visibility States
@@ -742,13 +747,19 @@ export function PathView({
     );
   }
 
+  const isShowingTimeline = pathViewMode === 'timeline' && Boolean(onSelectCommsMission);
+
   return (
     <div
-      className="relative w-full max-w-[480px] mx-auto pb-28 space-y-4 overflow-x-clip"
-      style={{ maxWidth: 'min(480px, 100vw)' }}
+      className={
+        isShowingTimeline
+          ? 'relative w-full max-w-[480px] lg:max-w-none mx-auto pb-28 space-y-4 overflow-x-clip'
+          : 'relative w-full max-w-[480px] mx-auto pb-28 space-y-4 overflow-x-clip'
+      }
+      style={isShowingTimeline ? undefined : { maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {pathViewMode === 'timeline' && onSelectCommsMission ? (
+      {isShowingTimeline && onSelectCommsMission ? (
         <CommsTimelineView
           isArabic={isArabic}
           progression={state}
