@@ -296,6 +296,48 @@ const GREETING_UNIT_EXERCISES_DE: ExerciseItem[] = [
   },
 ];
 
+function hashUnitSeed(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function getCoprimeStride(len: number, seed: number): number {
+  if (len <= 2) return 1;
+  const candidates = [3, 5, 7, 11, 13, 17, 19, 23];
+  const preferred = candidates[seed % candidates.length];
+  if (preferred < len && gcd(preferred, len) === 1) return preferred;
+  for (let s = 3; s < len; s += 2) {
+    if (gcd(s, len) === 1) return s;
+  }
+  return 1;
+}
+
+/**
+ * Extracts 0-based phase partition index (0 for *.1, 1 for *.2, 2 for *.3)
+ * so Boss Gates and lessons in X.1, X.2, X.3 draw from strictly disjoint pool slices.
+ */
+function inferPhaseBucket(unitId: string): number | null {
+  const match = unitId.toLowerCase().match(/(?:^|[-_])(?:a1|a2|b1|b2|c1)\.([123])(?:$|[-_])/);
+  if (!match) return null;
+  const num = Number(match[1]);
+  return num >= 1 && num <= 3 ? num - 1 : null;
+}
+
 function createExercisesForUnit(
   unitId: string,
   unitTitleEn: string,
@@ -338,12 +380,53 @@ function createExercisesForUnit(
 
   const pool = getPoolForLang(targetLang);
   const fallbackPool = PHASES_DATA.flatMap((p) => p.lessons).flatMap((l) => l.exercises);
+  const rawPool = pool.length > 0 ? pool : fallbackPool;
+
+  // Deduplicate rawPool by targetSentence so phase partitions never collide on identical sentences
+  const dedupedPool: typeof rawPool = [];
+  const seenGlobal = new Set<string>();
+  for (const entry of rawPool) {
+    const key = String(entry?.targetSentence || entry?.englishTarget || '').trim().toLowerCase();
+    if (!key || !seenGlobal.has(key)) {
+      if (key) seenGlobal.add(key);
+      dedupedPool.push(entry);
+    }
+  }
+  const fullPool = dedupedPool.length > 0 ? dedupedPool : rawPool;
+
+  // Partition into 3 strictly disjoint buckets for phases .1, .2, .3 when pool has enough items
+  // (fixes Yusuf Ashraf's bug report: A1.1, A1.2, A1.3 Boss Gates previously repeated identical sentences!)
+  const phaseBucket = inferPhaseBucket(unitId);
+  let activePool = fullPool;
+  if (phaseBucket !== null && fullPool.length >= count * 3) {
+    const bucketSize = Math.floor(fullPool.length / 3);
+    const start = phaseBucket * bucketSize;
+    const end = phaseBucket === 2 ? fullPool.length : start + bucketSize;
+    const sliced = fullPool.slice(start, end);
+    if (sliced.length >= count) {
+      activePool = sliced;
+    }
+  }
+
+  const seed = hashUnitSeed(`${targetLang}:${unitId}`);
+  const startOffset = seed % activePool.length;
+  const stride = getCoprimeStride(activePool.length, seed);
 
   const items: ExerciseItem[] = [];
+  const usedSentences = new Set<string>();
 
   for (let i = 0; i < count; i++) {
-    const activePool = pool.length > 0 ? pool : fallbackPool;
-    const rawItem = activePool[(items.length + i * 3) % activePool.length];
+    let rawItem = activePool[(startOffset + i * stride) % activePool.length];
+    // Ensure zero duplicate sentences within the same lesson/boss gate
+    for (let probe = 0; probe < activePool.length; probe++) {
+      const candidate = activePool[(startOffset + (i + probe) * stride) % activePool.length];
+      const candKey = String(candidate?.targetSentence || candidate?.englishTarget || '').trim().toLowerCase();
+      if (!candKey || !usedSentences.has(candKey)) {
+        rawItem = candidate;
+        if (candKey) usedSentences.add(candKey);
+        break;
+      }
+    }
     const skillAxes: ('structure' | 'vocabulary' | 'listening' | 'speaking' | 'writing')[] = [];
     if (skills.includes('grammar')) skillAxes.push('structure', 'writing');
     if (skills.includes('vocabulary')) skillAxes.push('vocabulary');
@@ -2653,9 +2736,19 @@ export function generateCapstoneLesson(levelId: CefrLevelId): LessonNode {
 /**
  * Generates Phase Mastery Check Lesson
  */
-export function generatePhaseMasteryCheck(phaseId: PhaseId): LessonNode {
+export function generatePhaseMasteryCheck(
+  phaseId: PhaseId,
+  targetLang: TargetLanguage = 'en'
+): LessonNode {
   const levelId = phaseId.split('.')[0] as CefrLevelId;
-  const rawExercises = createExercisesForUnit(`mastery-${phaseId}`, `Phase ${phaseId} Assessment`, `اختبار المرحلة ${phaseId}`, ['grammar', 'vocabulary', 'listening'], 10);
+  const rawExercises = createExercisesForUnit(
+    `mastery-${phaseId}`,
+    `Phase ${phaseId} Assessment`,
+    `اختبار المرحلة ${phaseId}`,
+    ['grammar', 'vocabulary', 'listening'],
+    10,
+    targetLang
+  );
   const exercises = shuffleArray(rawExercises);
 
   return {
@@ -2665,13 +2758,14 @@ export function generatePhaseMasteryCheck(phaseId: PhaseId): LessonNode {
     levelId,
     phaseId,
     moduleId: `${phaseId.toLowerCase()}-m1`,
-    titleAr: `اختبار اجتياز المرحلة ${phaseId}`,
-    titleEn: `Phase Mastery Check ${phaseId}`,
+    titleAr: `⚔️ بوابة الزعيم — اختبار المرحلة ${phaseId}`,
+    titleEn: `⚔️ Boss Gate — Phase ${phaseId} Mastery`,
     descriptionAr: `تقييم سريع لقياس مدى استيعاب مهارات المرحلة ${phaseId}`,
     descriptionEn: `Mini-assessment evaluating mastery of Phase ${phaseId} skill blocks`,
     icon: 'CheckSquare',
     estimatedMinutes: 10,
     skills: ['grammar', 'vocabulary', 'listening'],
+    isBossGate: true,
     exercises,
   };
 }

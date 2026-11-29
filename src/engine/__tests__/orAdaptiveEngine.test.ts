@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {
   ALL_SKILL_DIMENSIONS,
+  ALL_SKILL_DOMAINS,
   DIAGNOSTIC_ITEMS,
   MAX_PLACEMENT_ITEMS,
   STOP_SIGMA_THRESHOLD,
@@ -11,6 +12,7 @@ import {
   computeItemUtility,
   createInitialPlacementSession,
   detectL1WeaknessFromAnswer,
+  estimateAbilityNewtonRaphson,
   finalizePlacement,
   fisherInformation,
   fsrsRetrievability,
@@ -20,13 +22,16 @@ import {
   mapLessonsToCurriculumNodes,
   optimizeSessionItems,
   recordExerciseOutcome,
+  resolvePlacementRouting,
   selectNextDiagnosticItem,
   shouldStopPlacement,
   thetaToCefrBand,
   updatePlacementPosterior,
   type CurriculumNode,
   type LearningCandidateItem,
+  type OrCefrBand,
 } from '../orAdaptiveEngine';
+import { getActiveLevelLabel } from '../../progression/types';
 
 // Works seamlessly under both `npm test` (tsx --test / node:test) and `npx vitest run`
 type TestRunnerFn = (name: string, fn: () => void | Promise<void>) => unknown;
@@ -171,6 +176,88 @@ describe('OR Adaptive Engine — 2PL-IRT & Fisher Information CAT', () => {
       fast.theta > slow.theta,
       `Fast correct (${fast.theta}) should shift theta higher than slow hesitant guess (${slow.theta})`
     );
+  });
+
+  it('100% deterministic 2PL-IRT CAT solver maps all 7 CEFR profiles exactly with monotonic theta and direct routing', () => {
+    const bandOrder: readonly OrCefrBand[] = ['Pre-A0', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
+    const profiles: Array<{ label: string; expectedBand: OrCefrBand; maxBandIdx: number }> = [
+      { label: '0% correct', expectedBand: 'Pre-A0', maxBandIdx: -1 },
+      { label: 'A0-only correct', expectedBand: 'A0', maxBandIdx: 1 },
+      { label: 'A1-only correct', expectedBand: 'A1', maxBandIdx: 2 },
+      { label: 'A2-only correct', expectedBand: 'A2', maxBandIdx: 3 },
+      { label: 'B1-only correct', expectedBand: 'B1', maxBandIdx: 4 },
+      { label: 'B2-only correct', expectedBand: 'B2', maxBandIdx: 5 },
+      { label: '100% correct', expectedBand: 'C1', maxBandIdx: 6 },
+    ];
+
+    const runProfile = (maxBandIdx: number) => {
+      let session = createInitialPlacementSession(0);
+      while (!shouldStopPlacement(session)) {
+        const next = selectNextDiagnosticItem(session);
+        assert.ok(next, 'Next diagnostic item must exist');
+        assert.ok(
+          !session.askedItemIds.includes(next.id),
+          `Duplicate item selected: ${next.id}`
+        );
+        const itemBandIdx = bandOrder.indexOf(next.band);
+        const isCorrect = itemBandIdx <= maxBandIdx;
+        session = updatePlacementPosterior(session, next, isCorrect, 5000);
+      }
+      return { session, result: finalizePlacement(session) };
+    };
+
+    const thetas: number[] = [];
+
+    for (const profile of profiles) {
+      const run1 = runProfile(profile.maxBandIdx);
+      const run2 = runProfile(profile.maxBandIdx);
+
+      // 100% deterministic: identical across runs
+      assert.equal(run1.result.theta, run2.result.theta);
+      assert.equal(run1.result.standardError, run2.result.standardError);
+      assert.equal(run1.result.band, run2.result.band);
+      assert.deepEqual(run1.session.askedItemIds, run2.session.askedItemIds);
+
+      // Exact CEFR band placement
+      assert.equal(
+        run1.result.band,
+        profile.expectedBand,
+        `Profile "${profile.label}" expected ${profile.expectedBand}, got ${run1.result.band} (theta=${run1.result.theta}, SE=${run1.result.standardError})`
+      );
+
+      // All 4 skill domains covered & finite SE(theta)
+      assert.ok(run1.result.standardError > 0 && run1.result.standardError < 2.5);
+      for (const domain of ALL_SKILL_DOMAINS) {
+        assert.ok(
+          run1.session.coveredDomains.includes(domain),
+          `Profile "${profile.label}" missing skillDomain ${domain}`
+        );
+      }
+
+      // Direct routing & getActiveLevelLabel() sync
+      const routing = resolvePlacementRouting(run1.result.band);
+      assert.equal(routing.cefrStage, profile.expectedBand);
+      const activeLabel = getActiveLevelLabel({
+        currentStage: routing.cefrStage,
+        currentLevelId: routing.levelId,
+      });
+      assert.equal(activeLabel, profile.expectedBand);
+
+      thetas.push(run1.result.theta);
+    }
+
+    // Strictly monotonic theta across Pre-A0 < A0 < A1 < A2 < B1 < B2 < C1
+    for (let i = 1; i < thetas.length; i += 1) {
+      assert.ok(
+        thetas[i] > thetas[i - 1],
+        `Expected strictly monotonic theta: ${profiles[i - 1].expectedBand} (${thetas[i - 1]}) < ${profiles[i].expectedBand} (${thetas[i]})`
+      );
+    }
+
+    // Verify Newton-Raphson solver direct call
+    const nr = estimateAbilityNewtonRaphson([], 0);
+    assert.equal(nr.theta, 0);
+    assert.ok(nr.standardError > 0);
   });
 });
 

@@ -5,6 +5,7 @@ import { Map, Gamepad2, BookOpen, User, BookmarkCheck, Flame, Trophy } from 'luc
 import { AmrGuide } from '../components/AmrGuide';
 import { QuestsView } from '../components/progression/QuestsView';
 import { LeagueView } from '../components/progression/LeagueView';
+import { HonoraryDebuggersBoard } from '../components/HonoraryDebuggersBoard';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import type { AppTab, AppView } from './useAppNavigation';
 
@@ -279,6 +280,7 @@ export function ArcadeTabView({
         onUpdateAlias={(alias) => onUpdateProgression((p) => ({ ...p, anonymousAlias: alias }))}
         isArabic={isArabic}
       />
+      <HonoraryDebuggersBoard isArabic={isArabic} />
     </div>
   );
 }

@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { updateUserPreferences } from './userPreferences';
 
 export type UiMode = 'simple' | 'standard' | 'pro';
 
@@ -35,6 +36,7 @@ export function setUiMode(mode: UiMode): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(UI_MODE_STORAGE_KEY, safeMode);
       window.localStorage.setItem('tb.uiMode', safeMode === 'simple' ? 'easy' : safeMode);
+      updateUserPreferences({ simpleMode: safeMode === 'simple' }, window.localStorage);
     }
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.classList.toggle('tb-simple-mode', safeMode === 'simple');

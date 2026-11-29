@@ -8,10 +8,12 @@ import {
   Bookmark,
   BookOpen,
   CheckCircle2,
+  Clock,
   Download,
   Info,
   Languages,
   Loader2,
+  MapPin,
   PlayCircle,
   Search,
   Sparkles,
@@ -21,6 +23,12 @@ import {
 } from 'lucide-react';
 import { BUKHARI_BOOKS, BukhariBookMeta, getBukhariBookMeta } from './bukhariBooks';
 import { BUKHARI_STARTER_BOOK_1 } from './bukhariStarterBook1';
+import {
+  TIMELINE_ERAS,
+  buildChronologicalStoryline,
+  sortHadithsByTimeline,
+  type TimelineEraId,
+} from './bukhariTimeline';
 import {
   BUKHARI_AR_URL,
   BUKHARI_EN_URL,
@@ -54,7 +62,7 @@ export interface BukhariExplorerViewProps {
   isArabic?: boolean;
 }
 
-type ExplorerTab = 'books' | 'search' | 'saved';
+type ExplorerTab = 'books' | 'timeline' | 'search' | 'saved';
 
 const PAGE_SIZE = 25;
 
@@ -69,6 +77,9 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   const [selectedBook, setSelectedBook] = useState<number | null>(null);
   const [highlightedHadith, setHighlightedHadith] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const [sortBookByTimeline, setSortBookByTimeline] = useState<boolean>(false);
+  const [selectedEra, setSelectedEra] = useState<TimelineEraId | 'all'>('all');
+  const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>('tl-01-hira');
 
   // Pre-bundled Book 1 (كتاب بدء الوحي — 7 hadiths) is immediately readable; full 7,563-hadith archive downloads on demand
   const [hadiths, setHadiths] = useState<BukhariHadith[]>(BUKHARI_STARTER_BOOK_1);
@@ -311,7 +322,15 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   const activeBookMeta: BukhariBookMeta | undefined = selectedBook
     ? getBukhariBookMeta(selectedBook)
     : undefined;
-  const activeBookHadiths = selectedBook ? hadithsByBook.get(selectedBook) ?? [] : [];
+  const activeBookHadiths = useMemo(() => {
+    const list = selectedBook ? hadithsByBook.get(selectedBook) ?? [] : [];
+    return sortBookByTimeline ? sortHadithsByTimeline(list) : list;
+  }, [hadithsByBook, selectedBook, sortBookByTimeline]);
+
+  const timelineStoryline = useMemo(
+    () => buildChronologicalStoryline(hadithByNumber, selectedEra),
+    [hadithByNumber, selectedEra]
+  );
 
   return (
     <div
@@ -598,6 +617,40 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </div>
             ) : (
               <>
+                {/* Book Order vs Chronological Timeline Sort Toggle */}
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-xs font-bold text-slate-400">
+                    {isArabic ? 'ترتيب عرض الأحاديث:' : 'Sort hadiths by:'}
+                  </span>
+                  <div className="inline-flex p-1 rounded-xl bg-[#131C31] border border-slate-500/25 gap-1">
+                    <button
+                      type="button"
+                      data-testid="bukhari-sort-canonical"
+                      onClick={() => setSortBookByTimeline(false)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition ${
+                        !sortBookByTimeline
+                          ? 'bg-amber-400 text-[#0B1120]'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {isArabic ? 'ترتيب الكتاب' : 'Book Order'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="bukhari-sort-timeline"
+                      onClick={() => setSortBookByTimeline(true)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer transition ${
+                        sortBookByTimeline
+                          ? 'bg-amber-400 text-[#0B1120]'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <Clock size={13} />
+                      <span>{isArabic ? 'الخط الزمني' : 'Timeline'}</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="space-y-3.5">
                   {activeBookHadiths.slice(0, visibleCount).map((h) => (
                     <HadithCard
@@ -651,57 +704,250 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
           </section>
         ) : (
           <>
-            {/* Navigation Tabs: 97 Books | Instant Search | My Saved Hadiths */}
+            {/* Navigation Tabs: 97 Books | Timeline Storyline | Instant Search | My Saved Hadiths */}
             <nav
               aria-label={isArabic ? 'أقسام صحيح البخاري' : 'Sahih al-Bukhari sections'}
-              className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#131C31] border border-slate-500/25"
+              className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#131C31] border border-slate-500/25"
             >
               <button
                 type="button"
                 data-testid="bukhari-tab-books"
                 onClick={() => setActiveTab('books')}
-                className={`min-h-[48px] rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
                   activeTab === 'books'
                     ? 'bg-amber-400 text-[#0B1120]'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <BookOpen size={16} />
-                <span>{isArabic ? 'الكتب (٩٧)' : 'Books (97)'}</span>
+                <BookOpen size={15} />
+                <span>{isArabic ? 'الكتب (٩٧)' : 'Books'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="bukhari-tab-timeline"
+                onClick={() => setActiveTab('timeline')}
+                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
+                  activeTab === 'timeline'
+                    ? 'bg-amber-400 text-[#0B1120]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Clock size={15} />
+                <span>{isArabic ? 'الخط الزمني' : 'Timeline'}</span>
               </button>
 
               <button
                 type="button"
                 data-testid="bukhari-tab-search"
                 onClick={() => setActiveTab('search')}
-                className={`min-h-[48px] rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
                   activeTab === 'search'
                     ? 'bg-amber-400 text-[#0B1120]'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <Search size={16} />
-                <span>{isArabic ? 'بحث فوري' : 'Search'}</span>
+                <Search size={15} />
+                <span>{isArabic ? 'بحث' : 'Search'}</span>
               </button>
 
               <button
                 type="button"
                 data-testid="bukhari-tab-saved"
                 onClick={() => setActiveTab('saved')}
-                className={`min-h-[48px] rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
                   activeTab === 'saved'
                     ? 'bg-amber-400 text-[#0B1120]'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <Bookmark size={16} />
+                <Bookmark size={15} />
                 <span>
                   {isArabic
-                    ? `محفوظاتي (${toArabicDigits(savedList.length)})`
+                    ? `محفوظ (${toArabicDigits(savedList.length)})`
                     : `Saved (${savedList.length})`}
                 </span>
               </button>
             </nav>
+
+            {/* TAB: Chronological Hadith Storyline (قصة السيرة بالتسلسل الزمني) */}
+            {activeTab === 'timeline' && (
+              <section
+                data-testid="bukhari-timeline-view"
+                className="space-y-4 text-start"
+              >
+                {/* Intro Header Card */}
+                <div className="rounded-3xl p-4 sm:p-5 border border-amber-400/35 bg-gradient-to-br from-[#162038] via-[#131C31] to-[#0E1629] space-y-2 shadow-xl">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base sm:text-lg font-black text-[#FEF3C7] flex items-center gap-2">
+                      <Clock size={18} className="text-amber-300 shrink-0" />
+                      <span>
+                        {isArabic
+                          ? 'الخط الزمني لأحاديث صحيح البخاري'
+                          : 'Chronological Hadith Storyline'}
+                      </span>
+                    </h2>
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/20 border border-amber-400/35 text-amber-200 shrink-0">
+                      {isArabic ? '١٣ ق.هـ ➔ ١١ هـ' : '13 BH → 11 AH'}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                    {isArabic
+                      ? 'عِش تسلسل الأحاديث النبوية حسب ترتيبها التاريخي الدقيق من أول لحظة في غار حراء حتى حجة الوداع — بدلاً من الترتيب الموضوعي للكتب.'
+                      : 'Experience landmark Sahih al-Bukhari narrations in accurate historical order—from Cave Hira (610 CE) through the Farewell Pilgrimage (632 CE).'}
+                  </p>
+                </div>
+
+                {/* Era Filter Pills */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  <button
+                    type="button"
+                    data-testid="timeline-era-all"
+                    onClick={() => setSelectedEra('all')}
+                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0 ${
+                      selectedEra === 'all'
+                        ? 'bg-amber-400 border-amber-400 text-[#0B1120]'
+                        : 'bg-[#131C31] border-slate-500/30 text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {isArabic ? 'كل المراحل (١٧)' : 'All Eras (17)'}
+                  </button>
+                  {TIMELINE_ERAS.map((era) => {
+                    const active = selectedEra === era.id;
+                    return (
+                      <button
+                        key={era.id}
+                        type="button"
+                        data-testid={`timeline-era-${era.id}`}
+                        onClick={() => setSelectedEra(era.id)}
+                        className={`min-h-[38px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0 ${
+                          active
+                            ? 'bg-amber-400 border-amber-400 text-[#0B1120]'
+                            : 'bg-[#131C31] border-slate-500/30 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {isArabic ? era.titleAr : era.titleEn}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Vertical Golden Timeline Spine */}
+                <div className="relative space-y-4">
+                  {timelineStoryline.map(({ event, eraMeta, hadith }) => {
+                    const isExpanded = expandedTimelineId === event.id;
+                    return (
+                      <article
+                        key={event.id}
+                        data-testid={`timeline-event-${event.hadithNumber}`}
+                        className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-4 space-y-3 shadow-lg"
+                      >
+                        {/* Top Metadata Row */}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-full bg-amber-400 text-[#0B1120] font-black text-xs flex items-center justify-center shrink-0 tabular-nums">
+                              {isArabic
+                                ? toArabicDigits(event.chronologicalOrder)
+                                : event.chronologicalOrder}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/15 border border-amber-400/35 text-amber-200">
+                              {isArabic ? event.dateLabelAr : event.dateLabelEn}
+                            </span>
+                          </div>
+
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-black border ${eraMeta.accentClass}`}
+                          >
+                            {isArabic ? eraMeta.titleAr : eraMeta.titleEn}
+                          </span>
+                        </div>
+
+                        {/* Storyline Title & Context */}
+                        <div className="space-y-1">
+                          <h3 className="text-base sm:text-lg font-black text-[#F8FAFC] leading-snug">
+                            {isArabic ? event.titleAr : event.titleEn}
+                          </h3>
+                          <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                            {isArabic ? event.storyAr : event.storyEn}
+                          </p>
+                          <div className="flex items-center gap-3 pt-1 text-[11px] font-bold text-slate-400 flex-wrap">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin size={12} className="text-amber-400" />
+                              {isArabic ? event.locationAr : event.locationEn}
+                            </span>
+                            <span>
+                              {isArabic
+                                ? `صحيح البخاري · حديث #${toArabicDigits(event.hadithNumber)}`
+                                : `Sahih al-Bukhari · Hadith #${event.hadithNumber}`}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Action / Inline Hadith Card */}
+                        {hadith ? (
+                          <div className="space-y-2.5 pt-1">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedTimelineId(isExpanded ? null : event.id)
+                                }
+                                className="min-h-[42px] px-4 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 font-black text-xs sm:text-sm cursor-pointer transition"
+                              >
+                                {isExpanded
+                                  ? isArabic
+                                    ? 'إخفاء نص الحديث'
+                                    : 'Hide Hadith Text'
+                                  : isArabic
+                                    ? 'اقرأ نص الحديث بالسند'
+                                    : 'Read Full Hadith & Sanad'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openBookAtHadith(event.bookNumber, event.hadithNumber)
+                                }
+                                className="min-h-[42px] px-3 rounded-xl bg-[#0B1120] border border-slate-600/40 text-slate-300 hover:text-white font-bold text-xs cursor-pointer transition"
+                              >
+                                {isArabic ? 'افتح في الكتاب' : 'Open in Book'}
+                              </button>
+                            </div>
+
+                            {isExpanded && (
+                              <HadithCard
+                                hadith={hadith}
+                                englishText={englishMap?.get(hadith.hadithNumber) ?? hadith.textEn}
+                                showEnglish={library.showEnglish}
+                                fontScale={library.fontScale}
+                                isBookmarked={Boolean(library.bookmarks[hadith.hadithNumber])}
+                                isArabic={isArabic}
+                                onToggleBookmark={handleToggleBookmark}
+                                onMarkRead={handleMarkRead}
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          <div className="pt-1 flex items-center justify-between gap-2 rounded-2xl bg-[#0B1120]/80 border border-slate-600/30 px-3.5 py-2.5">
+                            <span className="text-xs font-bold text-slate-400">
+                              {isArabic
+                                ? 'نص الحديث الكامل متاح بعد تحميل النسخة الكاملة (٥.١ م.ب)'
+                                : 'Full hadith text unlocks after downloading the offline archive'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadArabic()}
+                              className="min-h-[36px] px-3 rounded-xl bg-amber-400 text-[#0B1120] font-black text-xs shrink-0 cursor-pointer"
+                            >
+                              {isArabic ? 'تحميل' : 'Download'}
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {/* TAB 1: 97-Book Index + Hadith of the Day */}
             {activeTab === 'books' && (

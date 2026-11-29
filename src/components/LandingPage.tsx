@@ -363,8 +363,8 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
               {!Capacitor.isNativePlatform() && (
                 <>
                   <a
-                    href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk"
-                    download="ThinkingBridge-v11.0.0.apk"
+                    href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v12.0.0/ThinkingBridge-v12.0.0.apk"
+                    download="ThinkingBridge-v12.0.0.apk"
                     className="w-full mt-1 py-2.5 px-3 rounded-2xl text-xs font-black text-center block tb-btn-3d tb-btn-gold"
                   >
                     <span>{isAr ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}</span>
@@ -373,12 +373,12 @@ export function LandingPage({ onLaunchApp, returningLevel = null }: LandingPageP
                     <DownloadsBadge isArabic={isAr} variant="subtle" />
                   </div>
                   <a
-                    href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v11.0.0"
+                    href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v12.0.0"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs font-bold text-[#22D3EE] underline text-center w-full block mt-2"
                   >
-                    {isAr ? 'صفحة الإصدار (GitHub v11.0.0)' : 'Release Notes (GitHub v11.0.0)'}
+                    {isAr ? 'صفحة الإصدار (GitHub v12.0.0)' : 'Release Notes (GitHub v12.0.0)'}
                   </a>
                 </>
               )}

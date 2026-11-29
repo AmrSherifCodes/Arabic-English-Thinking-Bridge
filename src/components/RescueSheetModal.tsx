@@ -4,6 +4,8 @@
 import React from 'react';
 import { Home, Sparkles, Hand, X, HelpCircle } from 'lucide-react';
 import { useUiMode } from '../utils/uiMode';
+import { TrySomethingNewCard } from './TrySomethingNewCard';
+import type { DiscoveryFeatureId } from '../utils/userPreferences';
 
 export interface RescueHelpButtonProps {
   onClick: () => void;
@@ -41,6 +43,7 @@ export interface RescueSheetModalProps {
   onClose: () => void;
   onGoHomeDoor: () => void;
   onReplayOnboarding: () => void;
+  onLaunchDiscoveryFeature?: (featureId: DiscoveryFeatureId) => void;
 }
 
 /**
@@ -53,6 +56,7 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
   onClose,
   onGoHomeDoor,
   onReplayOnboarding,
+  onLaunchDiscoveryFeature,
 }) => {
   const [uiMode, setUiMode] = useUiMode();
   const isSimple = uiMode === 'simple';
@@ -153,6 +157,17 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
             <Hand size={22} className="text-amber-300 shrink-0" />
             <span>{isArabic ? '👋 أعد الجولة السريعة' : '👋 Replay Quick Intro'}</span>
           </button>
+
+          {onLaunchDiscoveryFeature && (
+            <TrySomethingNewCard
+              isArabic={isArabic}
+              compact
+              onLaunchFeature={(featureId) => {
+                onClose();
+                onLaunchDiscoveryFeature(featureId);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

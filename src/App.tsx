@@ -18,6 +18,9 @@ import {
 } from './features/gamification/economy';
 import { ThemeShopModal } from './features/gamification/ThemeShopModal';
 import { UpdateBanner } from './components/UpdateBanner';
+import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
+import { recordFeatureVisit, updateUserPreferences, type DiscoveryFeatureId } from './utils/userPreferences';
+import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
 import { useUserProfile } from './hooks/useUserProfile';
 import { loadUserProgress, saveUserProgress } from './utils/storage';
 import type { UserProgress } from './types';
@@ -114,6 +117,7 @@ export default function App() {
     openHadith,
     openNahw,
     openLiteracy,
+    openStory,
     openLanding,
     modals,
   } = useAppNavigation();
@@ -270,41 +274,119 @@ export default function App() {
     levelId: CefrLevelId,
     phaseId: PhaseId,
     score: number,
-    meta?: { theta: number; band: string; masteredCount: number; startingNodeIndex: number; masteredViaPlacementIds: string[]; activeNodeId: string | null }
-  ) => {
-    let autoCompletedIds: string[] = meta?.masteredViaPlacementIds || [];
-    if (autoCompletedIds.length === 0) {
-      try {
-        const { getCefrLevelHierarchy } = await import('./progression/courseData');
-        const allLessons = getCefrLevelHierarchy(targetLang).flatMap((l) =>
-          l.phases.flatMap((p) => p.modules.flatMap((m) => m.units.flatMap((u) => u.lessons)))
-        );
-        const levelsOrder: CefrLevelId[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
-        const targetLevelIndex = levelsOrder.indexOf(levelId);
-        autoCompletedIds = allLessons
-          .filter((l) => levelsOrder.indexOf((l.levelId || 'A1') as CefrLevelId) < targetLevelIndex)
-          .map((l) => l.id);
-      } catch {
-        autoCompletedIds = [];
-      }
+    meta?: {
+      theta: number;
+      standardError?: number;
+      band: string;
+      cefrStage?: CefrStage;
+      masteredCount: number;
+      startingNodeIndex: number;
+      masteredViaPlacementIds: string[];
+      activeNodeId: string | null;
+      firstLessonId?: string | null;
     }
+  ) => {
     let placedBand = meta?.band || '';
     if (!placedBand) {
       try { placedBand = localStorage.getItem('tb.placementBand') || ''; } catch {}
     }
-    const nextStage: CefrStage = placedBand === 'Pre-A0' || placedBand === 'A0' ? 'A0' : levelId === 'A1' ? 'A1' : 'A2';
+
+    const validBands: readonly OrCefrBand[] = ['Pre-A0', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
+    const normalizedBand: OrCefrBand = validBands.includes(placedBand as OrCefrBand)
+      ? (placedBand as OrCefrBand)
+      : levelId;
+    const routing = resolvePlacementRouting(normalizedBand);
+
+    if (routing.levelId === 'B2' || routing.levelId === 'C1') {
+      await preloadB2C1FlagshipModules();
+    }
+
+    let autoCompletedIds: string[] = meta?.masteredViaPlacementIds || [];
+    let firstLessonToLaunch: typeof activeLessonNode = null;
+
+    try {
+      const { getCefrLevelHierarchy } = await import('./progression/courseData');
+      const hierarchy = getCefrLevelHierarchy(targetLang);
+      const allLessons = hierarchy.flatMap((l) =>
+        l.phases.flatMap((p) => p.modules.flatMap((m) => m.units.flatMap((u) => u.lessons)))
+      );
+      const levelsOrder: CefrLevelId[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+      const targetLevelIndex = levelsOrder.indexOf(routing.levelId);
+      const priorLevelLessonIds = allLessons
+        .filter((l) => levelsOrder.indexOf((l.levelId || 'A1') as CefrLevelId) < targetLevelIndex)
+        .map((l) => l.id);
+
+      autoCompletedIds = Array.from(new Set([...priorLevelLessonIds, ...autoCompletedIds]));
+
+      const targetLevelNode = hierarchy.find((l) => l.level === routing.levelId) || hierarchy[0];
+      const targetLevelLessons = targetLevelNode
+        ? targetLevelNode.phases.flatMap((p) => p.modules.flatMap((m) => m.units.flatMap((u) => u.lessons)))
+        : [];
+
+      const preferredId = meta?.firstLessonId || meta?.activeNodeId;
+      firstLessonToLaunch =
+        (preferredId ? targetLevelLessons.find((l) => l.id === preferredId) : null) ||
+        targetLevelLessons[0] ||
+        null;
+    } catch {
+      // Fall back to path view if courseData cannot be loaded
+    }
+
     updateProgression((prev) => ({
       ...prev,
-      currentLevelId: levelId,
-      currentPhaseId: phaseId,
-      currentStage: nextStage,
-      currentUnitId: `${nextStage.toLowerCase()}-unit-1`,
-      placementResult: { levelId, phaseId, score, dateISO: new Date().toISOString() },
+      currentLevelId: routing.levelId,
+      currentPhaseId: phaseId || routing.phaseId,
+      currentStage: meta?.cefrStage || routing.cefrStage,
+      currentUnitId: routing.unitId,
+      placementResult: { levelId: routing.levelId, phaseId: phaseId || routing.phaseId, score, dateISO: new Date().toISOString() },
       completedLessonIds: Array.from(new Set([...prev.completedLessonIds, ...autoCompletedIds])),
     }));
     modals.setShowSettingsPointer(false);
     setActiveTab('path');
-    showToast(T(`🎯 تم فتح مستواك (${placedBand || levelId}) على الخريطة!`, `🎯 Unlocked your level (${placedBand || levelId}) on the map!`));
+    if (firstLessonToLaunch) {
+      setActiveLessonNode(firstLessonToLaunch);
+    }
+    showToast(T(`🎯 تم فتح مستواك (${routing.activeLevelLabel}) وبدء أول درس!`, `🎯 Unlocked ${routing.activeLevelLabel} and launched your first lesson!`));
+  };
+
+  const handleLaunchDiscoveryFeature = (featureId: DiscoveryFeatureId) => {
+    recordFeatureVisit(featureId);
+    modals.setLaunchGateOpen(false);
+    modals.setRescueOpen(false);
+    setActiveLessonNode(null);
+    switch (featureId) {
+      case 'quran':
+        openQuran();
+        break;
+      case 'hadith':
+        openHadith();
+        break;
+      case 'nahw':
+        openNahw();
+        break;
+      case 'literacy':
+        openLiteracy();
+        break;
+      case 'live-translator':
+        setView({ name: 'shell' });
+        modals.setLiveTranslatorOpen(true);
+        break;
+      case 'lightning-blitz':
+        setView({ name: 'shell' });
+        modals.setLightningBlitzOpen(true);
+        break;
+      case 'word-bank':
+        setView({ name: 'shell' });
+        modals.setWordBankOpen(true);
+        break;
+      case 'travel-sprint':
+        setView({ name: 'shell' });
+        modals.setTravelSprintOpen(true);
+        break;
+      case 'story-mode':
+        openStory();
+        break;
+    }
   };
 
   const handleLessonSessionComplete = async (earnedXp: number, accuracyPercent: number) => {
@@ -430,7 +512,7 @@ export default function App() {
                     onOpenClarifying={() => setView({ name: 'clarifying' })}
                     onOpenMaintenance={() => setView({ name: 'maintenance' })}
                     onOpenPronunciation={() => setView({ name: 'pronunciation' })}
-                    onOpenStory={() => setView({ name: 'story', chapterId: 'chapter-1-cairo-airport' })}
+                    onOpenStory={openStory}
                     onOpenHackerTerminal={() => setView({ name: 'hacker-terminal' })}
                     onOpenTeacherMode={() => setView({ name: 'teacher' })}
                     onOpenExam={() => setView({ name: 'exam' })}
@@ -473,7 +555,7 @@ export default function App() {
                     onOpenClarifying={() => setView({ name: 'clarifying' })}
                     onOpenMaintenance={() => setView({ name: 'maintenance' })}
                     onOpenPronunciation={() => setView({ name: 'pronunciation' })}
-                    onOpenStory={() => setView({ name: 'story', chapterId: 'chapter-1-cairo-airport' })}
+                    onOpenStory={openStory}
                     onOpenHackerTerminal={() => setView({ name: 'hacker-terminal' })}
                     onOpenTeacherMode={() => setView({ name: 'teacher' })}
                     onOpenExam={() => setView({ name: 'exam' })}
@@ -633,22 +715,34 @@ export default function App() {
           isArabic={isArabic}
           onSelectLanguages={() => {
             savePreferredDoor('languages');
+            updateUserPreferences({ preferredDoor: 'languages', targetLanguage: targetLang });
             modals.setLaunchGateOpen(false);
             if (!hasCompletedUserSetup()) modals.setUserSetupOpen(true);
           }}
           onSelectQuran={() => {
             savePreferredDoor('quran');
+            updateUserPreferences({ preferredDoor: 'quran' });
+            recordFeatureVisit('quran');
             openQuran();
           }}
           onSelectHadith={() => {
             savePreferredDoor('hadith');
+            updateUserPreferences({ preferredDoor: 'hadith' });
+            recordFeatureVisit('hadith');
             openHadith();
           }}
-          onSelectNahw={openNahw}
+          onSelectNahw={() => {
+            updateUserPreferences({ preferredDoor: 'nahw' });
+            recordFeatureVisit('nahw');
+            openNahw();
+          }}
           onSelectLiteracy={() => {
             savePreferredDoor('literacy');
+            updateUserPreferences({ preferredDoor: 'literacy' });
+            recordFeatureVisit('literacy');
             openLiteracy();
           }}
+          onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
           onClose={hasSeenLaunchGate() ? () => modals.setLaunchGateOpen(false) : undefined}
         />
       )}
@@ -657,7 +751,7 @@ export default function App() {
         isOpen={modals.mascotOnboardingOpen}
         isArabic={isArabic}
         initialTargetLang={targetLang}
-        onSelectDoor={(door, chosenLang) => {
+        onSelectDoor={(door, chosenLang, options) => {
           markLaunchGateSeen();
           try {
             localStorage.setItem('tb.userSetupDone.v1', 'true');
@@ -679,7 +773,11 @@ export default function App() {
             }
             setActiveTab('path');
             setView({ name: 'shell' });
+            if (options?.startPlacementTest) {
+              modals.setPlacementModalOpen(true);
+            }
           }
+          showToast(T('🔒 تم حفظ اختياراتك على جهازك بنجاح!', '🔒 Your preferences were saved locally!'));
         }}
         onSkip={() => {
           markLaunchGateSeen();
@@ -712,6 +810,7 @@ export default function App() {
           modals.setLaunchGateOpen(false);
           modals.setMascotOnboardingOpen(true);
         }}
+        onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
       />
 
       <UserSetupModal
@@ -741,6 +840,7 @@ export default function App() {
       <AlexandrianEasterEggModal isOpen={showAlexandrianModal} onClose={closeAlexandrianModal} />
       <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
       <UpdateBanner isArabic={isArabic} />
+      <UpdateAvailableBanner isArabic={isArabic} />
       <AchievementToast isArabic={isArabic} />
 
       {toastMsg && (
@@ -767,11 +867,11 @@ export default function App() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-black break-words text-[#F8FAFC]">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
-              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · V11' : '100% Free & Offline · V11'}</span>
+              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · V12' : '100% Free & Offline · V12'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v11.0.0/ThinkingBridge-v11.0.0.apk" download="ThinkingBridge-v11.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v12.0.0/ThinkingBridge-v12.0.0.apk" download="ThinkingBridge-v12.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button

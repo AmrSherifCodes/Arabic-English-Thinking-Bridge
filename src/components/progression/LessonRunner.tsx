@@ -38,6 +38,7 @@ import { checkAnswerMatch, diagnoseL1TransferHint } from '../../utils/transferLo
 import { speakWithRate } from '../../utils/audio';
 import { useLanguagePair } from '../../hooks/useLanguagePair';
 import { getTargetDictionaryAsync } from '../../data/dictionaries';
+import { getGermanArticleShield, getStoryWorldChapter } from '../../features/gamification/storyWorld';
 import { NameForge } from '../NameForge';
 import { DualSpeedAudio } from '../DualSpeedAudio';
 import { useUiMode } from '../../utils/uiMode';
@@ -284,6 +285,12 @@ export function LessonRunner({
   const [bossHp, setBossHp] = useState(100);
   const [bossHitFlash, setBossHitFlash] = useState(false);
 
+  // Unified Story World Chapter + Progressive Reflex Bar + Zero-Dead-Click Turbo Auto-Advance
+  const storyChapter = getStoryWorldChapter(activeTargetLang, lesson.levelId || lesson.stage);
+  const [turboAutoAdvance, setTurboAutoAdvance] = useState<boolean>(true);
+  const [reflexPct, setReflexPct] = useState<number>(100);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+
   const spawnFloatingPop = useCallback(
     (
       text: string,
@@ -334,7 +341,38 @@ export function LessonRunner({
   useEffect(() => {
     setHintDrawerOpen(false);
     setHintStage(1);
+    setReflexPct(100);
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
   }, [currentIndex]);
+
+  // Smooth live Reflex Speed Bonus Bar (Standard/Pro only, pauses when answered)
+  useEffect(() => {
+    if (!isArcadeJuicy || isAnswered || showSummary || showNameForge) return;
+    const targetMs = storyChapter.speedTargetMs;
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - exerciseStartTimeRef.current;
+      const pct = Math.max(0, Math.round(((targetMs - elapsed) / targetMs) * 100));
+      setReflexPct(pct);
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [isArcadeJuicy, isAnswered, showSummary, showNameForge, currentIndex, storyChapter.speedTargetMs]);
+
+  // Zero-dead-click Turbo Auto-Advance on correct answers (Standard/Pro only)
+  useEffect(() => {
+    if (!isArcadeJuicy || !turboAutoAdvance || !isAnswered || !isCorrect || showSummary) return;
+    autoAdvanceTimerRef.current = window.setTimeout(() => {
+      handleNextExercise();
+    }, storyChapter.autoAdvanceDelayMs);
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+    };
+  }, [isArcadeJuicy, turboAutoAdvance, isAnswered, isCorrect, showSummary, currentIndex, storyChapter.autoAdvanceDelayMs]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -573,12 +611,15 @@ export function LessonRunner({
         awardedXp = 15;
       }
 
-      const earnedSpeedBonus = isArcadeJuicy && rawElapsed <= 3000;
+      const earnedSpeedBonus = isArcadeJuicy && rawElapsed <= storyChapter.speedTargetMs;
       if (earnedSpeedBonus) {
-        awardedXp += 5;
+        awardedXp += storyChapter.speedBonusXp;
         setSpeedBonusFlash(true);
+        safeVibrate([15, 25, 35]);
         recordFlexEvent({ speedBonusDelta: 1 });
         window.setTimeout(() => setSpeedBonusFlash(false), 1800);
+      } else {
+        safeVibrate(18);
       }
 
       setLastExerciseXp(awardedXp);
@@ -593,13 +634,19 @@ export function LessonRunner({
 
       if (isBossGate && isArcadeJuicy) {
         const isLastExercise = currentIndex + 1 >= exercises.length;
-        setBossHp((prev) => (isLastExercise ? 0 : Math.max(0, prev - 20)));
+        const dmg = earnedSpeedBonus ? 30 : 20;
+        setBossHp((prev) => (isLastExercise ? 0 : Math.max(0, prev - dmg)));
         setBossHitFlash(true);
         window.setTimeout(() => setBossHitFlash(false), 600);
-        spawnFloatingPop('-20 HP 💥', 'boss');
+        spawnFloatingPop(earnedSpeedBonus ? `-${dmg} HP ⚡ CRIT!` : `-${dmg} HP 💥`, 'boss');
       } else if (isArcadeJuicy) {
         if (earnedSpeedBonus) {
-          spawnFloatingPop(isArabic ? '⚡ سريع! +5 XP' : '⚡ Fast! +5 XP', 'speed');
+          spawnFloatingPop(
+            isArabic
+              ? `⚡ ضربة سريعة! +${storyChapter.speedBonusXp} XP`
+              : `⚡ Speed Crit! +${storyChapter.speedBonusXp} XP`,
+            'speed'
+          );
         } else if (nextStreak >= 3) {
           spawnFloatingPop(`+${awardedXp} XP · 🔥 x${nextStreak}`, 'combo');
         } else {
@@ -940,6 +987,65 @@ export function LessonRunner({
           )}
         </div>
 
+        {/* Live Story Scene & Reflex Speed Bar + Turbo Auto-Advance Toggle (Standard/Pro only) */}
+        {isArcadeJuicy && (
+          <div
+            data-testid="lesson-story-action-bar"
+            className="px-4 py-1.5 border-b flex items-center justify-between gap-2.5 shrink-0 bg-[#0D1526]"
+            style={{ borderColor: 'rgba(148, 163, 184, 0.16)' }}
+          >
+            <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-black text-slate-200 truncate">
+              <span aria-hidden="true">{storyChapter.emoji}</span>
+              <span className="truncate">
+                {isArabic ? storyChapter.cityAr : storyChapter.cityEn}
+              </span>
+              <span className="text-slate-500">·</span>
+              <span className="text-amber-300 shrink-0">
+                {storyChapter.npcEmoji} {isArabic ? storyChapter.npcRoleAr : storyChapter.npcRoleEn}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Live Reflex Speed Bonus Bar */}
+              <div
+                className="w-16 h-2 rounded-full bg-[#0B1120] border border-cyan-400/30 overflow-hidden"
+                title={isArabic ? 'شريط السرعة لـ XP إضافي' : 'Speed bonus bar'}
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-100 ${
+                    reflexPct > 45
+                      ? 'bg-gradient-to-r from-cyan-400 to-emerald-400'
+                      : reflexPct > 15
+                        ? 'bg-amber-400'
+                        : 'bg-slate-600'
+                  }`}
+                  style={{ width: `${reflexPct}%` }}
+                />
+              </div>
+
+              {/* 1-Tap Turbo Auto-Advance Toggle */}
+              <button
+                type="button"
+                data-testid="turbo-auto-advance-toggle"
+                onClick={() => setTurboAutoAdvance((v) => !v)}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black border cursor-pointer transition ${
+                  turboAutoAdvance
+                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                    : 'bg-slate-800 border-slate-600/50 text-slate-400'
+                }`}
+              >
+                {turboAutoAdvance
+                  ? isArabic
+                    ? '⚡ تلقائي'
+                    : '⚡ Turbo'
+                  : isArabic
+                    ? 'يدوي'
+                    : 'Manual'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Visual Boss HP Bar (⚔️ بوابة الزعيم) — Standard/Pro only */}
         {isBossGate && isArcadeJuicy && (
           <div
@@ -1229,6 +1335,7 @@ export function LessonRunner({
                         const chip = tile?.word || '';
                         const gloss = getGlossForWord(chip, currentExercise.breakdownChunks || [], activeTargetLang, activeSourceLang);
                         const deGenderClass = activeTargetLang === 'de' ? getGermanGenderClass(chip, activeTargetLang) : '';
+                        const deArticleShield = activeTargetLang === 'de' ? getGermanArticleShield(chip) : null;
                         return (
                           <button
                             key={tileId}
@@ -1240,7 +1347,7 @@ export function LessonRunner({
                             }}
                             dir={isTargetRtl ? 'rtl' : 'ltr'}
                             style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
-                            className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border border-emerald-400/40 bg-emerald-500/15 text-[#F8FAFC]' : 'px-3.5 py-2 min-h-[50px] text-sm rounded-2xl font-black tb-btn-3d ' + (deGenderClass ? deGenderClass : 'bg-[#22D3EE]/20 border border-[#22D3EE] text-[#F8FAFC]')} flex flex-col items-center justify-center cursor-pointer transition active:scale-[0.97]`}
+                            className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border border-emerald-400/40 bg-emerald-500/15 text-[#F8FAFC]' : 'px-3.5 py-2 min-h-[50px] text-sm rounded-2xl font-black tb-btn-3d ' + (deArticleShield ? deArticleShield.borderClass : deGenderClass ? deGenderClass : 'bg-[#22D3EE]/20 border border-[#22D3EE] text-[#F8FAFC]')} flex flex-col items-center justify-center cursor-pointer transition active:scale-[0.97]`}
                           >
                             <span>{chip}</span>
                             {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold text-[#CBD5E1] mt-0.5 leading-none" dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
@@ -1438,6 +1545,7 @@ export function LessonRunner({
                     const isSelected = placedTileIds.includes(tile.id);
                     const gloss = getGlossForWord(chip, currentExercise.breakdownChunks || [], activeTargetLang, activeSourceLang);
                     const deGenderClass = activeTargetLang === 'de' ? getGermanGenderClass(chip, activeTargetLang) : '';
+                    const deArticleShield = activeTargetLang === 'de' ? getGermanArticleShield(chip) : null;
                     return (
                       <button
                         key={tile.id}
@@ -1478,14 +1586,23 @@ export function LessonRunner({
                         style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
                         className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border' : 'px-4 py-2.5 min-h-[52px] text-sm rounded-2xl font-black tb-btn-3d'} flex flex-col items-center justify-center transition cursor-pointer active:scale-[0.97] ${isSelected
                           ? 'opacity-30 bg-[#131C31] border-slate-500/20 text-[#CBD5E1] cursor-not-allowed'
-                          : deGenderClass
-                            ? `${deGenderClass} hover:opacity-90`
-                            : uiMode === 'simple'
-                              ? 'bg-[#1B2742] border-slate-400/20 text-[#F8FAFC] hover:border-emerald-400/45'
-                              : 'tb-btn-surface hover:border-[#10B981]/60'
+                          : deArticleShield
+                            ? `${deArticleShield.borderClass} hover:opacity-90`
+                            : deGenderClass
+                              ? `${deGenderClass} hover:opacity-90`
+                              : uiMode === 'simple'
+                                ? 'bg-[#1B2742] border-slate-400/20 text-[#F8FAFC] hover:border-emerald-400/45'
+                                : 'tb-btn-surface hover:border-[#10B981]/60'
                           }`}
                       >
-                        <span>{chip}</span>
+                        <span className="flex items-center gap-1">
+                          <span>{chip}</span>
+                          {deArticleShield && (
+                            <span className="text-[10px] opacity-85" aria-hidden="true">
+                              {deArticleShield.badgeText}
+                            </span>
+                          )}
+                        </span>
                         {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold text-[#CBD5E1] mt-0.5 leading-none" dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
                       </button>
                     );

@@ -17,6 +17,7 @@ import {
 import { createInitialProgressionState } from './engine';
 import { migrateProgressionState } from './migration';
 import { CefrLevelId } from './types';
+import { HONORARY_DEBUGGERS } from '../components/HonoraryDebuggersBoard';
 
 test('1. CEFR 5-Tier Level Architecture produces all 5 levels (A1 -> C1)', () => {
   const hierarchy = getCefrLevelHierarchy();
@@ -95,4 +96,52 @@ test('7. Compatibility shim converts LevelNode[] to StageNode[]', () => {
   assert.equal(stages.length, 10);
   assert.equal(stages[0].stage, 'Pre-A0');
   assert.equal(stages[9].stage, 'C1+');
+});
+
+test('8. Boss Gate exercises in A1.1, A1.2, and A1.3 are 100% distinct with zero overlap across phases', () => {
+  const hierarchy = getCefrLevelHierarchy('en');
+  const a1 = hierarchy.find((l) => l.level === 'A1')!;
+  assert.equal(a1.phases.length, 3);
+
+  const phaseBossSentenceSets = a1.phases.map((phase) => {
+    const phaseLessons = phase.modules.flatMap((m) => m.units.flatMap((u) => u.lessons));
+    const finalBossLesson = phaseLessons[phaseLessons.length - 1];
+    assert.ok(finalBossLesson, `Missing final boss lesson for ${phase.id}`);
+    const sentences = finalBossLesson.exercises.map((ex) => ex.targetSentence.trim().toLowerCase());
+    assert.equal(
+      new Set(sentences).size,
+      sentences.length,
+      `Duplicate sentence inside ${phase.id} final Boss Gate`
+    );
+    return { phaseId: phase.id, sentences: new Set(sentences) };
+  });
+
+  // Zero overlap between A1.1, A1.2, and A1.3 Boss Gates
+  for (let i = 0; i < phaseBossSentenceSets.length; i++) {
+    for (let j = i + 1; j < phaseBossSentenceSets.length; j++) {
+      const a = phaseBossSentenceSets[i];
+      const b = phaseBossSentenceSets[j];
+      const overlap = [...a.sentences].filter((s) => b.sentences.has(s));
+      assert.equal(
+        overlap.length,
+        0,
+        `Boss Gate overlap found between ${a.phaseId} and ${b.phaseId}: ${overlap.join(', ')}`
+      );
+    }
+  }
+
+  // Phase Mastery Checks (A1.1, A1.2, A1.3) must also be strictly disjoint
+  const m1 = new Set(generatePhaseMasteryCheck('A1.1', 'en').exercises.map((e) => e.targetSentence.trim().toLowerCase()));
+  const m2 = new Set(generatePhaseMasteryCheck('A1.2', 'en').exercises.map((e) => e.targetSentence.trim().toLowerCase()));
+  const m3 = new Set(generatePhaseMasteryCheck('A1.3', 'en').exercises.map((e) => e.targetSentence.trim().toLowerCase()));
+  assert.equal([...m1].filter((s) => m2.has(s)).length, 0, 'A1.1 and A1.2 mastery checks must not overlap');
+  assert.equal([...m1].filter((s) => m3.has(s)).length, 0, 'A1.1 and A1.3 mastery checks must not overlap');
+  assert.equal([...m2].filter((s) => m3.has(s)).length, 0, 'A1.2 and A1.3 mastery checks must not overlap');
+});
+
+test('9. Honorary Debuggers Scoreboard ranks Mostafa Mohamed #1 and Yusuf Ashraf #2', () => {
+  assert.equal(HONORARY_DEBUGGERS[0].rank, 1);
+  assert.equal(HONORARY_DEBUGGERS[0].nameAr, 'مصطفى محمد');
+  assert.equal(HONORARY_DEBUGGERS[1].rank, 2);
+  assert.equal(HONORARY_DEBUGGERS[1].nameAr, 'يوسف أشرف');
 });

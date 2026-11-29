@@ -591,3 +591,70 @@ html[dir='rtl'] body { line-height: 1.8; }
   background-color: rgba(2, 6, 23, 0.62);
   backdrop-filter: blur(4px);
 }
+
+/* ============================================================
+   Interactive Story Mode (60fps GPU-only CSS Atmosphere & FX)
+   ============================================================ */
+@keyframes tbStoryWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tbStoryRain {
+  0% {
+    transform: translate3d(0, -18px, 0);
+  }
+  100% {
+    transform: translate3d(-12px, 18px, 0);
+  }
+}
+
+@keyframes tbStampDrop {
+  0% {
+    transform: scale(1.6) rotate(-14deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.95) rotate(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 1;
+  }
+}
+
+.tb-story-wave-bar {
+  animation: tbStoryWave 0.75s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.tb-story-rain-layer {
+  background-image: repeating-linear-gradient(
+    -75deg,
+    rgba(125, 211, 252, 0.14) 0px,
+    rgba(125, 211, 252, 0.14) 1px,
+    transparent 1px,
+    transparent 16px
+  );
+  animation: tbStoryRain 1.15s linear infinite;
+  will-change: transform;
+}
+
+.tb-stamp-drop {
+  animation: tbStampDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-story-wave-bar,
+  .tb-story-rain-layer,
+  .tb-stamp-drop {
+    animation: none !important;
+  }
+}

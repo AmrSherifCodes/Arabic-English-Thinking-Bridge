@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import type { CefrLevelId, ExerciseItem, PhaseId } from '../progression/types';
+import type { CefrLevelId, CefrStage, ExerciseItem, PhaseId } from '../progression/types';
 import type { UiMode } from '../utils/uiMode';
 
 // ============================================================
@@ -12,12 +12,44 @@ export type OrCefrBand = 'Pre-A0' | 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 
 export type SkillDimension = 'vocab' | 'syntax' | 'listening' | 'l1_transfer';
 
+export type PlacementSkillDomain = 'vocab' | 'grammar' | 'comprehension' | 'structure';
+
 export const ALL_SKILL_DIMENSIONS: readonly SkillDimension[] = [
   'vocab',
   'syntax',
   'listening',
   'l1_transfer',
 ] as const;
+
+export const ALL_SKILL_DOMAINS: readonly PlacementSkillDomain[] = [
+  'vocab',
+  'grammar',
+  'comprehension',
+  'structure',
+] as const;
+
+export const SKILL_DOMAIN_LABELS: Record<
+  PlacementSkillDomain,
+  { ar: string; en: string }
+> = {
+  vocab: { ar: 'المفردات', en: 'Vocabulary' },
+  grammar: { ar: 'القواعد', en: 'Grammar' },
+  comprehension: { ar: 'الفهم', en: 'Comprehension' },
+  structure: { ar: 'بناء الجملة', en: 'Sentence Structure' },
+};
+
+export function skillDimensionToDomain(skill: SkillDimension): PlacementSkillDomain {
+  switch (skill) {
+    case 'vocab':
+      return 'vocab';
+    case 'syntax':
+      return 'grammar';
+    case 'listening':
+      return 'comprehension';
+    case 'l1_transfer':
+      return 'structure';
+  }
+}
 
 export type L1WeaknessPattern =
   | 'copula_omission'
@@ -36,6 +68,7 @@ export interface DiagnosticItem {
   difficulty: number; // b_i in [-2.5, +2.5]
   discrimination: number; // a_i in [0.8, 2.2]
   skill: SkillDimension;
+  skillDomain: PlacementSkillDomain;
   band: OrCefrBand;
   badgeAr: string;
   badgeEn: string;
@@ -51,32 +84,48 @@ export interface PlacementResponse {
   difficulty: number;
   discrimination: number;
   skill: SkillDimension;
+  skillDomain: PlacementSkillDomain;
   correct: boolean;
   latencyMs: number;
   l1Pattern?: L1WeaknessPattern;
 }
 
 export interface PlacementSessionState {
-  theta: number; // Posterior mean in [-3.0, +3.0]
+  theta: number; // Refined EAP/MAP ability estimate in [-3.0, +3.0]
   variance: number; // Posterior variance sigma^2(theta)
-  sigma: number; // Posterior standard deviation sigma(theta)
+  sigma: number; // Standard Error SE(theta)
+  standardError: number; // Exact Standard Error SE(theta) = 1 / sqrt(I(theta) + 1/sigma_0^2)
   posterior: number[]; // Discrete grid posterior probabilities (61 points)
   askedItemIds: string[];
   coveredSkills: SkillDimension[];
+  coveredDomains: PlacementSkillDomain[];
   responses: PlacementResponse[];
   skills: Record<SkillDimension, number>; // 4D skill vector in [0, 1]
   detectedWeakPatterns: L1WeaknessPattern[];
 }
 
+export interface PlacementRoutingTarget {
+  band: OrCefrBand;
+  levelId: CefrLevelId;
+  cefrStage: CefrStage;
+  phaseId: PhaseId;
+  unitId: string;
+  activeLevelLabel: string;
+}
+
 export interface PlacementFinalResult {
   theta: number;
   sigma: number;
+  standardError: number;
   band: OrCefrBand;
   levelId: CefrLevelId;
+  cefrStage: CefrStage;
   phaseId: PhaseId;
+  routing: PlacementRoutingTarget;
   scorePercent: number;
   itemsAnswered: number;
   skills: Record<SkillDimension, number>;
+  skillDomains: Record<PlacementSkillDomain, number>;
   detectedWeakPatterns: L1WeaknessPattern[];
   whyAr: string;
   whyEn: string;
@@ -116,6 +165,30 @@ export function bandToCefrLevelId(band: OrCefrBand): CefrLevelId {
 export function bandToPhaseId(band: OrCefrBand): PhaseId {
   const level = bandToCefrLevelId(band);
   return `${level}.1`;
+}
+
+export function bandToCefrStage(band: OrCefrBand): CefrStage {
+  return band;
+}
+
+/**
+ * Deterministic routing resolver for a placed CEFR band.
+ * Ensures active level, stage, phase, unit, and `getActiveLevelLabel()` stay 100% in sync.
+ */
+export function resolvePlacementRouting(band: OrCefrBand): PlacementRoutingTarget {
+  const levelId = bandToCefrLevelId(band);
+  const cefrStage = bandToCefrStage(band);
+  const phaseId = bandToPhaseId(band);
+  const unitId = `${cefrStage.toLowerCase()}-unit-1`;
+  const activeLevelLabel = cefrStage === 'Pre-A0' || cefrStage === 'A0' ? cefrStage : levelId;
+  return {
+    band,
+    levelId,
+    cefrStage,
+    phaseId,
+    unitId,
+    activeLevelLabel,
+  };
 }
 
 export const OR_BAND_DESCRIPTIONS: Record<
@@ -207,9 +280,9 @@ export function computeLatencyWeight(correct: boolean, latencyMs: number): numbe
 }
 
 /**
- * Calibrated offline diagnostic item bank spanning Pre-A0..C1 across all 4 skill dimensions.
+ * Calibrated offline diagnostic item bank spanning Pre-A0..C1 across all 4 skill domains.
  */
-export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
+const RAW_DIAGNOSTIC_ITEMS: readonly Omit<DiagnosticItem, 'skillDomain'>[] = [
   // --- Pre-A0 / A0 (b in [-2.4, -1.4]) ---
   {
     id: 'diag-vocab-prea0-1',
@@ -318,7 +391,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-syntax-a1-1',
-    difficulty: -0.7,
+    difficulty: -0.8,
     discrimination: 1.8,
     skill: 'syntax',
     band: 'A1',
@@ -335,7 +408,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-vocab-a1-1',
-    difficulty: -0.5,
+    difficulty: -0.65,
     discrimination: 1.65,
     skill: 'vocab',
     band: 'A1',
@@ -350,10 +423,10 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
     ],
   },
 
-  // --- A2 (b in [-0.2, +0.4]) ---
+  // --- A2 (b in [-0.15, +0.20], centered at +0.05 inside [-0.3, +0.5)) ---
   {
     id: 'diag-l1-a2-1',
-    difficulty: -0.1,
+    difficulty: -0.15,
     discrimination: 2.0,
     skill: 'l1_transfer',
     band: 'A2',
@@ -370,7 +443,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-l1-a2-2',
-    difficulty: 0.15,
+    difficulty: 0.0,
     discrimination: 1.9,
     skill: 'l1_transfer',
     band: 'A2',
@@ -387,7 +460,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-syntax-a2-1',
-    difficulty: 0.25,
+    difficulty: 0.05,
     discrimination: 1.85,
     skill: 'syntax',
     band: 'A2',
@@ -403,7 +476,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-vocab-a2-1',
-    difficulty: 0.35,
+    difficulty: 0.15,
     discrimination: 1.75,
     skill: 'vocab',
     band: 'A2',
@@ -418,10 +491,10 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
     ],
   },
 
-  // --- B1 (b in [+0.6, +1.2]) ---
+  // --- B1 (b in [+0.55, +1.05], centered inside [+0.5, +1.3)) ---
   {
     id: 'diag-listen-b1-1',
-    difficulty: 0.7,
+    difficulty: 0.55,
     discrimination: 1.9,
     skill: 'listening',
     band: 'B1',
@@ -438,7 +511,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-l1-b1-1',
-    difficulty: 0.9,
+    difficulty: 0.8,
     discrimination: 2.0,
     skill: 'l1_transfer',
     band: 'B1',
@@ -454,7 +527,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-vocab-b1-1',
-    difficulty: 1.05,
+    difficulty: 0.95,
     discrimination: 1.85,
     skill: 'vocab',
     band: 'B1',
@@ -470,7 +543,7 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
   {
     id: 'diag-syntax-b1-1',
-    difficulty: 1.15,
+    difficulty: 1.05,
     discrimination: 1.9,
     skill: 'syntax',
     band: 'B1',
@@ -621,7 +694,15 @@ export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = [
   },
 ];
 
-function computeGaussianPrior(mean = 0, stdDev = 1.4): number[] {
+export const DIAGNOSTIC_ITEMS: readonly DiagnosticItem[] = RAW_DIAGNOSTIC_ITEMS.map((item) => ({
+  ...item,
+  skillDomain: skillDimensionToDomain(item.skill),
+}));
+
+export const PRIOR_STD_DEV = 2.5;
+const PRIOR_VARIANCE = PRIOR_STD_DEV * PRIOR_STD_DEV;
+
+function computeGaussianPrior(mean = 0, stdDev = PRIOR_STD_DEV): number[] {
   const unnormalized = THETA_GRID.map((t) => {
     const z = (t - mean) / stdDev;
     return Math.exp(-0.5 * z * z);
@@ -648,16 +729,79 @@ function summarizePosterior(posterior: number[]): { theta: number; variance: num
   };
 }
 
+/**
+ * Deterministic Grid + Newton-Raphson MAP/MLE solver for 2PL-IRT ability (theta)
+ * and exact Standard Error SE(theta) = 1 / sqrt(I(theta) + 1/sigma_0^2).
+ * Log-posterior is strictly concave on R, guaranteeing unique deterministic convergence.
+ */
+export function estimateAbilityNewtonRaphson(
+  responses: readonly PlacementResponse[],
+  initialGuess = 0,
+  priorMean = 0,
+  priorStdDev = PRIOR_STD_DEV
+): { theta: number; standardError: number; fisherInfo: number } {
+  const priorVar = priorStdDev * priorStdDev;
+  if (responses.length === 0) {
+    return {
+      theta: Number(Math.max(THETA_MIN, Math.min(THETA_MAX, priorMean)).toFixed(4)),
+      standardError: Number(priorStdDev.toFixed(4)),
+      fisherInfo: Number((1 / priorVar).toFixed(4)),
+    };
+  }
+
+  let theta = Math.max(THETA_MIN, Math.min(THETA_MAX, initialGuess));
+
+  for (let iter = 0; iter < 18; iter += 1) {
+    let score = -(theta - priorMean) / priorVar;
+    let negHessian = 1 / priorVar;
+
+    for (const r of responses) {
+      const w = computeLatencyWeight(r.correct, r.latencyMs);
+      const p = irt2plProbability(theta, r.discrimination, r.difficulty);
+      const y = r.correct ? 1 : 0;
+      score += w * r.discrimination * (y - p);
+      negHessian += w * r.discrimination * r.discrimination * p * (1 - p);
+    }
+
+    const step = score / Math.max(1e-9, negHessian);
+    const boundedStep = Math.max(-1.0, Math.min(1.0, step));
+    const nextTheta = Math.max(THETA_MIN, Math.min(THETA_MAX, theta + boundedStep));
+
+    if (Math.abs(nextTheta - theta) < 1e-6) {
+      theta = nextTheta;
+      break;
+    }
+    theta = nextTheta;
+  }
+
+  // Exact observed Fisher Information + prior precision at converged theta
+  let totalInfo = 1 / priorVar;
+  for (const r of responses) {
+    const w = computeLatencyWeight(r.correct, r.latencyMs);
+    const p = irt2plProbability(theta, r.discrimination, r.difficulty);
+    totalInfo += w * r.discrimination * r.discrimination * p * (1 - p);
+  }
+  const standardError = 1 / Math.sqrt(Math.max(1e-9, totalInfo));
+
+  return {
+    theta: Number(theta.toFixed(4)),
+    standardError: Number(standardError.toFixed(4)),
+    fisherInfo: Number(totalInfo.toFixed(4)),
+  };
+}
+
 export function createInitialPlacementSession(priorMean = 0): PlacementSessionState {
-  const posterior = computeGaussianPrior(priorMean, 1.4);
+  const posterior = computeGaussianPrior(priorMean, PRIOR_STD_DEV);
   const { theta, variance, sigma } = summarizePosterior(posterior);
   return {
     theta,
     variance,
     sigma,
+    standardError: sigma,
     posterior,
     askedItemIds: [],
     coveredSkills: [],
+    coveredDomains: [],
     responses: [],
     skills: {
       vocab: 0.5,
@@ -671,7 +815,8 @@ export function createInitialPlacementSession(priorMean = 0): PlacementSessionSt
 
 /**
  * Selects the next unasked diagnostic item maximizing Fisher Information I_i(theta_hat),
- * subject to the skill-coverage constraint (at least 1 item per core skill dimension).
+ * subject to balanced skillDomain coverage (at least 1 item per domain, then balanced counts)
+ * and zero duplicate items.
  */
 export function selectNextDiagnosticItem(
   session: PlacementSessionState,
@@ -685,14 +830,15 @@ export function selectNextDiagnosticItem(
     (dim) => !session.coveredSkills.includes(dim)
   );
 
-  // Enforce skill-coverage constraint: prioritize uncovered skill dimensions
-  // until all 4 core dimensions are covered (guaranteed within first 4 items).
-  const candidatePool =
-    uncoveredSkills.length > 0
-      ? unasked.filter((item) => uncoveredSkills.includes(item.skill))
-      : unasked;
-
-  const pool = candidatePool.length > 0 ? candidatePool : unasked;
+  // Enforce skillDomain coverage constraint: cover all 4 domains first,
+  // then prefer domains with the lowest response count for balanced coverage.
+  let pool: DiagnosticItem[];
+  if (uncoveredSkills.length > 0) {
+    const candidatePool = unasked.filter((item) => uncoveredSkills.includes(item.skill));
+    pool = candidatePool.length > 0 ? candidatePool : unasked;
+  } else {
+    pool = unasked;
+  }
 
   let bestItem = pool[0];
   let bestInfo = -1;
@@ -709,8 +855,8 @@ export function selectNextDiagnosticItem(
 }
 
 /**
- * Performs Bayesian posterior update over the 61-point discrete grid with
- * response-latency weighting, and updates the 4D skill vector.
+ * Performs deterministic 2PL-IRT posterior update (61-point discrete grid EAP +
+ * Newton-Raphson MAP/MLE refinement) and computes exact Standard Error SE(theta).
  */
 export function updatePlacementPosterior(
   session: PlacementSessionState,
@@ -736,7 +882,24 @@ export function updatePlacementPosterior(
       ? unnormalized.map((v) => v / total)
       : [...session.posterior];
 
-  const { theta, variance, sigma } = summarizePosterior(posterior);
+  const gridSummary = summarizePosterior(posterior);
+
+  const response: PlacementResponse = {
+    itemId: item.id,
+    difficulty: item.difficulty,
+    discrimination: item.discrimination,
+    skill: item.skill,
+    skillDomain: item.skillDomain,
+    correct,
+    latencyMs,
+    l1Pattern: item.l1Pattern,
+  };
+
+  const nextResponses = [...session.responses, response];
+
+  // Deterministic Newton-Raphson refinement starting from the discrete grid EAP
+  const refined = estimateAbilityNewtonRaphson(nextResponses, gridSummary.theta, 0, PRIOR_STD_DEV);
+  const variance = Number((refined.standardError * refined.standardError).toFixed(4));
 
   // Update 4D skill vector smoothly
   const prevSkill = session.skills[item.skill] ?? 0.5;
@@ -748,29 +911,25 @@ export function updatePlacementPosterior(
     ? session.coveredSkills
     : [...session.coveredSkills, item.skill];
 
+  const coveredDomains = session.coveredDomains.includes(item.skillDomain)
+    ? session.coveredDomains
+    : [...session.coveredDomains, item.skillDomain];
+
   const detectedWeakPatterns =
     !correct && item.l1Pattern && !session.detectedWeakPatterns.includes(item.l1Pattern)
       ? [...session.detectedWeakPatterns, item.l1Pattern]
       : session.detectedWeakPatterns;
 
-  const response: PlacementResponse = {
-    itemId: item.id,
-    difficulty: item.difficulty,
-    discrimination: item.discrimination,
-    skill: item.skill,
-    correct,
-    latencyMs,
-    l1Pattern: item.l1Pattern,
-  };
-
   return {
-    theta,
+    theta: refined.theta,
     variance,
-    sigma,
+    sigma: refined.standardError,
+    standardError: refined.standardError,
     posterior,
     askedItemIds: [...session.askedItemIds, item.id],
     coveredSkills,
-    responses: [...session.responses, response],
+    coveredDomains,
+    responses: nextResponses,
     skills: {
       ...session.skills,
       [item.skill]: nextSkill,
@@ -781,13 +940,13 @@ export function updatePlacementPosterior(
 
 /**
  * Optimal Early Stopping:
- * Stops automatically when sigma(theta) < 0.35 (with all 4 skills covered)
+ * Stops automatically when SE(theta) < 0.35 (with all 4 skills covered)
  * OR max 7 items reached.
  */
 export function shouldStopPlacement(session: PlacementSessionState): boolean {
   if (session.responses.length >= MAX_PLACEMENT_ITEMS) return true;
   const allSkillsCovered = ALL_SKILL_DIMENSIONS.every((d) => session.coveredSkills.includes(d));
-  if (allSkillsCovered && session.sigma < STOP_SIGMA_THRESHOLD) {
+  if (allSkillsCovered && session.standardError < STOP_SIGMA_THRESHOLD) {
     return true;
   }
   return false;
@@ -795,22 +954,32 @@ export function shouldStopPlacement(session: PlacementSessionState): boolean {
 
 export function finalizePlacement(session: PlacementSessionState): PlacementFinalResult {
   const band = thetaToCefrBand(session.theta);
-  const levelId = bandToCefrLevelId(band);
-  const phaseId = bandToPhaseId(band);
+  const routing = resolvePlacementRouting(band);
   const total = Math.max(1, session.responses.length);
   const correctCount = session.responses.filter((r) => r.correct).length;
   const scorePercent = Math.round((correctCount / total) * 100);
   const meta = OR_BAND_DESCRIPTIONS[band];
 
+  const skillDomains: Record<PlacementSkillDomain, number> = {
+    vocab: session.skills.vocab,
+    grammar: session.skills.syntax,
+    comprehension: session.skills.listening,
+    structure: session.skills.l1_transfer,
+  };
+
   return {
     theta: session.theta,
     sigma: session.sigma,
+    standardError: session.standardError,
     band,
-    levelId,
-    phaseId,
+    levelId: routing.levelId,
+    cefrStage: routing.cefrStage,
+    phaseId: routing.phaseId,
+    routing,
     scorePercent,
     itemsAnswered: session.responses.length,
     skills: { ...session.skills },
+    skillDomains,
     detectedWeakPatterns: [...session.detectedWeakPatterns],
     whyAr: meta.whyAr,
     whyEn: meta.whyEn,

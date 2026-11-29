@@ -1,4 +1,5 @@
 import { X, ShieldCheck, Heart, Scale } from 'lucide-react';
+import { HonoraryDebuggersBoard } from './HonoraryDebuggersBoard';
 
 interface CreditsModalProps {
   isOpen: boolean;
@@ -77,6 +78,9 @@ export function CreditsModal({ isOpen, onClose }: CreditsModalProps) {
               📖 بيانات القواميس والمفردات تتضمن مساهمات من ويكيبيديا وقاموس <strong>Wiktionary</strong> (عبر Kaikki.org) مرخصة تحت CC BY-SA 4.0، ومجموعة بيانات oddadmix/egyptian-arabic-english-50k على Hugging Face (ترخيص Apache-2.0).
             </p>
           </div>
+
+          {/* Honorary Debuggers Scoreboard */}
+          <HonoraryDebuggersBoard isArabic={true} compact />
 
           {/* Inspiration */}
           <div className="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/60">

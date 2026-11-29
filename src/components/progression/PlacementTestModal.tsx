@@ -2,7 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CefrLevelId, PhaseId, ProgressionState } from '../../progression/types';
+import { CefrLevelId, CefrStage, PhaseId, ProgressionState } from '../../progression/types';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,10 +19,12 @@ import { unlockAudio } from '../../utils/audio';
 import { useUiMode } from '../../utils/uiMode';
 import { getCefrLevelHierarchy } from '../../progression/courseData';
 import {
+  ALL_SKILL_DOMAINS,
   MAX_PLACEMENT_ITEMS,
   OR_BAND_DESCRIPTIONS,
   PlacementFinalResult,
   PlacementSessionState,
+  SKILL_DOMAIN_LABELS,
   calibrateCurriculumGraph,
   createInitialPlacementSession,
   finalizePlacement,
@@ -44,11 +46,14 @@ interface PlacementTestModalProps {
     score: number,
     meta?: {
       theta: number;
+      standardError?: number;
       band: string;
+      cefrStage?: CefrStage;
       masteredCount: number;
       startingNodeIndex: number;
       masteredViaPlacementIds: string[];
       activeNodeId: string | null;
+      firstLessonId?: string | null;
     }
   ) => void;
   isArabic?: boolean;
@@ -214,11 +219,14 @@ export function PlacementTestModal({
     if (!result) return;
     onCompletePlacement(result.levelId, result.phaseId, result.scorePercent, {
       theta: result.theta,
+      standardError: result.standardError,
       band: result.band,
+      cefrStage: result.cefrStage,
       masteredCount: calibrationSummary?.masteredCount ?? 0,
       startingNodeIndex: calibrationSummary?.startingNodeIndex ?? 1,
       masteredViaPlacementIds: calibrationSummary?.masteredViaPlacementIds ?? [],
       activeNodeId: calibrationSummary?.activeNodeId ?? null,
+      firstLessonId: calibrationSummary?.activeNodeId ?? null,
     });
     onClose();
   };
@@ -397,6 +405,43 @@ export function PlacementTestModal({
               </p>
             </div>
 
+            {/* Skill Domain Breakdown (المفردات، القواعد، الفهم، بناء الجملة) */}
+            <div
+              data-testid="placement-skill-breakdown"
+              className="p-3.5 rounded-2xl bg-[#0B1120] border border-slate-500/25 space-y-2.5 text-start"
+            >
+              <div className="flex items-center justify-between text-xs font-black text-[#CBD5E1]">
+                <span>{isArabic ? 'تحليل مهاراتك' : 'Your Skill Breakdown'}</span>
+                <span dir="ltr" className="text-[11px] font-bold text-[#10B981] tabular-nums">
+                  θ = {result.theta.toFixed(2)} · SE = {result.standardError.toFixed(2)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {ALL_SKILL_DOMAINS.map((domain) => {
+                  const pct = Math.round((result.skillDomains[domain] ?? 0.5) * 100);
+                  const label = isArabic
+                    ? SKILL_DOMAIN_LABELS[domain].ar
+                    : SKILL_DOMAIN_LABELS[domain].en;
+                  return (
+                    <div key={domain} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#E2E8F0]">
+                        <span>{label}</span>
+                        <span dir="ltr" className="tabular-nums text-[#10B981]">
+                          {pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#131C31] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#10B981] transition-all duration-300"
+                          style={{ width: `${Math.max(8, Math.min(100, pct))}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Key Tailoring Metrics */}
             <div className="grid grid-cols-2 gap-3 text-start">
               <div className="p-3.5 rounded-2xl bg-[#0B1120] border border-slate-500/25 space-y-1">
@@ -459,7 +504,7 @@ export function PlacementTestModal({
               onClick={handleFinishAndStart}
               className="w-full min-h-[62px] rounded-2xl font-black text-lg flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald animate-anticipate"
             >
-              <span>{isArabic ? 'ابدأ رحلتك الآن 🚀' : 'Start Your Journey Now 🚀'}</span>
+              <span>{isArabic ? 'ابدأ من مستواك الآن 🚀' : 'Start From Your Level Now 🚀'}</span>
             </button>
           )}
         </div>

@@ -5,9 +5,11 @@ import React from 'react';
 import { Globe, Volume2, ArrowRight, ArrowLeft, Sparkles, LayoutGrid, BookOpen, PenTool } from 'lucide-react';
 import { AmrGuide } from './AmrGuide';
 import { DownloadsBadge } from './DownloadsBadge';
+import { TrySomethingNewCard } from './TrySomethingNewCard';
 import { speakUnified } from '../utils/offlineTts';
 import { unlockAudio } from '../utils/audio';
 import { useUiMode } from '../utils/uiMode';
+import type { DiscoveryFeatureId } from '../utils/userPreferences';
 
 export const LAUNCH_GATE_SEEN_KEY = 'tb.launchGateSeen.v1';
 
@@ -70,6 +72,7 @@ export interface LaunchGateScreenProps {
   onSelectHadith?: () => void;
   onSelectNahw?: () => void;
   onSelectLiteracy?: () => void;
+  onLaunchDiscoveryFeature?: (featureId: DiscoveryFeatureId) => void;
   onClose?: () => void;
 }
 
@@ -80,6 +83,7 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
   onSelectHadith,
   onSelectNahw,
   onSelectLiteracy,
+  onLaunchDiscoveryFeature,
   onClose,
 }) => {
   const [uiMode, setUiMode] = useUiMode();
@@ -422,6 +426,16 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
             </button>
           </section>
 
+          {onLaunchDiscoveryFeature && (
+            <TrySomethingNewCard
+              isArabic={isArabic}
+              onLaunchFeature={(featureId) => {
+                markLaunchGateSeen();
+                onLaunchDiscoveryFeature(featureId);
+              }}
+            />
+          )}
+
           <footer className="w-full pt-1 pb-2 text-center">
             <p className="text-[15px] font-medium text-[#94A3B8]">
               {isArabic ? 'مجاني بالكامل · يعمل بدون إنترنت' : '100% Free · Works Offline'}
@@ -436,11 +450,11 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
     <div
       data-testid="launch-gate-screen"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[220] h-[100dvh] w-full max-w-[100vw] overflow-y-auto overflow-x-hidden flex flex-col justify-between px-4 sm:px-6 pt-safe pb-safe select-none"
+      className="fixed inset-0 z-[220] h-[100dvh] w-full max-w-[100vw] overflow-y-auto overflow-x-hidden flex flex-col px-4 sm:px-6 pt-safe pb-safe select-none"
       style={{ backgroundColor: '#0B1120', color: '#F8FAFC' }}
     >
       {/* Top Anchor: Row 1 Utility Bar (Uniform RTL Back + Audio + Simple Toggle) + Row 2 Greeting */}
-      <header className="w-full max-w-lg mx-auto pt-2 flex flex-col gap-2 shrink-0">
+      <header className="w-full max-w-lg mx-auto pt-3 pb-1 flex flex-col gap-2.5 shrink-0">
         <div className="w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {onClose && (
@@ -489,7 +503,7 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
       </header>
 
       {/* Center Stage: 3 Calm Top-Level Cards (Languages, Quran, Adult Literacy) + Sunnah & Nahw */}
-      <main className="w-full max-w-lg mx-auto flex-1 min-h-0 py-3 flex flex-col justify-center gap-3">
+      <main className="w-full max-w-lg mx-auto py-3 flex flex-col gap-3 shrink-0">
         {/* Card 1: Learn Languages */}
         <div
           role="button"
@@ -680,10 +694,20 @@ export const LaunchGateScreen: React.FC<LaunchGateScreenProps> = ({
             </button>
           </div>
         </section>
+
+        {onLaunchDiscoveryFeature && (
+          <TrySomethingNewCard
+            isArabic={isArabic}
+            onLaunchFeature={(featureId) => {
+              markLaunchGateSeen();
+              onLaunchDiscoveryFeature(featureId);
+            }}
+          />
+        )}
       </main>
 
       {/* Subtle Footer Tag */}
-      <footer className="w-full max-w-lg mx-auto pb-2 flex flex-wrap items-center justify-center gap-2 text-center shrink-0">
+      <footer className="w-full max-w-lg mx-auto mt-auto pt-3 pb-6 flex flex-wrap items-center justify-center gap-2 text-center shrink-0">
         <p className="text-xs font-bold text-[#CBD5E1]/80">
           {isArabic ? 'مجاني 100% · يعمل بدون إنترنت' : '100% Free · Works Offline'}
         </p>

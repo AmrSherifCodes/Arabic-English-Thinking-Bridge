@@ -4,7 +4,7 @@
 import { lazy, Suspense } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { UserProfile, UserProgress, TargetLanguage } from '../types';
-import type { CefrLevelId, LessonNode, PhaseId, ProgressionState } from '../progression/types';
+import type { CefrLevelId, CefrStage, LessonNode, PhaseId, ProgressionState } from '../progression/types';
 import type { GuideMode } from '../utils/guideMode';
 import type { AppView } from './useAppNavigation';
 
@@ -26,7 +26,7 @@ const StudioDashboard = lazy(() => import('../features/studio/StudioDashboard').
 const ClarifyingCoachView = lazy(() => import('../features/clarifying/ClarifyingCoachView').then((m) => ({ default: m.ClarifyingCoachView })));
 const LanguageGame = lazy(() => import('../pages/LanguageGame').then((m) => ({ default: m.LanguageGame })));
 const HackerTerminal = lazy(() => import('../components/story/HackerTerminal').then((m) => ({ default: m.HackerTerminal })));
-const StoryEngineLoader = lazy(() => import('../components/story/StoryEngineLoader').then((m) => ({ default: m.StoryEngineLoader })));
+const StoryModeView = lazy(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
 const TeacherView = lazy(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
 const ExamPage = lazy(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
 const DictionaryView = lazy(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
@@ -75,11 +75,14 @@ export interface LazyRouteOverlaysProps {
     score: number,
     meta?: {
       theta: number;
+      standardError?: number;
       band: string;
+      cefrStage?: CefrStage;
       masteredCount: number;
       startingNodeIndex: number;
       masteredViaPlacementIds: string[];
       activeNodeId: string | null;
+      firstLessonId?: string | null;
     }
   ) => Promise<void>;
   onBlitzXpEarned: (earned: number) => void;
@@ -238,14 +241,20 @@ export function LazyRouteOverlays({
       )}
 
       {view.name === 'story' && (
-        <StoryEngineLoader
-          sourceLang={sourceLang as import('../types/story').LanguageCode}
-          targetLang={targetLang as import('../types/story').LanguageCode}
-          onComplete={() => {
-            onToast('🎉 أكملت الفصل الأول!', '🎉 Chapter 1 completed!');
-            setView({ name: 'shell' });
+        <StoryModeView
+          targetLang={targetLang}
+          userCefrLevel={progression.currentLevelId || progression.currentStage || 'A0'}
+          isArabic={isArabic}
+          onBack={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/app');
+              }
+            } catch {}
+            goHome();
           }}
-          onBack={goHome}
+          onXpEarned={onScenarioXpEarned}
+          onToast={onToast}
         />
       )}
 

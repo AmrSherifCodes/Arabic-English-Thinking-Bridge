@@ -17,6 +17,13 @@ import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictio
 import { Map, CheckCircle, Play, Sparkles, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench } from 'lucide-react';
 import { TargetLanguage, UserProgress } from '../../types';
 import { TARGET_LANGUAGE_META } from '../../data/languages';
+import { getStoryWorldChapter } from '../../features/gamification/storyWorld';
+import {
+  STORY_CITY_META,
+  getCompletedCountForLanguage,
+  loadStoryProgress,
+  resolveStoryLanguage,
+} from '../../features/storyMode/storyEngine';
 import { SkillRadar } from './SkillRadar';
 import { CanDoPanelModal } from './CanDoPanelModal';
 import { LevelMapViewModal } from './LevelMapViewModal';
@@ -157,6 +164,7 @@ export function PathView({
   targetLang,
   onSelectLesson,
   onUpdateState,
+  onOpenStory,
   onOpenTeacherMode,
   onOpenWordBank,
   onOpenModeSettings,
@@ -575,6 +583,42 @@ export function PathView({
           </button>
         </section>
 
+        {/* Interactive Story Mode Entry Card (Simple Mode) */}
+        {onOpenStory && (() => {
+          const storyLang = resolveStoryLanguage(targetLang);
+          const storyCity = STORY_CITY_META[storyLang];
+          const storyDone = getCompletedCountForLanguage(storyLang, loadStoryProgress());
+          return (
+            <section
+              data-testid="path-story-mode-card-simple"
+              className="rounded-3xl p-5 bg-[#131C31] border border-amber-400/25 flex flex-col gap-3.5 text-start"
+              style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-black text-amber-300">
+                  🎬 {isArabic ? 'وضع القصة التفاعلي' : 'Interactive Story Mode'}
+                </span>
+                <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                  {storyCity.flag} {storyDone}/6
+                </span>
+              </div>
+              <p className="text-[17px] text-[#E2E8F0] leading-relaxed font-bold">
+                {isArabic
+                  ? `عِش رحلة المسافر في ${storyCity.cityAr} من المطار لحد الطلاقة بالصوت والترجمة.`
+                  : `Live the interactive story in ${storyCity.cityTarget} from A0 to C1.`}
+              </p>
+              <button
+                type="button"
+                data-testid="path-open-story-btn-simple"
+                onClick={onOpenStory}
+                className="w-full min-h-[54px] px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0B1120] font-black text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>{isArabic ? '🎬 ابدأ القصة الآن' : '🎬 Start Story Now'}</span>
+              </button>
+            </section>
+          );
+        })()}
+
         {/* Card 2: Personal Word Bank */}
         <section
           className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
@@ -658,61 +702,93 @@ export function PathView({
       style={{ maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {/* Anti-Maze Decluttered Hero Card: ONLY 2 prominent actions (Continue Lesson + Practice & Tools Drawer) */}
+      {/* Unified Story World District Mission Card (Standard/Pro — Simple Mode stays calm above) */}
       <section
-        className="tb-card-surface p-4 rounded-3xl border space-y-3.5 text-start"
+        data-testid="story-world-mission-card"
+        className={`tb-card-surface p-4 rounded-3xl border space-y-3.5 text-start bg-gradient-to-br ${getStoryWorldChapter(targetLang, activeLevelDisplay).accentGradient}`}
         style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
+          borderColor: 'rgba(16, 185, 129, 0.32)',
           color: 'var(--ink)',
         }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 border"
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: 'var(--accent-ink)',
-                borderColor: 'var(--accent)',
-              }}
-            >
-              {activeLevelDisplay}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
-                <span>{TARGET_LANGUAGE_META[targetLang]?.flag || '🇬🇧'}</span>
-                <span>{isArabic ? (langNamesAr[targetLang] || 'الإنجليزية') : (TARGET_LANGUAGE_META[targetLang]?.nameEn || 'English')}</span>
-                <span>·</span>
-                <span>{levelProgressPct}%</span>
+        {(() => {
+          const storyChapter = getStoryWorldChapter(targetLang, activeLevelDisplay);
+          return (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-12 h-12 rounded-2xl flex flex-col items-center justify-center font-black text-xs shrink-0 border shadow-md"
+                    style={{
+                      backgroundColor: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                      borderColor: 'var(--accent)',
+                    }}
+                  >
+                    <span aria-hidden="true" className="text-base leading-none">
+                      {storyChapter.emoji}
+                    </span>
+                    <span className="leading-none mt-0.5">{activeLevelDisplay}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5 flex-wrap">
+                      <span>{TARGET_LANGUAGE_META[targetLang]?.flag || '🇬🇧'}</span>
+                      <span>
+                        {isArabic
+                          ? langNamesAr[targetLang] || 'الإنجليزية'
+                          : TARGET_LANGUAGE_META[targetLang]?.nameEn || 'English'}
+                      </span>
+                      <span>·</span>
+                      <span>{levelProgressPct}%</span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-[10px] font-black">
+                        {isArabic ? storyChapter.tierBadgeAr : storyChapter.tierBadgeEn}
+                      </span>
+                    </div>
+                    <h2 className="text-base font-black leading-tight break-words" style={{ color: 'var(--ink)' }}>
+                      {isArabic ? storyChapter.cityAr : storyChapter.cityEn}
+                    </h2>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLevelMapOpen(true)}
+                  aria-label={isArabic ? 'خريطة المستويات' : 'Level Map'}
+                  className="min-h-[46px] min-w-[46px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <Map size={18} />
+                </button>
               </div>
-              <h2 className="text-base font-black leading-tight break-words" style={{ color: 'var(--ink)' }}>
-                {activeLevelHeading}
-              </h2>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setLevelMapOpen(true)}
-            aria-label={isArabic ? 'خريطة المستويات' : 'Level Map'}
-            className="min-h-[46px] min-w-[46px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              color: 'var(--accent)',
-            }}
-          >
-            <Map size={18} />
-          </button>
-        </div>
+              {/* Live NPC Mission Briefing */}
+              <div className="rounded-2xl px-3 py-2 bg-[#0B1120]/65 border border-slate-500/25 flex items-center gap-2.5">
+                <span aria-hidden="true" className="text-xl leading-none shrink-0">
+                  {storyChapter.npcEmoji}
+                </span>
+                <div className="min-w-0 text-xs leading-snug">
+                  <span className="font-black text-amber-300">
+                    {isArabic ? `${storyChapter.npcRoleAr}: ` : `${storyChapter.npcRoleEn}: `}
+                  </span>
+                  <span className="font-semibold text-slate-200">
+                    {isArabic ? storyChapter.missionAr : storyChapter.missionEn}
+                  </span>
+                </div>
+              </div>
+            </>
+          );
+        })()}
 
-        {/* Element 1: Primary "كمّل درسك" CTA */}
+        {/* Element 1: Primary "ابدأ المهمة الآن ⚔️" CTA */}
         <button
           type="button"
           data-testid="path-continue-lesson-btn"
           onClick={handleLaunchActiveLesson}
-          className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]"
+          className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-lg shadow-emerald-500/20"
           style={{
             backgroundColor: 'var(--accent)',
             color: 'var(--accent-ink)',
@@ -722,11 +798,11 @@ export function PathView({
           <span>
             {hasCompletedAny
               ? isArabic
-                ? 'كمّل درسك'
-                : 'Continue Your Lesson'
+                ? 'كمّل المهمة الآن ⚔️'
+                : 'Continue Mission ⚔️'
               : isArabic
-                ? 'ابدأ أول درس الآن'
-                : 'Start First Lesson'}
+                ? 'ابدأ المهمة الآن ⚔️'
+                : 'Start Mission ⚔️'}
           </span>
         </button>
 
@@ -750,6 +826,46 @@ export function PathView({
             {isArabic ? 'مترجم · قاموس · تحديات' : 'Translator · Dict · Drills'}
           </span>
         </button>
+
+        {/* Prominent Interactive Story Mode Entry Card ("وضع القصة التفاعلي") */}
+        {onOpenStory && (() => {
+          const storyLang = resolveStoryLanguage(targetLang);
+          const storyCity = STORY_CITY_META[storyLang];
+          const storyDone = getCompletedCountForLanguage(storyLang, loadStoryProgress());
+          return (
+            <button
+              type="button"
+              data-testid="path-open-story-btn"
+              onClick={onOpenStory}
+              className={`w-full min-h-[72px] p-4 rounded-3xl border bg-gradient-to-l ${storyCity.accentGradient} border-amber-400/40 text-start flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition shadow-lg shadow-amber-500/10`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0">
+                  🎬
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm sm:text-base font-black text-[#F8FAFC]">
+                      {isArabic ? 'وضع القصة التفاعلي' : 'Interactive Story Mode'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 border border-amber-400/40 text-amber-200">
+                      {storyCity.flag} {isArabic ? storyCity.cityAr : storyCity.cityTarget} · {storyDone}/6
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-slate-300 truncate mt-0.5">
+                    {isArabic
+                      ? `رحلة المسافر في ${storyCity.cityAr} (A0 ➔ C1) · اضغط على أي كلمة`
+                      : `Traveler’s Journey in ${storyCity.cityTarget} (A0 ➔ C1)`}
+                  </p>
+                </div>
+              </div>
+
+              <span className="min-h-[40px] px-3.5 rounded-xl bg-amber-400 text-[#0B1120] font-black text-xs flex items-center justify-center shrink-0">
+                {isArabic ? 'ابدأ الرحلة' : 'Play'}
+              </span>
+            </button>
+          );
+        })()}
 
         {/* Collapsible Level Skill Radar (Pro Mode only) */}
         {uiMode === 'pro' && (
