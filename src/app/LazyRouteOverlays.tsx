@@ -27,6 +27,7 @@ const ClarifyingCoachView = lazy(() => import('../features/clarifying/Clarifying
 const LanguageGame = lazy(() => import('../pages/LanguageGame').then((m) => ({ default: m.LanguageGame })));
 const HackerTerminal = lazy(() => import('../components/story/HackerTerminal').then((m) => ({ default: m.HackerTerminal })));
 const StoryModeView = lazy(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
+const ZombieStoryView = lazy(() => import('../features/zombieStory/ZombieStoryView').then((m) => ({ default: m.ZombieStoryView })));
 const TeacherView = lazy(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
 const ExamPage = lazy(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
 const DictionaryView = lazy(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
@@ -255,6 +256,31 @@ export function LazyRouteOverlays({
           }}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
+          onOpenZombieStory={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/zombie-story');
+              }
+            } catch {}
+            setView({ name: 'zombie-story' });
+          }}
+        />
+      )}
+
+      {view.name === 'zombie-story' && (
+        <ZombieStoryView
+          targetLang={targetLang}
+          userCefrLevel={progression.currentLevelId || progression.currentStage || 'A1'}
+          isArabic={isArabic}
+          onBack={() => {
+            try {
+              if (typeof window !== 'undefined' && window.history) {
+                window.history.pushState({}, '', '/app');
+              }
+            } catch {}
+            goHome();
+          }}
+          onXpEarned={onScenarioXpEarned}
         />
       )}
 

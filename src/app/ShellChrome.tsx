@@ -270,6 +270,27 @@ export function ArcadeTabView({
             <span className="text-base block">🕹️</span>
             <span className="text-xs font-black block">{isArabic ? 'لعبة الجسر السريعة' : 'Bridge Speed Game'}</span>
           </button>
+          <button
+            type="button"
+            data-testid="launch-zombie-story-arcade"
+            onClick={() => onSetView({ name: 'zombie-story' })}
+            className="col-span-2 min-h-[56px] p-3.5 rounded-2xl border text-start flex items-center justify-between gap-2 cursor-pointer transition active:scale-95"
+            style={{
+              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(225, 29, 72, 0.14))',
+              borderColor: 'rgba(245, 158, 11, 0.5)',
+              color: '#F8FAFC',
+            }}
+          >
+            <div>
+              <span className="text-xs font-black block text-amber-300">
+                ☣️ {isArabic ? 'العبور الأخير — نسخة الزومبي' : 'The Last Crossing — Zombie Edition'}
+              </span>
+              <span className="text-[11px] font-bold text-slate-300 block">
+                {isArabic ? 'مؤقت حي · تفتيش أوراق · ٥ لغات بدون إنترنت' : 'Live timers · Checkpoint inspections · 5 languages offline'}
+              </span>
+            </div>
+            <span className="text-lg shrink-0">⛴️</span>
+          </button>
         </div>
       </section>
 

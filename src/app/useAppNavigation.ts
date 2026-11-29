@@ -29,6 +29,7 @@ export type AppView =
   | { name: 'studio' }
   | { name: 'language-game' }
   | { name: 'story'; chapterId?: string }
+  | { name: 'zombie-story' }
   | { name: 'hacker-terminal' }
   | { name: 'exam' }
   | { name: 'dictionary' }
@@ -52,6 +53,7 @@ function resolveViewFromLocation(): AppView {
       if (path === '/nahw') return { name: 'nahw' };
       if (path === '/literacy') return { name: 'literacy' };
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
+      if (path === '/zombie-story' || path === '/last-crossing') return { name: 'zombie-story' };
       if (path === '/exam') return { name: 'exam' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };
@@ -264,6 +266,21 @@ export function useAppNavigation() {
     setView({ name: 'story' });
   }, []);
 
+  const openZombieStory = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.history && normalizePath(window.location.pathname) !== '/zombie-story') {
+          window.history.pushState({}, '', '/zombie-story');
+        }
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore history errors
+    }
+    setLaunchGateOpen(false);
+    setView({ name: 'zombie-story' });
+  }, []);
+
   const openLanding = useCallback(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -294,6 +311,7 @@ export function useAppNavigation() {
     openNahw,
     openLiteracy,
     openStory,
+    openZombieStory,
     openLanding,
     modals: {
       shopOpen,

@@ -39,3 +39,16 @@ requirements.txt
 
 pyproject.toml
 Pipfile
+
+
+# Exclude local archives, audits, debug artifacts, and build scratch outputs
+*.zip
+audit/
+artifacts/
+.artifacts/
+zip_extracted/
+_archive/
+test-results/
+www/
+_trial_*
+android-auto-debug.mjs
