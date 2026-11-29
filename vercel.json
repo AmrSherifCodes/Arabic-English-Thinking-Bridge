@@ -5,6 +5,14 @@
       "destination": "/api/v8?__route=admin/vouchers"
     },
     {
+      "source": "/api/admin/bugs",
+      "destination": "/api/v8?__route=admin/bugs"
+    },
+    {
+      "source": "/api/bug-hunters",
+      "destination": "/api/v8?__route=bug-hunters"
+    },
+    {
       "source": "/api/backup/:action",
       "destination": "/api/v8?__route=backup&action=:action"
     },
@@ -275,6 +283,15 @@
     },
     {
       "source": "/api/report-error",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/api/bug-hunters",
       "headers": [
         {
           "key": "Cache-Control",

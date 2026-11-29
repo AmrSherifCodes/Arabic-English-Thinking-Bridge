@@ -2,9 +2,17 @@ export const ERROR_LOG_STORAGE_KEY = 'tb.errorLog.v1';
 export const ERROR_PROMPT_DISMISSED_KEY = 'tb.errorLog.dismissedId.v1';
 export const ERROR_LOG_UPDATED_EVENT = 'tb:error-log-updated';
 export const MAX_ERROR_LOG_ENTRIES = 15;
-export const APP_VERSION = '8.0.0';
+export const APP_VERSION = '12.0.0';
 
-export type ErrorSource = 'react' | 'window.onerror' | 'unhandledrejection' | 'manual';
+export type ErrorSource =
+  | 'react'
+  | 'window.onerror'
+  | 'unhandledrejection'
+  | 'resource'
+  | 'console.error'
+  | 'storage'
+  | 'api-5xx'
+  | 'manual';
 
 export interface SanitizedErrorEntry {
   id: string;
@@ -28,6 +36,8 @@ export interface DiagnosticReportPayload {
   theme: string;
   perfMode: string;
   errors: SanitizedErrorEntry[];
+  hunterName?: string;
+  optInLeaderboard?: boolean;
 }
 
 export interface StorageLike {
@@ -285,8 +295,16 @@ export async function sendApprovedErrorReport(
     entries?: SanitizedErrorEntry[];
     storage?: StorageLike | null;
     fetchImpl?: typeof fetch;
+    hunterName?: string;
+    optInLeaderboard?: boolean;
   }
-): Promise<{ ok: boolean; status: number; error?: string }> {
+): Promise<{
+  ok: boolean;
+  status: number;
+  error?: string;
+  reportId?: string;
+  leaderboardAdded?: boolean;
+}> {
   const storage = options?.storage === undefined ? getDefaultStorage() : options.storage;
   const fetchFn = options?.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
   if (!fetchFn) {
@@ -295,6 +313,13 @@ export async function sendApprovedErrorReport(
 
   const entries = options?.entries ?? loadErrorLog(storage);
   const payload = buildDiagnosticPayload(entries);
+  const cleanHunterName = options?.optInLeaderboard && options?.hunterName
+    ? sanitizeDiagnosticText(options.hunterName, 32)
+    : '';
+  if (options?.optInLeaderboard && cleanHunterName) {
+    payload.optInLeaderboard = true;
+    payload.hunterName = cleanHunterName;
+  }
 
   try {
     const res = await fetchFn('/api/report-error', {
@@ -303,12 +328,22 @@ export async function sendApprovedErrorReport(
       body: JSON.stringify(payload),
     });
 
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      reportId?: string;
+      leaderboardAdded?: boolean;
+    } | null;
+
     if (res.ok) {
       clearErrorLog(storage);
-      return { ok: true, status: res.status };
+      return {
+        ok: true,
+        status: res.status,
+        reportId: typeof body?.reportId === 'string' ? body.reportId : undefined,
+        leaderboardAdded: Boolean(body?.leaderboardAdded),
+      };
     }
 
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
     return { ok: false, status: res.status, error: body?.error || 'REPORT_FAILED' };
   } catch {
     return { ok: false, status: 0, error: 'NETWORK_ERROR' };

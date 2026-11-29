@@ -237,6 +237,7 @@ export const LEVEL_COMPLETION_COINS = 30;
 export const THREE_STAR_BONUS_COINS = 20;
 export const DAILY_STREAK_COINS = 25;
 export const ARCADE_WIN_COINS = 40;
+export const BUG_REPORT_REWARD_COINS = 50;
 
 export const MISSION_BASE_COINS = 35;
 export const MISSION_BOSS_BONUS_COINS = 45;
@@ -514,6 +515,23 @@ export function awardArcadeWinCoins(isPro = false): { state: EconomyState; coins
       coinsEarned,
       'فوز تحدي الأركيد',
       'Arcade challenge win'
+    ),
+  };
+  saveEconomyState(next);
+  return { state: next, coinsEarned };
+}
+
+export function awardBugReportRewardCoins(): { state: EconomyState; coinsEarned: number } {
+  const prev = loadEconomyState();
+  const coinsEarned = BUG_REPORT_REWARD_COINS;
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins + coinsEarned,
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coinsEarned,
+      'مكافأة صائد الأخطاء 🐞',
+      'Bug Hunter reward 🐞'
     ),
   };
   saveEconomyState(next);

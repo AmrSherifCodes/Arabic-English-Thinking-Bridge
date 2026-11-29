@@ -26,7 +26,7 @@ import { loadUserProgress, saveUserProgress } from './utils/storage';
 import type { UserProgress } from './types';
 import { useLanguagePair } from './hooks/useLanguagePair';
 import { GlobalErrorBoundary, ErrorReportPrompt } from './components/GlobalErrorBoundary';
-import { installGlobalErrorHandlers } from './utils/errorLogger';
+import { installAutoBugDetector } from './utils/autoBugDetector';
 import { API_QUOTA_LIMIT_EVENT } from './hooks/useApiKeyGate';
 import { ErwinChargeModal } from './components/ErwinChargeModal';
 import { AlexandrianEasterEggModal } from './components/AlexandrianEasterEggModal';
@@ -186,7 +186,7 @@ export default function App() {
       const next = updater(prev);
       try {
         localStorage.setItem('tb.progressionState', JSON.stringify(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -200,9 +200,9 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3000);
   };
 
-  // Boot-time initialization (Auto-Lite perf, theme, streak coins, error handlers)
+  // Boot-time initialization (Auto-Lite perf, theme, streak coins, auto bug detector)
   useEffect(() => {
-    const uninstallErrorHandlers = installGlobalErrorHandlers();
+    const uninstallErrorHandlers = installAutoBugDetector();
     initDevicePerf();
     initTheme();
     awardDailyStreakCoins(true);
@@ -239,11 +239,11 @@ export default function App() {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#0B1120' }).catch(() => {});
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => { });
+    StatusBar.setStyle({ style: Style.Dark }).catch(() => { });
+    StatusBar.setBackgroundColor({ color: '#0B1120' }).catch(() => { });
     if (Capacitor.getPlatform() === 'ios') {
-      Keyboard.setResizeMode({ mode: KeyboardResize.Body }).catch(() => {});
+      Keyboard.setResizeMode({ mode: KeyboardResize.Body }).catch(() => { });
     }
   }, []);
 
@@ -256,21 +256,21 @@ export default function App() {
         const t = window.setTimeout(() => setShowApkBanner(true), 3000);
         return () => window.clearTimeout(t);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const handleUserSetupComplete = (_mode: GuideMode, track: LearnerTrack, launchPlacement?: boolean) => {
     modals.setUserSetupOpen(false);
-    try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch {}
+    try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch { }
     if (track === 'teacher') {
-      try { window.history?.pushState({}, '', '/teacher'); } catch {}
+      try { window.history?.pushState({}, '', '/teacher'); } catch { }
       setView({ name: 'teacher' });
       return;
     }
     if (launchPlacement) {
       modals.setPlacementModalOpen(true);
     } else {
-      try { localStorage.setItem('tb.placementDone', 'true'); } catch {}
+      try { localStorage.setItem('tb.placementDone', 'true'); } catch { }
       setActiveTab('path');
       modals.setShowSettingsPointer(true);
     }
@@ -294,7 +294,7 @@ export default function App() {
   ) => {
     let placedBand = meta?.band || '';
     if (!placedBand) {
-      try { placedBand = localStorage.getItem('tb.placementBand') || ''; } catch {}
+      try { placedBand = localStorage.getItem('tb.placementBand') || ''; } catch { }
     }
 
     const validBands: readonly OrCefrBand[] = ['Pre-A0', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
@@ -461,7 +461,7 @@ export default function App() {
         if (typeof window !== 'undefined' && window.history) {
           window.history.pushState({}, '', '/app');
         }
-      } catch {}
+      } catch { }
     };
 
     return (
@@ -606,7 +606,7 @@ export default function App() {
                     learnerTrack={learnerTrack}
                     guideMode={guideMode}
                     onSelectLesson={setActiveLessonNode}
-                    onSelectUnitCheckpoint={() => {}}
+                    onSelectUnitCheckpoint={() => { }}
                     onUpdateState={updateProgression}
                     onOpenVoice={() => setView({ name: 'voice' })}
                     onOpenFlashcards={(deckId) => setView({ name: 'flashcards', deckId })}
@@ -700,7 +700,7 @@ export default function App() {
                     entitlement={entitlement}
                     onOpenShop={() => modals.setShopOpen(true)}
                     onOpenTeacherMode={() => {
-                      try { window.history?.pushState({}, '', '/teacher'); } catch {}
+                      try { window.history?.pushState({}, '', '/teacher'); } catch { }
                       setView({ name: 'teacher' });
                     }}
                     onUpdateState={updateProgression}
@@ -715,7 +715,7 @@ export default function App() {
                         if (preservedEconomy !== null) localStorage.setItem(ECONOMY_STORAGE_KEY, preservedEconomy);
                         if (preservedTheme !== null) localStorage.setItem(THEME_STORAGE_KEY, preservedTheme);
                         if (preservedPerf !== null) localStorage.setItem(PERF_MODE_STORAGE_KEY, preservedPerf);
-                      } catch {}
+                      } catch { }
                       window.location.reload();
                     }}
                     onOpenPrivacyPolicy={() => modals.setPrivacyOpen(true)}
@@ -861,7 +861,7 @@ export default function App() {
           try {
             localStorage.setItem('tb.userSetupDone.v1', 'true');
             localStorage.setItem('tb.onboardingComplete', 'true');
-          } catch {}
+          } catch { }
           modals.setMascotOnboardingOpen(false);
           modals.setUserSetupOpen(false);
           modals.setLaunchGateOpen(false);
@@ -890,7 +890,7 @@ export default function App() {
           try {
             localStorage.setItem('tb.userSetupDone.v1', 'true');
             localStorage.setItem('tb.onboardingComplete', 'true');
-          } catch {}
+          } catch { }
           modals.setMascotOnboardingOpen(false);
           modals.setUserSetupOpen(false);
           modals.setLaunchGateOpen(true);
@@ -907,7 +907,7 @@ export default function App() {
             if (typeof window !== 'undefined' && window.history) {
               window.history.pushState({}, '', '/app');
             }
-          } catch {}
+          } catch { }
           setView({ name: 'shell' });
           modals.setLaunchGateOpen(true);
         }}
@@ -925,7 +925,7 @@ export default function App() {
         initialTrack={learnerTrack}
         onClose={() => {
           modals.setUserSetupOpen(false);
-          try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch {}
+          try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch { }
         }}
         onComplete={handleUserSetupComplete}
       />
@@ -1021,7 +1021,7 @@ export default function App() {
             <button
               onClick={() => {
                 setShowApkBanner(false);
-                try { localStorage.setItem('hide_download_banner', 'true'); } catch {}
+                try { localStorage.setItem('hide_download_banner', 'true'); } catch { }
               }}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border transition cursor-pointer text-[#CBD5E1]"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}

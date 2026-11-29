@@ -1,8 +1,13 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React from 'react';
-import { Bug, Crown, Medal, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Bug, Crown, Medal, Sparkles, Trophy } from 'lucide-react';
+import {
+  BUG_HUNTERS_UPDATED_EVENT,
+  loadLocalBugHunters,
+  type LocalBugHunterEntry,
+} from '../utils/autoBugDetector';
 
 export interface HonoraryDebuggerEntry {
   rank: number;
@@ -47,10 +52,66 @@ export interface HonoraryDebuggersBoardProps {
   compact?: boolean;
 }
 
+function mergeBugHunters(
+  remote: LocalBugHunterEntry[],
+  local: LocalBugHunterEntry[]
+): LocalBugHunterEntry[] {
+  const byName = new Map<string, LocalBugHunterEntry>();
+  for (const item of [...remote, ...local]) {
+    if (!item?.name) continue;
+    const key = item.name.trim().toLowerCase();
+    const prev = byName.get(key);
+    if (!prev || item.reportsCount > prev.reportsCount) {
+      byName.set(key, item);
+    }
+  }
+  return Array.from(byName.values())
+    .sort((a, b) => {
+      if (b.reportsCount !== a.reportsCount) return b.reportsCount - a.reportsCount;
+      return (b.lastReportedAt || '').localeCompare(a.lastReportedAt || '');
+    })
+    .slice(0, 20);
+}
+
 export const HonoraryDebuggersBoard: React.FC<HonoraryDebuggersBoardProps> = ({
   isArabic = true,
   compact = false,
 }) => {
+  const [localHunters, setLocalHunters] = useState<LocalBugHunterEntry[]>(() =>
+    loadLocalBugHunters()
+  );
+  const [remoteHunters, setRemoteHunters] = useState<LocalBugHunterEntry[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleLocalUpdate = () => setLocalHunters(loadLocalBugHunters());
+    window.addEventListener(BUG_HUNTERS_UPDATED_EVENT, handleLocalUpdate);
+
+    let cancelled = false;
+    if (typeof fetch === 'function') {
+      fetch('/api/bug-hunters')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { ok?: boolean; hunters?: LocalBugHunterEntry[] } | null) => {
+          if (!cancelled && data?.ok && Array.isArray(data.hunters)) {
+            setRemoteHunters(data.hunters);
+          }
+        })
+        .catch(() => {
+          // Offline-first: silently rely on local hunters cache
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(BUG_HUNTERS_UPDATED_EVENT, handleLocalUpdate);
+    };
+  }, []);
+
+  const communityHunters = useMemo(
+    () => mergeBugHunters(remoteHunters, localHunters),
+    [remoteHunters, localHunters]
+  );
+
   return (
     <section
       data-testid="honorary-debuggers-board"
@@ -83,7 +144,7 @@ export const HonoraryDebuggersBoard: React.FC<HonoraryDebuggersBoardProps> = ({
         </span>
       </div>
 
-      {/* Ranked Entries */}
+      {/* Founding Ranked Entries (#1 & #2) */}
       <div className="space-y-2.5">
         {HONORARY_DEBUGGERS.map((entry) => {
           const isFirst = entry.rank === 1;
@@ -137,6 +198,55 @@ export const HonoraryDebuggersBoard: React.FC<HonoraryDebuggersBoardProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Live Community Bug Hunters */}
+      <div className="pt-2 border-t border-slate-400/15 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-black text-cyan-300 flex items-center gap-1.5">
+            <Trophy size={13} className="shrink-0" />
+            <span>
+              {isArabic ? 'صائدو الأخطاء من المجتمع' : 'Community Bug Hunters'}
+            </span>
+          </span>
+          <span className="text-[10px] font-bold text-slate-400">
+            {isArabic ? 'يُضاف اسمك اختيارياً عند إرسال تقرير عطل' : 'Opt in when sending an auto-detected report'}
+          </span>
+        </div>
+
+        {communityHunters.length === 0 ? (
+          <p className="text-[11px] font-medium text-slate-400 bg-[#0B1120]/60 border border-slate-500/20 rounded-xl px-3 py-2">
+            {isArabic
+              ? 'إذا رصد النظام أي عطل تلقائياً وأرسلت التقرير، يمكنك اختيار وضع اسمك هنا مع +50 🪙.'
+              : 'If the auto-detector catches a glitch and you send the report, you can optionally add your name here (+50 🪙).'}
+          </p>
+        ) : (
+          <div className="space-y-1.5" data-testid="community-bug-hunters-list">
+            {communityHunters.map((hunter, idx) => (
+              <div
+                key={hunter.name}
+                className="px-3 py-2 rounded-xl bg-[#0B1120]/75 border border-cyan-400/25 flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[11px] font-black text-cyan-300 tabular-nums shrink-0">
+                    #{HONORARY_DEBUGGERS.length + idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-[#F8FAFC] truncate">
+                      {hunter.name}
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {hunter.lastBugSummary}
+                    </div>
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-black shrink-0 tabular-nums">
+                  🐞 {hunter.reportsCount}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

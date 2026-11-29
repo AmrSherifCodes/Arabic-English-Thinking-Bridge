@@ -34,6 +34,7 @@
     "social:dry": "node scripts/social-autoposter.mjs --dry-run",
     "social:post": "node scripts/social-autoposter.mjs --live",
     "social:media": "node scripts/generate-v6-media.mjs",
+    "bugs:fetch": "node scripts/fetch-bug-reports.mjs",
     "launch:v6": "node scripts/launch-v6.mjs",
     "vercel:env": "node scripts/setup-vercel-env.mjs",
     "dev:windows": "tauri dev",

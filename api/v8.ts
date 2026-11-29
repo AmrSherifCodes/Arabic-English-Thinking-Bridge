@@ -730,6 +730,216 @@ interface IncomingReportBody {
   theme?: unknown;
   perfMode?: unknown;
   errors?: unknown;
+  hunterName?: unknown;
+  optInLeaderboard?: unknown;
+}
+
+export interface StoredBugReport {
+  id: string;
+  status: 'open' | 'fixed';
+  fingerprint: string;
+  appVersion: string;
+  platform: string;
+  viewportWidth: number;
+  route: string;
+  theme: string;
+  perfMode: string;
+  errors: Array<{
+    source: string;
+    message: string;
+    stack: string;
+    route: string;
+    timestamp: string;
+  }>;
+  hunterName: string | null;
+  receivedAt: string;
+  fixedAt?: string;
+  fixNote?: string;
+}
+
+export interface StoredBugHunter {
+  name: string;
+  reportsCount: number;
+  lastBugSummary: string;
+  lastReportedAt: string;
+}
+
+const BUG_REPORTS_REDIS_KEY = 'tb:bug_reports:v1';
+const BUG_HUNTERS_REDIS_KEY = 'tb:bug_hunters:v1';
+const MAX_STORED_BUG_REPORTS = 100;
+
+const memoryBugReports: StoredBugReport[] = [];
+const memoryBugHunters = new Map<string, StoredBugHunter>();
+let cachedSharedRedis: Redis | null | undefined;
+
+function getSharedRedis(): Redis | null {
+  if (cachedSharedRedis !== undefined) return cachedSharedRedis;
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) {
+    cachedSharedRedis = null;
+    return null;
+  }
+  try {
+    cachedSharedRedis = new Redis({ url, token });
+  } catch {
+    cachedSharedRedis = null;
+  }
+  return cachedSharedRedis;
+}
+
+function applyPublicCors(req: VercelRequest, res: VercelResponse): void {
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+  if (
+    origin &&
+    (/^https?:\/\/localhost(:\d+)?$/i.test(origin) ||
+      /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+      origin === 'capacitor://localhost' ||
+      origin === 'https://localhost')
+  ) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+function sanitizeHunterNameServer(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>"'`\\]/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 32);
+}
+
+async function readStoredBugReports(): Promise<StoredBugReport[]> {
+  const redis = getSharedRedis();
+  if (redis) {
+    try {
+      const rawList = await redis.lrange<string | StoredBugReport>(BUG_REPORTS_REDIS_KEY, 0, MAX_STORED_BUG_REPORTS - 1);
+      if (Array.isArray(rawList)) {
+        return rawList
+          .map((item) => {
+            if (typeof item === 'string') {
+              try {
+                return JSON.parse(item) as StoredBugReport;
+              } catch {
+                return null;
+              }
+            }
+            return item;
+          })
+          .filter((item): item is StoredBugReport => Boolean(item && typeof item.id === 'string'));
+      }
+    } catch {
+      // Fallback to in-memory store
+    }
+  }
+  return [...memoryBugReports];
+}
+
+async function writeStoredBugReports(reports: StoredBugReport[]): Promise<void> {
+  const trimmed = reports.slice(0, MAX_STORED_BUG_REPORTS);
+  memoryBugReports.splice(0, memoryBugReports.length, ...trimmed);
+
+  const redis = getSharedRedis();
+  if (redis) {
+    try {
+      await redis.del(BUG_REPORTS_REDIS_KEY);
+      if (trimmed.length > 0) {
+        await redis.rpush(
+          BUG_REPORTS_REDIS_KEY,
+          ...trimmed.map((r) => JSON.stringify(r))
+        );
+      }
+    } catch {
+      // Keep in-memory copy
+    }
+  }
+}
+
+async function persistNewBugReport(report: StoredBugReport): Promise<void> {
+  const existing = await readStoredBugReports();
+  await writeStoredBugReports([report, ...existing]);
+}
+
+async function upsertBugHunter(name: string, bugSummary: string): Promise<void> {
+  const key = name.toLowerCase();
+  const nowISO = new Date().toISOString();
+  const cleanSummary = scrubText(bugSummary || 'System report', 100);
+
+  const redis = getSharedRedis();
+  if (redis) {
+    try {
+      const rawPrev = await redis.hget<string | StoredBugHunter>(BUG_HUNTERS_REDIS_KEY, key);
+      let prev: StoredBugHunter | null = null;
+      if (typeof rawPrev === 'string') {
+        try {
+          prev = JSON.parse(rawPrev) as StoredBugHunter;
+        } catch {
+          prev = null;
+        }
+      } else if (rawPrev && typeof rawPrev === 'object') {
+        prev = rawPrev;
+      }
+      const next: StoredBugHunter = {
+        name,
+        reportsCount: (prev?.reportsCount || 0) + 1,
+        lastBugSummary: cleanSummary,
+        lastReportedAt: nowISO,
+      };
+      await redis.hset(BUG_HUNTERS_REDIS_KEY, { [key]: JSON.stringify(next) });
+      memoryBugHunters.set(key, next);
+      return;
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const prevMem = memoryBugHunters.get(key);
+  memoryBugHunters.set(key, {
+    name,
+    reportsCount: (prevMem?.reportsCount || 0) + 1,
+    lastBugSummary: cleanSummary,
+    lastReportedAt: nowISO,
+  });
+}
+
+async function listBugHunters(): Promise<StoredBugHunter[]> {
+  const redis = getSharedRedis();
+  let entries: StoredBugHunter[] = [];
+  if (redis) {
+    try {
+      const rawMap = await redis.hgetall<Record<string, string | StoredBugHunter>>(BUG_HUNTERS_REDIS_KEY);
+      if (rawMap && typeof rawMap === 'object') {
+        entries = Object.values(rawMap)
+          .map((val) => {
+            if (typeof val === 'string') {
+              try {
+                return JSON.parse(val) as StoredBugHunter;
+              } catch {
+                return null;
+              }
+            }
+            return val;
+          })
+          .filter((item): item is StoredBugHunter => Boolean(item && typeof item.name === 'string'));
+      }
+    } catch {
+      entries = Array.from(memoryBugHunters.values());
+    }
+  } else {
+    entries = Array.from(memoryBugHunters.values());
+  }
+
+  return entries
+    .sort((a, b) => {
+      if (b.reportsCount !== a.reportsCount) return b.reportsCount - a.reportsCount;
+      return b.lastReportedAt.localeCompare(a.lastReportedAt);
+    })
+    .slice(0, 25);
 }
 
 const reportMemoryBuckets = new Map<string, number[]>();
@@ -802,6 +1012,7 @@ function scrubText(input: unknown, maxLen: number): string {
 }
 
 async function handleReportError(req: VercelRequest, res: VercelResponse) {
+  applyPublicCors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
@@ -835,7 +1046,7 @@ async function handleReportError(req: VercelRequest, res: VercelResponse) {
     timestamp: scrubText(err?.timestamp || new Date().toISOString(), 40),
   }));
 
-  const appVersion = scrubText(body.appVersion || '8.0.0', 24) || '8.0.0';
+  const appVersion = scrubText(body.appVersion || '12.0.0', 24) || '12.0.0';
   const platform = scrubText(body.platform || 'web', 32) || 'web';
   const viewportWidth =
     typeof body.viewportWidth === 'number' && Number.isFinite(body.viewportWidth)
@@ -848,6 +1059,40 @@ async function handleReportError(req: VercelRequest, res: VercelResponse) {
   const latestError = sanitizedErrors[sanitizedErrors.length - 1];
   const isManualOnly = sanitizedErrors.every((e) => e.source === 'manual');
 
+  const optedIn = body.optInLeaderboard === true;
+  const cleanHunterName = optedIn ? sanitizeHunterNameServer(body.hunterName) : '';
+  const optedInName = cleanHunterName.length >= 2 ? cleanHunterName : '';
+
+  const reportId = `bug_${crypto.randomBytes(6).toString('hex')}`;
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(`${latestError?.source || 'unknown'}::${latestError?.message || ''}`)
+    .digest('hex')
+    .slice(0, 12);
+
+  const storedReport: StoredBugReport = {
+    id: reportId,
+    status: 'open',
+    fingerprint,
+    appVersion,
+    platform,
+    viewportWidth,
+    route,
+    theme,
+    perfMode,
+    errors: sanitizedErrors,
+    hunterName: optedInName || null,
+    receivedAt: new Date().toISOString(),
+  };
+
+  await persistNewBugReport(storedReport);
+
+  let leaderboardAdded = false;
+  if (optedInName) {
+    await upsertBugHunter(optedInName, latestError?.message || 'System report');
+    leaderboardAdded = true;
+  }
+
   const summaryLines = sanitizedErrors
     .slice(-5)
     .map((e, idx) => `${idx + 1}. [${e.source}] ${e.message}`)
@@ -856,36 +1101,46 @@ async function handleReportError(req: VercelRequest, res: VercelResponse) {
   const stackSnippet = latestError?.stack ? `\`\`\`\n${latestError.stack.slice(0, 850)}\n\`\`\`` : '_No stack trace_';
 
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
-  if (!webhookUrl) {
-    return res.status(200).json({ ok: true, forwarded: false, reason: 'WEBHOOK_NOT_CONFIGURED' });
+  const isDiscordWebhook =
+    Boolean(webhookUrl) &&
+    /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(
+      webhookUrl!
+    );
+
+  if (!isDiscordWebhook) {
+    return res.status(200).json({
+      ok: true,
+      reportId,
+      stored: true,
+      leaderboardAdded,
+      forwarded: false,
+      reason: webhookUrl ? 'INVALID_WEBHOOK_CONFIG' : 'WEBHOOK_NOT_CONFIGURED',
+    });
   }
 
-  const isDiscordWebhook = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(
-    webhookUrl
-  );
-  if (!isDiscordWebhook) {
-    return res.status(200).json({ ok: true, forwarded: false, reason: 'INVALID_WEBHOOK_CONFIG' });
-  }
+  const embedFields = [
+    { name: 'Report ID', value: `\`${reportId}\``, inline: true },
+    { name: 'Version', value: `\`${appVersion}\``, inline: true },
+    { name: 'Platform / Viewport', value: `${platform} · ${viewportWidth}px`, inline: true },
+    { name: 'Route', value: `\`${route}\``, inline: true },
+    { name: 'Theme / Perf', value: `${theme} / ${perfMode}`, inline: true },
+    ...(optedInName ? [{ name: 'Bug Hunter', value: optedInName, inline: true }] : []),
+    { name: `Error Summary (${sanitizedErrors.length})`, value: summaryLines.slice(0, 1000) || 'No summary', inline: false },
+    { name: 'Stack Snippet', value: stackSnippet.slice(0, 1000), inline: false },
+  ];
 
   const embed = {
     title: isManualOnly
       ? `🩺 Thinking Bridge v${appVersion} — Diagnostic Log`
       : `🚨 Thinking Bridge v${appVersion} — Error Report`,
     color: isManualOnly ? 0x14b8a6 : 0xef4444,
-    fields: [
-      { name: 'Version', value: `\`${appVersion}\``, inline: true },
-      { name: 'Platform / Viewport', value: `${platform} · ${viewportWidth}px`, inline: true },
-      { name: 'Route', value: `\`${route}\``, inline: true },
-      { name: 'Theme / Perf', value: `${theme} / ${perfMode}`, inline: true },
-      { name: `Error Summary (${sanitizedErrors.length})`, value: summaryLines.slice(0, 1000) || 'No summary', inline: false },
-      { name: 'Stack Snippet', value: stackSnippet.slice(0, 1000), inline: false },
-    ],
+    fields: embedFields,
     timestamp: new Date().toISOString(),
     footer: { text: 'Arabic-English Thinking Bridge · Zero-PII User-Approved Diagnostic' },
   };
 
   try {
-    const discordRes = await fetch(webhookUrl, {
+    const discordRes = await fetch(webhookUrl!, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -893,13 +1148,88 @@ async function handleReportError(req: VercelRequest, res: VercelResponse) {
         embeds: [embed],
       }),
     });
-    if (!discordRes.ok) {
-      return res.status(502).json({ ok: false, error: 'UPSTREAM_WEBHOOK_FAILED' });
-    }
-    return res.status(200).json({ ok: true, forwarded: true });
+    return res.status(200).json({
+      ok: true,
+      reportId,
+      stored: true,
+      leaderboardAdded,
+      forwarded: discordRes.ok,
+    });
   } catch {
-    return res.status(502).json({ ok: false, error: 'UPSTREAM_NETWORK_ERROR' });
+    return res.status(200).json({
+      ok: true,
+      reportId,
+      stored: true,
+      leaderboardAdded,
+      forwarded: false,
+    });
   }
+}
+
+async function handleBugHunters(req: VercelRequest, res: VercelResponse) {
+  applyPublicCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'GET') {
+    return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
+  }
+  const hunters = await listBugHunters();
+  return res.status(200).json({ ok: true, hunters });
+}
+
+async function handleAdminBugs(req: VercelRequest, res: VercelResponse) {
+  const auth = verifyAdminAuth(req);
+  if (!auth.ok) {
+    return res.status(auth.status).json({ ok: false, error: auth.error });
+  }
+
+  if (req.method === 'GET') {
+    const statusFilter = (getQueryString(req, 'status') || 'open').toLowerCase();
+    const allReports = await readStoredBugReports();
+    const filtered =
+      statusFilter === 'all'
+        ? allReports
+        : allReports.filter((r) => r.status === (statusFilter === 'fixed' ? 'fixed' : 'open'));
+    return res.status(200).json({
+      ok: true,
+      count: filtered.length,
+      reports: filtered,
+    });
+  }
+
+  if (req.method === 'POST') {
+    const body = req.body as
+      | { reportIds?: unknown; markAllFixed?: unknown; fixNote?: unknown }
+      | undefined;
+    const markAll = body?.markAllFixed === true;
+    const targetIds = Array.isArray(body?.reportIds)
+      ? new Set(body.reportIds.filter((id): id is string => typeof id === 'string'))
+      : new Set<string>();
+    const fixNote = scrubText(body?.fixNote || '', 160);
+    const nowISO = new Date().toISOString();
+
+    const allReports = await readStoredBugReports();
+    let updatedCount = 0;
+    const nextReports = allReports.map((report) => {
+      if (report.status === 'open' && (markAll || targetIds.has(report.id))) {
+        updatedCount += 1;
+        return {
+          ...report,
+          status: 'fixed' as const,
+          fixedAt: nowISO,
+          ...(fixNote ? { fixNote } : {}),
+        };
+      }
+      return report;
+    });
+
+    if (updatedCount > 0) {
+      await writeStoredBugReports(nextReports);
+    }
+
+    return res.status(200).json({ ok: true, updatedCount });
+  }
+
+  return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
 }
 
 // ============================================================================
@@ -914,6 +1244,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = getQueryString(req, 'action').toLowerCase();
 
   if (route === 'admin/vouchers') return handleAdminVouchers(req, res);
+  if (route === 'admin/bugs') return handleAdminBugs(req, res);
+  if (route === 'bug-hunters') return handleBugHunters(req, res);
   if (route === 'report-error') return handleReportError(req, res);
   if (route === 'backup') {
     if (action === 'sync') return handleBackupSync(req, res);
