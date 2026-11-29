@@ -159,6 +159,17 @@ export function useAppNavigation() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const backListener = CapApp.addListener('backButton', () => {
+      try {
+        if (typeof window !== 'undefined') {
+          const backEvent = new CustomEvent('tb:hardware-back', { cancelable: true });
+          window.dispatchEvent(backEvent);
+          if (backEvent.defaultPrevented) {
+            return;
+          }
+        }
+      } catch {
+        // Ignore custom event errors
+      }
       if (activeLessonNode) {
         setActiveLessonNode(null);
       } else if (view.name !== 'shell') {
@@ -281,6 +292,21 @@ export function useAppNavigation() {
     setView({ name: 'zombie-story' });
   }, []);
 
+  const openExam = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.history && normalizePath(window.location.pathname) !== '/exam') {
+          window.history.pushState({}, '', '/exam');
+        }
+        window.scrollTo(0, 0);
+      }
+    } catch {
+      // Ignore history errors
+    }
+    setLaunchGateOpen(false);
+    setView({ name: 'exam' });
+  }, []);
+
   const openLanding = useCallback(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -312,6 +338,7 @@ export function useAppNavigation() {
     openLiteracy,
     openStory,
     openZombieStory,
+    openExam,
     openLanding,
     modals: {
       shopOpen,

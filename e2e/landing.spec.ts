@@ -1,106 +1,217 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
-test('landing page renders correctly and has proper sections', async ({ page }) => {
-  await page.goto('/');
-
-  // Main heading is visible
-  await expect(page.locator('h1').first()).toBeVisible();
-
-  // Start CTA button is present and visible
-  const startBtn = page.getByRole('button', { name: /ابدأ رحلتك مجاناً|ابدأ دلوقتي|Start your journey for free/ }).first();
-  await expect(startBtn).toBeVisible();
-});
-
-test.describe('Landing Page mobile layout & navigation regressions', () => {
-  test.use({ viewport: { width: 360, height: 740 } });
-
-  test('renders cleanly on mobile 360x740 without overflow, sticks header on scroll, switches AR/EN, and syncs / <-> /app URLs', async ({ page }) => {
-    await page.addInitScript(() => {
-      window.localStorage.setItem('tb.ageGateCompleted', 'true');
-      window.localStorage.setItem('tb.onboardingComplete', 'true');
-      window.localStorage.setItem('tb.learner_mode', 'regular');
-      window.localStorage.setItem('tb.yt_nudge_dismissed_v1', 'true');
-      window.localStorage.setItem('tb.progressionState', JSON.stringify({
+async function seedReturningUser(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('tb.ageGateCompleted', 'true');
+    window.localStorage.setItem('tb.onboardingComplete', 'true');
+    window.localStorage.setItem('tb.mascotOnboardingSeen.v1', 'true');
+    window.localStorage.setItem('tb.launchGateSeen.v1', 'true');
+    window.localStorage.setItem('tb.userSetupDone.v1', 'true');
+    window.localStorage.setItem('tb.learner_mode', 'regular');
+    window.localStorage.setItem('tb.yt_nudge_dismissed_v1', 'true');
+    window.localStorage.setItem(
+      'tb.progressionState',
+      JSON.stringify({
         xp: 0,
         streak: 0,
         completedLessonIds: [],
         currentStage: 'A0',
-      }));
-    });
-
-    await page.goto('/');
-    await page.waitForLoadState('domcontentloaded');
-
-    // No orphaned static fallback sections outside #root
-    const extraBodyChildren = await page.evaluate(() =>
-      Array.from(document.body.children)
-        .filter((el) => el.id !== 'root' && el.tagName !== 'SCRIPT')
-        .map((el) => `${el.tagName}.${el.className}`)
+      })
     );
-    expect(extraBodyChildren).toEqual([]);
+    window.localStorage.setItem(
+      'tb.userPrefs.v1',
+      JSON.stringify({
+        version: 1,
+        targetLanguage: 'en',
+        preferredDoor: 'languages',
+        onboardingCompleted: true,
+      })
+    );
+  });
+}
 
-    // Positive gap between sticky navbar and first hero badge, and primary hero CTA above fold
-    const heroGeometry = await page.evaluate(() => {
-      const nav = document.querySelector('.egyptian-landing .nav')?.getBoundingClientRect();
-      const badge = document.querySelector('.egyptian-landing .hero-badge')?.getBoundingClientRect();
-      const cta = document.querySelector('.egyptian-landing .hero-cta .btn-gold')?.getBoundingClientRect();
-      return {
-        gapBelowNav: nav && badge ? badge.top - nav.bottom : -1,
-        ctaBottom: cta ? cta.bottom : 9999,
-        vh: window.innerHeight,
-      };
-    });
-    expect(heroGeometry.gapBelowNav).toBeGreaterThanOrEqual(12);
-    expect(heroGeometry.ctaBottom).toBeLessThanOrEqual(heroGeometry.vh);
+test('landing page renders zero-scroll mobile hub and primary CTA', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
 
-    // Helper asserting zero horizontal overflow across interactive elements & cards
-    const assertNoMobileOverflow = async () => {
-      const overflowing = await page.evaluate(() => {
-        const vw = window.innerWidth;
-        const hits: string[] = [];
-        document
-          .querySelectorAll('.egyptian-landing header *, .egyptian-landing a, .egyptian-landing button, .egyptian-landing .download-card, .egyptian-landing .feature-card, .egyptian-landing .step, .egyptian-landing input')
-          .forEach((el) => {
-            const r = el.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0 && (r.left < -1 || r.right > vw + 1)) {
-              hits.push(`${el.tagName}:${(el.textContent || '').trim().slice(0, 30)} (${Math.round(r.left)}..${Math.round(r.right)})`);
-            }
-          });
-        return hits;
+  await expect(page.locator('h1').first()).toBeVisible();
+  const startBtn = page.getByTestId('landing-start-learning-btn');
+  await expect(startBtn).toBeVisible();
+  await expect(page.getByTestId('landing-all-features-btn')).toBeVisible();
+});
+
+test.describe('Zero-scroll 100dvh mobile hub & All Features modal', () => {
+  const viewports = [
+    { name: 'Android compact (360x740)', width: 360, height: 740 },
+    { name: 'iOS iPhone (390x844)', width: 390, height: 844 },
+    { name: 'Android Pixel (411x866)', width: 411, height: 866 },
+    { name: 'Desktop (1280x800)', width: 1280, height: 800 },
+  ];
+
+  for (const vp of viewports) {
+    test(`fits cleanly inside 100dvh with zero scroll on ${vp.name}`, async ({ page }) => {
+      const consoleErrs: string[] = [];
+      const pageErrs: string[] = [];
+      page.on('console', (m) => {
+        if (m.type() === 'error') {
+          const text = m.text();
+          if (!text.includes('An SSL certificate error occurred when fetching the script.')) {
+            consoleErrs.push(text);
+          }
+        }
       });
-      expect(overflowing).toEqual([]);
-    };
+      page.on('pageerror', (e) => pageErrs.push(e.message));
 
-    await assertNoMobileOverflow();
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await seedReturningUser(page);
+      await page.goto('/');
+      await page.waitForLoadState('domcontentloaded');
 
-    // Sticky header remains pinned at top on scroll
-    await page.evaluate(() => window.scrollTo(0, 500));
-    await page.waitForTimeout(150);
-    const navTopAfterScroll = await page.evaluate(
-      () => document.querySelector('.egyptian-landing .nav')?.getBoundingClientRect().top ?? -999
-    );
-    expect(navTopAfterScroll).toBeGreaterThanOrEqual(-1);
-    expect(navTopAfterScroll).toBeLessThanOrEqual(2);
+      const metrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const cta = document.querySelector('[data-testid="landing-continue-returning-btn"], [data-testid="landing-start-learning-btn"]')?.getBoundingClientRect();
+        const menuBtn = document.querySelector('[data-testid="landing-all-features-btn"]')?.getBoundingClientRect();
+        const zombieBtn = document.querySelector('[data-testid="landing-zombie-story-btn"]')?.getBoundingClientRect();
+        return {
+          scrollHeight: doc.scrollHeight,
+          innerHeight: window.innerHeight,
+          scrollWidth: doc.scrollWidth,
+          innerWidth: window.innerWidth,
+          ctaBottom: cta?.bottom ?? 9999,
+          ctaHeight: cta?.height ?? 0,
+          menuBottom: menuBtn?.bottom ?? 9999,
+          menuHeight: menuBtn?.height ?? 0,
+          zombieHeight: zombieBtn?.height ?? 0,
+        };
+      });
 
-    // Mobile language toggle is visible and switches AR <-> EN cleanly without overflow
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const langBtn = page.locator('.egyptian-landing header button').nth(1);
-    await expect(langBtn).toBeVisible();
+      expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight + 2);
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+      expect(metrics.ctaBottom).toBeLessThanOrEqual(metrics.innerHeight);
+      expect(metrics.menuBottom).toBeLessThanOrEqual(metrics.innerHeight);
+      expect(metrics.ctaHeight).toBeGreaterThanOrEqual(48);
+      expect(metrics.menuHeight).toBeGreaterThanOrEqual(48);
+      expect(metrics.zombieHeight).toBeGreaterThanOrEqual(48);
+      expect(consoleErrs).toEqual([]);
+      expect(pageErrs).toEqual([]);
+    });
+  }
+
+  test('remains zero-overflow on 360x740 at 150% font scaling', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await seedReturningUser(page);
+    await page.goto('/');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '24px';
+    });
+    await page.waitForTimeout(100);
+
+    const metrics = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight + 2);
+  });
+
+  test('switches AR/EN cleanly, opens/closes modal (X, backdrop, Escape), and routes every modal link', async ({ page }) => {
+    const consoleErrs: string[] = [];
+    const pageErrs: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        const text = m.text();
+        // Self-signed localhost cert in vite preview rejects Service Worker script fetch
+        if (!text.includes('An SSL certificate error occurred when fetching the script.')) {
+          consoleErrs.push(text);
+        }
+      }
+    });
+    page.on('pageerror', (e) => pageErrs.push(e.message));
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await seedReturningUser(page);
+    await page.goto('/');
+
+    // Language toggle AR <-> EN
+    const langBtn = page.getByTestId('landing-lang-toggle');
+    await expect(page.locator('.egyptian-landing')).toHaveAttribute('dir', 'rtl');
     await langBtn.click();
     await expect(page.locator('.egyptian-landing')).toHaveAttribute('dir', 'ltr');
-    await assertNoMobileOverflow();
-
-    // Switch back to Arabic and launch app -> /app -> return home -> /
     await langBtn.click();
     await expect(page.locator('.egyptian-landing')).toHaveAttribute('dir', 'rtl');
 
-    await page.locator('.egyptian-landing header button.btn-primary').click();
-    await expect(page).toHaveURL(/\/app/);
+    // Open All Features modal and verify 48px+ tap targets & zero overflow
+    await page.getByTestId('landing-all-features-btn').click();
+    const modal = page.getByTestId('landing-all-features-modal');
+    await expect(modal).toBeVisible();
 
-    const homeBtn = page.locator('header button:has-text("الرئيسية"), header button:has-text("Home")').first();
-    await expect(homeBtn).toBeVisible({ timeout: 10000 });
-    await homeBtn.click();
-    await expect(page).toHaveURL(/\/(\?lang=(ar|en))?$/);
-    await expect(page.locator('.egyptian-landing')).toBeVisible();
+    const modalCheck = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('[data-testid^="menu-link-"]'));
+      const minHeight = Math.min(...cards.map((el) => el.getBoundingClientRect().height));
+      const overflowX = cards.some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < -1 || r.right > window.innerWidth + 1;
+      });
+      return { count: cards.length, minHeight, overflowX };
+    });
+    expect(modalCheck.count).toBe(14);
+    expect(modalCheck.minHeight).toBeGreaterThanOrEqual(48);
+    expect(modalCheck.overflowX).toBe(false);
+
+    // Close via X button
+    await page.getByTestId('all-features-close-btn').click();
+    await expect(modal).toBeHidden();
+
+    // Reopen and close via backdrop tap
+    await page.getByTestId('landing-all-features-btn').click();
+    await expect(modal).toBeVisible();
+    await modal.click({ position: { x: 10, y: 10 } });
+    await expect(modal).toBeHidden();
+
+    // Reopen and close via Escape
+    await page.getByTestId('landing-all-features-btn').click();
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // Test every route link in the modal
+    const routeChecks: Array<{ testId: string; expectUrl?: RegExp; expectSelector?: string }> = [
+      { testId: 'menu-link-languages', expectUrl: /\/app/ },
+      { testId: 'menu-link-lang-switcher', expectUrl: /\/app/, expectSelector: '#lang-modal-title' },
+      { testId: 'menu-link-story', expectUrl: /\/story/ },
+      { testId: 'menu-link-zombie-story', expectUrl: /\/zombie-story/ },
+      { testId: 'menu-link-quran', expectUrl: /\/quran/ },
+      { testId: 'menu-link-hadith', expectUrl: /\/hadith/ },
+      { testId: 'menu-link-nahw', expectUrl: /\/nahw/ },
+      { testId: 'menu-link-literacy', expectUrl: /\/literacy/ },
+      { testId: 'menu-link-exam', expectUrl: /\/exam/ },
+      { testId: 'menu-link-leaderboard', expectUrl: /\/app/, expectSelector: 'text=التحديات السريعة' },
+      { testId: 'menu-link-dictionary', expectUrl: /\/app/, expectSelector: 'input' },
+      { testId: 'menu-link-settings', expectUrl: /\/app/, expectSelector: 'button' },
+      { testId: 'menu-link-rescue', expectSelector: '[data-testid="rescue-sheet-modal"]' },
+    ];
+
+    for (const check of routeChecks) {
+      await page.goto('/');
+      await page.getByTestId('landing-all-features-btn').click();
+      await expect(page.getByTestId('landing-all-features-modal')).toBeVisible();
+      await page.getByTestId(check.testId).click();
+      if (check.expectUrl) {
+        await expect(page).toHaveURL(check.expectUrl);
+      }
+      if (check.expectSelector) {
+        await expect(page.locator(check.expectSelector).first()).toBeVisible({ timeout: 10000 });
+      }
+    }
+
+    // Verify tb.userPrefs.v1 targetLanguage was preserved cleanly
+    const savedPrefs = await page.evaluate(() => window.localStorage.getItem('tb.userPrefs.v1'));
+    expect(savedPrefs).toBeTruthy();
+    expect(JSON.parse(savedPrefs!).targetLanguage).toBe('en');
+
+    expect(consoleErrs).toEqual([]);
+    expect(pageErrs).toEqual([]);
   });
 });

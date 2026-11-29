@@ -118,6 +118,8 @@ export default function App() {
     openNahw,
     openLiteracy,
     openStory,
+    openZombieStory,
+    openExam,
     openLanding,
     modals,
   } = useAppNavigation();
@@ -351,6 +353,8 @@ export default function App() {
 
   const handleLaunchDiscoveryFeature = (featureId: DiscoveryFeatureId) => {
     recordFeatureVisit(featureId);
+    modals.setMascotOnboardingOpen(false);
+    modals.setUserSetupOpen(false);
     modals.setLaunchGateOpen(false);
     modals.setRescueOpen(false);
     setActiveLessonNode(null);
@@ -441,11 +445,103 @@ export default function App() {
   };
 
   if (view.name === 'landing') {
-    const returningLevel = hasSavedProgression() ? progression.currentLevelId || progression.currentStage || 'A1' : null;
+    const activeLevel = progression.currentLevelId || progression.currentStage || 'A1';
+    const returningLevel = hasSavedProgression() ? activeLevel : null;
+    const dismissLandingOverlays = () => {
+      modals.setMascotOnboardingOpen(false);
+      modals.setUserSetupOpen(false);
+      modals.setLaunchGateOpen(false);
+    };
+    const pushAppHistory = () => {
+      try {
+        if (typeof window !== 'undefined' && window.history) {
+          window.history.pushState({}, '', '/app');
+        }
+      } catch {}
+    };
+
     return (
       <GlobalErrorBoundary isArabic={isArabic}>
         <div className="landing-shell">
-          <LandingPage onLaunchApp={launchApp} isArabic={isArabic} returningLevel={returningLevel} />
+          <LandingPage
+            onLaunchApp={launchApp}
+            isArabic={isArabic}
+            returningLevel={returningLevel}
+            currentLevel={activeLevel}
+            targetLang={targetLang}
+            onOpenLanguages={() => {
+              dismissLandingOverlays();
+              pushAppHistory();
+              setView({ name: 'shell' });
+              modals.setLangSelectorOpen(true);
+            }}
+            onOpenStory={() => {
+              dismissLandingOverlays();
+              openStory();
+            }}
+            onOpenZombieStory={() => {
+              dismissLandingOverlays();
+              openZombieStory();
+            }}
+            onOpenQuran={() => {
+              dismissLandingOverlays();
+              openQuran();
+            }}
+            onOpenHadith={() => {
+              dismissLandingOverlays();
+              openHadith();
+            }}
+            onOpenNahw={() => {
+              dismissLandingOverlays();
+              openNahw();
+            }}
+            onOpenLiteracy={() => {
+              dismissLandingOverlays();
+              openLiteracy();
+            }}
+            onOpenExam={() => {
+              dismissLandingOverlays();
+              openExam();
+            }}
+            onOpenLeaderboard={() => {
+              dismissLandingOverlays();
+              pushAppHistory();
+              setActiveTab('arcade');
+              setView({ name: 'shell' });
+            }}
+            onOpenSettings={() => {
+              dismissLandingOverlays();
+              pushAppHistory();
+              setView({ name: 'preferences' });
+            }}
+            onOpenDictionary={() => {
+              dismissLandingOverlays();
+              pushAppHistory();
+              setView({ name: 'dictionary' });
+            }}
+            onOpenRescue={() => modals.setRescueOpen(true)}
+          />
+          <RescueSheetModal
+            isOpen={modals.rescueOpen}
+            isArabic={isArabic}
+            onClose={() => modals.setRescueOpen(false)}
+            onGoHomeDoor={() => {
+              setActiveLessonNode(null);
+              pushAppHistory();
+              modals.setMascotOnboardingOpen(false);
+              modals.setUserSetupOpen(false);
+              setView({ name: 'shell' });
+              modals.setLaunchGateOpen(true);
+            }}
+            onReplayOnboarding={() => {
+              setActiveLessonNode(null);
+              pushAppHistory();
+              modals.setLaunchGateOpen(false);
+              setView({ name: 'shell' });
+              modals.setMascotOnboardingOpen(true);
+            }}
+            onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
+          />
           <ErrorReportPrompt isArabic={isArabic} />
         </div>
       </GlobalErrorBoundary>
