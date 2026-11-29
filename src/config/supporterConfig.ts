@@ -4,6 +4,7 @@
 
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@sciamrsherif?sub_confirmation=1';
 export const YOUTUBE_CHANNEL_HANDLE = '@sciamrsherif';
+export const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb9ea0zHFxP1Ap5YnM2e';
 
 /**
  * Precalculated SHA-256 hashes of channel community passcodes (uppercase, trimmed).

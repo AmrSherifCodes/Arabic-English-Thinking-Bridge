@@ -69,6 +69,8 @@ import { preloadB2C1FlagshipModules } from './progression/cefrHierarchy';
 import { PathView } from './components/progression/PathView';
 import { PracticeHubView } from './components/progression/PracticeHubView';
 import { ProfileView } from './components/progression/ProfileView';
+import { CommsMissionRunner } from './features/commsTimeline/CommsMissionRunner';
+import type { CommsMission } from './features/commsTimeline/types';
 
 // Modular App Shell & Navigation (v10.4)
 import { TopScoreboardBar } from './app/TopScoreboardBar';
@@ -158,6 +160,7 @@ export default function App() {
   const { profile, saveProfile } = useUserProfile();
   const { sourceLang, targetLang, setPair } = useLanguagePair();
   const [progress, setProgress] = useState<UserProgress>(() => loadUserProgress());
+  const [activeCommsMission, setActiveCommsMission] = useState<CommsMission | null>(null);
   const [toastMsg, setToastMsg] = useState<React.ReactNode | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [showApkBanner, setShowApkBanner] = useState(false);
@@ -579,6 +582,7 @@ export default function App() {
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
             onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
             onOpenRescue={() => modals.setRescueOpen(true)}
+            onOpenShop={() => modals.setShopOpen(true)}
           />
 
           <main className={`flex-1 w-full max-w-[480px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
@@ -590,6 +594,7 @@ export default function App() {
                 activeTab={activeTab}
                 onSelectTab={setActiveTab}
                 onOpenWordBank={() => modals.setWordBankOpen(true)}
+                onOpenShop={() => modals.setShopOpen(true)}
               />
 
               <div className="lg:col-span-8 min-w-0">
@@ -628,6 +633,8 @@ export default function App() {
                     wordBankCount={wordBankCount}
                     isPro={true}
                     onToast={(msg) => showToast(T(msg, msg))}
+                    onOpenShop={() => modals.setShopOpen(true)}
+                    onSelectCommsMission={setActiveCommsMission}
                   />
                 )}
 
@@ -935,6 +942,43 @@ export default function App() {
       <ErwinChargeModal isOpen={showErwinModal} onClose={closeErwinModal} clickCount={clickCount} />
       <AlexandrianEasterEggModal isOpen={showAlexandrianModal} onClose={closeAlexandrianModal} />
       <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
+      {activeCommsMission && (
+        <CommsMissionRunner
+          mission={activeCommsMission}
+          isArabic={isArabic}
+          onClose={() => setActiveCommsMission(null)}
+          onMissionCompleted={({ mission, coinsEarned, xpEarned }) => {
+            if (xpEarned > 0) {
+              recordDailySelfBattleXp(xpEarned);
+              if (!progression.leagueOptOut && !progression.isUnder13) {
+                void syncLeaderboardXp({
+                  displayName: getSavedLeaderboardDisplayName(progression.anonymousAlias),
+                  xpDelta: xpEarned,
+                  streak: progression.streak || 0,
+                  hidden: false,
+                });
+              }
+            }
+            updateProgression((prev) => {
+              const stateWithStreak = updateStreakAndShields(prev);
+              return {
+                ...stateWithStreak,
+                xp: (stateWithStreak.xp || 0) + xpEarned,
+                weeklyXp: (stateWithStreak.weeklyXp || 0) + xpEarned,
+              };
+            });
+            showToast(
+              T(
+                `🎉 مهمة ${mission.letter} مكتملة! +${coinsEarned} 🪙 · +${xpEarned} XP`,
+                `🎉 Mission ${mission.letter} complete! +${coinsEarned} 🪙 · +${xpEarned} XP`
+              )
+            );
+          }}
+          onLaunchNextMission={(nextMission) => setActiveCommsMission(nextMission)}
+          onOpenShop={() => modals.setShopOpen(true)}
+          onToast={(ar, en) => showToast(T(ar, en))}
+        />
+      )}
       <UpdateBanner isArabic={isArabic} />
       <UpdateAvailableBanner isArabic={isArabic} />
       <AchievementToast isArabic={isArabic} />

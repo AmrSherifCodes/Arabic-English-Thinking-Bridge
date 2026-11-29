@@ -8,6 +8,7 @@ export const ALLOWED_EXTERNAL_HOSTS = [
   'paypal.com',
   'github.com',
   'youtube.com',
+  'whatsapp.com',
 ] as const;
 
 /**

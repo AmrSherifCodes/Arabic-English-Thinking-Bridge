@@ -1,4 +1,4 @@
-import { Github, Linkedin, Youtube, Heart, Twitter, Mail } from 'lucide-react';
+import { Github, Linkedin, Youtube, Heart, Twitter, Mail, MessageCircle } from 'lucide-react';
 
 const SOCIAL_LINKS = [
   {
@@ -6,6 +6,12 @@ const SOCIAL_LINKS = [
     href: 'https://www.youtube.com/@SciAmrSherif',
     Icon: Youtube,
     className: 'hover:border-red-300 hover:text-red-700 dark:hover:border-red-800 dark:hover:text-red-400'
+  },
+  {
+    label: 'WhatsApp Channel',
+    href: 'https://whatsapp.com/channel/0029Vb9ea0zHFxP1Ap5YnM2e',
+    Icon: MessageCircle,
+    className: 'hover:border-emerald-300 hover:text-emerald-700 dark:hover:border-emerald-800 dark:hover:text-emerald-400'
   },
   {
     label: 'GitHub',

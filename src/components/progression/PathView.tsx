@@ -37,6 +37,14 @@ import { useUiMode } from '../../utils/uiMode';
 import { GuideMode, LearnerTrack, getLearnerTrackMeta } from '../../utils/guideMode';
 import { ChestTier, StarRating, useEconomy } from '../../features/gamification/economy';
 import { ChestModal } from '../../features/gamification/ChestModal';
+import { CommsTimelineView } from '../../features/commsTimeline/CommsTimelineView';
+import { CommunityChannelsCard } from '../../features/commsTimeline/CommunityChannelsCard';
+import {
+  getTimelineProgressSummary,
+  toggleAllMissionsUnlocked,
+  useCommsTimeline,
+} from '../../features/commsTimeline/timelineEngine';
+import type { CommsMission } from '../../features/commsTimeline/types';
 import { JourneyBiomeBackdrop } from './JourneyBiomeBackdrop';
 import { speakUnified } from '../../utils/offlineTts';
 import { unlockAudio } from '../../utils/audio';
@@ -94,6 +102,8 @@ interface PathViewProps {
   wordBankCount?: number;
   isPro?: boolean;
   onToast?: (msg: string) => void;
+  onOpenShop?: () => void;
+  onSelectCommsMission?: (mission: CommsMission) => void;
 }
 
 type MapItem =
@@ -181,6 +191,8 @@ export function PathView({
   guideMode = 'egyptian_ar',
   isPro = false,
   onToast,
+  onOpenShop,
+  onSelectCommsMission,
 }: PathViewProps) {
   const trackMeta = getLearnerTrackMeta(learnerTrack);
   const trackLabel = isArabic
@@ -190,6 +202,8 @@ export function PathView({
     : trackMeta.labelEn;
   const [uiMode, setUiMode] = useUiMode();
   const { economy } = useEconomy();
+  const { timeline } = useCommsTimeline();
+  const [pathViewMode, setPathViewMode] = useState<'timeline' | 'classic'>('timeline');
   const [dictionaryVersion, setDictionaryVersion] = useState(0);
 
   // Modal Visibility States
@@ -507,19 +521,15 @@ export function PathView({
   // 1 clear 56px pill action per card, zero neon clutter.
   // ============================================================
   if (uiMode === 'simple') {
-    const activeTitle = nextLessonToPlay
-      ? isArabic
-        ? nextLessonToPlay.titleAr
-        : nextLessonToPlay.titleEn
-      : isArabic
-        ? 'الدرس الأول'
-        : 'First Lesson';
+    const timelineSummary = getTimelineProgressSummary(timeline, economy);
+    const activeMission = timelineSummary.currentMission;
+    const activeTitle = isArabic ? activeMission.titleAr : activeMission.titleEn;
 
     const speakEasyPrompt = () => {
       unlockAudio();
       const text = isArabic
-        ? `درسك الآن هو ${activeTitle}. اضغط على ابدأ الدرس الآن.`
-        : `Your lesson is ${activeTitle}. Tap Start Lesson Now.`;
+        ? `مهمتك الآن هي المحطة ${activeMission.letter}: ${activeTitle}. اضغط على ابدأ المهمة الآن.`
+        : `Your current A to Z mission is ${activeMission.letter}: ${activeTitle}. Tap Start Mission Now.`;
       void speakUnified({ text, lang: isArabic ? 'ar-EG' : 'en-US', rate: 0.85 });
     };
 
@@ -529,9 +539,9 @@ export function PathView({
         className="w-full max-w-md mx-auto flex flex-col gap-4 py-1 pb-10"
         dir={isArabic ? 'rtl' : 'ltr'}
       >
-        {/* Card 1: Active Lesson — Calm Primary Focus */}
+        {/* Card 1: Active A-Z Comms Mission — Calm Primary Focus */}
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 flex flex-col gap-5 text-start"
+          className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 flex flex-col gap-4 text-start"
           style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42)' }}
         >
           <div className="flex items-center justify-between gap-3">
@@ -539,12 +549,12 @@ export function PathView({
               <AmrGuide mood="welcome" isArabic={isArabic} size={64} />
               <div className="min-w-0">
                 <span className="text-[15px] font-bold text-emerald-300/90 block">
-                  {isArabic ? 'درسك الجاهز الآن' : 'Ready For You'}
+                  {isArabic
+                    ? `محطة التواصل ${activeMission.letter} · ${timelineSummary.completedCount}/${timelineSummary.totalCount}`
+                    : `Comms Mission ${activeMission.letter} · ${timelineSummary.completedCount}/${timelineSummary.totalCount}`}
                 </span>
                 <span className="text-[14px] text-[#94A3B8] block">
-                  {isArabic
-                    ? `${completedLevelCount} من ${allLevelLessons.length} دروس مكتملة`
-                    : `${completedLevelCount} of ${allLevelLessons.length} completed`}
+                  🪙 {economy.coins} · {isArabic ? 'العملات للمتعة فقط' : 'Coins are for fun'}
                 </span>
               </div>
             </div>
@@ -561,27 +571,63 @@ export function PathView({
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-[24px] font-bold text-[#F8FAFC] leading-relaxed break-words">
-              {activeTitle}
+            <h1 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed break-words">
+              {activeMission.emoji} {activeTitle}
             </h1>
-            <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
-              {isArabic
-                ? 'تمرين هادئ وواضح بالصوت — بدون استعجال.'
-                : 'A calm, clear audio lesson at your own pace.'}
+            <p className="text-[16px] text-[#CBD5E1] leading-relaxed">
+              {isArabic ? activeMission.briefingAr : activeMission.briefingEn}
             </p>
           </div>
 
           <button
             type="button"
             data-testid="easy-home-start-lesson"
-            onClick={handleLaunchActiveLesson}
+            onClick={() => (onSelectCommsMission ? onSelectCommsMission(activeMission) : handleLaunchActiveLesson())}
             className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition"
             style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
           >
             <Play size={22} className="fill-current shrink-0" />
-            <span>{isArabic ? 'ابدأ الدرس الآن' : 'Start Lesson Now'}</span>
+            <span>{isArabic ? `ابدأ المهمة ${activeMission.letter} الآن` : `Start Mission ${activeMission.letter}`}</span>
           </button>
+
+          <div className="grid grid-cols-2 gap-2">
+            {onOpenShop && (
+              <button
+                type="button"
+                onClick={onOpenShop}
+                className="min-h-[46px] px-3 rounded-2xl bg-[#1B2742] border border-amber-400/35 text-amber-200 font-bold text-xs cursor-pointer"
+              >
+                🪙 {isArabic ? 'متجر المتعة' : 'Fun Coin Shop'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const next = toggleAllMissionsUnlocked();
+                onToast?.(
+                  next.allMissionsUnlocked
+                    ? isArabic
+                      ? '🔓 تم فتح كل المهام مجاناً!'
+                      : '🔓 All missions unlocked free!'
+                    : isArabic
+                      ? '🧭 تم تفعيل التدرّج'
+                      : '🧭 Guided mode restored'
+                );
+              }}
+              className="min-h-[46px] px-3 rounded-2xl bg-[#1B2742] border border-cyan-400/35 text-cyan-200 font-bold text-xs cursor-pointer"
+            >
+              🔓 {timeline.allMissionsUnlocked
+                ? isArabic
+                  ? 'الكل مفتوح ✓'
+                  : 'All Unlocked ✓'
+                : isArabic
+                  ? 'افتح الكل مجاناً'
+                  : 'Unlock All Free'}
+            </button>
+          </div>
         </section>
+
+        <CommunityChannelsCard isArabic={isArabic} compact />
 
         {/* Interactive Story Mode Entry Card (Simple Mode) */}
         {onOpenStory && (() => {
@@ -702,6 +748,34 @@ export function PathView({
       style={{ maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
+      {pathViewMode === 'timeline' && onSelectCommsMission ? (
+        <CommsTimelineView
+          isArabic={isArabic}
+          progression={state}
+          onStartMission={onSelectCommsMission}
+          onOpenShop={() => onOpenShop?.()}
+          onSwitchToClassicPath={() => setPathViewMode('classic')}
+          onOpenToolsDrawer={() => setToolsDrawerOpen(true)}
+          onOpenStory={onOpenStory}
+          onToast={onToast}
+        />
+      ) : (
+      <>
+      {onSelectCommsMission && (
+        <div className="rounded-2xl p-3 bg-[#131C31] border border-emerald-400/35 flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-200">
+            {isArabic ? 'مسار الدروس الكلاسيكي (CEFR)' : 'Classic CEFR Lessons Path'}
+          </span>
+          <button
+            type="button"
+            data-testid="back-to-timeline-btn"
+            onClick={() => setPathViewMode('timeline')}
+            className="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#0B1120] font-black text-xs cursor-pointer"
+          >
+            {isArabic ? '← العودة لمسار A–Z' : '← Back to A–Z Timeline'}
+          </button>
+        </div>
+      )}
       {/* Unified Story World District Mission Card (Standard/Pro — Simple Mode stays calm above) */}
       <section
         data-testid="story-world-mission-card"
@@ -905,123 +979,6 @@ export function PathView({
           </div>
         )}
       </section>
-
-      {/* Practice & Tools Bottom Drawer — houses secondary modes without cluttering Home */}
-      {toolsDrawerOpen && (
-        <div
-          data-testid="path-tools-drawer-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label={isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
-          className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
-          onClick={() => setToolsDrawerOpen(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-3xl bg-[#131C31] border border-slate-400/25 p-5 pb-safe space-y-3.5 shadow-2xl text-start"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <div className="flex items-center gap-2">
-                <Wrench size={20} className="text-cyan-400 shrink-0" />
-                <h3 className="text-lg font-black text-[#F8FAFC]">
-                  {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setToolsDrawerOpen(false)}
-                aria-label={isArabic ? 'إغلاق' : 'Close'}
-                className="h-11 w-11 rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {onOpenLiveTranslator && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLiveTranslator(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>🎙️ {isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
-                </button>
-              )}
-              {onOpenTravelSprint && (
-                <button
-                  type="button"
-                  data-testid="path-travel-sprint-btn"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenTravelSprint(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-cyan-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>✈️ {isArabic ? 'تحدي السفر 21 يوم' : 'Travel Sprint'}</span>
-                  <span className="text-[11px] text-cyan-300">{travelReadinessPct}%</span>
-                </button>
-              )}
-              {onOpenLightningBlitz && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLightningBlitz(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>⚡ {isArabic ? 'تحدي 60 ثانية' : '60s Blitz'}</span>
-                </button>
-              )}
-              {onOpenWordBank && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenWordBank(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>🔖 {isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
-                  <span className="text-[11px] text-emerald-300">{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
-                </button>
-              )}
-              {onOpenLeaderboard && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLeaderboard(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>🏆 {isArabic ? 'لوحة الصدارة' : 'Leaderboard'}</span>
-                </button>
-              )}
-              {onOpenDictionary && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenDictionary(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>📖 {isArabic ? 'القاموس الناطق' : 'Dictionary'}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => { setToolsDrawerOpen(false); setPlacementOpen(true); }}
-                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-              >
-                <span>🎯 {isArabic ? 'تحديد المستوى' : '60s Level Test'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setToolsDrawerOpen(false); setNameForgeOpen(true); }}
-                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-              >
-                <span>✨ {nameForgeBtnLabel}</span>
-              </button>
-              {learnerTrack === 'teacher' && onOpenTeacherMode && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenTeacherMode(); }}
-                  className="col-span-2 min-h-[54px] p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>🏫 {isArabic ? 'افتح وضع المعلم' : 'Open Teacher Mode'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Phase Selector Pills (clean wrapping pills — zero horizontal scrollbar or text clipping) */}
       {currentLevelNode.phases.length > 1 && (
@@ -1366,6 +1323,125 @@ export function PathView({
           })}
         </div>
       </section>
+      </>
+      )}
+
+      {/* Practice & Tools Bottom Drawer — houses secondary modes without cluttering Home */}
+      {toolsDrawerOpen && (
+        <div
+          data-testid="path-tools-drawer-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
+          className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
+          onClick={() => setToolsDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-[#131C31] border border-slate-400/25 p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <div className="flex items-center gap-2">
+                <Wrench size={20} className="text-cyan-400 shrink-0" />
+                <h3 className="text-lg font-black text-[#F8FAFC]">
+                  {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setToolsDrawerOpen(false)}
+                aria-label={isArabic ? 'إغلاق' : 'Close'}
+                className="h-11 w-11 rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {onOpenLiveTranslator && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLiveTranslator(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🎙️ {isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
+                </button>
+              )}
+              {onOpenTravelSprint && (
+                <button
+                  type="button"
+                  data-testid="path-travel-sprint-btn"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenTravelSprint(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-cyan-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>✈️ {isArabic ? 'تحدي السفر 21 يوم' : 'Travel Sprint'}</span>
+                  <span className="text-[11px] text-cyan-300">{travelReadinessPct}%</span>
+                </button>
+              )}
+              {onOpenLightningBlitz && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLightningBlitz(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>⚡ {isArabic ? 'تحدي 60 ثانية' : '60s Blitz'}</span>
+                </button>
+              )}
+              {onOpenWordBank && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenWordBank(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🔖 {isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
+                  <span className="text-[11px] text-emerald-300">{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
+                </button>
+              )}
+              {onOpenLeaderboard && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenLeaderboard(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🏆 {isArabic ? 'لوحة الصدارة' : 'Leaderboard'}</span>
+                </button>
+              )}
+              {onOpenDictionary && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenDictionary(); }}
+                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>📖 {isArabic ? 'القاموس الناطق' : 'Dictionary'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { setToolsDrawerOpen(false); setPlacementOpen(true); }}
+                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>🎯 {isArabic ? 'تحديد المستوى' : '60s Level Test'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setToolsDrawerOpen(false); setNameForgeOpen(true); }}
+                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>✨ {nameForgeBtnLabel}</span>
+              </button>
+              {learnerTrack === 'teacher' && onOpenTeacherMode && (
+                <button
+                  type="button"
+                  onClick={() => { setToolsDrawerOpen(false); onOpenTeacherMode(); }}
+                  className="col-span-2 min-h-[54px] p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                >
+                  <span>🏫 {isArabic ? 'افتح وضع المعلم' : 'Open Teacher Mode'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* NameForge Modal */}
       {nameForgeOpen && (

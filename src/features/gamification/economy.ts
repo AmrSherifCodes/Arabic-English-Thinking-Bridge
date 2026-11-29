@@ -10,6 +10,145 @@ export const ECONOMY_UPDATED_EVENT = 'tb:economy-updated';
 export type StarRating = 0 | 1 | 2 | 3;
 export type ChestTier = 'wooden' | 'silver' | 'golden' | 'crown';
 export type AvatarFrameId = 'classic' | 'nile-gold' | 'emerald-crest' | 'obsidian-crown';
+export type PowerUpId = 'hint-pack' | 'shield-pack' | 'double-coin-boost';
+export type CommsBadgeId =
+  | 'rookie-signal'
+  | 'street-connector'
+  | 'global-envoy'
+  | 'boardroom-ace'
+  | 'zenith-master';
+
+export interface CoinTransaction {
+  id: string;
+  delta: number;
+  reasonAr: string;
+  reasonEn: string;
+  timestampISO: string;
+}
+
+export interface PowerUpDef {
+  id: PowerUpId;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  cost: number;
+  grantQty: number;
+}
+
+export const POWER_UPS: PowerUpDef[] = [
+  {
+    id: 'hint-pack',
+    icon: '💡',
+    nameAr: 'حزمة تلميحات (×3)',
+    nameEn: 'Hint Pack (×3)',
+    descAr: 'تحذف خياراً خاطئاً أو تضع الكلمة التالية في بناء الجملة داخل المهمة',
+    descEn: 'Eliminates a trap choice or places the next word chip during missions',
+    cost: 45,
+    grantQty: 3,
+  },
+  {
+    id: 'shield-pack',
+    icon: '🛡️',
+    nameAr: 'حزمة دروع الدقة (×2)',
+    nameEn: 'Accuracy Shield Pack (×2)',
+    descAr: 'تحمي دقتك تلقائياً عند أول خطأ في الجولة للحفاظ على 3 نجوم',
+    descEn: 'Auto-protects your accuracy on a mistake to keep your 3-star payout',
+    cost: 60,
+    grantQty: 2,
+  },
+  {
+    id: 'double-coin-boost',
+    icon: '⚡',
+    nameAr: 'مضاعف العملات (2×)',
+    nameEn: '2× Coin Boost',
+    descAr: 'يضاعف مكافأة عملات الجسر في مهمتك القادمة بالكامل',
+    descEn: 'Doubles your entire Bridge Coin payout on your next mission',
+    cost: 80,
+    grantQty: 1,
+  },
+];
+
+export const POWER_UP_MAP: Record<PowerUpId, PowerUpDef> = POWER_UPS.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<PowerUpId, PowerUpDef>
+);
+
+export interface CommsBadgeDef {
+  id: CommsBadgeId;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  cost: number;
+  accentColor: string;
+}
+
+export const COMMS_BADGES: CommsBadgeDef[] = [
+  {
+    id: 'rookie-signal',
+    icon: '📡',
+    nameAr: 'إشارة المبتدئ',
+    nameEn: 'Rookie Signal',
+    descAr: 'وسام البداية لأول تواصل حقيقي على خط A–Z',
+    descEn: 'Starter comms insignia for your first A–Z contact',
+    cost: 0,
+    accentColor: '#22D3EE',
+  },
+  {
+    id: 'street-connector',
+    icon: '☕',
+    nameAr: 'مُحاور الشارع',
+    nameEn: 'Street Connector',
+    descAr: 'تُتقن مواقف الشارع والمقهى والاتجاهات بدون تردد',
+    descEn: 'Handle cafés, markets, and street directions effortlessly',
+    cost: 90,
+    accentColor: '#10B981',
+  },
+  {
+    id: 'global-envoy',
+    icon: '✈️',
+    nameAr: 'مبعوث السفر',
+    nameEn: 'Global Envoy',
+    descAr: 'مستعد لكل مواقف المطارات والفنادق والطوارئ حول العالم',
+    descEn: 'Prepared for airports, hotels, and travel surprises worldwide',
+    cost: 160,
+    accentColor: '#38BDF8',
+  },
+  {
+    id: 'boardroom-ace',
+    icon: '💼',
+    nameAr: 'نجم الاجتماعات',
+    nameEn: 'Boardroom Ace',
+    descAr: 'مفاوضات ذكية ومقابلات عمل وعروض احترافية بالإنجليزية',
+    descEn: 'Sharp interviews, remote standups, and salary negotiations',
+    cost: 260,
+    accentColor: '#F59E0B',
+  },
+  {
+    id: 'zenith-master',
+    icon: '👑',
+    nameAr: 'قائد قمة Z',
+    nameEn: 'Zenith Summit Master',
+    descAr: 'أعلى وسام تواصل على مسار A ➔ Z من الطلاقة الأولى حتى القمة',
+    descEn: 'Highest A ➔ Z comms honor for full C1 diplomatic fluency',
+    cost: 400,
+    accentColor: '#A855F7',
+  },
+];
+
+export const COMMS_BADGE_MAP: Record<CommsBadgeId, CommsBadgeDef> = COMMS_BADGES.reduce(
+  (acc, badge) => {
+    acc[badge.id] = badge;
+    return acc;
+  },
+  {} as Record<CommsBadgeId, CommsBadgeDef>
+);
 
 export interface AvatarFrameDef {
   id: AvatarFrameId;
@@ -71,11 +210,17 @@ export const AVATAR_FRAME_MAP: Record<AvatarFrameId, AvatarFrameDef> = AVATAR_FR
 export interface EconomyState {
   coins: number;
   shields: number;
+  hintTokens: number;
+  doubleCoinBoosts: number;
+  fastTrackedMissionIds: string[];
   levelStars: Record<string, StarRating>;
   openedChests: string[];
   unlockedThemes: ThemeId[];
   unlockedFrames: AvatarFrameId[];
   equippedFrame: AvatarFrameId;
+  unlockedBadges: CommsBadgeId[];
+  equippedBadge: CommsBadgeId;
+  coinHistory: CoinTransaction[];
   lastDailyStreakDate?: string;
 }
 
@@ -93,15 +238,47 @@ export const THREE_STAR_BONUS_COINS = 20;
 export const DAILY_STREAK_COINS = 25;
 export const ARCADE_WIN_COINS = 40;
 
+export const MISSION_BASE_COINS = 35;
+export const MISSION_BOSS_BONUS_COINS = 45;
+export const MISSION_STAR_BONUS_COINS = 25;
+export const MISSION_FIRST_CLEAR_BONUS = 15;
+export const MISSION_FAST_TRACK_COST = 75;
+export const MISSION_BOSS_FAST_TRACK_COST = 120;
+
+const MAX_COIN_HISTORY = 40;
+
+function appendCoinTx(
+  history: CoinTransaction[],
+  delta: number,
+  reasonAr: string,
+  reasonEn: string
+): CoinTransaction[] {
+  if (delta === 0) return history;
+  const tx: CoinTransaction = {
+    id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    delta,
+    reasonAr,
+    reasonEn,
+    timestampISO: new Date().toISOString(),
+  };
+  return [tx, ...history].slice(0, MAX_COIN_HISTORY);
+}
+
 export function createDefaultEconomyState(): EconomyState {
   return {
     coins: 0,
     shields: 1,
+    hintTokens: 3,
+    doubleCoinBoosts: 0,
+    fastTrackedMissionIds: [],
     levelStars: {},
     openedChests: [],
     unlockedThemes: ['daylight-cyan'],
     unlockedFrames: ['classic'],
     equippedFrame: 'classic',
+    unlockedBadges: ['rookie-signal'],
+    equippedBadge: 'rookie-signal',
+    coinHistory: [],
   };
 }
 
@@ -126,14 +303,51 @@ export function loadEconomyState(): EconomyState {
         ? parsed.equippedFrame
         : 'classic';
 
+    const unlockedBadges = Array.isArray(parsed.unlockedBadges)
+      ? Array.from(
+          new Set<CommsBadgeId>([
+            'rookie-signal',
+            ...(parsed.unlockedBadges.filter((b): b is CommsBadgeId => b in COMMS_BADGE_MAP)),
+          ])
+        )
+      : defaults.unlockedBadges;
+
+    const equippedBadge: CommsBadgeId =
+      parsed.equippedBadge && unlockedBadges.includes(parsed.equippedBadge)
+        ? parsed.equippedBadge
+        : 'rookie-signal';
+
+    const coinHistory = Array.isArray(parsed.coinHistory)
+      ? parsed.coinHistory
+          .filter(
+            (tx): tx is CoinTransaction =>
+              Boolean(tx) &&
+              typeof tx === 'object' &&
+              typeof tx.id === 'string' &&
+              typeof tx.delta === 'number' &&
+              typeof tx.reasonAr === 'string' &&
+              typeof tx.reasonEn === 'string' &&
+              typeof tx.timestampISO === 'string'
+          )
+          .slice(0, MAX_COIN_HISTORY)
+      : [];
+
     return {
       coins: typeof parsed.coins === 'number' && Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins)) : defaults.coins,
       shields: typeof parsed.shields === 'number' && Number.isFinite(parsed.shields) ? Math.max(0, Math.floor(parsed.shields)) : defaults.shields,
+      hintTokens: typeof parsed.hintTokens === 'number' && Number.isFinite(parsed.hintTokens) ? Math.max(0, Math.floor(parsed.hintTokens)) : defaults.hintTokens,
+      doubleCoinBoosts: typeof parsed.doubleCoinBoosts === 'number' && Number.isFinite(parsed.doubleCoinBoosts) ? Math.max(0, Math.floor(parsed.doubleCoinBoosts)) : defaults.doubleCoinBoosts,
+      fastTrackedMissionIds: Array.isArray(parsed.fastTrackedMissionIds)
+        ? Array.from(new Set(parsed.fastTrackedMissionIds.filter((id): id is string => typeof id === 'string')))
+        : [],
       levelStars: parsed.levelStars && typeof parsed.levelStars === 'object' ? { ...parsed.levelStars } : {},
       openedChests: Array.isArray(parsed.openedChests) ? Array.from(new Set(parsed.openedChests)) : [],
       unlockedThemes,
       unlockedFrames,
       equippedFrame,
+      unlockedBadges,
+      equippedBadge,
+      coinHistory,
       lastDailyStreakDate: typeof parsed.lastDailyStreakDate === 'string' ? parsed.lastDailyStreakDate : undefined,
     };
   } catch {
@@ -187,6 +401,12 @@ export function awardLevelCompletion(
       ...prev.levelStars,
       [levelId]: bestStars,
     },
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coinsEarned,
+      `إتمام الدرس (${starsEarned}★)`,
+      `Lesson clear (${starsEarned}★)`
+    ),
   };
 
   saveEconomyState(next);
@@ -196,6 +416,66 @@ export function awardLevelCompletion(
     starsEarned,
     bestStars,
     upgradedToThreeStars,
+  };
+}
+
+export function awardMissionCompletion(
+  missionId: string,
+  accuracyPercent: number,
+  options: {
+    isBoss?: boolean;
+    useBoost?: boolean;
+    firstClear?: boolean;
+    titleAr?: string;
+    titleEn?: string;
+  } = {}
+): {
+  state: EconomyState;
+  coinsEarned: number;
+  starsEarned: 1 | 2 | 3;
+  bestStars: StarRating;
+  boostUsed: boolean;
+} {
+  const prev = loadEconomyState();
+  const starsEarned = calculateStarRating(accuracyPercent, false);
+  const prevStars: StarRating = prev.levelStars[missionId] || 0;
+  const bestStars: StarRating = Math.max(prevStars, starsEarned) as StarRating;
+
+  const rawCoins =
+    MISSION_BASE_COINS +
+    (options.isBoss ? MISSION_BOSS_BONUS_COINS : 0) +
+    (starsEarned === 3 ? MISSION_STAR_BONUS_COINS : 0) +
+    (options.firstClear ? MISSION_FIRST_CLEAR_BONUS : 0);
+
+  const boostUsed = Boolean(options.useBoost && prev.doubleCoinBoosts > 0);
+  const coinsEarned = boostUsed ? rawCoins * 2 : rawCoins;
+
+  const labelAr = options.titleAr ? `مهمة: ${options.titleAr}` : `مهمة تواصل (${starsEarned}★)`;
+  const labelEn = options.titleEn ? `Mission: ${options.titleEn}` : `Comms Mission (${starsEarned}★)`;
+
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins + coinsEarned,
+    doubleCoinBoosts: boostUsed ? Math.max(0, prev.doubleCoinBoosts - 1) : prev.doubleCoinBoosts,
+    levelStars: {
+      ...prev.levelStars,
+      [missionId]: bestStars,
+    },
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coinsEarned,
+      boostUsed ? `${labelAr} (2×)` : labelAr,
+      boostUsed ? `${labelEn} (2×)` : labelEn
+    ),
+  };
+
+  saveEconomyState(next);
+  return {
+    state: next,
+    coinsEarned,
+    starsEarned,
+    bestStars,
+    boostUsed,
   };
 }
 
@@ -212,6 +492,12 @@ export function awardDailyStreakCoins(
     ...prev,
     coins: prev.coins + coinsEarned,
     lastDailyStreakDate: dateKey,
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coinsEarned,
+      'مكافأة الدخول اليومي',
+      'Daily streak bonus'
+    ),
   };
   saveEconomyState(next);
   return { state: next, coinsEarned, awarded: true };
@@ -223,6 +509,12 @@ export function awardArcadeWinCoins(isPro = false): { state: EconomyState; coins
   const next: EconomyState = {
     ...prev,
     coins: prev.coins + coinsEarned,
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coinsEarned,
+      'فوز تحدي الأركيد',
+      'Arcade challenge win'
+    ),
   };
   saveEconomyState(next);
   return { state: next, coinsEarned };
@@ -286,6 +578,12 @@ export function openMilestoneChest(
     unlockedThemes: unlockedTheme
       ? Array.from(new Set<ThemeId>([...prev.unlockedThemes, unlockedTheme]))
       : prev.unlockedThemes,
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      coins,
+      `فتح صندوق (${tier})`,
+      `Opened ${tier} chest`
+    ),
   };
 
   saveEconomyState(next);
@@ -303,6 +601,120 @@ export function openMilestoneChest(
     },
     state: next,
   };
+}
+
+export function purchasePowerUp(
+  powerUpId: PowerUpId
+): { ok: boolean; reason?: 'insufficient_coins' | 'invalid_item'; state: EconomyState } {
+  const prev = loadEconomyState();
+  const def = POWER_UP_MAP[powerUpId];
+  if (!def) {
+    return { ok: false, reason: 'invalid_item', state: prev };
+  }
+  if (prev.coins < def.cost) {
+    return { ok: false, reason: 'insufficient_coins', state: prev };
+  }
+
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins - def.cost,
+    hintTokens: powerUpId === 'hint-pack' ? prev.hintTokens + def.grantQty : prev.hintTokens,
+    shields: powerUpId === 'shield-pack' ? prev.shields + def.grantQty : prev.shields,
+    doubleCoinBoosts:
+      powerUpId === 'double-coin-boost' ? prev.doubleCoinBoosts + def.grantQty : prev.doubleCoinBoosts,
+    coinHistory: appendCoinTx(prev.coinHistory, -def.cost, `شراء ${def.nameAr}`, `Bought ${def.nameEn}`),
+  };
+
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function consumeHintToken(): { ok: boolean; state: EconomyState } {
+  const prev = loadEconomyState();
+  if (prev.hintTokens <= 0) {
+    return { ok: false, state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    hintTokens: prev.hintTokens - 1,
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function consumeShield(): { ok: boolean; state: EconomyState } {
+  const prev = loadEconomyState();
+  if (prev.shields <= 0) {
+    return { ok: false, state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    shields: prev.shields - 1,
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function purchaseMissionFastTrack(
+  missionId: string,
+  cost = MISSION_FAST_TRACK_COST
+): { ok: boolean; reason?: 'already_unlocked' | 'insufficient_coins'; state: EconomyState } {
+  const prev = loadEconomyState();
+  if (prev.fastTrackedMissionIds.includes(missionId)) {
+    return { ok: true, reason: 'already_unlocked', state: prev };
+  }
+  const normalizedCost = Math.max(0, Math.floor(cost));
+  if (prev.coins < normalizedCost) {
+    return { ok: false, reason: 'insufficient_coins', state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins - normalizedCost,
+    fastTrackedMissionIds: [...prev.fastTrackedMissionIds, missionId],
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      -normalizedCost,
+      'فتح سريع لمهمة تواصل',
+      'Comms mission fast-track'
+    ),
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function purchaseCommsBadge(
+  badgeId: CommsBadgeId
+): { ok: boolean; reason?: 'already_unlocked' | 'insufficient_coins'; state: EconomyState } {
+  const prev = loadEconomyState();
+  const badge = COMMS_BADGE_MAP[badgeId];
+  if (!badge) {
+    return { ok: false, reason: 'insufficient_coins', state: prev };
+  }
+  if (prev.unlockedBadges.includes(badgeId)) {
+    const equipped: EconomyState = { ...prev, equippedBadge: badgeId };
+    saveEconomyState(equipped);
+    return { ok: true, reason: 'already_unlocked', state: equipped };
+  }
+  if (prev.coins < badge.cost) {
+    return { ok: false, reason: 'insufficient_coins', state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins - badge.cost,
+    unlockedBadges: Array.from(new Set<CommsBadgeId>([...prev.unlockedBadges, badgeId])),
+    equippedBadge: badgeId,
+    coinHistory: appendCoinTx(prev.coinHistory, -badge.cost, `شراء وسام ${badge.nameAr}`, `Bought badge: ${badge.nameEn}`),
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function equipCommsBadge(badgeId: CommsBadgeId): EconomyState {
+  const prev = loadEconomyState();
+  if (!prev.unlockedBadges.includes(badgeId)) return prev;
+  const next: EconomyState = { ...prev, equippedBadge: badgeId };
+  saveEconomyState(next);
+  return next;
 }
 
 export function purchaseThemeUnlock(
@@ -329,6 +741,7 @@ export function purchaseThemeUnlock(
     ...prev,
     coins: prev.coins - effectiveCost,
     unlockedThemes: Array.from(new Set<ThemeId>([...prev.unlockedThemes, themeId])),
+    coinHistory: appendCoinTx(prev.coinHistory, -effectiveCost, `فتح ثيم ${def.nameAr}`, `Unlocked theme: ${def.nameEn}`),
   };
   saveEconomyState(next);
   setActiveTheme(themeId);
@@ -359,6 +772,7 @@ export function purchaseAvatarFrame(
     coins: prev.coins - frame.cost,
     unlockedFrames: Array.from(new Set<AvatarFrameId>([...prev.unlockedFrames, frameId])),
     equippedFrame: frameId,
+    coinHistory: appendCoinTx(prev.coinHistory, -frame.cost, `شراء إطار ${frame.nameAr}`, `Bought frame: ${frame.nameEn}`),
   };
   saveEconomyState(next);
   return { ok: true, state: next };

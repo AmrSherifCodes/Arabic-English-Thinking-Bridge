@@ -16,6 +16,7 @@ describe('safeExternalUrl allowlist & opener safety', () => {
       'paypal.com',
       'github.com',
       'youtube.com',
+      'whatsapp.com',
     ]);
   });
 
@@ -25,6 +26,7 @@ describe('safeExternalUrl allowlist & opener safety', () => {
     assert.equal(isAllowedExternalHost('www.paypal.com'), true);
     assert.equal(isAllowedExternalHost('github.com'), true);
     assert.equal(isAllowedExternalHost('www.youtube.com'), true);
+    assert.equal(isAllowedExternalHost('whatsapp.com'), true);
     assert.equal(isAllowedExternalHost('YOUTUBE.COM.'), true);
 
     assert.equal(isAllowedExternalHost(''), false);

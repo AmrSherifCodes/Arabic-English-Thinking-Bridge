@@ -1,16 +1,19 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { Map, Gamepad2, BookOpen, User, BookmarkCheck, Flame, Trophy } from 'lucide-react';
+import { Map, Gamepad2, BookOpen, User, BookmarkCheck, Flame, Trophy, ShoppingBag, Shield, Lightbulb } from 'lucide-react';
 import { AmrGuide } from '../components/AmrGuide';
 import { QuestsView } from '../components/progression/QuestsView';
 import { LeagueView } from '../components/progression/LeagueView';
 import { HonoraryDebuggersBoard } from '../components/HonoraryDebuggersBoard';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
+import { useEconomy } from '../features/gamification/economy';
+import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
+import { CommunityChannelsCard } from '../features/commsTimeline/CommunityChannelsCard';
 import type { AppTab, AppView } from './useAppNavigation';
 
 const NAV_TABS = [
-  { id: 'path' as const, ar: 'الخريطة', en: 'Map', Icon: Map },
+  { id: 'path' as const, ar: 'المسار A–Z', en: 'A–Z Map', Icon: Map },
   { id: 'arcade' as const, ar: 'التحديات', en: 'Arcade', Icon: Gamepad2 },
   { id: 'practice' as const, ar: 'التدريب', en: 'Practice', Icon: BookOpen },
   { id: 'profile' as const, ar: 'ملفي', en: 'Profile', Icon: User },
@@ -23,6 +26,7 @@ export function DesktopSidebar({
   activeTab,
   onSelectTab,
   onOpenWordBank,
+  onOpenShop,
 }: {
   isArabic: boolean;
   progression: ProgressionState;
@@ -30,7 +34,12 @@ export function DesktopSidebar({
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   onOpenWordBank: () => void;
+  onOpenShop?: () => void;
 }) {
+  const { economy } = useEconomy();
+  const { timeline } = useCommsTimeline();
+  const summary = getTimelineProgressSummary(timeline, economy);
+
   return (
     <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 sticky top-[68px]">
       <div
@@ -54,10 +63,10 @@ export function DesktopSidebar({
       >
         <div className="flex items-center justify-between">
           <span className="text-xs font-black text-[#CBD5E1]">
-            {isArabic ? 'ملخص مستواك' : 'Level Summary'}
+            {isArabic ? 'مسار التواصل A–Z' : 'A–Z Comms Progress'}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#10B981] text-[#0B1120]">
-            {getActiveLevelLabel(progression)}
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#10B981] text-[#0B1120] tabular-nums">
+            {summary.completedCount}/{summary.totalCount} · {summary.currentMission.letter}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -76,6 +85,43 @@ export function DesktopSidebar({
             <div className="text-xl font-black text-[#22D3EE] mt-1">{progression.xp || 0}</div>
           </div>
         </div>
+        <div className="text-[11px] font-bold text-slate-400 flex items-center justify-between">
+          <span>{isArabic ? 'مستوى اللغة:' : 'Level:'}</span>
+          <span className="text-emerald-300 font-black">{getActiveLevelLabel(progression)}</span>
+        </div>
+      </div>
+
+      {/* Bridge Coins Wallet Card */}
+      <div
+        className="p-4 rounded-3xl border space-y-3 text-start"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🪙</span>
+            <span className="text-sm font-black text-[#FBBF24] tabular-nums">
+              {economy.coins} {isArabic ? 'عملة جسر' : 'Bridge Coins'}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px] font-black">
+            <span className="inline-flex items-center gap-0.5 text-emerald-300 tabular-nums">
+              <Shield size={12} /> {economy.shields}
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-cyan-300 tabular-nums">
+              <Lightbulb size={12} /> {economy.hintTokens}
+            </span>
+          </div>
+        </div>
+        {onOpenShop && (
+          <button
+            type="button"
+            onClick={onOpenShop}
+            className="w-full min-h-[42px] px-3 rounded-2xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/45 text-amber-200 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+          >
+            <ShoppingBag size={14} />
+            <span>{isArabic ? 'متجر العملات (للمتعة)' : 'Bridge Coin Shop'}</span>
+          </button>
+        )}
       </div>
 
       <button
@@ -127,6 +173,8 @@ export function DesktopSidebar({
           );
         })}
       </nav>
+
+      <CommunityChannelsCard isArabic={isArabic} compact />
     </aside>
   );
 }
