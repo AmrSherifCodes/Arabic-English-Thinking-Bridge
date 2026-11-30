@@ -101,11 +101,19 @@ export const Stage2Tashkeel: React.FC<Stage2TashkeelProps> = ({
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-4xl font-black text-amber-300 shrink-0">
+                  <div
+                    className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-4xl font-black text-amber-300 shrink-0"
+                    style={{ fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, serif" }}
+                  >
                     {lesson.sampleVowelized}
                   </div>
                   <div className="min-w-0 text-start">
-                    <h3 className="text-xl font-black text-[#F8FAFC]">{lesson.name}</h3>
+                    <h3
+                      className="text-xl font-black text-[#F8FAFC]"
+                      style={{ fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Readex Pro', 'Segoe UI', serif" }}
+                    >
+                      {lesson.name}
+                    </h3>
                     <p className="text-sm text-[#CBD5E1] leading-relaxed">{lesson.coachHint}</p>
                   </div>
                 </div>

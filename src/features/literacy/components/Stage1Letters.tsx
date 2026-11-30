@@ -110,6 +110,7 @@ export const Stage1Letters: React.FC<Stage1LettersProps> = ({
       LITERACY_COACH_LINES.praise[
         progress.practicedLetters.length % LITERACY_COACH_LINES.praise.length
       ];
+    setShowHintPopup(false);
     setToastMsg(praise);
     void speakCoach(praise);
 
@@ -118,6 +119,7 @@ export const Stage1Letters: React.FC<Stage1LettersProps> = ({
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMsg(null);
+      toastTimerRef.current = null;
     }, 2000);
 
     // Advance smoothly to the next letter when available
@@ -156,9 +158,9 @@ export const Stage1Letters: React.FC<Stage1LettersProps> = ({
             data-testid="literacy-stage1-hear-letter"
             onClick={handleSpeakLetter}
             aria-label={`اسمع حرف ${selectedLetter.name}`}
-            className="h-12 px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[#F8FAFC] inline-flex items-center justify-center gap-2 min-w-0 cursor-pointer active:scale-95 transition"
+            className="min-h-[48px] px-3.5 pt-1.5 pb-1 leading-normal rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[#F8FAFC] inline-flex items-center justify-center gap-2 min-w-0 cursor-pointer active:scale-95 transition"
           >
-            <span className="text-xl sm:text-2xl font-black leading-none text-emerald-300">
+            <span className="text-xl sm:text-2xl font-black leading-normal text-emerald-300">
               {selectedLetter.vowelized}
             </span>
             <span className="text-xs sm:text-sm font-black truncate">

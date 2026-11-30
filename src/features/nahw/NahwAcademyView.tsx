@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Compass,
   Lock,
+  Plus,
   Scale,
   Shield,
   Sparkles,
@@ -34,12 +35,13 @@ import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface NahwAcademyViewProps {
   onBack: () => void;
+  onOpenModules?: () => void;
   onOpenRescue?: () => void;
   onXpEarned?: (xp: number) => void;
   onToast?: (ar: string, en: string) => void;
 }
 
-export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: NahwAcademyViewProps) {
+export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarned, onToast }: NahwAcademyViewProps) {
   const [academyState, setAcademyState] = useState<NahwAcademyState>(() => loadNahwState());
   const [topTab, setTopTab] = useState<NahwTopTab>('road');
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
@@ -187,7 +189,19 @@ export function NahwAcademyView({ onBack, onOpenRescue, onXpEarned, onToast }: N
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-black text-amber-300">
+            {onOpenModules && (
+              <button
+                type="button"
+                data-testid="nahw-modules-btn"
+                onClick={onOpenModules}
+                aria-label="الأقسام"
+                className="min-h-[48px] px-3 rounded-2xl border border-slate-400/20 bg-[#131C31] hover:bg-[#1B2742] text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+              >
+                <Plus size={15} className="text-emerald-400 shrink-0" />
+                <span>الأقسام</span>
+              </button>
+            )}
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-black text-amber-300">
               <Zap size={14} />
               {academyState.totalNahwXp} نقطة
             </span>

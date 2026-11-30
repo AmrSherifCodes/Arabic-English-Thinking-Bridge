@@ -15,6 +15,7 @@ import {
   Loader2,
   MapPin,
   PlayCircle,
+  Plus,
   Search,
   Sparkles,
   Trash2,
@@ -57,6 +58,7 @@ import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface BukhariExplorerViewProps {
   onBack: () => void;
+  onOpenModules?: () => void;
   onOpenRescue?: () => void;
   onOpenNahw?: () => void;
   isArabic?: boolean;
@@ -68,6 +70,7 @@ const PAGE_SIZE = 25;
 
 export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   onBack,
+  onOpenModules,
   onOpenRescue,
   onOpenNahw,
   isArabic = true,
@@ -383,14 +386,26 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </div>
             </div>
 
-            {/* Sources & Credits Modal Trigger + Universal ؟ Rescue */}
+            {/* + الأقسام + Sources & Credits Modal Trigger + Universal ؟ Rescue */}
             <div className="flex items-center gap-1.5 shrink-0">
+              {onOpenModules && (
+                <button
+                  type="button"
+                  data-testid="bukhari-modules-btn"
+                  onClick={onOpenModules}
+                  aria-label={isArabic ? 'الأقسام' : 'Sections'}
+                  className="h-12 min-w-[48px] px-3 rounded-2xl border border-slate-500/30 bg-[#131C31] hover:bg-[#1B2742] text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                >
+                  <Plus size={15} className="text-emerald-400 shrink-0" />
+                  <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="bukhari-credits-btn"
                 onClick={() => setCreditsOpen(true)}
                 aria-label={isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
-                className="h-11 w-11 rounded-2xl border border-slate-500/30 bg-[#131C31] text-slate-300 hover:text-amber-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                className="h-12 w-12 rounded-2xl border border-slate-500/30 bg-[#131C31] text-slate-300 hover:text-amber-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
               >
                 <Info size={18} />
               </button>
@@ -788,7 +803,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       </span>
                     </h2>
                     <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/20 border border-amber-400/35 text-amber-200 shrink-0">
-                      {isArabic ? '١٣ ق.هـ ➔ ١١ هـ' : '13 BH → 11 AH'}
+                      {isArabic ? '١٣ ق.هـ - ١١ هـ' : '13 BH - 11 AH'}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">

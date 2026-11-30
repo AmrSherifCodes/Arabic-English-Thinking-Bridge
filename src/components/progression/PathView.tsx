@@ -939,8 +939,8 @@ export function PathView({
                   </div>
                   <p className="text-xs font-bold text-slate-300 truncate mt-0.5">
                     {isArabic
-                      ? `رحلة المسافر في ${storyCity.cityAr} (A0 ➔ C1) · اضغط على أي كلمة`
-                      : `Traveler’s Journey in ${storyCity.cityTarget} (A0 ➔ C1)`}
+                      ? `رحلة المسافر في ${storyCity.cityAr} (A0 - C1) · اضغط على أي كلمة`
+                      : `Traveler’s Journey in ${storyCity.cityTarget} (A0 - C1)`}
                   </p>
                 </div>
               </div>

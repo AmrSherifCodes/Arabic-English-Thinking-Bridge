@@ -162,7 +162,7 @@ export const Stage3Stitching: React.FC<Stage3StitchingProps> = ({
             </div>
           ) : (
             <p className="text-sm sm:text-base font-semibold text-[#94A3B8]">
-              دوس على الحروف فوق، أو دوس «اشبك الحروف» عشان تشوفهم بيتجمعوا
+              دوس على الحروف فوق، أو دوس «اشبك الحروف مع بعض» عشان تشوفهم بيتجمعوا
             </p>
           )}
         </div>

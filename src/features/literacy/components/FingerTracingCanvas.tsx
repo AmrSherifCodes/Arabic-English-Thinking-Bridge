@@ -199,9 +199,24 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       [drawGuideAndStrokes, height, notifyStrokeCount, studioMode]
     );
 
-    // Reset strokes when guideText changes
+    // Reset strokes when guideText changes; await document.fonts.ready before initial draw so Arabic glyphs never render as tofu
     useEffect(() => {
-      resizeCanvas(true);
+      let cancelled = false;
+      const drawNow = () => {
+        if (!cancelled) resizeCanvas(true);
+      };
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        if (document.fonts.status === 'loaded') {
+          drawNow();
+        } else {
+          void document.fonts.ready.then(drawNow);
+        }
+      } else {
+        drawNow();
+      }
+      return () => {
+        cancelled = true;
+      };
     }, [guideText, resizeCanvas]);
 
     // Responsive ResizeObserver in studioMode so canvas always fills 75-80%+ of viewport cleanly

@@ -493,8 +493,8 @@ export const ALL_ARABIC_LETTERS = LETTER_FAMILIES.flatMap((f) => f.letters);
 export const TASHKEEL_LESSONS: TashkeelLesson[] = [
   {
     id: 'fatha',
-    name: 'الفتحة ( َ )',
-    mark: 'َ',
+    name: 'الفتحة ( ◌َ )',
+    mark: '◌َ',
     coachHint: 'شرطة صغيرة فوق الحرف: افتح بقّك وانت بتنطق الحرف، زي بَ، كَ، فَ.',
     sampleBase: 'ب',
     sampleVowelized: 'بَ',
@@ -507,8 +507,8 @@ export const TASHKEEL_LESSONS: TashkeelLesson[] = [
   },
   {
     id: 'kasra',
-    name: 'الكسرة ( ِ )',
-    mark: 'ِ',
+    name: 'الكسرة ( ◌ِ )',
+    mark: '◌ِ',
     coachHint: 'شرطة صغيرة تحت الحرف: انزل بالصوت لتحت شوية كأنك بتبتسم، زي بِ، شِ، كِ.',
     sampleBase: 'ب',
     sampleVowelized: 'بِ',
@@ -521,8 +521,8 @@ export const TASHKEEL_LESSONS: TashkeelLesson[] = [
   },
   {
     id: 'damma',
-    name: 'الضمة ( ُ )',
-    mark: 'ُ',
+    name: 'الضمة ( ◌ُ )',
+    mark: '◌ُ',
     coachHint: 'واو صغيرة فوق الحرف: ضُم شفايفك لقدام وانت بتنطق، زي بُ، كُ، خُ.',
     sampleBase: 'ب',
     sampleVowelized: 'بُ',
@@ -643,24 +643,24 @@ export const MADD_GROUPS: MaddGroup[] = [
   },
   {
     id: 'sukoon',
-    title: 'السكون ( ْ )',
-    symbol: 'ـْ',
-    coachHint: 'دايرة صغيرة فوق الحرف معناها وقّف الصوت عليه واقرأه مع الحرف اللي قبله، زي بَيْت وشَمْس.',
+    title: 'السكون ( ◌ْ )',
+    symbol: '◌ْ',
+    coachHint: 'دايرة صغيرة فوق الحرف معناها وقّف الصوت عليه واقرأه مع الحرف اللي قبله، زي بَيْت وشَمْس وقَلْب.',
     words: [
       { id: 'madd-bayt', word: 'بَيْت', syllables: ['بَيْ', 'ت'], meaning: 'البيت' },
       { id: 'madd-shams', word: 'شَمْس', syllables: ['شَمْ', 'س'], meaning: 'شمس النهار' },
-      { id: 'madd-qamar', word: 'قَمَر', syllables: ['قَ', 'مَ', 'ر'], meaning: 'قمر الليل' },
+      { id: 'madd-qalb', word: 'قَلْب', syllables: ['قَ', 'لْ', 'ب'], meaning: 'قلب الإنسان' },
     ],
   },
 ];
 
 export const MADD_QUIZ: ListeningQuizItem[] = [
   { id: 'mq-1', targetWord: 'بَاب', targetHint: 'مد بالألف', options: ['بَاب', 'نُور', 'شَمْس'] },
-  { id: 'mq-2', targetWord: 'نُور', targetHint: 'مد بالواو', options: ['قَمَر', 'نُور', 'بَيْت'] },
+  { id: 'mq-2', targetWord: 'نُور', targetHint: 'مد بالواو', options: ['قَلْب', 'نُور', 'بَيْت'] },
   { id: 'mq-3', targetWord: 'سُوق', targetHint: 'مد بالواو', options: ['سُوق', 'بَاب', 'شَمْس'] },
   { id: 'mq-4', targetWord: 'بَيْت', targetHint: 'سكون على الياء', options: ['نُور', 'سُوق', 'بَيْت'] },
-  { id: 'mq-5', targetWord: 'شَمْس', targetHint: 'سكون على الميم', options: ['قَمَر', 'شَمْس', 'بَاب'] },
-  { id: 'mq-6', targetWord: 'قَمَر', targetHint: 'قمر الليل', options: ['قَمَر', 'بَيْت', 'سُوق'] },
+  { id: 'mq-5', targetWord: 'شَمْس', targetHint: 'سكون على الميم', options: ['قَلْب', 'شَمْس', 'بَاب'] },
+  { id: 'mq-6', targetWord: 'قَلْب', targetHint: 'سكون على اللام', options: ['قَلْب', 'بَيْت', 'سُوق'] },
 ];
 
 export const STREET_SIGNS: StreetSignItem[] = [

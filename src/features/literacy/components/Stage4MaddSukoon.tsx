@@ -85,11 +85,19 @@ export const Stage4MaddSukoon: React.FC<Stage4MaddSukoonProps> = ({
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-2xl font-black text-emerald-300 shrink-0">
+                  <div
+                    className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-2xl font-black text-emerald-300 shrink-0"
+                    style={{ fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, serif" }}
+                  >
                     {group.symbol}
                   </div>
                   <div className="min-w-0 text-start">
-                    <h3 className="text-lg sm:text-xl font-black text-[#F8FAFC]">{group.title}</h3>
+                    <h3
+                      className="text-lg sm:text-xl font-black text-[#F8FAFC]"
+                      style={{ fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Readex Pro', 'Segoe UI', serif" }}
+                    >
+                      {group.title}
+                    </h3>
                     <p className="text-sm text-[#CBD5E1] leading-relaxed">{group.coachHint}</p>
                   </div>
                 </div>

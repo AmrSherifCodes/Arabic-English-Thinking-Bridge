@@ -643,7 +643,7 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
                 onClick={onClose}
                 className="min-h-[52px] px-5 rounded-2xl bg-[#1B2742] border border-slate-400/25 text-[#F8FAFC] font-black text-sm flex items-center justify-center cursor-pointer"
               >
-                {isArabic ? 'العودة إلى مسار A ➔ Z' : 'Back to A ➔ Z Timeline'}
+                {isArabic ? 'العودة إلى مسار A-Z' : 'Back to A-Z Timeline'}
               </button>
             </div>
           </section>

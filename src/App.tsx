@@ -492,6 +492,7 @@ export default function App() {
             targetLang={targetLang}
             progression={progression}
             guideBadge={guideBadge}
+            onBack={backFromModule}
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
             onOpenScoreboard={() => setActiveTab('arcade')}
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}

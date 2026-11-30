@@ -281,6 +281,7 @@ export function LazyRouteOverlays({
           isArabic={isArabic}
           onOpenRescue={onOpenRescue}
           onBack={onModuleBack}
+          onOpenModules={() => modals.setLaunchGateOpen(true)}
           onSwitchToLanguages={onOpenLanguages}
         />
       )}
@@ -289,6 +290,7 @@ export function LazyRouteOverlays({
         <NahwAcademyView
           onOpenRescue={onOpenRescue}
           onBack={onModuleBack}
+          onOpenModules={() => modals.setLaunchGateOpen(true)}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
         />
@@ -300,6 +302,7 @@ export function LazyRouteOverlays({
           onOpenRescue={onOpenRescue}
           onOpenNahw={onOpenNahw}
           onBack={onModuleBack}
+          onOpenModules={() => modals.setLaunchGateOpen(true)}
         />
       )}
 
@@ -307,6 +310,7 @@ export function LazyRouteOverlays({
         <LiteracyHubView
           onOpenRescue={onOpenRescue}
           onBack={onModuleBack}
+          onOpenModules={() => modals.setLaunchGateOpen(true)}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
         />

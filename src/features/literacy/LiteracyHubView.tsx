@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Link2,
   PenTool,
+  Plus,
   Signpost,
   Sparkles,
   Volume2,
@@ -33,6 +34,7 @@ import { RescueHelpButton } from '../../components/RescueSheetModal';
 
 export interface LiteracyHubViewProps {
   onBack: () => void;
+  onOpenModules?: () => void;
   onOpenRescue?: () => void;
   onXpEarned?: (xp: number) => void;
   onToast?: (ar: string, en: string) => void;
@@ -58,6 +60,7 @@ function StageIcon({ id }: { id: LiteracyStageId }) {
 
 export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
   onBack,
+  onOpenModules,
   onOpenRescue,
   onXpEarned,
   onToast,
@@ -191,7 +194,22 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="min-h-[42px] px-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-black text-xs sm:text-sm flex items-center gap-1 shrink-0">
+            {onOpenModules && (
+              <button
+                type="button"
+                data-testid="literacy-modules-btn"
+                onClick={() => {
+                  stopLiteracyAudio();
+                  onOpenModules();
+                }}
+                aria-label="الأقسام"
+                className="min-h-[48px] px-3 rounded-2xl bg-[#131C31] hover:bg-[#1B2742] border border-slate-400/20 text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+              >
+                <Plus size={15} className="text-emerald-400 shrink-0" />
+                <span>الأقسام</span>
+              </button>
+            )}
+            <div className="hidden sm:flex min-h-[42px] px-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-black text-xs sm:text-sm items-center gap-1 shrink-0">
               <Award size={15} className="shrink-0" />
               <span>{progress.totalXp} نقطة</span>
             </div>

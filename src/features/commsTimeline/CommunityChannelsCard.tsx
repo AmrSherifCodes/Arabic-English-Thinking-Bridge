@@ -51,7 +51,7 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
         >
           <span className="flex items-center gap-2 min-w-0">
             <Youtube size={17} className="text-rose-400 shrink-0" />
-            <span className="truncate">
+            <span className="leading-snug">
               {isArabic
                 ? `قناة يوتيوب (${YOUTUBE_CHANNEL_HANDLE})`
                 : `YouTube (${YOUTUBE_CHANNEL_HANDLE})`}
@@ -69,7 +69,7 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
         >
           <span className="flex items-center gap-2 min-w-0">
             <MessageCircle size={17} className="text-emerald-400 shrink-0" />
-            <span className="truncate">
+            <span className="leading-snug">
               {isArabic ? 'قناة واتساب الرسمية' : 'Official WhatsApp Channel'}
             </span>
           </span>

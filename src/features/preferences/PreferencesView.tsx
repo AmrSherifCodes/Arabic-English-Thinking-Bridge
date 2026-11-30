@@ -282,17 +282,32 @@ export function PreferencesView({
           className="pref-header__back-btn min-h-[52px] px-4 font-black text-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
           aria-label={isArabic ? 'رجوع' : 'Back'}
         >
-          <span>{isArabic ? '→ رجوع' : '← Back'}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+            {isArabic ? (
+              <>
+                <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+              </>
+            ) : (
+              <>
+                <path d="M19 12H5" /><path d="m12 19-7-7 7-7" />
+              </>
+            )}
+          </svg>
+          <span>{isArabic ? 'رجوع' : 'Back'}</span>
         </button>
 
         <div className="pref-header__title-group">
           <h1 className="pref-header__title">{isArabic ? 'إعدادات التجربة والتفكير' : 'Preferences'}</h1>
-          <span className="pref-header__badge">
-            {(SOURCE_LANGUAGES[sourceLang]?.flag || (sourceLang.startsWith('ar') ? '🇪🇬' : '🇬🇧'))}{' '}
-            ➔{' '}
-            {TARGET_LANGUAGE_META[targetLang]
-              ? `${TARGET_LANGUAGE_META[targetLang].flag} ${TARGET_LANGUAGE_META[targetLang].nameNative}`
-              : targetLang.toUpperCase()}
+          <span className="pref-header__badge inline-flex items-center gap-1.5">
+            <span>{(SOURCE_LANGUAGES[sourceLang]?.flag || (sourceLang.startsWith('ar') ? '🇪🇬' : '🇬🇧'))}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={isArabic ? 'rotate-180 shrink-0' : 'shrink-0'}>
+              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+            </svg>
+            <span>
+              {TARGET_LANGUAGE_META[targetLang]
+                ? `${TARGET_LANGUAGE_META[targetLang].flag} ${TARGET_LANGUAGE_META[targetLang].nameNative}`
+                : targetLang.toUpperCase()}
+            </span>
           </span>
         </div>
 
@@ -335,8 +350,12 @@ export function PreferencesView({
               <span className="text-[10px] font-black uppercase tracking-wider text-success block">
                 {isArabic ? 'مسار التفكير النشط' : 'Active Thinking Bridge'}
               </span>
-              <h3 className="text-sm font-black text-text mt-0.5">
-                {sourceLang.toUpperCase()} ➔ {targetLang.toUpperCase()}
+              <h3 className="text-sm font-black text-text mt-0.5 inline-flex items-center gap-1.5" dir="ltr">
+                <span>{sourceLang.toUpperCase()}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+                <span>{targetLang.toUpperCase()}</span>
               </h3>
             </div>
             <button

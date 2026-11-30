@@ -95,8 +95,8 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
     onToast?.(
       next.allMissionsUnlocked
         ? isArabic
-          ? '🔓 تم فتح كل مهمات A ➔ Z مجاناً! استكشف أي محطة بحرية.'
-          : '🔓 All A ➔ Z missions unlocked free! Jump into any stop.'
+          ? '🔓 تم فتح كل مهمات A-Z مجاناً! استكشف أي محطة بحرية.'
+          : '🔓 All A-Z missions unlocked free! Jump into any stop.'
         : isArabic
           ? '🧭 تم تفعيل وضع التدرّج خطوة بخطوة.'
           : '🧭 Step-by-step progression mode restored.'
@@ -155,8 +155,8 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-                A ➔ Z
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 border border-emerald-400/40 text-emerald-300" dir="ltr">
+                A-Z
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 tabular-nums">
                 {summary.completedCount} / {summary.totalCount}
@@ -166,7 +166,7 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
               </span>
             </div>
             <h1 className="text-lg sm:text-xl font-black text-[#F8FAFC] leading-snug">
-              {isArabic ? 'مسار مهمات التواصل (A ➔ Z)' : 'A ➔ Z Comms Missions Timeline'}
+              {isArabic ? 'مسار مهمات التواصل (A-Z)' : 'A-Z Comms Missions Timeline'}
             </h1>
             <p className="text-xs font-medium text-slate-300">
               {isArabic

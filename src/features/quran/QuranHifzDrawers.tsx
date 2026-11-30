@@ -397,6 +397,166 @@ export function QuranWaqfTooltip({
 }
 
 /* ==========================================================================
+   3.5. Calm 6-Row Waqf (Pause Marks) Reference Drawer (Egyptian Arabic)
+   ========================================================================== */
+
+const WAQF_GUIDE_ROWS: ReadonlyArray<{
+  symbol: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  accent: string;
+}> = [
+  {
+    symbol: 'مـ',
+    nameAr: 'وقف لازم',
+    nameEn: 'Mandatory Stop',
+    descAr: 'لازم تقف هنا عشان المعنى ميتلخبطش لو وصلت الكلام ببعضه.',
+    descEn: 'Must stop here so the meaning does not become distorted.',
+    accent: '#EF4444',
+  },
+  {
+    symbol: 'لا',
+    nameAr: 'وقف ممنوع',
+    nameEn: 'Do Not Stop',
+    descAr: 'متقفش هنا، كمّل القراءة عشان المعنى يكتمل.',
+    descEn: 'Avoid stopping here; continue so the sentence meaning completes.',
+    accent: '#F59E0B',
+  },
+  {
+    symbol: 'قلى',
+    nameAr: 'الوقف أولى',
+    nameEn: 'Stopping Preferred',
+    descAr: 'الأحسن تقف هنا عشان المعنى يوضح، ولو وصلت جايز برضه.',
+    descEn: 'Stopping is preferred for clarity, though continuing is allowed.',
+    accent: '#10B981',
+  },
+  {
+    symbol: 'صلى',
+    nameAr: 'الوصل أولى',
+    nameEn: 'Continuing Preferred',
+    descAr: 'الأحسن تكمّل القراءة من غير وقف، ولو وقفت عشان النفس عادي.',
+    descEn: 'Continuing is preferred, though stopping for breath is permitted.',
+    accent: '#0EA5E9',
+  },
+  {
+    symbol: 'ج',
+    nameAr: 'وقف جائز',
+    nameEn: 'Permissible Stop',
+    descAr: 'براحتك، تقف أو توصل الاتنين زي بعض تماماً.',
+    descEn: 'Your choice — stopping and continuing are equally good.',
+    accent: '#8B5CF6',
+  },
+  {
+    symbol: 'ۛ ۛ',
+    nameAr: 'تعانق الوقف',
+    nameEn: 'Paired Stop',
+    descAr: 'لو وقفت على العلامة الأولى متقفش على التانية، ولو وصلت الأولى اقف على التانية.',
+    descEn: 'Stop at one of the two paired marks, not both.',
+    accent: '#EC4899',
+  },
+];
+
+export function QuranWaqfGuideDrawer({
+  open,
+  isArabic,
+  onClose,
+}: {
+  open: boolean;
+  isArabic: boolean;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      data-testid="quran-waqf-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isArabic ? 'دليل علامات الوقف' : 'Waqf Pause Marks Guide'}
+      className="fixed inset-0 z-50 flex items-end justify-center quran-sheet-backdrop"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl max-h-[82%] rounded-t-3xl border-t flex flex-col overflow-hidden shadow-2xl"
+        style={{
+          backgroundColor: 'var(--qs-surface)',
+          borderColor: 'var(--qs-border)',
+          color: 'var(--qs-ink)',
+        }}
+      >
+        <div
+          className="shrink-0 px-4 pt-3 pb-2.5 border-b flex items-center justify-between gap-2"
+          style={{ borderColor: 'var(--qs-border)' }}
+        >
+          <div>
+            <h2 className="text-sm sm:text-base font-black" style={{ color: 'var(--qs-ink)' }}>
+              {isArabic ? 'علامات الوقف في المصحف' : 'Quranic Pause Marks (Waqf)'}
+            </h2>
+            <p className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
+              {isArabic
+                ? 'اضغط على أي علامة وقف جوه الآية أو راجع الدليل السريع هنا'
+                : 'Tap any inline pause mark in a verse or review the quick guide here'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isArabic ? 'إغلاق' : 'Close'}
+            className="w-12 h-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--qs-surface-alt)',
+              borderColor: 'var(--qs-border)',
+              color: 'var(--qs-ink)',
+            }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-2">
+          {WAQF_GUIDE_ROWS.map((row) => (
+            <div
+              key={row.symbol}
+              className="rounded-2xl border px-3 py-2.5 flex items-center gap-3"
+              style={{
+                backgroundColor: 'var(--qs-bg)',
+                borderColor: 'var(--qs-border)',
+              }}
+            >
+              <span
+                className="w-12 h-12 rounded-xl border flex items-center justify-center text-xl font-black shrink-0"
+                style={{
+                  fontFamily: "'Amiri Quran', 'Amiri', serif",
+                  backgroundColor: 'var(--qs-surface-alt)',
+                  borderColor: row.accent,
+                  color: row.accent,
+                }}
+              >
+                {row.symbol}
+              </span>
+              <div className="min-w-0 flex-1 text-start">
+                <p className="text-xs sm:text-sm font-black" style={{ color: 'var(--qs-ink)' }}>
+                  {isArabic ? row.nameAr : row.nameEn}
+                </p>
+                <p
+                  className="text-xs leading-relaxed mt-0.5"
+                  style={{ color: 'var(--qs-ink-muted)' }}
+                >
+                  {isArabic ? row.descAr : row.descEn}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
    4. Mutashabihat Guardian Side-by-Side Diff Sheet
    ========================================================================== */
 

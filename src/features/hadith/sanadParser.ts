@@ -117,29 +117,29 @@ const SANAD_CONNECTOR_REGEX =
 
 const EDGE_PUNCTUATION_REGEX = /^[\s،,:؛.\-—–"«»()\[\]ـ]+|[\s،,:؛.\-—–"«»()\[\]ـ]+$/g;
 const HONORIFIC_REGEX =
-  /\s*(?:ـ\s*)?(?:رض[يى]\s+الله\s+عن(?:ه|ها|هما|هم)|عليه\s+السلام|صلى\s+الله\s+عليه\s+وسلم)(?:\s*ـ)?/g;
+  /\s*(?:ـ\s*)?(?:رض[يى]\s+الله\s+(?:تعال[يى]\s+)?عن(?:ه|ها|هما|هم)|عليه\s+السلام|صل[يى]\s+الله\s+عليه\s+وسلم)(?:\s*ـ)?/;
 
 function cleanDisplayFragment(raw: string): string {
   return raw.replace(EDGE_PUNCTUATION_REGEX, '').replace(/\s+/g, ' ').trim();
 }
 
 function cleanCompanionBadge(rawNarrator: string): string {
-  // Strip diacritics only to test honorific suffix position, or cleanly strip honorifics from display
+  // Strip honorifics (e.g., رضي الله عنه / عنها) and anything following them
   const { normalized, origIndex } = buildNormalizedIndexMap(rawNarrator);
   const honorificMatch = normalized.match(HONORIFIC_REGEX);
   let trimmed = rawNarrator;
-  if (honorificMatch && honorificMatch.index !== undefined) {
+  if (honorificMatch && typeof honorificMatch.index === 'number') {
     const cutAt = origIndex[honorificMatch.index];
     if (typeof cutAt === 'number' && cutAt > 2) {
       trimmed = rawNarrator.slice(0, cutAt);
     }
   }
-  // Also trim trailing clauses like "على المنبر" or "يقول" or "أنه قال"
+  // Split cleanly before أن / أنه / أنها / قال / قالت / يقول / على المنبر / سأل / كان (using Arabic-safe boundary)
   const normTrimmed = buildNormalizedIndexMap(trimmed);
   const trailingClause = normTrimmed.normalized.match(
-    /\s+(?:يقول|تقول|قال|قالت|انه|انها|علي\s+المنبر|سال|سالت)\b/
+    /(?:^|[\s،,:؛.\-—–])(?:ان|انه|انها|انهم|قال|قالت|فقال|فقالت|يقول|تقول|علي\s+المنبر|سال|سالت|سمع|سمعت|كان|كانت|اخبر|اخبرت|حدث|حدثت)(?=$|[\s،,:؛.\-—–"«»()\[\]])/
   );
-  if (trailingClause && trailingClause.index !== undefined) {
+  if (trailingClause && typeof trailingClause.index === 'number') {
     const cutAt = normTrimmed.origIndex[trailingClause.index];
     if (typeof cutAt === 'number' && cutAt > 2) {
       trimmed = trimmed.slice(0, cutAt);

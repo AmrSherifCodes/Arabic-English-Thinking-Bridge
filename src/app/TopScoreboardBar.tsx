@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { SlidersHorizontal, Sparkles, LayoutGrid, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, SlidersHorizontal, Sparkles, LayoutGrid, Plus } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
@@ -21,6 +21,7 @@ export interface TopScoreboardBarProps {
   targetLang: TargetLanguage;
   progression: ProgressionState;
   guideBadge: GuideBadgeInfo;
+  onBack?: () => void;
   onOpenLevelSwitcher: () => void;
   onOpenScoreboard: () => void;
   onOpenModePopover: () => void;
@@ -30,15 +31,14 @@ export interface TopScoreboardBarProps {
 }
 
 /**
- * Clean single-row 56px Midnight Navy Scoreboard HUD.
- * - Standard/Pro: compact + الأقسام modules switcher, Active Language+Level, Streak+XP, Bridge Coins, and Universal ؟ Rescue button.
- * - Simple Mode (الوضع البسيط): Calm, uncluttered top bar with + الأقسام + Coins + 1-tap switch + Universal ؟ Rescue button.
+ * Clean single-row Midnight Navy Scoreboard HUD unified with all 5 module headers:
+ * RTL-correct back arrow, module title, + الأقسام switcher, active Language+Level pill, XP/Coins, and Rescue.
  */
 export function TopScoreboardBar({
   isArabic,
   targetLang,
   progression,
-  guideBadge,
+  onBack,
   onOpenLevelSwitcher,
   onOpenScoreboard,
   onOpenModePopover,
@@ -63,16 +63,35 @@ export function TopScoreboardBar({
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        <div className="h-[60px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
-          {/* RTL Start: + الأقسام modules switcher + Coins */}
-          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+        <div className="h-[60px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap overflow-hidden">
+          {/* RTL Start: Back + Module Title + + الأقسام */}
+          <div className="flex items-center gap-1.5 min-w-0">
+            {onBack && (
+              <button
+                type="button"
+                data-testid="hud-back-btn"
+                onClick={onBack}
+                aria-label={isArabic ? 'رجوع' : 'Back'}
+                className="h-12 w-12 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+                style={{
+                  backgroundColor: '#131C31',
+                  borderColor: 'rgba(148, 163, 184, 0.24)',
+                  color: '#F8FAFC',
+                }}
+              >
+                {isArabic ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
+              </button>
+            )}
+            <span className="text-sm font-black text-[#F8FAFC] truncate">
+              {isArabic ? 'اللغات' : 'Languages'}
+            </span>
             {onOpenHomeDoor && (
               <button
                 type="button"
                 data-testid="hud-modules-btn"
                 onClick={onOpenHomeDoor}
                 aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                className="h-[40px] sm:h-[42px] px-2.5 sm:px-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
+                className="h-[42px] px-2.5 sm:px-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98] shrink-0"
                 style={{
                   backgroundColor: '#131C31',
                   borderColor: 'rgba(148, 163, 184, 0.24)',
@@ -83,22 +102,6 @@ export function TopScoreboardBar({
                 <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
               </button>
             )}
-
-            <button
-              type="button"
-              data-testid="hud-coins-pill"
-              onClick={onOpenShop}
-              aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="h-[40px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border text-xs font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
-              style={{
-                backgroundColor: '#131C31',
-                borderColor: 'rgba(245, 158, 11, 0.45)',
-                color: '#FBBF24',
-              }}
-            >
-              <span>🪙</span>
-              <span className="tabular-nums">{economy.coins}</span>
-            </button>
           </div>
 
           {/* RTL End: Standard toggle + Settings + Universal ؟ Rescue */}
@@ -151,33 +154,57 @@ export function TopScoreboardBar({
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
-      <div className="h-[56px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
-        {/* 1. + الأقسام modules switcher + Active Language & Level Pill */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {onOpenHomeDoor && (
+      <div className="h-[60px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
+        {/* 1. Unified Module Header: RTL Back + Title + + الأقسام switcher */}
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
+          {onBack && (
             <button
               type="button"
-              data-testid="hud-modules-btn"
-              onClick={onOpenHomeDoor}
-              aria-label={isArabic ? 'الأقسام' : 'Sections'}
-              className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+              data-testid="hud-back-btn"
+              onClick={onBack}
+              aria-label={isArabic ? 'رجوع' : 'Back'}
+              className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
                 borderColor: 'var(--border)',
                 color: '#F8FAFC',
               }}
             >
-              <Plus size={16} className="text-emerald-400 shrink-0" />
-              <span className="hidden sm:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
+              {isArabic ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
             </button>
           )}
 
+          <span className="text-xs sm:text-sm font-black text-[#F8FAFC] whitespace-nowrap">
+            {isArabic ? 'اللغات' : 'Languages'}
+          </span>
+
+          {onOpenHomeDoor && (
+            <button
+              type="button"
+              data-testid="hud-modules-btn"
+              onClick={onOpenHomeDoor}
+              aria-label={isArabic ? 'الأقسام' : 'Sections'}
+              className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+              style={{
+                backgroundColor: '#131C31',
+                borderColor: 'var(--border)',
+                color: '#F8FAFC',
+              }}
+            >
+              <Plus size={15} className="text-emerald-400 shrink-0" />
+              <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* 2. Active Language & Level Switcher + Live XP & Coins */}
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
           <button
             type="button"
             data-testid="hud-level-pill"
             onClick={onOpenLevelSwitcher}
             aria-label={isArabic ? 'تبديل اللغة والمستوى' : 'Switch Language & Level'}
-            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-1.5 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[40px] h-[40px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               color: '#F8FAFC',
@@ -189,24 +216,21 @@ export function TopScoreboardBar({
             </span>
             <span className="text-[#10B981]">{activeLevelLabel}</span>
           </button>
-        </div>
 
-        {/* 2. Live Streak + Daily XP Pill + Bridge Coins Pill */}
-        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
           <button
             type="button"
             data-testid="hud-scoreboard-pill"
             onClick={onOpenScoreboard}
             aria-label={isArabic ? 'لوحة الصدارة وتحدي اليوم' : 'Scoreboard & Daily Self-Battle'}
-            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-1.5 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap min-w-0 truncate cursor-pointer transition active:scale-[0.98]"
+            className="hidden sm:flex min-h-[42px] h-[42px] px-2.5 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap min-w-0 truncate cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               borderColor: 'rgba(34, 211, 238, 0.35)',
               color: '#F8FAFC',
             }}
           >
-            <span className="hidden sm:inline shrink-0">🔥 {progression.streak || 0}</span>
-            <span className="hidden sm:inline opacity-40 shrink-0">·</span>
+            <span className="shrink-0">🔥 {progression.streak || 0}</span>
+            <span className="opacity-40 shrink-0">·</span>
             <span className="text-[#22D3EE] truncate tabular-nums">⚡ {progression.xp || 0}</span>
           </button>
 
@@ -215,7 +239,7 @@ export function TopScoreboardBar({
             data-testid="hud-coins-pill"
             onClick={onOpenShop}
             aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[40px] h-[40px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: '#131C31',
               borderColor: 'rgba(245, 158, 11, 0.45)',
@@ -227,7 +251,7 @@ export function TopScoreboardBar({
           </button>
         </div>
 
-        {/* 3. Right Controls: Simple Toggle + Mode/Settings + Universal ؟ Rescue */}
+        {/* 3. Right Controls: Simple Toggle + Universal ؟ Rescue */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
@@ -235,7 +259,7 @@ export function TopScoreboardBar({
             onClick={() => setUiMode('simple')}
             aria-label={isArabic ? 'تفعيل الوضع البسيط' : 'Enable Simple Mode'}
             title={isArabic ? 'الوضع البسيط الهادئ' : 'Calm Simple Mode'}
-            className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="hidden sm:flex min-h-[42px] h-[42px] px-2.5 rounded-2xl border items-center justify-center gap-1 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: 'rgba(16, 185, 129, 0.1)',
               borderColor: 'rgba(16, 185, 129, 0.32)',
@@ -243,25 +267,7 @@ export function TopScoreboardBar({
             }}
           >
             <Sparkles size={14} className="shrink-0" />
-            <span className="hidden sm:inline">{isArabic ? 'بسيط' : 'Simple'}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hud-mode-pill"
-            onClick={onOpenModePopover}
-            aria-label={isArabic ? 'الوضع والإعدادات' : 'Mode & Settings'}
-            title={isArabic ? guideBadge.fullLabelAr : guideBadge.fullLabelEn}
-            className="min-h-[38px] min-w-[38px] h-[38px] sm:min-h-[42px] sm:min-w-[42px] sm:h-[42px] px-1.5 sm:px-2 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
-            style={{
-              backgroundColor: '#131C31',
-              borderColor: 'var(--border)',
-              color: '#F8FAFC',
-            }}
-          >
-            <span aria-hidden="true" className="text-sm leading-none">
-              {guideBadge.icon}
-            </span>
+            <span>{isArabic ? 'بسيط' : 'Simple'}</span>
           </button>
 
           {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
