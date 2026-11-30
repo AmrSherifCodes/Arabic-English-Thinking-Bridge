@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { SlidersHorizontal, Sparkles, LayoutGrid, Home } from 'lucide-react';
+import { SlidersHorizontal, Sparkles, LayoutGrid, Plus } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
@@ -31,8 +31,8 @@ export interface TopScoreboardBarProps {
 
 /**
  * Clean single-row 56px Midnight Navy Scoreboard HUD.
- * - Standard/Pro: 1-tap الرئيسية Home switcher, Active Language+Level, Streak+XP, Bridge Coins, and Universal ؟ Rescue button.
- * - Simple Mode (الوضع البسيط): Calm, uncluttered top bar with الرئيسية + Coins + 1-tap switch + Universal ؟ Rescue button.
+ * - Standard/Pro: compact + الأقسام modules switcher, Active Language+Level, Streak+XP, Bridge Coins, and Universal ؟ Rescue button.
+ * - Simple Mode (الوضع البسيط): Calm, uncluttered top bar with + الأقسام + Coins + 1-tap switch + Universal ؟ Rescue button.
  */
 export function TopScoreboardBar({
   isArabic,
@@ -63,15 +63,15 @@ export function TopScoreboardBar({
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        <div className="h-[60px] max-w-[480px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
-          {/* RTL Start: 1-tap الرئيسية Home Switcher + Coins */}
+        <div className="h-[60px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2.5 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
+          {/* RTL Start: + الأقسام modules switcher + Coins */}
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
             {onOpenHomeDoor && (
               <button
                 type="button"
-                data-testid="hud-home-door-btn"
+                data-testid="hud-modules-btn"
                 onClick={onOpenHomeDoor}
-                aria-label={isArabic ? 'الرئيسية' : 'Home'}
+                aria-label={isArabic ? 'الأقسام' : 'Sections'}
                 className="h-[40px] sm:h-[42px] px-2.5 sm:px-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition active:scale-[0.98]"
                 style={{
                   backgroundColor: '#131C31',
@@ -79,8 +79,8 @@ export function TopScoreboardBar({
                   color: '#F8FAFC',
                 }}
               >
-                <Home size={15} className="text-emerald-400 shrink-0" />
-                <span>{isArabic ? 'الرئيسية' : 'Home'}</span>
+                <Plus size={16} className="text-emerald-400 shrink-0" />
+                <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
               </button>
             )}
 
@@ -151,15 +151,15 @@ export function TopScoreboardBar({
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
-      <div className="h-[56px] max-w-[480px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
-        {/* 1. 1-Tap الرئيسية Home Switcher + Active Language & Level Pill */}
+      <div className="h-[56px] max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-2 flex-nowrap overflow-hidden">
+        {/* 1. + الأقسام modules switcher + Active Language & Level Pill */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenHomeDoor && (
             <button
               type="button"
-              data-testid="hud-home-door-btn"
+              data-testid="hud-modules-btn"
               onClick={onOpenHomeDoor}
-              aria-label={isArabic ? 'الرئيسية' : 'Home'}
+              aria-label={isArabic ? 'الأقسام' : 'Sections'}
               className="min-h-[38px] h-[38px] sm:min-h-[42px] sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: '#131C31',
@@ -167,8 +167,8 @@ export function TopScoreboardBar({
                 color: '#F8FAFC',
               }}
             >
-              <Home size={15} className="text-emerald-400 shrink-0" />
-              <span className="hidden sm:inline">{isArabic ? 'الرئيسية' : 'Home'}</span>
+              <Plus size={16} className="text-emerald-400 shrink-0" />
+              <span className="hidden sm:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
             </button>
           )}
 

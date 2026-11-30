@@ -1,0 +1,361 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Capacitor } from '@capacitor/core';
+import {
+  BookOpen,
+  Check,
+  Download,
+  GraduationCap,
+  Languages,
+  Minus,
+  PenLine,
+  Plus,
+  ScrollText,
+  Settings,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
+
+const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
+  languages: Languages,
+  quran: BookOpen,
+  hadith: ScrollText,
+  nahw: PenLine,
+  literacy: GraduationCap,
+};
+
+const ACCENT = '#10B981';
+
+function label(id: ModuleId, isArabic: boolean) {
+  return isArabic ? MODULE_META[id].ar : MODULE_META[id].en;
+}
+
+interface TileProps {
+  id: ModuleId;
+  isArabic: boolean;
+  selected?: boolean;
+  onClick: () => void;
+  className?: string;
+  pressable?: boolean;
+}
+
+function ModuleTile({ id, isArabic, selected = false, onClick, className = '', pressable = false }: TileProps) {
+  const Icon = MODULE_ICONS[id];
+  return (
+    <button
+      type="button"
+      data-testid={`module-tile-${id}`}
+      onClick={onClick}
+      aria-pressed={pressable ? selected : undefined}
+      className={`relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 flex flex-col items-center justify-center gap-2 md:gap-3 p-3 cursor-pointer transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${className}`}
+      style={{
+        backgroundColor: selected ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface)',
+        borderColor: selected ? ACCENT : 'var(--border)',
+        color: 'var(--ink)',
+      }}
+    >
+      <Icon
+        aria-hidden="true"
+        className="w-9 h-9 md:w-11 md:h-11 shrink-0 [@media(max-height:460px)]:hidden"
+        style={{ color: selected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }}
+        strokeWidth={1.75}
+      />
+      <span className="text-lg md:text-xl font-black leading-tight text-center">{label(id, isArabic)}</span>
+      {pressable && selected && (
+        <span
+          aria-hidden="true"
+          className="absolute top-2.5 start-2.5 w-6 h-6 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: ACCENT, color: '#04130D' }}
+        >
+          <Check size={14} strokeWidth={3} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** Compact header control that opens the modules sheet. */
+export function ModulesButton({ isArabic, onClick }: { isArabic: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-testid="modules-btn"
+      onClick={onClick}
+      aria-label={isArabic ? 'الأقسام' : 'Sections'}
+      className="h-12 min-h-[48px] px-3.5 rounded-2xl border inline-flex items-center gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+    >
+      <Plus size={16} style={{ color: ACCENT }} className="shrink-0" />
+      <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* First-visit picker: one zero-scroll 100dvh screen.                  */
+/* ------------------------------------------------------------------ */
+
+export interface ModulePickerProps {
+  isArabic: boolean;
+  initialSelection?: readonly ModuleId[];
+  onConfirm: (ids: ModuleId[]) => void;
+}
+
+export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: ModulePickerProps) {
+  const [picked, setPicked] = useState<ModuleId[]>(() => [...initialSelection]);
+  const toggle = (id: ModuleId) =>
+    setPicked((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
+
+  return (
+    <div
+      data-testid="module-picker"
+      className="tb-entry-screen flex flex-col"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
+    >
+      <div className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col md:justify-center gap-4 md:gap-10">
+        <h1 className="text-center text-2xl sm:text-3xl md:text-5xl font-black leading-tight pt-2 md:pt-0">
+          {isArabic ? 'اختار اللي تحب يكون في تطبيقك' : 'Choose what lives in your app'}
+        </h1>
+
+        <div
+          role="group"
+          aria-label={isArabic ? 'الأقسام' : 'Sections'}
+          className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-3 md:flex-none md:grid-cols-5 md:h-60 md:gap-4"
+        >
+          {MODULE_IDS.map((id, i) => (
+            <ModuleTile
+              key={id}
+              id={id}
+              isArabic={isArabic}
+              pressable
+              selected={picked.includes(id)}
+              onClick={() => toggle(id)}
+              className={i === MODULE_IDS.length - 1 ? 'col-span-2 md:col-span-1' : ''}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          data-testid="module-picker-start"
+          disabled={picked.length === 0}
+          onClick={() => onConfirm(picked)}
+          className="h-14 w-full md:max-w-sm md:mx-auto shrink-0 rounded-2xl text-lg font-black cursor-pointer transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ backgroundColor: ACCENT, color: '#04130D' }}
+        >
+          {isArabic ? 'ابدأ' : 'Start'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Minimal launcher: only the learner's selected modules.              */
+/* ------------------------------------------------------------------ */
+
+export interface ModuleLauncherProps {
+  isArabic: boolean;
+  modules: readonly ModuleId[];
+  onOpenModule: (id: ModuleId) => void;
+  onOpenModules: () => void;
+}
+
+export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules }: ModuleLauncherProps) {
+  const singleColumnMobile = modules.length <= 3;
+  return (
+    <div
+      data-testid="module-launcher"
+      className="tb-entry-screen flex flex-col gap-4"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
+    >
+      <header className="mx-auto w-full max-w-md md:max-w-5xl h-12 shrink-0 flex items-center justify-between gap-2">
+        <span className="text-base md:text-lg font-black truncate">{isArabic ? 'جسر التفكير' : 'Thinking Bridge'}</span>
+        <ModulesButton isArabic={isArabic} onClick={onOpenModules} />
+      </header>
+
+      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex items-center">
+        <div
+          className={`w-full h-full max-h-[620px] grid auto-rows-fr gap-3 md:h-60 md:gap-4 md:[grid-template-columns:repeat(var(--tb-cols),minmax(0,1fr))] ${
+            singleColumnMobile ? 'grid-cols-1' : 'grid-cols-2'
+          }`}
+          style={{ '--tb-cols': modules.length } as CSSProperties}
+        >
+          {modules.map((id, i) => (
+            <ModuleTile
+              key={id}
+              id={id}
+              isArabic={isArabic}
+              onClick={() => onOpenModule(id)}
+              className={!singleColumnMobile && modules.length % 2 === 1 && i === modules.length - 1 ? 'col-span-2 md:col-span-1' : ''}
+            />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* "+ الأقسام" sheet: add / switch modules, Settings, APK.             */
+/* ------------------------------------------------------------------ */
+
+export interface ModulesSheetProps {
+  isOpen: boolean;
+  isArabic: boolean;
+  selected: readonly ModuleId[];
+  current: ModuleId | null;
+  onClose: () => void;
+  onOpenModule: (id: ModuleId) => void;
+  onRemoveModule: (id: ModuleId) => void;
+  onOpenSettings: () => void;
+}
+
+export function ModulesSheet({
+  isOpen,
+  isArabic,
+  selected,
+  current,
+  onClose,
+  onOpenModule,
+  onRemoveModule,
+  onOpenSettings,
+}: ModulesSheetProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    const onHardwareBack = (e: Event) => {
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('tb:hardware-back', onHardwareBack);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const ordered = [...selected, ...MODULE_IDS.filter((id) => !selected.includes(id))];
+  const rowClass =
+    'flex-1 min-w-0 min-h-[52px] px-3 rounded-2xl flex items-center gap-3 text-start text-base font-bold cursor-pointer transition active:scale-[0.99]';
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isArabic ? 'الأقسام' : 'Sections'}
+      data-testid="modules-sheet"
+      className="fixed inset-0 z-[150] flex items-end md:items-center justify-center"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
+    >
+      <button
+        type="button"
+        aria-label={isArabic ? 'إغلاق' : 'Close'}
+        className="absolute inset-0 bg-black/60 cursor-default"
+        onClick={onClose}
+      />
+      <div
+        className="relative w-full md:max-w-md max-h-[85dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl md:rounded-3xl border p-3 md:p-4"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border)',
+          color: 'var(--ink)',
+          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        <div className="flex items-center justify-between px-1 pb-2">
+          <h2 className="text-lg font-black">{isArabic ? 'الأقسام' : 'Sections'}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isArabic ? 'إغلاق' : 'Close'}
+            className="w-12 h-12 rounded-xl flex items-center justify-center cursor-pointer"
+            style={{ color: 'var(--ink-muted, #CBD5E1)' }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <ul className="flex flex-col gap-1.5">
+          {ordered.map((id) => {
+            const Icon = MODULE_ICONS[id];
+            const isSelected = selected.includes(id);
+            const isCurrent = current === id;
+            return (
+              <li key={id} className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid={`modules-sheet-open-${id}`}
+                  onClick={() => onOpenModule(id)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={rowClass}
+                  style={{
+                    backgroundColor: isCurrent ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface)',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  <Icon size={22} strokeWidth={1.75} className="shrink-0" style={{ color: isSelected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }} />
+                  <span className="flex-1 truncate">{label(id, isArabic)}</span>
+                  {isSelected ? (
+                    <Check size={18} className="shrink-0" style={{ color: ACCENT }} aria-hidden="true" />
+                  ) : (
+                    <Plus size={18} className="shrink-0 opacity-70" aria-hidden="true" />
+                  )}
+                </button>
+                {isSelected && selected.length > 1 && (
+                  <button
+                    type="button"
+                    data-testid={`modules-sheet-remove-${id}`}
+                    onClick={() => onRemoveModule(id)}
+                    aria-label={isArabic ? `إزالة ${MODULE_META[id].ar}` : `Remove ${MODULE_META[id].en}`}
+                    className="w-12 min-h-[52px] rounded-2xl flex items-center justify-center shrink-0 cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface)', color: 'var(--ink-muted, #CBD5E1)' }}
+                  >
+                    <Minus size={18} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="my-3 h-px" style={{ backgroundColor: 'var(--border)' }} />
+
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="button"
+            data-testid="modules-sheet-settings"
+            onClick={onOpenSettings}
+            className={rowClass}
+            style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
+          >
+            <Settings size={20} className="shrink-0 opacity-80" />
+            <span>{isArabic ? 'الإعدادات' : 'Settings'}</span>
+          </button>
+          {!Capacitor.isNativePlatform() && (
+            <a
+              href="/download"
+              data-testid="modules-sheet-apk"
+              className={rowClass}
+              style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
+            >
+              <Download size={20} className="shrink-0 opacity-80" />
+              <span>{isArabic ? 'تحميل التطبيق' : 'Download app'}</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

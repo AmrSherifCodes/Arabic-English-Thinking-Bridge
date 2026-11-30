@@ -17,9 +17,11 @@ import {
   Eye,
   EyeOff,
   Gauge,
+  GitCompareArrows,
   Heart,
   Info,
   Infinity as InfinityIcon,
+  Layers,
   Loader2,
   Moon,
   Pause,
@@ -29,6 +31,7 @@ import {
   Search,
   Settings,
   SkipForward,
+  Sparkles,
   Sun,
   Trash2,
   WifiOff,
@@ -53,9 +56,13 @@ import {
   EchoPauseSeconds,
   FadeStage,
   JUZ_INDEX,
+  MuqriPaceMultiplier,
+  MuqriPhase,
+  MutashabihatPair,
   QURAN_RECITERS,
   QuranAudioBitrate,
   QuranAyah,
+  QuranHifzBucketsState,
   QuranHifzStoreState,
   QuranReciterId,
   QuranRepeatMode,
@@ -64,26 +71,52 @@ import {
   SURAH_INDEX,
   SleepTimerOption,
   SurahMeta,
+  SurahMushafPage,
+  TajweedColorBucket,
+  WaqfMarkInfo,
+  addPageToNewHifz,
+  advanceMuqriStep,
+  analyzeAyahTokens,
   buildAyahAudioFallbackChain,
   clampFontScale,
   computeWordMask,
   estimateAudioDownloadMb,
   fetchSurahWithCache,
+  findPageIndexForAyah,
+  getCachedSurahSync,
   getJuzAyahRange,
+  getMutashabihatForAyah,
   getNextAyahPosition,
   getPrevAyahPosition,
   getReciterShortName,
   getSurahMeta,
+  isStandaloneWaqfToken,
+  loadHifzBuckets,
   loadHifzState,
+  markBucketEntryReviewed,
+  paginateSurahAyahs,
+  promoteNewToRabt,
+  promoteRabtToMurajaah,
   recordSurahPlay,
+  removeBucketEntry,
+  resolveSheikhDurationSec,
+  saveHifzBuckets,
   saveHifzState,
   searchQuranVersesOffline,
   searchSurahs,
   stripBismillahPrefix,
+  syncHifzBucketsByAge,
   toggleBookmark,
   togglePinnedSurah,
   tokenizeAyahWords,
 } from './hifzEngine';
+import {
+  QuranHifzBucketsDrawer,
+  QuranMuqriBar,
+  QuranMutashabihatSheet,
+  QuranTajweedLegend,
+  QuranWaqfTooltip,
+} from './QuranHifzDrawers';
 import {
   ActiveDownloadProgress,
   QuranDownloadController,
@@ -122,6 +155,245 @@ function toArabicNumeral(n: number): string {
   return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
 }
 
+function tajweedColorForBucket(bucket: TajweedColorBucket): string {
+  switch (bucket) {
+    case 'qalqalah':
+      return 'var(--qs-tj-qalqalah)';
+    case 'ghunnah':
+      return 'var(--qs-tj-ghunnah)';
+    case 'iqlab_izhar':
+      return 'var(--qs-tj-iqlab)';
+    case 'madd':
+      return 'var(--qs-tj-madd)';
+  }
+}
+
+interface QuranAyahRowProps {
+  surahNumber: number;
+  ayah: QuranAyah;
+  isActive: boolean;
+  isBookmarked: boolean;
+  isArabic: boolean;
+  fadeStage: FadeStage;
+  revealedIndicesCsv: string;
+  tajweedEnabled: boolean;
+  showTafsir: boolean;
+  showEnglish: boolean;
+  showTranslit: boolean;
+  onSelectAyah: (ayahNumberInSurah: number) => void;
+  onTapMaskedWord: (e: React.MouseEvent, ayahNumber: number, wordIdx: number) => void;
+  onTapWaqf: (waqf: WaqfMarkInfo) => void;
+  onOpenMutashabihat: (pairs: MutashabihatPair[]) => void;
+  onToggleBookmark: (e: React.MouseEvent, ayah: QuranAyah) => void;
+  registerRef: (ayahNumberInSurah: number, el: HTMLDivElement | null) => void;
+}
+
+const QuranAyahRow = React.memo(function QuranAyahRow({
+  surahNumber,
+  ayah,
+  isActive,
+  isBookmarked,
+  isArabic,
+  fadeStage,
+  revealedIndicesCsv,
+  tajweedEnabled,
+  showTafsir,
+  showEnglish,
+  showTranslit,
+  onSelectAyah,
+  onTapMaskedWord,
+  onTapWaqf,
+  onOpenMutashabihat,
+  onToggleBookmark,
+  registerRef,
+}: QuranAyahRowProps) {
+  const displayText = useMemo(
+    () => stripBismillahPrefix(surahNumber, ayah.numberInSurah, ayah.textUthmani),
+    [surahNumber, ayah.numberInSurah, ayah.textUthmani]
+  );
+
+  const analyzedTokens = useMemo(() => {
+    if (fadeStage > 0) return null;
+    return analyzeAyahTokens(displayText);
+  }, [displayText, fadeStage]);
+
+  const mutashabihatPairs = useMemo(
+    () => getMutashabihatForAyah(surahNumber, ayah.numberInSurah),
+    [surahNumber, ayah.numberInSurah]
+  );
+
+  const maskedWords = useMemo(() => {
+    if (fadeStage <= 0) return null;
+    const words = tokenizeAyahWords(displayText);
+    const revealedSet = revealedIndicesCsv
+      ? new Set(revealedIndicesCsv.split(',').map((s) => Number(s)))
+      : undefined;
+    return computeWordMask(words, fadeStage, ayah.number * 31 + fadeStage, revealedSet);
+  }, [ayah.number, displayText, fadeStage, revealedIndicesCsv]);
+
+  return (
+    <div
+      ref={(el) => registerRef(ayah.numberInSurah, el)}
+      data-testid={`quran-ayah-${ayah.numberInSurah}`}
+      data-active={isActive ? 'true' : 'false'}
+      onClick={() => onSelectAyah(ayah.numberInSurah)}
+      className="quran-ayah-row px-2.5 py-2.5 sm:px-3.5 sm:py-3 rounded-xl cursor-pointer select-text"
+    >
+      <div className="flex items-start gap-2">
+        <div
+          dir="rtl"
+          lang="ar"
+          className="quran-uthmani-text flex-1 min-w-0 text-right overflow-visible"
+          style={{ color: 'var(--qs-ink)' }}
+        >
+          {maskedWords ? (
+            <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+              {maskedWords.map((mw) =>
+                mw.isHidden ? (
+                  <button
+                    key={mw.index}
+                    type="button"
+                    onClick={(e) => onTapMaskedWord(e, ayah.numberInSurah, mw.index)}
+                    className="quran-word-faded px-1.5 cursor-pointer"
+                    aria-label={isArabic ? 'كشف الكلمة' : 'Reveal word'}
+                  >
+                    {mw.word}
+                  </button>
+                ) : (
+                  <span
+                    key={mw.index}
+                    style={
+                      mw.temporarilyRevealed ? { color: 'var(--qs-accent)' } : undefined
+                    }
+                  >
+                    {mw.word}
+                  </span>
+                )
+              )}
+              <span className="quran-ayah-badge">
+                {toArabicNumeral(ayah.numberInSurah)}
+              </span>
+            </span>
+          ) : analyzedTokens ? (
+            <>
+              {analyzedTokens.map((tok, idx) => (
+                <React.Fragment key={idx}>
+                  {idx > 0 && ' '}
+                  {tok.waqf && isStandaloneWaqfToken(tok.word) ? (
+                    <button
+                      type="button"
+                      data-testid={`quran-waqf-${ayah.numberInSurah}-${idx}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onTapWaqf(tok.waqf!);
+                      }}
+                      aria-label={isArabic ? tok.waqf.titleAr : tok.waqf.titleEn}
+                      className="inline px-1 rounded-md cursor-pointer"
+                      style={{ color: 'var(--qs-gold)' }}
+                    >
+                      {tok.word}
+                    </button>
+                  ) : tajweedEnabled && tok.bucket ? (
+                    <span
+                      title={isArabic ? (tok.labelAr ?? undefined) : (tok.labelEn ?? undefined)}
+                      style={{ color: tajweedColorForBucket(tok.bucket) }}
+                    >
+                      {tok.word}
+                    </span>
+                  ) : (
+                    <span>{tok.word}</span>
+                  )}
+                </React.Fragment>
+              ))}
+              <span className="quran-ayah-badge">
+                {toArabicNumeral(ayah.numberInSurah)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span>{displayText}</span>
+              <span className="quran-ayah-badge">
+                {toArabicNumeral(ayah.numberInSurah)}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Discreet action column: Bookmark + Optional subtle Mutashabihat badge (48px targets) */}
+        <div className="flex flex-col items-center shrink-0 -mt-1 -me-1.5">
+          <button
+            type="button"
+            onClick={(e) => onToggleBookmark(e, ayah)}
+            aria-label={isArabic ? 'حفظ علامة' : 'Bookmark Ayah'}
+            className="w-12 h-12 rounded-xl inline-flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer"
+            style={{
+              color: isBookmarked ? 'var(--qs-gold)' : 'var(--qs-ink-muted)',
+            }}
+          >
+            <Bookmark size={16} fill={isBookmarked ? 'currentColor' : 'none'} />
+          </button>
+
+          {mutashabihatPairs.length > 0 && (
+            <button
+              type="button"
+              data-testid={`quran-mutashabihat-btn-${ayah.numberInSurah}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenMutashabihat(mutashabihatPairs);
+              }}
+              aria-label={isArabic ? 'متشابهات هذه الآية' : 'Similar verses'}
+              title={isArabic ? 'متشابهات الآية' : 'Similar verses'}
+              className="w-12 h-12 rounded-xl inline-flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer"
+              style={{ color: 'var(--qs-accent)' }}
+            >
+              <GitCompareArrows size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Optional Study Overlays (toggled in Settings Sheet) */}
+      {(showTafsir || showEnglish || showTranslit) && (
+        <div
+          className="mt-2 pt-2 border-t space-y-1.5"
+          style={{ borderColor: 'var(--qs-border)' }}
+        >
+          {showTranslit && ayah.transliterationEn && (
+            <p
+              dir="ltr"
+              className="text-xs italic leading-relaxed"
+              style={{ color: 'var(--qs-gold)' }}
+            >
+              {ayah.transliterationEn}
+            </p>
+          )}
+          {showEnglish && ayah.translationEn && (
+            <p
+              dir="ltr"
+              className="text-xs sm:text-sm leading-relaxed"
+              style={{ color: 'var(--qs-ink-muted)' }}
+            >
+              {ayah.translationEn}
+            </p>
+          )}
+          {showTafsir && ayah.tafsirMuyassar && (
+            <p
+              dir="rtl"
+              className="text-xs sm:text-sm leading-relaxed"
+              style={{ color: 'var(--qs-ink-muted)' }}
+            >
+              <span className="font-black" style={{ color: 'var(--qs-accent)' }}>
+                التفسير الميسّر:{' '}
+              </span>
+              {ayah.tafsirMuyassar}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
 export function QuranSanctuaryView({
   onBack,
   onOpenRescue,
@@ -133,12 +405,17 @@ export function QuranSanctuaryView({
   const [selectedSurahNumber, setSelectedSurahNumber] = useState<number>(
     () => loadHifzState().lastSurahNumber || 1
   );
-  const [surahData, setSurahData] = useState<QuranSurahData | null>(null);
+  const [surahData, setSurahData] = useState<QuranSurahData | null>(() =>
+    getCachedSurahSync(loadHifzState().lastSurahNumber || 1)
+  );
   const [loadingSurah, setLoadingSurah] = useState(false);
   const [surahError, setSurahError] = useState<string | null>(null);
   const [activeAyahNumber, setActiveAyahNumber] = useState<number>(
     () => loadHifzState().lastAyahNumber || 1
   );
+  const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
+  const loadRequestIdRef = useRef<number>(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Sheets (Settings Bottom Sheet, Index/Search Sheet, Now Playing Sheet & My Library Drawer)
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -185,6 +462,36 @@ export function QuranSanctuaryView({
   const [showTafsir, setShowTafsir] = useState(false);
   const [showEnglish, setShowEnglish] = useState(false);
   const [showTranslit, setShowTranslit] = useState(false);
+
+  // Deterministic Zero-AI Quran Hifz Upgrades:
+  // 1. Toggleable Muqri Bar ("وضع التحفيظ — المقرئ", hidden during normal reading)
+  const [muqriOpen, setMuqriOpen] = useState(false);
+  const [muqriPhase, setMuqriPhase] = useState<MuqriPhase>('idle');
+  const [muqriPace, setMuqriPace] = useState<MuqriPaceMultiplier>(1.25);
+  const [muqriAutoChain, setMuqriAutoChain] = useState(false);
+  const [muqriGapRemaining, setMuqriGapRemaining] = useState<number>(0);
+  const [muqriGapTotal, setMuqriGapTotal] = useState<number>(0);
+  // 2. Optional Tajweed Highlight Toggle (OFF by default) & Waqf Tap Tooltip
+  const [tajweedEnabled, setTajweedEnabled] = useState(false);
+  const [activeWaqfTip, setActiveWaqfTip] = useState<WaqfMarkInfo | null>(null);
+  // 3. Mutashabihat Guardian Sheet & 3-Bucket Hifz Revision Tracker Drawer
+  const [activeMutashabihat, setActiveMutashabihat] = useState<MutashabihatPair[] | null>(null);
+  const [hifzTrackerOpen, setHifzTrackerOpen] = useState(false);
+  const [hifzBuckets, setHifzBuckets] = useState<QuranHifzBucketsState>(() =>
+    syncHifzBucketsByAge(loadHifzBuckets())
+  );
+
+  // Muqri deterministic refs (so audio onended callbacks always read fresh settings)
+  const muqriOpenRef = useRef<boolean>(false);
+  const muqriPhaseRef = useRef<MuqriPhase>('idle');
+  const muqriAyahIdxRef = useRef<number>(0);
+  const muqriPaceRef = useRef<MuqriPaceMultiplier>(1.25);
+  const muqriAutoChainRef = useRef<boolean>(false);
+  const muqriDurationsRef = useRef<Record<number, number>>({});
+  const muqriGapIntervalRef = useRef<number | null>(null);
+  const muqriGapEndMsRef = useRef<number>(0);
+  const muqriGapSessionRef = useRef<number>(0);
+  const muqriOnGapDoneRef = useRef<(() => void) | null>(null);
 
   // Audio playback state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -281,6 +588,40 @@ export function QuranSanctuaryView({
     activeAyahRef.current = activeAyahNumber;
   }, [activeAyahNumber]);
 
+  useEffect(() => {
+    muqriOpenRef.current = muqriOpen;
+  }, [muqriOpen]);
+
+  useEffect(() => {
+    muqriPaceRef.current = muqriPace;
+  }, [muqriPace]);
+
+  useEffect(() => {
+    muqriAutoChainRef.current = muqriAutoChain;
+  }, [muqriAutoChain]);
+
+  const updateHifzBuckets = useCallback(
+    (updater: (prev: QuranHifzBucketsState) => QuranHifzBucketsState) => {
+      setHifzBuckets((prev) => {
+        const next = syncHifzBucketsByAge(updater(prev));
+        saveHifzBuckets(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const clearMuqriGapTimer = useCallback(() => {
+    muqriGapSessionRef.current += 1;
+    muqriOnGapDoneRef.current = null;
+    if (muqriGapIntervalRef.current !== null) {
+      window.clearInterval(muqriGapIntervalRef.current);
+      muqriGapIntervalRef.current = null;
+    }
+    setMuqriGapRemaining(0);
+    setMuqriGapTotal(0);
+  }, []);
+
   // Live countdown ticker for duration Sleep Timer
   useEffect(() => {
     if (typeof sleepTimer !== 'number' || sleepTimerEndMs <= 0) {
@@ -342,6 +683,9 @@ export function QuranSanctuaryView({
       playSessionIdRef.current += 1;
       pendingResumeRef.current = null;
       clearEchoTimers();
+      clearMuqriGapTimer();
+      muqriPhaseRef.current = 'idle';
+      setMuqriPhase('idle');
       if (activeObjectUrlRevokeRef.current) {
         activeObjectUrlRevokeRef.current();
         activeObjectUrlRevokeRef.current = null;
@@ -352,6 +696,7 @@ export function QuranSanctuaryView({
         audioRef.current.onwaiting = null;
         audioRef.current.onplaying = null;
         audioRef.current.oncanplay = null;
+        audioRef.current.onloadedmetadata = null;
         audioRef.current.pause();
         audioRef.current.removeAttribute('src');
         audioRef.current.load();
@@ -364,7 +709,7 @@ export function QuranSanctuaryView({
       setIsPaused(false);
       setCurrentRepeatNum(1);
     },
-    [clearEchoTimers, isNativeAndroid]
+    [clearEchoTimers, clearMuqriGapTimer, isNativeAndroid]
   );
 
   useEffect(() => {
@@ -388,15 +733,19 @@ export function QuranSanctuaryView({
     }
   }, []);
 
+  const registerAyahRef = useCallback((ayahNumberInSurah: number, el: HTMLDivElement | null) => {
+    ayahRefs.current[ayahNumberInSurah] = el;
+  }, []);
+
   const loadSurahDataOnly = useCallback(
-    async (surahNum: number, targetAyah = 1) => {
+    async (surahNum: number, targetAyah = 1, openLastPage = false) => {
+      const reqId = ++loadRequestIdRef.current;
       clearAllRevealTimers();
       setSelectedSurahNumber(surahNum);
       setActiveAyahNumber(targetAyah);
       setJumpSurah(surahNum);
       setJumpAyah(targetAyah);
       setSurahError(null);
-      setLoadingSurah(true);
       pendingScrollAyahRef.current = targetAyah > 1 ? targetAyah : null;
 
       updateHifzState((prev) => ({
@@ -405,13 +754,49 @@ export function QuranSanctuaryView({
         lastAyahNumber: targetAyah,
       }));
 
+      // 0ms Synchronous Memory Cache Fast Path (zero spinner, zero lag)
+      const syncCached = getCachedSurahSync(surahNum);
+      if (syncCached) {
+        const pages = paginateSurahAyahs(syncCached.ayahs, 15);
+        const pageIdx = openLastPage
+          ? Math.max(0, pages.length - 1)
+          : findPageIndexForAyah(pages, targetAyah);
+        setSurahData(syncCached);
+        setCurrentPageIndex(pageIdx);
+        if (openLastPage && pages[pageIdx]) {
+          setActiveAyahNumber(pages[pageIdx].startAyah);
+        }
+        setLoadingSurah(false);
+        return syncCached;
+      }
+
+      // Non-blocking load: only show spinner on cold start when no Surah is loaded yet
+      setLoadingSurah(true);
+
       try {
         const result = await fetchSurahWithCache(surahNum, {
           apiBaseUrl: API_BASE_URL,
         });
+        if (reqId !== loadRequestIdRef.current) return result.data;
+        const pages = paginateSurahAyahs(result.data.ayahs, 15);
+        const pageIdx = openLastPage
+          ? Math.max(0, pages.length - 1)
+          : findPageIndexForAyah(pages, targetAyah);
         setSurahData(result.data);
+        setCurrentPageIndex(pageIdx);
+        if (openLastPage && pages[pageIdx]) {
+          setActiveAyahNumber(pages[pageIdx].startAyah);
+        }
+
+        // Background prefetch adjacent next Surah so next switch is 0ms
+        if (surahNum < 114 && !getCachedSurahSync(surahNum + 1)) {
+          window.setTimeout(() => {
+            void fetchSurahWithCache(surahNum + 1, { apiBaseUrl: API_BASE_URL }).catch(() => {});
+          }, 350);
+        }
         return result.data;
       } catch {
+        if (reqId !== loadRequestIdRef.current) return null;
         setSurahData(null);
         setSurahError(
           isArabic
@@ -420,17 +805,19 @@ export function QuranSanctuaryView({
         );
         return null;
       } finally {
-        setLoadingSurah(false);
+        if (reqId === loadRequestIdRef.current) {
+          setLoadingSurah(false);
+        }
       }
     },
     [clearAllRevealTimers, isArabic, updateHifzState]
   );
 
   const loadSurah = useCallback(
-    async (surahNum: number, targetAyah = 1) => {
+    async (surahNum: number, targetAyah = 1, openLastPage = false) => {
       stopAllAudio(true);
       setAudioError(null);
-      return loadSurahDataOnly(surahNum, targetAyah);
+      return loadSurahDataOnly(surahNum, targetAyah, openLastPage);
     },
     [loadSurahDataOnly, stopAllAudio]
   );
@@ -676,8 +1063,99 @@ export function QuranSanctuaryView({
         }
       };
 
+      const startMuqriGapCountdown = (gapSeconds: number, onDone: () => void) => {
+        clearMuqriGapTimer();
+        const gapSession = ++muqriGapSessionRef.current;
+        const totalSec = Math.max(1, Math.round(gapSeconds));
+        muqriGapEndMsRef.current = Date.now() + totalSec * 1000;
+        muqriOnGapDoneRef.current = onDone;
+        setMuqriGapTotal(totalSec);
+        setMuqriGapRemaining(totalSec);
+
+        muqriGapIntervalRef.current = window.setInterval(() => {
+          if (gapSession !== muqriGapSessionRef.current || sessionId !== playSessionIdRef.current) {
+            return;
+          }
+          const leftMs = muqriGapEndMsRef.current - Date.now();
+          if (leftMs <= 0) {
+            const doneCb = muqriOnGapDoneRef.current;
+            clearMuqriGapTimer();
+            doneCb?.();
+          } else {
+            setMuqriGapRemaining(leftMs / 1000);
+          }
+        }, 120);
+      };
+
+      const runMuqriTransition = (
+        currentPhase: MuqriPhase,
+        currentAyahIdx: number
+      ) => {
+        const currAyah = surahAyahs[currentAyahIdx];
+        if (!currAyah) {
+          stopAllAudio(false);
+          return;
+        }
+        const prevAyah = currentAyahIdx > 0 ? surahAyahs[currentAyahIdx - 1] : null;
+        const tCurrSec = resolveSheikhDurationSec(
+          muqriDurationsRef.current[currAyah.numberInSurah],
+          currAyah.textUthmani
+        );
+        const tPrevSec = prevAyah
+          ? resolveSheikhDurationSec(
+              muqriDurationsRef.current[prevAyah.numberInSurah],
+              prevAyah.textUthmani
+            )
+          : undefined;
+
+        const step = advanceMuqriStep({
+          phase: currentPhase,
+          ayahIndex: currentAyahIdx,
+          totalAyahs: surahAyahs.length,
+          autoChain: muqriAutoChainRef.current,
+          paceMultiplier: muqriPaceRef.current,
+          tCurrSec,
+          tPrevSec,
+        });
+
+        muqriPhaseRef.current = step.nextPhase;
+        muqriAyahIdxRef.current = step.nextAyahIndex;
+        setMuqriPhase(step.nextPhase);
+
+        if (step.completedSurah) {
+          stopAllAudio(false);
+          return;
+        }
+
+        if (step.playAyahIndex !== null) {
+          const targetAyah = surahAyahs[step.playAyahIndex];
+          if (targetAyah) {
+            void playWebAyah(surahNum, targetAyah, 0, surahAyahs);
+          } else {
+            stopAllAudio(false);
+          }
+          return;
+        }
+
+        if (step.gapSeconds > 0) {
+          startMuqriGapCountdown(step.gapSeconds, () => {
+            if (sessionId !== playSessionIdRef.current) return;
+            runMuqriTransition(step.nextPhase, step.nextAyahIndex);
+          });
+        }
+      };
+
       const handleWebAyahFinished = async () => {
         if (sessionId !== playSessionIdRef.current) return;
+
+        // 0. Deterministic Muqri Loop ("2-Play -> Silent Gap -> 3rd Confirm" + optional Auto-Chain)
+        if (muqriOpenRef.current && muqriPhaseRef.current !== 'idle') {
+          if (Number.isFinite(audio.duration) && audio.duration >= 0.5) {
+            muqriDurationsRef.current[ayahObj.numberInSurah] = audio.duration;
+          }
+          runMuqriTransition(muqriPhaseRef.current, muqriAyahIdxRef.current);
+          return;
+        }
 
         // 1. Check duration sleep timer
         if (
@@ -776,6 +1254,15 @@ export function QuranSanctuaryView({
         const isLocal = Boolean(localMatch && urlIdx === 0);
         setIsOfflineSource(isLocal);
 
+        audio.onloadedmetadata = () => {
+          if (
+            sessionId === playSessionIdRef.current &&
+            Number.isFinite(audio.duration) &&
+            audio.duration >= 0.5
+          ) {
+            muqriDurationsRef.current[ayahObj.numberInSurah] = audio.duration;
+          }
+        };
         audio.onwaiting = () => {
           if (sessionId === playSessionIdRef.current) setAudioLoading(true);
         };
@@ -844,7 +1331,7 @@ export function QuranSanctuaryView({
 
       tryCurrentUrl();
     },
-    [clearEchoTimers, isArabic, loadSurahDataOnly, scrollToAyah, stopAllAudio, updateHifzState]
+    [clearEchoTimers, clearMuqriGapTimer, isArabic, loadSurahDataOnly, scrollToAyah, stopAllAudio, updateHifzState]
   );
 
   const startPlaybackAt = useCallback(
@@ -858,8 +1345,8 @@ export function QuranSanctuaryView({
         lastAyahNumber: ayahNum,
       }));
 
-      // Native Android: hand off to Media3 Foreground ExoPlayer + MediaSessionService!
-      if (isNativeAndroid) {
+      // Native Android: hand off to Media3 Foreground ExoPlayer unless Muqri loop is active
+      if (isNativeAndroid && !muqriOpenRef.current) {
         if (!notificationRequestedRef.current) {
           notificationRequestedRef.current = true;
           void requestQuranNotificationPermission();
@@ -898,8 +1385,14 @@ export function QuranSanctuaryView({
       if (!dataToUse || dataToUse.ayahs.length === 0) return;
 
       const idx = dataToUse.ayahs.findIndex((a) => a.numberInSurah === ayahNum);
-      const target = dataToUse.ayahs[idx >= 0 ? idx : 0];
+      const safeIdx = idx >= 0 ? idx : 0;
+      const target = dataToUse.ayahs[safeIdx];
       stopAllAudio(false);
+      if (muqriOpenRef.current) {
+        muqriPhaseRef.current = 'play1';
+        muqriAyahIdxRef.current = safeIdx;
+        setMuqriPhase('play1');
+      }
       void playWebAyah(surahNum, target, 0, dataToUse.ayahs);
     },
     [isNativeAndroid, loadSurahDataOnly, playWebAyah, scrollToAyah, stopAllAudio, surahData, updateHifzState]
@@ -1069,42 +1562,44 @@ export function QuranSanctuaryView({
     setFadeStage((prev) => (prev === 0 ? 30 : prev === 30 ? 70 : prev === 70 ? 100 : 0));
   };
 
-  const handleTapMaskedWord = (
-    e: React.MouseEvent,
-    ayahNumber: number,
-    wordIdx: number
-  ) => {
-    e.stopPropagation();
-    const key = `${ayahNumber}:${wordIdx}`;
-    setRevealedWordKeys((prev) => ({ ...prev, [key]: true }));
-    if (revealTimersRef.current[key]) {
-      window.clearTimeout(revealTimersRef.current[key]);
-    }
-    revealTimersRef.current[key] = window.setTimeout(() => {
-      setRevealedWordKeys((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      delete revealTimersRef.current[key];
-    }, 2000);
-  };
+  const handleTapMaskedWord = useCallback(
+    (e: React.MouseEvent, ayahNumber: number, wordIdx: number) => {
+      e.stopPropagation();
+      const key = `${ayahNumber}:${wordIdx}`;
+      setRevealedWordKeys((prev) => ({ ...prev, [key]: true }));
+      if (revealTimersRef.current[key]) {
+        window.clearTimeout(revealTimersRef.current[key]);
+      }
+      revealTimersRef.current[key] = window.setTimeout(() => {
+        setRevealedWordKeys((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+        delete revealTimersRef.current[key];
+      }, 2000);
+    },
+    []
+  );
 
-  const handleToggleAyahBookmark = (e: React.MouseEvent, ayah: QuranAyah) => {
-    e.stopPropagation();
-    if (!surahData) return;
-    const meta = getSurahMeta(surahData.number);
-    updateHifzState((prev) => {
-      const { nextState } = toggleBookmark(prev, {
-        surahNumber: surahData.number,
-        ayahNumber: ayah.numberInSurah,
-        surahNameAr: meta?.nameAr || surahData.name,
-        surahNameEn: meta?.nameEn || surahData.englishName,
-        textUthmani: ayah.textUthmani,
+  const handleToggleAyahBookmark = useCallback(
+    (e: React.MouseEvent, ayah: QuranAyah) => {
+      e.stopPropagation();
+      if (!surahData) return;
+      const meta = getSurahMeta(surahData.number);
+      updateHifzState((prev) => {
+        const { nextState } = toggleBookmark(prev, {
+          surahNumber: surahData.number,
+          ayahNumber: ayah.numberInSurah,
+          surahNameAr: meta?.nameAr || surahData.name,
+          surahNameEn: meta?.nameEn || surahData.englishName,
+          textUthmani: ayah.textUthmani,
+        });
+        return nextState;
       });
-      return nextState;
-    });
-  };
+    },
+    [surahData, updateHifzState]
+  );
 
   const handleSelectReciter = (reciterId: QuranReciterId) => {
     stopAllAudio();
@@ -1143,6 +1638,121 @@ export function QuranSanctuaryView({
   const jumpSurahMeta = getSurahMeta(jumpSurah);
   const maxJumpAyah = jumpSurahMeta?.ayahCount ?? 7;
 
+  const surahPages = useMemo<SurahMushafPage[]>(
+    () => (surahData ? paginateSurahAyahs(surahData.ayahs, 15) : []),
+    [surahData]
+  );
+
+  const safePageIndex = Math.max(0, Math.min(currentPageIndex, Math.max(0, surahPages.length - 1)));
+  const activePage = surahPages[safePageIndex] ?? null;
+
+  // Auto-turn Mushaf page when activeAyahNumber moves outside the currently visible page (e.g., audio playback or jump)
+  useEffect(() => {
+    if (!surahData || surahPages.length === 0) return;
+    const targetIdx = findPageIndexForAyah(surahPages, activeAyahNumber);
+    setCurrentPageIndex((prev) => (prev === targetIdx ? prev : targetIdx));
+  }, [activeAyahNumber, surahData, surahPages]);
+
+  const goToPageIndex = useCallback(
+    (nextIdx: number) => {
+      if (surahPages.length === 0) return;
+      const clamped = Math.max(0, Math.min(nextIdx, surahPages.length - 1));
+      setCurrentPageIndex(clamped);
+      const page = surahPages[clamped];
+      if (page && !isPlaying) {
+        setActiveAyahNumber(page.startAyah);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [isPlaying, surahPages]
+  );
+
+  const goToNextPage = useCallback(() => {
+    if (safePageIndex < surahPages.length - 1) {
+      goToPageIndex(safePageIndex + 1);
+      return;
+    }
+    if (selectedSurahNumber < 114) {
+      void loadSurah(selectedSurahNumber + 1, 1, false);
+    }
+  }, [goToPageIndex, loadSurah, safePageIndex, selectedSurahNumber, surahPages.length]);
+
+  const goToPrevPage = useCallback(() => {
+    if (safePageIndex > 0) {
+      goToPageIndex(safePageIndex - 1);
+      return;
+    }
+    if (selectedSurahNumber > 1) {
+      void loadSurah(selectedSurahNumber - 1, 1, true);
+    }
+  }, [goToPageIndex, loadSurah, safePageIndex, selectedSurahNumber]);
+
+  const handleMuqriAdd3Seconds = useCallback(() => {
+    muqriGapEndMsRef.current += 3000;
+    setMuqriGapTotal((prev) => prev + 3);
+    setMuqriGapRemaining((prev) => prev + 3);
+  }, []);
+
+  const handleMuqriSkipGap = useCallback(() => {
+    const doneCb = muqriOnGapDoneRef.current;
+    clearMuqriGapTimer();
+    doneCb?.();
+  }, [clearMuqriGapTimer]);
+
+  const handleStartMuqri = useCallback(() => {
+    if (!surahData || surahData.ayahs.length === 0) return;
+    muqriOpenRef.current = true;
+    setMuqriOpen(true);
+    void startPlaybackAt(surahData.number, activeAyahNumber || 1, surahData);
+  }, [activeAyahNumber, startPlaybackAt, surahData]);
+
+  const handleCloseMuqri = useCallback(() => {
+    stopAllAudio(false);
+    muqriOpenRef.current = false;
+    setMuqriOpen(false);
+  }, [stopAllAudio]);
+
+  const handleAddCurrentPageToHifz = useCallback(() => {
+    if (!currentSurahMeta || !activePage) return;
+    updateHifzBuckets((prev) =>
+      addPageToNewHifz(prev, {
+        surahNumber: currentSurahMeta.number,
+        surahNameAr: currentSurahMeta.nameAr,
+        surahNameEn: currentSurahMeta.nameEn,
+        pageNumber: activePage.pageNumber,
+        startAyah: activePage.startAyah,
+        endAyah: activePage.endAyah,
+      })
+    );
+  }, [activePage, currentSurahMeta, updateHifzBuckets]);
+
+  const handleMushafTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  }, []);
+
+  const handleMushafTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      if (!start || e.changedTouches.length !== 1) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      // RTL Mushaf flips like an Arabic book: swipe right -> Next Page, swipe left -> Prev Page
+      if (isArabic) {
+        if (dx > 0) goToNextPage();
+        else goToPrevPage();
+      } else {
+        if (dx < 0) goToNextPage();
+        else goToPrevPage();
+      }
+    },
+    [goToNextPage, goToPrevPage, isArabic]
+  );
+
   const isDarkMushaf = hifzState.mushafTheme === 'dark';
   const currentFontScale = clampFontScale(hifzState.fontScale || 1.0);
   const currentBitrate: QuranAudioBitrate = hifzState.audioBitrate || 64;
@@ -1175,7 +1785,7 @@ export function QuranSanctuaryView({
           borderColor: 'var(--qs-border)',
         }}
       >
-        <div className="max-w-3xl mx-auto h-14 px-2.5 flex items-center justify-between gap-2">
+        <div className="max-w-3xl lg:max-w-4xl mx-auto min-h-[60px] py-1 px-2.5 flex items-center justify-between gap-2">
           {/* Right (RTL start): Compact Back Button (48px) */}
           <button
             type="button"
@@ -1185,7 +1795,7 @@ export function QuranSanctuaryView({
               onBack();
             }}
             aria-label={isArabic ? 'رجوع' : 'Back'}
-            className="h-10 min-w-[48px] px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-12 min-w-[48px] px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-surface-alt)',
               borderColor: 'var(--qs-border)',
@@ -1206,7 +1816,7 @@ export function QuranSanctuaryView({
               setJumpAyah(activeAyahNumber);
             }}
             aria-label={isArabic ? 'فهرس السور والبحث في الآيات' : 'Surah index & verse search'}
-            className="h-10 max-w-[60vw] sm:max-w-xs px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
+            className="h-12 max-w-[54vw] sm:max-w-xs px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-gold-soft)',
               borderColor: 'var(--qs-gold)',
@@ -1259,7 +1869,7 @@ export function QuranSanctuaryView({
               data-testid="quran-settings-btn"
               onClick={() => setSettingsOpen(true)}
               aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-              className="h-10 w-10 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -1273,7 +1883,7 @@ export function QuranSanctuaryView({
               <RescueHelpButton
                 onClick={onOpenRescue}
                 isArabic={isArabic}
-                className={`h-10 min-h-[40px] min-w-[40px] px-2 rounded-xl ${
+                className={`h-12 min-h-[48px] min-w-[48px] px-2 rounded-xl ${
                   !isDarkMushaf
                     ? '!bg-[#F4E6CA] !border-[#B8863B] !text-[#7A4A0B]'
                     : ''
@@ -1284,9 +1894,11 @@ export function QuranSanctuaryView({
         </div>
       </header>
 
-      {/* 2. MUSHAF-FIRST READING CANVAS (Verses own 75%+ of the screen immediately above the fold) */}
+      {/* 2. MUSHAF-FIRST PAGE-BY-PAGE READING CANVAS (Swipe or tap to turn pages) */}
       <main
-        className={`flex-1 w-full max-w-3xl mx-auto px-3 sm:px-5 pt-2.5 ${
+        onTouchStart={handleMushafTouchStart}
+        onTouchEnd={handleMushafTouchEnd}
+        className={`flex-1 w-full max-w-3xl lg:max-w-4xl mx-auto px-3 sm:px-5 pt-2.5 ${
           isMiniPlayerVisible
             ? 'pb-[calc(9.75rem+env(safe-area-inset-bottom,0px))]'
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
@@ -1305,7 +1917,7 @@ export function QuranSanctuaryView({
             <button
               type="button"
               onClick={() => void startPlaybackAt(selectedSurahNumber, activeAyahNumber || 1, surahData)}
-              className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 text-start cursor-pointer"
+              className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2.5 text-start cursor-pointer"
             >
               <span
                 className="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
@@ -1331,20 +1943,20 @@ export function QuranSanctuaryView({
               type="button"
               onClick={() => setShowContinueBanner(false)}
               aria-label={isArabic ? 'إغلاق' : 'Dismiss'}
-              className="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
               style={{ color: 'var(--qs-ink-muted)' }}
             >
-              <X size={16} />
+              <X size={18} />
             </button>
           </div>
         )}
-        {/* Ornamental Surah Header — Compact so 4-6 verses sit immediately above the fold */}
-        {currentSurahMeta && (
+        {/* Ornamental Surah Header on Page 1; Compact Mushaf Page Strip on Pages 2+ */}
+        {currentSurahMeta && safePageIndex === 0 && (
           <div
             data-testid="quran-surah-header"
             className="quran-surah-ornament rounded-2xl px-4 py-2 text-center mb-1.5"
           >
-            <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
               <span className="text-xs" style={{ color: 'var(--qs-gold)' }}>
                 ✦
               </span>
@@ -1368,6 +1980,12 @@ export function QuranSanctuaryView({
                   : isArabic
                     ? 'مدنية'
                     : 'Medinan'}
+                {activePage && (
+                  <>
+                    {' · '}
+                    {isArabic ? `ص ${toArabicNumeral(activePage.pageNumber)}` : `p.${activePage.pageNumber}`}
+                  </>
+                )}
               </span>
               <span className="text-xs" style={{ color: 'var(--qs-gold)' }}>
                 ✦
@@ -1376,8 +1994,29 @@ export function QuranSanctuaryView({
           </div>
         )}
 
-        {/* Bismillah (for all Surahs except Al-Fatihah & At-Tawbah) */}
-        {showBismillahBanner && (
+        {currentSurahMeta && safePageIndex > 0 && activePage && (
+          <div
+            data-testid="quran-page-strip"
+            className="mb-1.5 px-3 py-1.5 rounded-xl border flex items-center justify-between gap-2 text-[11px] font-black"
+            style={{
+              backgroundColor: 'var(--qs-surface-alt)',
+              borderColor: 'var(--qs-border)',
+              color: 'var(--qs-ink-muted)',
+            }}
+          >
+            <span className="truncate" style={{ color: 'var(--qs-ink)' }}>
+              {isArabic ? `سورة ${currentSurahMeta.nameAr}` : currentSurahMeta.nameEn}
+            </span>
+            <span className="shrink-0 tabular-nums" style={{ color: 'var(--qs-gold)' }}>
+              {isArabic
+                ? `صفحة ${toArabicNumeral(activePage.pageNumber)} · ${toArabicNumeral(safePageIndex + 1)} / ${toArabicNumeral(surahPages.length)}`
+                : `Page ${activePage.pageNumber} · ${safePageIndex + 1}/${surahPages.length}`}
+            </span>
+          </div>
+        )}
+
+        {/* Bismillah (on Page 1 of all Surahs except Al-Fatihah & At-Tawbah) */}
+        {showBismillahBanner && safePageIndex === 0 && (
           <p
             dir="rtl"
             lang="ar"
@@ -1386,6 +2025,39 @@ export function QuranSanctuaryView({
           >
             {BISMILLAH_UTHMANI}
           </p>
+        )}
+
+        {/* Toggleable Muqri Bar ("وضع التحفيظ — المقرئ") — hidden when just reading */}
+        {muqriOpen && (
+          <QuranMuqriBar
+            isArabic={isArabic}
+            phase={muqriPhase}
+            activeAyahNumber={activeAyahNumber}
+            prevAyahNumber={activeAyahNumber > 1 ? activeAyahNumber - 1 : null}
+            gapRemainingSec={muqriGapRemaining}
+            gapTotalSec={muqriGapTotal}
+            paceMultiplier={muqriPace}
+            autoChain={muqriAutoChain}
+            onStart={handleStartMuqri}
+            onStop={() => stopAllAudio(false)}
+            onAdd3Seconds={handleMuqriAdd3Seconds}
+            onSkipGap={handleMuqriSkipGap}
+            onChangePace={setMuqriPace}
+            onToggleAutoChain={() => setMuqriAutoChain((v) => !v)}
+            onClose={handleCloseMuqri}
+          />
+        )}
+
+        {/* Tiny Collapsible 4-Color Tajweed Legend — ONLY visible when Tajweed mode is ON */}
+        {tajweedEnabled && <QuranTajweedLegend isArabic={isArabic} />}
+
+        {/* Crisp 1-Line Waqf (Pause Mark) Tooltip — ONLY visible after tapping a pause mark */}
+        {activeWaqfTip && (
+          <QuranWaqfTooltip
+            waqf={activeWaqfTip}
+            isArabic={isArabic}
+            onClose={() => setActiveWaqfTip(null)}
+          />
         )}
 
         {/* Thin 1-Line Masking Status Pill — ONLY visible when masking is active */}
@@ -1410,7 +2082,7 @@ export function QuranSanctuaryView({
                 clearAllRevealTimers();
                 setFadeStage(0);
               }}
-              className="px-2 py-0.5 rounded-lg text-[11px] font-black shrink-0 cursor-pointer"
+              className="min-h-[48px] px-3.5 rounded-xl text-xs font-black shrink-0 whitespace-nowrap cursor-pointer"
               style={{
                 backgroundColor: 'var(--qs-gold)',
                 color: 'var(--qs-gold-ink)',
@@ -1453,15 +2125,15 @@ export function QuranSanctuaryView({
               type="button"
               onClick={() => setAudioError(null)}
               aria-label={isArabic ? 'إغلاق' : 'Dismiss'}
-              className="p-1 shrink-0 cursor-pointer"
+              className="w-12 h-12 -my-1 -me-1 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
         )}
 
-        {/* Loading / Error State */}
-        {loadingSurah && (
+        {/* Cold-Start Loading State (never blocks when switching between Surahs) */}
+        {!surahData && loadingSurah && (
           <div className="py-16 flex flex-col items-center justify-center gap-3">
             <Loader2 size={28} className="animate-spin" style={{ color: 'var(--qs-gold)' }} />
             <p className="text-xs font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
@@ -1482,7 +2154,7 @@ export function QuranSanctuaryView({
             <button
               type="button"
               onClick={() => void loadSurah(selectedSurahNumber, activeAyahNumber)}
-              className="px-4 py-2 rounded-xl text-xs font-black cursor-pointer"
+              className="min-h-[48px] px-5 rounded-xl text-sm font-black cursor-pointer"
               style={{
                 backgroundColor: 'var(--qs-gold)',
                 color: 'var(--qs-gold-ink)',
@@ -1493,156 +2165,57 @@ export function QuranSanctuaryView({
           </div>
         )}
 
-        {/* Crisp Uthmani Ayahs — Tap any Ayah to play from that exact Ayah */}
-        {!loadingSurah && surahData && (
+        {/* Crisp Uthmani Ayahs — Page-by-Page Mushaf Reader (zero DOM lag on Al-Baqarah) */}
+        {surahData && activePage && (
           <div data-testid="quran-ayah-list" className="divide-y divide-transparent">
-            {surahData.ayahs.map((ayah) => {
-              const displayText = stripBismillahPrefix(
-                surahData.number,
-                ayah.numberInSurah,
-                ayah.textUthmani
-              );
+            {activePage.ayahs.map((ayah) => {
               const isActive = activeAyahNumber === ayah.numberInSurah;
               const isBookmarked = Boolean(
                 hifzState.bookmarks?.[`${surahData.number}:${ayah.numberInSurah}`]
               );
-              const words = isMaskingActive ? tokenizeAyahWords(displayText) : [];
-              const revealedSet = isMaskingActive
-                ? new Set(
-                    words
-                      .map((_, idx) =>
-                        revealedWordKeys[`${ayah.numberInSurah}:${idx}`] ? idx : -1
-                      )
-                      .filter((idx) => idx >= 0)
-                  )
-                : undefined;
-              const maskedWords = isMaskingActive
-                ? computeWordMask(words, fadeStage, ayah.number * 31 + fadeStage, revealedSet)
-                : null;
+              const revealedIndicesCsv = isMaskingActive
+                ? Object.keys(revealedWordKeys)
+                    .filter((k) => k.startsWith(`${ayah.numberInSurah}:`))
+                    .map((k) => k.split(':')[1])
+                    .sort()
+                    .join(',')
+                : '';
 
               return (
-                <div
+                <QuranAyahRow
                   key={ayah.number}
-                  ref={(el) => {
-                    ayahRefs.current[ayah.numberInSurah] = el;
-                  }}
-                  data-testid={`quran-ayah-${ayah.numberInSurah}`}
-                  data-active={isActive ? 'true' : 'false'}
-                  onClick={() => startFromAyah(ayah.numberInSurah)}
-                  className="quran-ayah-row px-2.5 py-2.5 sm:px-3.5 sm:py-3 rounded-xl cursor-pointer select-text"
-                >
-                  <div className="flex items-start gap-2">
-                    <div
-                      dir="rtl"
-                      lang="ar"
-                      className="quran-uthmani-text flex-1 min-w-0 text-right"
-                      style={{ color: 'var(--qs-ink)' }}
-                    >
-                      {maskedWords ? (
-                        <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                          {maskedWords.map((mw) =>
-                            mw.isHidden ? (
-                              <button
-                                key={mw.index}
-                                type="button"
-                                onClick={(e) =>
-                                  handleTapMaskedWord(e, ayah.numberInSurah, mw.index)
-                                }
-                                className="quran-word-faded px-1.5 cursor-pointer"
-                                aria-label={isArabic ? 'كشف الكلمة' : 'Reveal word'}
-                              >
-                                {mw.word}
-                              </button>
-                            ) : (
-                              <span
-                                key={mw.index}
-                                style={
-                                  mw.temporarilyRevealed
-                                    ? { color: 'var(--qs-accent)' }
-                                    : undefined
-                                }
-                              >
-                                {mw.word}
-                              </span>
-                            )
-                          )}
-                          <span className="quran-ayah-badge">
-                            {toArabicNumeral(ayah.numberInSurah)}
-                          </span>
-                        </span>
-                      ) : (
-                        <>
-                          <span>{displayText}</span>
-                          <span className="quran-ayah-badge">
-                            {toArabicNumeral(ayah.numberInSurah)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Discreet bookmark button */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleAyahBookmark(e, ayah)}
-                      aria-label={isArabic ? 'حفظ علامة' : 'Bookmark Ayah'}
-                      className="mt-1.5 p-1.5 rounded-lg shrink-0 opacity-60 hover:opacity-100 transition cursor-pointer"
-                      style={{
-                        color: isBookmarked ? 'var(--qs-gold)' : 'var(--qs-ink-muted)',
-                      }}
-                    >
-                      <Bookmark
-                        size={15}
-                        fill={isBookmarked ? 'currentColor' : 'none'}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Optional Study Overlays (toggled in Settings Sheet) */}
-                  {(showTafsir || showEnglish || showTranslit) && (
-                    <div className="mt-2 pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--qs-border)' }}>
-                      {showTranslit && ayah.transliterationEn && (
-                        <p
-                          dir="ltr"
-                          className="text-xs italic leading-relaxed"
-                          style={{ color: 'var(--qs-gold)' }}
-                        >
-                          {ayah.transliterationEn}
-                        </p>
-                      )}
-                      {showEnglish && ayah.translationEn && (
-                        <p
-                          dir="ltr"
-                          className="text-xs sm:text-sm leading-relaxed"
-                          style={{ color: 'var(--qs-ink-muted)' }}
-                        >
-                          {ayah.translationEn}
-                        </p>
-                      )}
-                      {showTafsir && ayah.tafsirMuyassar && (
-                        <p
-                          dir="rtl"
-                          className="text-xs sm:text-sm leading-relaxed"
-                          style={{ color: 'var(--qs-ink-muted)' }}
-                        >
-                          <span className="font-black" style={{ color: 'var(--qs-accent)' }}>
-                            التفسير الميسّر:{' '}
-                          </span>
-                          {ayah.tafsirMuyassar}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  surahNumber={surahData.number}
+                  ayah={ayah}
+                  isActive={isActive}
+                  isBookmarked={isBookmarked}
+                  isArabic={isArabic}
+                  fadeStage={fadeStage}
+                  revealedIndicesCsv={revealedIndicesCsv}
+                  tajweedEnabled={tajweedEnabled}
+                  showTafsir={showTafsir}
+                  showEnglish={showEnglish}
+                  showTranslit={showTranslit}
+                  onSelectAyah={startFromAyah}
+                  onTapMaskedWord={handleTapMaskedWord}
+                  onTapWaqf={setActiveWaqfTip}
+                  onOpenMutashabihat={setActiveMutashabihat}
+                  onToggleBookmark={handleToggleAyahBookmark}
+                  registerRef={registerAyahRef}
+                />
               );
             })}
 
-            {/* Prev / Next Surah Footer Navigation */}
-            <div className="pt-5 pb-3 flex items-center justify-between gap-2">
+            {/* Instant Page-by-Page Mushaf Navigation & Page Jump */}
+            <div
+              data-testid="quran-page-nav"
+              className="pt-4 pb-3 flex items-center justify-between gap-2"
+            >
               <button
                 type="button"
-                disabled={selectedSurahNumber <= 1}
-                onClick={() => void loadSurah(selectedSurahNumber - 1, 1)}
-                className="h-11 px-3.5 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-35"
+                data-testid="quran-prev-page-btn"
+                disabled={safePageIndex === 0 && selectedSurahNumber <= 1}
+                onClick={goToPrevPage}
+                className="h-12 px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--qs-surface)',
                   borderColor: 'var(--qs-border)',
@@ -1650,21 +2223,77 @@ export function QuranSanctuaryView({
                 }}
               >
                 {isArabic ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-                <span>{isArabic ? 'السورة السابقة' : 'Prev Surah'}</span>
+                <span>
+                  {safePageIndex > 0
+                    ? isArabic
+                      ? 'السابقة'
+                      : 'Prev'
+                    : isArabic
+                      ? 'السورة السابقة'
+                      : 'Prev Surah'}
+                </span>
               </button>
+
+              {/* Direct Page Jump Selector */}
+              <div className="flex items-center justify-center min-w-0">
+                {surahPages.length > 1 ? (
+                  <select
+                    data-testid="quran-page-jump-select"
+                    aria-label={isArabic ? 'الانتقال إلى صفحة في السورة' : 'Jump to page in Surah'}
+                    value={safePageIndex}
+                    onChange={(e) => goToPageIndex(Number(e.target.value))}
+                    className="h-12 max-w-[140px] sm:max-w-none px-2.5 rounded-xl border text-xs font-black tabular-nums cursor-pointer outline-none"
+                    style={{
+                      backgroundColor: 'var(--qs-surface-alt)',
+                      borderColor: 'var(--qs-gold)',
+                      color: 'var(--qs-ink)',
+                    }}
+                  >
+                    {surahPages.map((p, idx) => (
+                      <option key={`${p.pageNumber}-${p.subPageIndex}`} value={idx}>
+                        {isArabic
+                          ? `صفحة ${toArabicNumeral(p.pageNumber)} (${toArabicNumeral(idx + 1)}/${toArabicNumeral(surahPages.length)})`
+                          : `Page ${p.pageNumber} (${idx + 1}/${surahPages.length})`}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span
+                    className="h-12 px-3 rounded-xl border text-xs font-black inline-flex items-center tabular-nums whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'var(--qs-surface-alt)',
+                      borderColor: 'var(--qs-border)',
+                      color: 'var(--qs-ink-muted)',
+                    }}
+                  >
+                    {isArabic
+                      ? `صفحة ${toArabicNumeral(activePage.pageNumber)}`
+                      : `Page ${activePage.pageNumber}`}
+                  </span>
+                )}
+              </div>
 
               <button
                 type="button"
-                disabled={selectedSurahNumber >= 114}
-                onClick={() => void loadSurah(selectedSurahNumber + 1, 1)}
-                className="h-11 px-3.5 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-35"
+                data-testid="quran-next-page-btn"
+                disabled={safePageIndex >= surahPages.length - 1 && selectedSurahNumber >= 114}
+                onClick={goToNextPage}
+                className="h-12 px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--qs-surface)',
                   borderColor: 'var(--qs-border)',
                   color: 'var(--qs-ink)',
                 }}
               >
-                <span>{isArabic ? 'السورة التالية' : 'Next Surah'}</span>
+                <span>
+                  {safePageIndex < surahPages.length - 1
+                    ? isArabic
+                      ? 'التالية'
+                      : 'Next'
+                    : isArabic
+                      ? 'السورة التالية'
+                      : 'Next Surah'}
+                </span>
                 {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
               </button>
             </div>
@@ -1730,7 +2359,7 @@ export function QuranSanctuaryView({
                         ? isArabic
                           ? 'نهاية السورة'
                           : 'End of Surah'
-                        : `${sleepRemainingMin ?? sleepTimer}m`}
+                        : `${sleepRemainingMin ?? sleepTimer} ${isArabic ? 'د' : 'm'}`}
                     </span>
                   )}
                 </p>
@@ -1948,13 +2577,13 @@ export function QuranSanctuaryView({
                   type="button"
                   onClick={() => setIndexOpen(false)}
                   aria-label={isArabic ? 'إغلاق' : 'Close'}
-                  className="w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer"
+                  className="w-12 h-12 rounded-xl border inline-flex items-center justify-center cursor-pointer"
                   style={{
                     backgroundColor: 'var(--qs-surface-alt)',
                     borderColor: 'var(--qs-border)',
                   }}
                 >
-                  <X size={18} />
+                  <X size={20} />
                 </button>
               </div>
 
@@ -1983,8 +2612,8 @@ export function QuranSanctuaryView({
                       ? 'ابحث باسم السورة، رقمها، أو أي آية (مثل: ن والقلم)'
                       : 'Search Surah name, number, or any Arabic verse...'
                   }
-                  className={`w-full h-11 rounded-2xl border text-xs sm:text-sm font-bold outline-none ${
-                    isArabic ? 'pr-10 pl-9' : 'pl-10 pr-9'
+                  className={`w-full h-12 rounded-2xl border text-xs sm:text-sm font-bold outline-none ${
+                    isArabic ? 'pr-10 pl-12' : 'pl-10 pr-12'
                   }`}
                   style={{
                     backgroundColor: 'var(--qs-bg)',
@@ -1997,12 +2626,12 @@ export function QuranSanctuaryView({
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
-                    className={`absolute top-1/2 -translate-y-1/2 p-1 cursor-pointer ${
-                      isArabic ? 'left-2.5' : 'right-2.5'
+                    className={`absolute top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center cursor-pointer ${
+                      isArabic ? 'left-0' : 'right-0'
                     }`}
                     style={{ color: 'var(--qs-ink-muted)' }}
                   >
-                    <X size={15} />
+                    <X size={16} />
                   </button>
                 )}
               </div>
@@ -2027,7 +2656,7 @@ export function QuranSanctuaryView({
                         type="button"
                         data-testid={`quran-index-tab-${tab.id}`}
                         onClick={() => setIndexTab(tab.id)}
-                        className="h-9 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition"
+                        className="h-12 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition"
                         style={
                           active
                             ? {
@@ -2160,7 +2789,7 @@ export function QuranSanctuaryView({
                                 lang="ar"
                                 className="font-serif text-base leading-loose line-clamp-2"
                                 style={{
-                                  fontFamily: "'Amiri', serif",
+                                  fontFamily: "'Amiri Quran', 'Amiri', serif",
                                   color: 'var(--qs-ink)',
                                 }}
                               >
@@ -2182,7 +2811,7 @@ export function QuranSanctuaryView({
                       type="button"
                       data-testid="quran-offline-only-pill"
                       onClick={() => setOfflineOnlyFilter((v) => !v)}
-                      className="h-10 px-3.5 rounded-full border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition"
+                      className="h-12 px-4 rounded-full border text-xs font-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition"
                       style={
                         offlineOnlyFilter
                           ? {
@@ -2200,8 +2829,8 @@ export function QuranSanctuaryView({
                       <WifiOff size={14} />
                       <span>{isArabic ? 'المُحمَّل فقط' : 'Offline Only'}</span>
                     </button>
-                    <span className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
-                      {isArabic ? `${currentBitrate === 64 ? 'توفير البيانات' : 'جودة عالية'} · ${sheikhShortName}` : `${currentBitrate} kbps · ${sheikhShortName}`}
+                    <span className="text-[11px] font-bold truncate" style={{ color: 'var(--qs-ink-muted)' }}>
+                      {isArabic ? `${currentBitrate === 64 ? 'توفير النت' : 'صوت أنقى'} · ${sheikhShortName}` : `${currentBitrate === 64 ? 'Data Saver' : 'High Quality'} · ${sheikhShortName}`}
                     </span>
                   </div>
 
@@ -2240,7 +2869,7 @@ export function QuranSanctuaryView({
                               ? downloadControllerRef.current?.resume()
                               : downloadControllerRef.current?.pause()
                           }
-                          className="flex-1 h-10 rounded-xl border text-xs font-black cursor-pointer"
+                          className="flex-1 h-12 rounded-xl border text-xs font-black cursor-pointer"
                           style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
                         >
                           {activeDownload.paused
@@ -2254,7 +2883,7 @@ export function QuranSanctuaryView({
                         <button
                           type="button"
                           onClick={() => downloadControllerRef.current?.cancel()}
-                          className="flex-1 h-10 rounded-xl border text-xs font-black cursor-pointer"
+                          className="flex-1 h-12 rounded-xl border text-xs font-black cursor-pointer"
                           style={{
                             backgroundColor: 'var(--qs-surface)',
                             borderColor: 'rgba(239, 68, 68, 0.45)',
@@ -2314,7 +2943,7 @@ export function QuranSanctuaryView({
                             <button
                               type="button"
                               onClick={() => handleJumpTo(surah.number, 1)}
-                              className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2 text-start cursor-pointer"
+                              className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2 text-start cursor-pointer"
                             >
                               <span
                                 className="w-7 h-7 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
@@ -2354,12 +2983,12 @@ export function QuranSanctuaryView({
                                 type="button"
                                 onClick={() => handleTogglePinSurah(surah.number)}
                                 aria-label={isArabic ? 'تثبيت في مكتبتي' : 'Pin to My Library'}
-                                className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                                className="w-12 h-12 rounded-xl inline-flex items-center justify-center cursor-pointer"
                                 style={{
                                   color: isPinned ? 'var(--qs-gold)' : 'var(--qs-ink-muted)',
                                 }}
                               >
-                                <Pin size={15} />
+                                <Pin size={16} />
                               </button>
 
                               {isDownloaded ? (
@@ -2369,10 +2998,10 @@ export function QuranSanctuaryView({
                                     handleDeleteSurah(hifzState.reciterId, currentBitrate, surah.number)
                                   }
                                   aria-label={isArabic ? 'حذف التحميل' : 'Delete download'}
-                                  className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                                  className="w-12 h-12 rounded-xl inline-flex items-center justify-center cursor-pointer"
                                   style={{ color: '#F87171' }}
                                 >
-                                  <Trash2 size={15} />
+                                  <Trash2 size={16} />
                                 </button>
                               ) : (
                                 <button
@@ -2384,13 +3013,13 @@ export function QuranSanctuaryView({
                                       ? `تحميل سورة ${surah.nameAr}`
                                       : `Download ${surah.nameEn}`
                                   }
-                                  className="w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                                  className="w-12 h-12 rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
                                   style={{
                                     backgroundColor: 'var(--qs-accent-soft)',
                                     color: 'var(--qs-accent)',
                                   }}
                                 >
-                                  <Download size={15} />
+                                  <Download size={16} />
                                 </button>
                               )}
                             </div>
@@ -2426,7 +3055,7 @@ export function QuranSanctuaryView({
                         <button
                           type="button"
                           onClick={() => handleJumpTo(j.startSurah, j.startAyah)}
-                          className="flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 text-start cursor-pointer"
+                          className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2.5 text-start cursor-pointer"
                         >
                           <span
                             className="w-8 h-8 rounded-lg text-xs font-black inline-flex items-center justify-center shrink-0 tabular-nums"
@@ -2459,7 +3088,7 @@ export function QuranSanctuaryView({
                             type="button"
                             onClick={() => handleDeleteJuz(j.juz)}
                             aria-label={isArabic ? `حذف الجزء ${j.juz}` : `Delete Juz ${j.juz}`}
-                            className="w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+                            className="w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
                             style={{ color: '#F87171' }}
                           >
                             <Trash2 size={16} />
@@ -2470,7 +3099,7 @@ export function QuranSanctuaryView({
                             disabled={Boolean(activeDownload)}
                             onClick={() => handleDownloadJuz(j.juz)}
                             aria-label={isArabic ? `تحميل الجزء ${j.juz}` : `Download Juz ${j.juz}`}
-                            className="w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+                            className="w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
                             style={{
                               backgroundColor: 'var(--qs-accent-soft)',
                               color: 'var(--qs-accent)',
@@ -2595,17 +3224,109 @@ export function QuranSanctuaryView({
                 type="button"
                 onClick={() => setSettingsOpen(false)}
                 aria-label={isArabic ? 'إغلاق' : 'Close'}
-                className="w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer"
+                className="w-12 h-12 rounded-xl border inline-flex items-center justify-center cursor-pointer"
                 style={{
                   backgroundColor: 'var(--qs-surface-alt)',
                   borderColor: 'var(--qs-border)',
                 }}
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] space-y-5">
+              {/* 0. Deterministic Hifz & Rules Tools (Zero AI, Zero Cloud) */}
+              <div className="space-y-2">
+                <p className="text-xs font-black" style={{ color: 'var(--qs-gold)' }}>
+                  {isArabic ? 'أدوات التحفيظ والتجويد' : 'Memorization & Tajweed Tools'}
+                </p>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    data-testid="quran-toggle-muqri-btn"
+                    onClick={() => {
+                      const next = !muqriOpen;
+                      muqriOpenRef.current = next;
+                      setMuqriOpen(next);
+                      if (!next) stopAllAudio(false);
+                      setSettingsOpen(false);
+                    }}
+                    className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-start cursor-pointer transition"
+                    style={
+                      muqriOpen
+                        ? {
+                            backgroundColor: 'var(--qs-accent-soft)',
+                            borderColor: 'var(--qs-accent)',
+                            color: 'var(--qs-accent)',
+                          }
+                        : {
+                            backgroundColor: 'var(--qs-bg)',
+                            borderColor: 'var(--qs-border)',
+                            color: 'var(--qs-ink)',
+                          }
+                    }
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-black">
+                        {isArabic ? 'وضع التحفيظ (المقرئ)' : 'Muqri Memorization Mode'}
+                      </p>
+                      <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
+                        {isArabic
+                          ? 'سماعان ← مهلة صمت للترديد ← تأكيد ثالث (+ ربط الآيات)'
+                          : '2 listens → Silent gap → 3rd confirm (+ Auto-Chain)'}
+                      </p>
+                    </div>
+                    <span className="text-xs font-black shrink-0">
+                      {muqriOpen ? (isArabic ? 'مفعّل' : 'ON') : (isArabic ? 'إيقاف' : 'OFF')}
+                    </span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      data-testid="quran-toggle-tajweed-btn"
+                      aria-pressed={tajweedEnabled}
+                      onClick={() => setTajweedEnabled((v) => !v)}
+                      className="min-h-[52px] px-3 py-2 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      style={
+                        tajweedEnabled
+                          ? {
+                              backgroundColor: 'var(--qs-accent-soft)',
+                              borderColor: 'var(--qs-accent)',
+                              color: 'var(--qs-accent)',
+                            }
+                          : {
+                              backgroundColor: 'var(--qs-bg)',
+                              borderColor: 'var(--qs-border)',
+                              color: 'var(--qs-ink)',
+                            }
+                      }
+                    >
+                      <Sparkles size={15} />
+                      <span>{isArabic ? 'تلوين التجويد' : 'Tajweed Colors'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="quran-open-hifz-tracker-btn"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        setHifzTrackerOpen(true);
+                      }}
+                      className="min-h-[52px] px-3 py-2 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      style={{
+                        backgroundColor: 'var(--qs-bg)',
+                        borderColor: 'var(--qs-border)',
+                        color: 'var(--qs-ink)',
+                      }}
+                    >
+                      <Layers size={15} style={{ color: 'var(--qs-gold)' }} />
+                      <span>{isArabic ? 'جدول الحفظ' : 'Hifz Tracker'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* 1. Reciter Selector (Strictly 3 Live-Verified Reciters) */}
               <div className="space-y-2">
                 <p className="text-xs font-black" style={{ color: 'var(--qs-gold)' }}>
@@ -2680,16 +3401,22 @@ export function QuranSanctuaryView({
                         }
                       >
                         <p className="text-xs font-black">
-                          {isArabic ? (rate === 64 ? '٦٤ كيلوبت/ث' : '١٢٨ كيلوبت/ث') : `${rate} kbps`}
+                          {rate === 64
+                            ? isArabic
+                              ? 'توفير النت'
+                              : 'Data Saver'
+                            : isArabic
+                              ? 'صوت أنقى'
+                              : 'High Quality'}
                         </p>
                         <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
                           {rate === 64
                             ? isArabic
-                              ? 'توفير البيانات (افتراضي · ~١٠ ميجابايت/جزء)'
-                              : 'Data Saver (Default · ~10 MB/Juz)'
+                              ? 'حجم صغير · ~١٠ ميجا للجزء'
+                              : 'Smaller size · ~10 MB/Juz'
                             : isArabic
-                              ? 'جودة عالية (~٢٠ ميجابايت/جزء)'
-                              : 'High Quality (~20 MB/Juz)'}
+                              ? 'حجم أكبر · ~٢٠ ميجا للجزء'
+                              : 'Larger size · ~20 MB/Juz'}
                         </p>
                       </button>
                     );
@@ -2719,7 +3446,7 @@ export function QuranSanctuaryView({
                         fontScale: clampFontScale((prev.fontScale || 1.0) - 0.1),
                       }))
                     }
-                    className="w-10 h-10 rounded-xl border text-xs font-black shrink-0 cursor-pointer"
+                    className="w-12 h-12 rounded-xl border text-xs font-black shrink-0 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--qs-bg)',
                       borderColor: 'var(--qs-border)',
@@ -2750,7 +3477,7 @@ export function QuranSanctuaryView({
                         fontScale: clampFontScale((prev.fontScale || 1.0) + 0.1),
                       }))
                     }
-                    className="w-10 h-10 rounded-xl border text-sm font-black shrink-0 cursor-pointer"
+                    className="w-12 h-12 rounded-xl border text-sm font-black shrink-0 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--qs-bg)',
                       borderColor: 'var(--qs-border)',
@@ -2772,7 +3499,7 @@ export function QuranSanctuaryView({
                     onClick={() =>
                       updateHifzState((prev) => ({ ...prev, mushafTheme: 'dark' }))
                     }
-                    className="h-11 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="h-12 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
                     style={
                       isDarkMushaf
                         ? {
@@ -2794,7 +3521,7 @@ export function QuranSanctuaryView({
                     onClick={() =>
                       updateHifzState((prev) => ({ ...prev, mushafTheme: 'light' }))
                     }
-                    className="h-11 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="h-12 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
                     style={
                       !isDarkMushaf
                         ? {
@@ -2826,7 +3553,7 @@ export function QuranSanctuaryView({
                         key={sec}
                         type="button"
                         onClick={() => setPauseSeconds(sec)}
-                        className="h-10 rounded-xl border text-xs font-black tabular-nums cursor-pointer"
+                        className="h-12 rounded-xl border text-xs font-black tabular-nums cursor-pointer"
                         style={
                           pauseSeconds === sec
                             ? {
@@ -2856,7 +3583,7 @@ export function QuranSanctuaryView({
                         key={sz}
                         type="button"
                         onClick={() => setChunkSize(sz)}
-                        className="h-10 rounded-xl border text-xs font-black cursor-pointer"
+                        className="h-12 rounded-xl border text-xs font-black whitespace-nowrap cursor-pointer"
                         style={
                           chunkSize === sz
                             ? {
@@ -2872,10 +3599,10 @@ export function QuranSanctuaryView({
                       >
                         {sz === 1
                           ? isArabic
-                            ? '1 آية'
+                            ? 'آية واحدة'
                             : '1 Ayah'
                           : isArabic
-                            ? '3 آيات'
+                            ? '٣ آيات'
                             : '3 Ayahs'}
                       </button>
                     ))}
@@ -2915,7 +3642,7 @@ export function QuranSanctuaryView({
                       key={item.labelEn}
                       type="button"
                       onClick={item.toggle}
-                      className="h-11 rounded-2xl border text-xs font-black cursor-pointer transition"
+                      className="h-12 rounded-2xl border text-xs font-black cursor-pointer transition"
                       style={
                         item.active
                           ? {
@@ -3012,6 +3739,37 @@ export function QuranSanctuaryView({
         onPauseDownload={() => downloadControllerRef.current?.pause()}
         onResumeDownload={() => downloadControllerRef.current?.resume()}
         onCancelDownload={() => downloadControllerRef.current?.cancel()}
+      />
+      {/* 8. MUTASHABIHAT GUARDIAN SHEET */}
+      <QuranMutashabihatSheet
+        pairs={activeMutashabihat}
+        isArabic={isArabic}
+        onJumpToAyah={(s, a) => handleJumpTo(s, a, false)}
+        onClose={() => setActiveMutashabihat(null)}
+      />
+
+      {/* 9. 3-BUCKET HIFZ REVISION TRACKER DRAWER */}
+      <QuranHifzBucketsDrawer
+        open={hifzTrackerOpen}
+        isArabic={isArabic}
+        buckets={hifzBuckets}
+        currentSurahNumber={selectedSurahNumber}
+        currentSurahNameAr={currentSurahMeta?.nameAr ?? String(selectedSurahNumber)}
+        currentSurahNameEn={currentSurahMeta?.nameEn ?? `Surah ${selectedSurahNumber}`}
+        currentPageNumber={activePage?.pageNumber ?? 1}
+        currentStartAyah={activePage?.startAyah ?? 1}
+        currentEndAyah={activePage?.endAyah ?? 1}
+        onAddCurrentPage={handleAddCurrentPageToHifz}
+        onPromoteToRabt={(id) => updateHifzBuckets((prev) => promoteNewToRabt(prev, id))}
+        onPromoteToMurajaah={(id) => updateHifzBuckets((prev) => promoteRabtToMurajaah(prev, id))}
+        onMarkReviewed={(bucket, id) =>
+          updateHifzBuckets((prev) => markBucketEntryReviewed(prev, bucket, id))
+        }
+        onRemoveEntry={(bucket, id) =>
+          updateHifzBuckets((prev) => removeBucketEntry(prev, bucket, id))
+        }
+        onJumpToAyah={(s, a) => handleJumpTo(s, a, false)}
+        onClose={() => setHifzTrackerOpen(false)}
       />
     </div>
   );

@@ -150,6 +150,20 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
     ? LITERACY_STAGES.find((s) => s.id === activeStage)
     : undefined;
 
+  // Stage 1: Zero-Scroll 100dvh Full-Screen Drawing Studio
+  if (activeStage === 1) {
+    return (
+      <div data-testid="literacy-hub-view" className="h-[100dvh] w-full overflow-hidden">
+        <Stage1Letters
+          progress={progress}
+          onBack={handleBackPress}
+          onPracticeLetter={(id) => awardItemProgress('practicedLetters', id, 5)}
+          onCompleteStage={() => handleStageComplete(1, 2)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="literacy-hub-view"
@@ -172,7 +186,7 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
 
           <div className="min-w-0 flex-1 text-center">
             <h1 className="text-base sm:text-lg font-black text-[#F8FAFC] truncate">
-              {activeStageMeta ? activeStageMeta.title : 'اتعلّم القراءة والكتابة'}
+              {activeStageMeta ? activeStageMeta.title : 'محو الأمية'}
             </h1>
           </div>
 
@@ -279,12 +293,6 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
               })}
             </div>
           </>
-        ) : activeStage === 1 ? (
-          <Stage1Letters
-            progress={progress}
-            onPracticeLetter={(id) => awardItemProgress('practicedLetters', id, 5)}
-            onCompleteStage={() => handleStageComplete(1, 2)}
-          />
         ) : activeStage === 2 ? (
           <Stage2Tashkeel
             progress={progress}

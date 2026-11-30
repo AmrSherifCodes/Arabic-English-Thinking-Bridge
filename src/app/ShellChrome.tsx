@@ -198,7 +198,7 @@ export function BottomTabDock({
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      <div className="max-w-[480px] mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
+      <div className="max-w-[720px] mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
         {NAV_TABS.map(({ id, ar, en, Icon }) => {
           const isSelected = activeTab === id;
           return (

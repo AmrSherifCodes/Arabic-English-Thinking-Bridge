@@ -7,7 +7,6 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
 import { Download } from 'lucide-react';
 
-import { LandingPage } from './components/LandingPage';
 import { initDevicePerf, PERF_MODE_STORAGE_KEY } from './utils/devicePerf';
 import { initTheme, THEME_STORAGE_KEY } from './features/gamification/themeStore';
 import {
@@ -16,10 +15,9 @@ import {
   awardDailyStreakCoins,
   awardLevelCompletion,
 } from './features/gamification/economy';
-import { ThemeShopModal } from './features/gamification/ThemeShopModal';
 import { UpdateBanner } from './components/UpdateBanner';
 import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
-import { recordFeatureVisit, updateUserPreferences, type DiscoveryFeatureId } from './utils/userPreferences';
+import { recordFeatureVisit, type DiscoveryFeatureId } from './utils/userPreferences';
 import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
 import { useUserProfile } from './hooks/useUserProfile';
 import { loadUserProgress, saveUserProgress } from './utils/storage';
@@ -37,13 +35,8 @@ import { clearLocalLearningDataPreservingEntitlement } from './services/entitlem
 import { useAmrClickEasterEgg } from './utils/easterEgg';
 import { syncUiModeClass, useUiMode } from './utils/uiMode';
 import { syncLearnerModeClass } from './utils/learnerMode';
-import { UserSetupModal } from './components/UserSetupModal';
-import { LaunchGateScreen, hasSeenLaunchGate, markLaunchGateSeen } from './components/LaunchGateScreen';
-import { MascotOnboardingModal, savePreferredDoor } from './components/MascotOnboardingModal';
 import { RescueSheetModal } from './components/RescueSheetModal';
 import { AmrGuideDock } from './components/AmrGuide';
-import { LevelSwitcherSheet } from './components/LevelSwitcherSheet';
-import { DialectModePopover } from './components/DialectModePopover';
 import {
   getTravelReadinessPercent,
   loadCompletedTravelDays,
@@ -53,11 +46,7 @@ import { recordDailySelfBattleXp } from './utils/dailySelfBattle';
 import { getSavedLeaderboardDisplayName, syncLeaderboardXp } from './features/gamification/flexTitles';
 import { useWordBank } from './utils/wordBank';
 import {
-  GuideMode,
-  LearnerTrack,
   getGuideModeBadge,
-  hasCompletedUserSetup,
-  saveGuidePreferences,
   syncGuideDocumentDirection,
   useGuidePreferences,
 } from './utils/guideMode';
@@ -66,18 +55,31 @@ import { migrateLegacyStorageToProgression } from './progression/migration';
 import { updateStreakAndShields } from './progression/engine';
 import { preloadB2C1FlagshipModules } from './progression/cefrHierarchy';
 
-// Direct imports for 4 primary tabs -> ZERO full-screen loading flash on tab switches
-import { PathView } from './components/progression/PathView';
-import { PracticeHubView } from './components/progression/PracticeHubView';
-import { ProfileView } from './components/progression/ProfileView';
-import { CommsMissionRunner } from './features/commsTimeline/CommsMissionRunner';
 import type { CommsMission } from './features/commsTimeline/types';
 
-// Modular App Shell & Navigation (v10.4)
-import { TopScoreboardBar } from './app/TopScoreboardBar';
-import { DesktopSidebar, BottomTabDock, ArcadeTabView } from './app/ShellChrome';
+// Single entry (module picker / launcher / + الأقسام sheet) — tiny, no module code.
 import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
-import { useAppNavigation } from './app/useAppNavigation';
+import { useAppNavigation, moduleForView } from './app/useAppNavigation';
+import { ModuleLauncher, ModulePicker, ModulesSheet } from './app/ModuleEntry';
+import { legacyPreferredModule } from './app/modules';
+
+// Languages workspace: lazy so Quran/Hadith/Nahw/Literacy-only learners never download it.
+// Sibling tabs are prefetched once the workspace mounts → no loading flash on tab switches.
+const loadPathView = () => import('./components/progression/PathView');
+const loadPracticeHubView = () => import('./components/progression/PracticeHubView');
+const loadProfileView = () => import('./components/progression/ProfileView');
+const loadShellChrome = () => import('./app/ShellChrome');
+const PathView = lazy(() => loadPathView().then((m) => ({ default: m.PathView })));
+const PracticeHubView = lazy(() => loadPracticeHubView().then((m) => ({ default: m.PracticeHubView })));
+const ProfileView = lazy(() => loadProfileView().then((m) => ({ default: m.ProfileView })));
+const TopScoreboardBar = lazy(() => import('./app/TopScoreboardBar').then((m) => ({ default: m.TopScoreboardBar })));
+const DesktopSidebar = lazy(() => loadShellChrome().then((m) => ({ default: m.DesktopSidebar })));
+const BottomTabDock = lazy(() => loadShellChrome().then((m) => ({ default: m.BottomTabDock })));
+const ArcadeTabView = lazy(() => loadShellChrome().then((m) => ({ default: m.ArcadeTabView })));
+const CommsMissionRunner = lazy(() => import('./features/commsTimeline/CommsMissionRunner').then((m) => ({ default: m.CommsMissionRunner })));
+const LevelSwitcherSheet = lazy(() => import('./components/LevelSwitcherSheet').then((m) => ({ default: m.LevelSwitcherSheet })));
+const DialectModePopover = lazy(() => import('./components/DialectModePopover').then((m) => ({ default: m.DialectModePopover })));
+const ThemeShopModal = lazy(() => import('./features/gamification/ThemeShopModal').then((m) => ({ default: m.ThemeShopModal })));
 
 // Lazy-loaded top-level standalone pages
 const AndroidLandingPage = lazy(() => import('./components/AndroidLandingPage').then((m) => ({ default: m.AndroidLandingPage })));
@@ -114,15 +116,18 @@ export default function App() {
     setActiveTab,
     activeLessonNode,
     setActiveLessonNode,
+    selectedModules,
+    chooseModules,
+    openModule,
+    removeModule,
+    openPicker,
+    backFromModule,
     goHome,
-    launchApp,
     openQuran,
     openHadith,
     openNahw,
     openLiteracy,
     openStory,
-    openZombieStory,
-    openExam,
     openLanding,
     modals,
   } = useAppNavigation();
@@ -228,8 +233,22 @@ export default function App() {
   }, [targetLang]);
 
   useEffect(() => {
-    if (view.name !== 'landing') syncGuideDocumentDirection(guideMode);
+    syncGuideDocumentDirection(guideMode);
   }, [view.name, guideMode]);
+
+  // Warm the sibling Languages tabs once the workspace is open (keeps tab switches instant).
+  useEffect(() => {
+    if (view.name !== 'shell') return;
+    const idle = (cb: () => void) => {
+      const ric = (window as Window & { requestIdleCallback?: (fn: () => void) => number }).requestIdleCallback;
+      if (typeof ric === 'function') ric(cb);
+      else globalThis.setTimeout(cb, 600);
+    };
+    idle(() => {
+      void loadPracticeHubView();
+      void loadProfileView();
+    });
+  }, [view.name]);
 
   useEffect(() => {
     const handleQuotaLimit = () => showToast(T('وصلت إلى حد الذكاء الاصطناعي اليومي. يتجدد غداً.', 'Daily AI limit reached. Resets tomorrow.'));
@@ -258,23 +277,6 @@ export default function App() {
       }
     } catch { }
   }, []);
-
-  const handleUserSetupComplete = (_mode: GuideMode, track: LearnerTrack, launchPlacement?: boolean) => {
-    modals.setUserSetupOpen(false);
-    try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch { }
-    if (track === 'teacher') {
-      try { window.history?.pushState({}, '', '/teacher'); } catch { }
-      setView({ name: 'teacher' });
-      return;
-    }
-    if (launchPlacement) {
-      modals.setPlacementModalOpen(true);
-    } else {
-      try { localStorage.setItem('tb.placementDone', 'true'); } catch { }
-      setActiveTab('path');
-      modals.setShowSettingsPointer(true);
-    }
-  };
 
   const handleAdaptivePlacementComplete = async (
     levelId: CefrLevelId,
@@ -357,8 +359,6 @@ export default function App() {
 
   const handleLaunchDiscoveryFeature = (featureId: DiscoveryFeatureId) => {
     recordFeatureVisit(featureId);
-    modals.setMascotOnboardingOpen(false);
-    modals.setUserSetupOpen(false);
     modals.setLaunchGateOpen(false);
     modals.setRescueOpen(false);
     setActiveLessonNode(null);
@@ -376,19 +376,19 @@ export default function App() {
         openLiteracy();
         break;
       case 'live-translator':
-        setView({ name: 'shell' });
+        openModule('languages');
         modals.setLiveTranslatorOpen(true);
         break;
       case 'lightning-blitz':
-        setView({ name: 'shell' });
+        openModule('languages');
         modals.setLightningBlitzOpen(true);
         break;
       case 'word-bank':
-        setView({ name: 'shell' });
+        openModule('languages');
         modals.setWordBankOpen(true);
         break;
       case 'travel-sprint':
-        setView({ name: 'shell' });
+        openModule('languages');
         modals.setTravelSprintOpen(true);
         break;
       case 'story-mode':
@@ -448,110 +448,6 @@ export default function App() {
     );
   };
 
-  if (view.name === 'landing') {
-    const activeLevel = progression.currentLevelId || progression.currentStage || 'A1';
-    const returningLevel = hasSavedProgression() ? activeLevel : null;
-    const dismissLandingOverlays = () => {
-      modals.setMascotOnboardingOpen(false);
-      modals.setUserSetupOpen(false);
-      modals.setLaunchGateOpen(false);
-    };
-    const pushAppHistory = () => {
-      try {
-        if (typeof window !== 'undefined' && window.history) {
-          window.history.pushState({}, '', '/app');
-        }
-      } catch { }
-    };
-
-    return (
-      <GlobalErrorBoundary isArabic={isArabic}>
-        <div className="landing-shell">
-          <LandingPage
-            onLaunchApp={launchApp}
-            isArabic={isArabic}
-            returningLevel={returningLevel}
-            currentLevel={activeLevel}
-            targetLang={targetLang}
-            onOpenLanguages={() => {
-              dismissLandingOverlays();
-              pushAppHistory();
-              setView({ name: 'shell' });
-              modals.setLangSelectorOpen(true);
-            }}
-            onOpenStory={() => {
-              dismissLandingOverlays();
-              openStory();
-            }}
-            onOpenZombieStory={() => {
-              dismissLandingOverlays();
-              openZombieStory();
-            }}
-            onOpenQuran={() => {
-              dismissLandingOverlays();
-              openQuran();
-            }}
-            onOpenHadith={() => {
-              dismissLandingOverlays();
-              openHadith();
-            }}
-            onOpenNahw={() => {
-              dismissLandingOverlays();
-              openNahw();
-            }}
-            onOpenLiteracy={() => {
-              dismissLandingOverlays();
-              openLiteracy();
-            }}
-            onOpenExam={() => {
-              dismissLandingOverlays();
-              openExam();
-            }}
-            onOpenLeaderboard={() => {
-              dismissLandingOverlays();
-              pushAppHistory();
-              setActiveTab('arcade');
-              setView({ name: 'shell' });
-            }}
-            onOpenSettings={() => {
-              dismissLandingOverlays();
-              pushAppHistory();
-              setView({ name: 'preferences' });
-            }}
-            onOpenDictionary={() => {
-              dismissLandingOverlays();
-              pushAppHistory();
-              setView({ name: 'dictionary' });
-            }}
-            onOpenRescue={() => modals.setRescueOpen(true)}
-          />
-          <RescueSheetModal
-            isOpen={modals.rescueOpen}
-            isArabic={isArabic}
-            onClose={() => modals.setRescueOpen(false)}
-            onGoHomeDoor={() => {
-              setActiveLessonNode(null);
-              pushAppHistory();
-              modals.setMascotOnboardingOpen(false);
-              modals.setUserSetupOpen(false);
-              setView({ name: 'shell' });
-              modals.setLaunchGateOpen(true);
-            }}
-            onReplayOnboarding={() => {
-              setActiveLessonNode(null);
-              pushAppHistory();
-              modals.setLaunchGateOpen(false);
-              setView({ name: 'shell' });
-              modals.setMascotOnboardingOpen(true);
-            }}
-            onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
-          />
-          <ErrorReportPrompt isArabic={isArabic} />
-        </div>
-      </GlobalErrorBoundary>
-    );
-  }
-
   if (view.name === 'android' || view.name === 'admin-console' || view.name === 'verify') {
     return (
       <GlobalErrorBoundary isArabic={isArabic}>
@@ -567,7 +463,25 @@ export default function App() {
 
   return (
     <GlobalErrorBoundary isArabic={isArabic}>
+      {view.name === 'picker' && (
+        <ModulePicker
+          isArabic={isArabic}
+          initialSelection={selectedModules.length > 0 ? selectedModules : [legacyPreferredModule()].filter((m) => m !== null)}
+          onConfirm={chooseModules}
+        />
+      )}
+
+      {view.name === 'launcher' && (
+        <ModuleLauncher
+          isArabic={isArabic}
+          modules={selectedModules}
+          onOpenModule={openModule}
+          onOpenModules={() => modals.setLaunchGateOpen(true)}
+        />
+      )}
+
       {view.name === 'shell' && (
+        <Suspense fallback={<InlineFallback />}>
         <div
           className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col"
           style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
@@ -586,7 +500,7 @@ export default function App() {
             onOpenShop={() => modals.setShopOpen(true)}
           />
 
-          <main className={`flex-1 w-full max-w-[480px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
+          <main className={`flex-1 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               <DesktopSidebar
                 isArabic={isArabic}
@@ -729,6 +643,7 @@ export default function App() {
 
           {!isSimpleMode && <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={setActiveTab} />}
         </div>
+        </Suspense>
       )}
 
       <LazyRouteOverlays
@@ -778,122 +693,63 @@ export default function App() {
         onRawToast={(msg) => showToast(T(msg, msg))}
         onOpenRescue={() => modals.setRescueOpen(true)}
         onOpenNahw={openNahw}
+        onModuleBack={backFromModule}
+        onOpenLanguages={() => openModule('languages')}
         modals={modals}
       />
 
-      <LevelSwitcherSheet
-        isOpen={modals.levelSwitcherOpen}
-        onClose={() => modals.setLevelSwitcherOpen(false)}
-        currentLevel={progression.currentLevelId || progression.currentStage || 'A1'}
-        currentStage={progression.currentStage}
-        isArabic={isArabic}
-        onSelectLevel={(levelId, stage, phaseId) => {
-          if (levelId === 'B2' || levelId === 'C1' || stage === 'B2' || stage === 'C1') {
-            void preloadB2C1FlagshipModules();
-          }
-          updateProgression((prev) => ({
-            ...prev,
-            currentLevelId: levelId,
-            currentStage: stage,
-            currentPhaseId: phaseId || `${levelId}.1`,
-            currentUnitId: `${stage.toLowerCase()}-unit-1`,
-          }));
-          showToast(T(`✅ تم التحويل إلى المستوى ${stage}`, `✅ Switched to Level ${stage}`));
-        }}
-        onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
-        onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
-      />
-
-      <DialectModePopover
-        isOpen={modals.dialectPopoverOpen}
-        onClose={() => modals.setDialectPopoverOpen(false)}
-        guideMode={guideMode}
-        onChangeGuideMode={setGuideMode}
-        isArabic={isArabic}
-        onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
-        onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
-      />
-
-      {view.name === 'shell' && modals.launchGateOpen && !modals.mascotOnboardingOpen && (
-        <LaunchGateScreen
-          isArabic={isArabic}
-          onSelectLanguages={() => {
-            savePreferredDoor('languages');
-            updateUserPreferences({ preferredDoor: 'languages', targetLanguage: targetLang });
-            modals.setLaunchGateOpen(false);
-            if (!hasCompletedUserSetup()) modals.setUserSetupOpen(true);
-          }}
-          onSelectQuran={() => {
-            savePreferredDoor('quran');
-            updateUserPreferences({ preferredDoor: 'quran' });
-            recordFeatureVisit('quran');
-            openQuran();
-          }}
-          onSelectHadith={() => {
-            savePreferredDoor('hadith');
-            updateUserPreferences({ preferredDoor: 'hadith' });
-            recordFeatureVisit('hadith');
-            openHadith();
-          }}
-          onSelectNahw={() => {
-            updateUserPreferences({ preferredDoor: 'nahw' });
-            recordFeatureVisit('nahw');
-            openNahw();
-          }}
-          onSelectLiteracy={() => {
-            savePreferredDoor('literacy');
-            updateUserPreferences({ preferredDoor: 'literacy' });
-            recordFeatureVisit('literacy');
-            openLiteracy();
-          }}
-          onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
-          onClose={hasSeenLaunchGate() ? () => modals.setLaunchGateOpen(false) : undefined}
-        />
+      {modals.levelSwitcherOpen && (
+        <Suspense fallback={null}>
+          <LevelSwitcherSheet
+            isOpen={modals.levelSwitcherOpen}
+            onClose={() => modals.setLevelSwitcherOpen(false)}
+            currentLevel={progression.currentLevelId || progression.currentStage || 'A1'}
+            currentStage={progression.currentStage}
+            isArabic={isArabic}
+            onSelectLevel={(levelId, stage, phaseId) => {
+              if (levelId === 'B2' || levelId === 'C1' || stage === 'B2' || stage === 'C1') {
+                void preloadB2C1FlagshipModules();
+              }
+              updateProgression((prev) => ({
+                ...prev,
+                currentLevelId: levelId,
+                currentStage: stage,
+                currentPhaseId: phaseId || `${levelId}.1`,
+                currentUnitId: `${stage.toLowerCase()}-unit-1`,
+              }));
+              showToast(T(`✅ تم التحويل إلى المستوى ${stage}`, `✅ Switched to Level ${stage}`));
+            }}
+            onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
+            onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
+          />
+        </Suspense>
       )}
 
-      <MascotOnboardingModal
-        isOpen={modals.mascotOnboardingOpen}
+      {modals.dialectPopoverOpen && (
+        <Suspense fallback={null}>
+          <DialectModePopover
+            isOpen={modals.dialectPopoverOpen}
+            onClose={() => modals.setDialectPopoverOpen(false)}
+            guideMode={guideMode}
+            onChangeGuideMode={setGuideMode}
+            isArabic={isArabic}
+            onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
+            onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
+          />
+        </Suspense>
+      )}
+
+      <ModulesSheet
+        isOpen={modals.launchGateOpen}
         isArabic={isArabic}
-        initialTargetLang={targetLang}
-        onSelectDoor={(door, chosenLang, options) => {
-          markLaunchGateSeen();
-          saveGuidePreferences({ setupCompleted: true });
-          try {
-            localStorage.setItem('tb.userSetupDone.v1', 'true');
-            localStorage.setItem('tb.onboardingComplete', 'true');
-          } catch { }
-          modals.setMascotOnboardingOpen(false);
-          modals.setUserSetupOpen(false);
+        selected={selectedModules}
+        current={moduleForView(view)}
+        onClose={() => modals.setLaunchGateOpen(false)}
+        onOpenModule={openModule}
+        onRemoveModule={removeModule}
+        onOpenSettings={() => {
           modals.setLaunchGateOpen(false);
-          if (door === 'quran') {
-            openQuran();
-          } else if (door === 'literacy') {
-            openLiteracy();
-          } else if (door === 'hadith') {
-            openHadith();
-          } else {
-            if (chosenLang && chosenLang !== targetLang) {
-              setPair('arz', chosenLang);
-              updateProgression((prev) => ({ ...prev, currentStage: 'A0', currentUnitId: 'a0-unit-1' }));
-            }
-            setActiveTab('path');
-            setView({ name: 'shell' });
-            if (options?.startPlacementTest) {
-              modals.setPlacementModalOpen(true);
-            }
-          }
-          showToast(T('🔒 تم حفظ اختياراتك على جهازك بنجاح!', '🔒 Your preferences were saved locally!'));
-        }}
-        onSkip={() => {
-          markLaunchGateSeen();
-          saveGuidePreferences({ setupCompleted: true });
-          try {
-            localStorage.setItem('tb.userSetupDone.v1', 'true');
-            localStorage.setItem('tb.onboardingComplete', 'true');
-          } catch { }
-          modals.setMascotOnboardingOpen(false);
-          modals.setUserSetupOpen(false);
-          modals.setLaunchGateOpen(true);
+          setView({ name: 'preferences' });
         }}
       />
 
@@ -903,35 +759,19 @@ export default function App() {
         onClose={() => modals.setRescueOpen(false)}
         onGoHomeDoor={() => {
           setActiveLessonNode(null);
-          try {
-            if (typeof window !== 'undefined' && window.history) {
-              window.history.pushState({}, '', '/app');
-            }
-          } catch { }
-          setView({ name: 'shell' });
+          modals.setRescueOpen(false);
           modals.setLaunchGateOpen(true);
         }}
         onReplayOnboarding={() => {
           setActiveLessonNode(null);
-          modals.setLaunchGateOpen(false);
-          modals.setMascotOnboardingOpen(true);
+          modals.setRescueOpen(false);
+          openPicker();
         }}
         onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
       />
 
-      <UserSetupModal
-        isOpen={view.name === 'shell' && !modals.mascotOnboardingOpen && !modals.launchGateOpen && modals.userSetupOpen}
-        initialGuideMode={guideMode}
-        initialTrack={learnerTrack}
-        onClose={() => {
-          modals.setUserSetupOpen(false);
-          try { localStorage.setItem('tb.onboardingComplete', 'true'); } catch { }
-        }}
-        onComplete={handleUserSetupComplete}
-      />
-
       <AmrGuideDock
-        visible={view.name === 'shell' && !modals.launchGateOpen && !modals.userSetupOpen && !isSimpleMode && !toastMsg && modals.showSettingsPointer}
+        visible={view.name === 'shell' && !modals.launchGateOpen && !isSimpleMode && !toastMsg && modals.showSettingsPointer}
         mood="pointSettings"
         messageAr="تقدر تغيّر شكل الواجهة أو الوضع في أي وقت من الإعدادات!"
         messageEn="You can adjust your UI mode anytime in Settings!"
@@ -944,44 +784,50 @@ export default function App() {
       <MutahEasterEggModal isOpen={showPoemModal} onClose={closePoemModal} clickCount={clickCount} onIncrementClick={registerClick} />
       <ErwinChargeModal isOpen={showErwinModal} onClose={closeErwinModal} clickCount={clickCount} />
       <AlexandrianEasterEggModal isOpen={showAlexandrianModal} onClose={closeAlexandrianModal} />
-      <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
+      {modals.shopOpen && (
+        <Suspense fallback={null}>
+          <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
+        </Suspense>
+      )}
       {activeCommsMission && (
-        <CommsMissionRunner
-          key={activeCommsMission.id}
-          mission={activeCommsMission}
-          isArabic={isArabic}
-          onClose={() => setActiveCommsMission(null)}
-          onMissionCompleted={({ mission, coinsEarned, xpEarned }) => {
-            if (xpEarned > 0) {
-              recordDailySelfBattleXp(xpEarned);
-              if (!progression.leagueOptOut && !progression.isUnder13) {
-                void syncLeaderboardXp({
-                  displayName: getSavedLeaderboardDisplayName(progression.anonymousAlias),
-                  xpDelta: xpEarned,
-                  streak: progression.streak || 0,
-                  hidden: false,
-                });
+        <Suspense fallback={null}>
+          <CommsMissionRunner
+            key={activeCommsMission.id}
+            mission={activeCommsMission}
+            isArabic={isArabic}
+            onClose={() => setActiveCommsMission(null)}
+            onMissionCompleted={({ mission, coinsEarned, xpEarned }) => {
+              if (xpEarned > 0) {
+                recordDailySelfBattleXp(xpEarned);
+                if (!progression.leagueOptOut && !progression.isUnder13) {
+                  void syncLeaderboardXp({
+                    displayName: getSavedLeaderboardDisplayName(progression.anonymousAlias),
+                    xpDelta: xpEarned,
+                    streak: progression.streak || 0,
+                    hidden: false,
+                  });
+                }
               }
-            }
-            updateProgression((prev) => {
-              const stateWithStreak = updateStreakAndShields(prev);
-              return {
-                ...stateWithStreak,
-                xp: (stateWithStreak.xp || 0) + xpEarned,
-                weeklyXp: (stateWithStreak.weeklyXp || 0) + xpEarned,
-              };
-            });
-            showToast(
-              T(
-                `🎉 مهمة ${mission.letter} مكتملة! +${coinsEarned} 🪙 · +${xpEarned} XP`,
-                `🎉 Mission ${mission.letter} complete! +${coinsEarned} 🪙 · +${xpEarned} XP`
-              )
-            );
-          }}
-          onLaunchNextMission={(nextMission) => setActiveCommsMission(nextMission)}
-          onOpenShop={() => modals.setShopOpen(true)}
-          onToast={(ar, en) => showToast(T(ar, en))}
-        />
+              updateProgression((prev) => {
+                const stateWithStreak = updateStreakAndShields(prev);
+                return {
+                  ...stateWithStreak,
+                  xp: (stateWithStreak.xp || 0) + xpEarned,
+                  weeklyXp: (stateWithStreak.weeklyXp || 0) + xpEarned,
+                };
+              });
+              showToast(
+                T(
+                  `🎉 مهمة ${mission.letter} مكتملة! +${coinsEarned} 🪙 · +${xpEarned} XP`,
+                  `🎉 Mission ${mission.letter} complete! +${coinsEarned} 🪙 · +${xpEarned} XP`
+                )
+              );
+            }}
+            onLaunchNextMission={(nextMission) => setActiveCommsMission(nextMission)}
+            onOpenShop={() => modals.setShopOpen(true)}
+            onToast={(ar, en) => showToast(T(ar, en))}
+          />
+        </Suspense>
       )}
       <UpdateBanner isArabic={isArabic} />
       <UpdateAvailableBanner isArabic={isArabic} />
@@ -998,7 +844,7 @@ export default function App() {
         </div>
       )}
 
-      {showApkBanner && !Capacitor.isNativePlatform() && (progression.completedLessonIds?.length || 0) >= 1 && (
+      {showApkBanner && view.name === 'shell' && !Capacitor.isNativePlatform() && (progression.completedLessonIds?.length || 0) >= 1 && (
         <div
           className="fixed bottom-0 left-0 right-0 z-[48] p-3.5 pb-safe border-t shadow-2xl flex flex-wrap items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: '#F8FAFC' }}
@@ -1023,7 +869,7 @@ export default function App() {
                 setShowApkBanner(false);
                 try { localStorage.setItem('hide_download_banner', 'true'); } catch { }
               }}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border transition cursor-pointer text-[#CBD5E1]"
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border transition cursor-pointer text-[#CBD5E1]"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
               aria-label={isArabic ? 'إغلاق' : 'Close'}
             >

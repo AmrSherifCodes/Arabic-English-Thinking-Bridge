@@ -1,19 +1,24 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { hasSeenLaunchGate } from '../components/LaunchGateScreen';
-import { getPreferredDoor, hasSeenMascotOnboarding } from '../components/MascotOnboardingModal';
-import { hasCompletedUserSetup } from '../utils/guideMode';
 import type { LessonNode } from '../progression/types';
+import {
+  MODULE_META,
+  loadSelectedModules,
+  moduleFromPath,
+  saveSelectedModules,
+  type ModuleId,
+} from './modules';
 
 export type AppTab = 'path' | 'arcade' | 'practice' | 'profile';
 
 export type AppView =
+  | { name: 'picker' }
+  | { name: 'launcher' }
   | { name: 'shell' }
-  | { name: 'landing' }
   | { name: 'android' }
   | { name: 'teacher' }
   | { name: 'voice' }
@@ -38,20 +43,47 @@ export type AppView =
   | { name: 'nahw' }
   | { name: 'literacy' };
 
+/** "Main" views are the entry screens + module workspaces a sub-view returns to. */
+type MainView = Extract<AppView, { name: 'picker' | 'launcher' | 'shell' | 'quran' | 'hadith' | 'nahw' | 'literacy' }>;
+
 export function normalizePath(pathname: string): string {
   return pathname.toLowerCase().replace(/\/+$/, '') || '/';
 }
 
-function resolveViewFromLocation(): AppView {
+export function viewForModule(id: ModuleId): MainView {
+  return id === 'languages' ? { name: 'shell' } : { name: id };
+}
+
+export function moduleForView(view: AppView): ModuleId | null {
+  if (view.name === 'shell') return 'languages';
+  if (view.name === 'quran' || view.name === 'hadith' || view.name === 'nahw' || view.name === 'literacy') return view.name;
+  return null;
+}
+
+function isMainView(view: AppView): view is MainView {
+  return view.name === 'picker' || view.name === 'launcher' || moduleForView(view) !== null;
+}
+
+function pathForMainView(view: MainView): string {
+  const id = moduleForView(view);
+  return id ? MODULE_META[id].path : '/';
+}
+
+/** Single entry rule: no saved modules → picker, 1 → straight into it, 2+ → minimal launcher. */
+export function resolveEntryView(selected: readonly ModuleId[]): MainView {
+  if (selected.length === 0) return { name: 'picker' };
+  if (selected.length === 1) return viewForModule(selected[0]);
+  return { name: 'launcher' };
+}
+
+export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSelectedModules()): AppView {
   try {
     if (typeof window !== 'undefined') {
       const path = normalizePath(window.location.pathname);
       const urlParams = new URLSearchParams(window.location.search);
 
-      if (path === '/quran') return { name: 'quran' };
-      if (path === '/hadith') return { name: 'hadith' };
-      if (path === '/nahw') return { name: 'nahw' };
-      if (path === '/literacy') return { name: 'literacy' };
+      const moduleId = moduleFromPath(path);
+      if (moduleId) return viewForModule(moduleId);
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
       if (path === '/zombie-story' || path === '/last-crossing') return { name: 'zombie-story' };
       if (path === '/exam') return { name: 'exam' };
@@ -64,39 +96,33 @@ function resolveViewFromLocation(): AppView {
         return { name: 'verify', code: code || undefined };
       }
       if (urlParams.get('admin') === 'true') return { name: 'studio' };
-      const isAppEntry =
-        urlParams.get('app') === 'true' || path === '/app' || Capacitor.isNativePlatform();
-      if (isAppEntry) {
-        if (hasSeenMascotOnboarding()) {
-          const preferred = getPreferredDoor();
-          if (preferred === 'quran') return { name: 'quran' };
-          if (preferred === 'literacy') return { name: 'literacy' };
-          if (preferred === 'hadith') return { name: 'hadith' };
-        }
-        return { name: 'shell' };
-      }
     }
   } catch {
     // Fallback below
   }
-  if (Capacitor.isNativePlatform()) {
-    if (hasSeenMascotOnboarding()) {
-      const preferred = getPreferredDoor();
-      if (preferred === 'quran') return { name: 'quran' };
-      if (preferred === 'literacy') return { name: 'literacy' };
-      if (preferred === 'hadith') return { name: 'hadith' };
+  // "/", legacy "/app", "?app=true", "?landing=true", and native launches all share ONE entry.
+  return resolveEntryView(selected);
+}
+
+function pushPath(path: string) {
+  try {
+    if (typeof window === 'undefined') return;
+    if (window.history && normalizePath(window.location.pathname) !== path) {
+      window.history.pushState({}, '', path);
     }
-    return { name: 'shell' };
+    window.scrollTo(0, 0);
+  } catch {
+    // Ignore history errors (jsdom / sandboxed iframes)
   }
-  return { name: 'landing' };
 }
 
 /**
- * Central navigation, tab switching, scroll-to-top, hardware back button,
+ * Central navigation, module selection, tab switching, scroll-to-top, hardware back button,
  * and modal orchestration hook for Thinking Bridge.
  */
 export function useAppNavigation() {
-  const [view, setView] = useState<AppView>(resolveViewFromLocation);
+  const [selectedModules, setSelectedModulesState] = useState<ModuleId[]>(() => loadSelectedModules());
+  const [view, setView] = useState<AppView>(() => resolveViewFromLocation(selectedModules));
   const [activeTab, setActiveTab] = useState<AppTab>('path');
   const [activeLessonNode, setActiveLessonNode] = useState<LessonNode | null>(null);
 
@@ -115,33 +141,43 @@ export function useAppNavigation() {
   const [langSelectorOpen, setLangSelectorOpen] = useState(false);
   const [showSettingsPointer, setShowSettingsPointer] = useState(false);
   const [rescueOpen, setRescueOpen] = useState(false);
+  /** The compact "+ الأقسام" sheet (add / switch modules, Settings, APK). Legacy name kept for callers. */
+  const [launchGateOpen, setLaunchGateOpen] = useState(false);
 
-  // Interactive 3-step Mascot Onboarding on first launch (replaces Launch Gate maze)
-  const [mascotOnboardingOpen, setMascotOnboardingOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
-      return false;
-    }
-    return !hasSeenMascotOnboarding();
-  });
+  const selectedRef = useRef(selectedModules);
+  selectedRef.current = selectedModules;
 
-  // Launch Gate opens on demand via Home/Rescue switcher (never forces a maze on repeat launches)
-  const [launchGateOpen, setLaunchGateOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
-      return false;
-    }
-    return hasSeenMascotOnboarding() && !getPreferredDoor() && !hasSeenLaunchGate();
-  });
+  // Last entry/workspace view, so sub-views (Settings, Story, Flashcards…) return to where the learner was.
+  const lastMainRef = useRef<MainView>(isMainView(view) ? view : resolveEntryView(selectedModules));
+  useEffect(() => {
+    if (isMainView(view)) lastMainRef.current = view;
+  }, [view]);
 
-  const [userSetupOpen, setUserSetupOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('admin=true')) {
-      return false;
+  // Retire the legacy "/app" + "?landing=true" URLs without a reload.
+  useEffect(() => {
+    try {
+      const path = normalizePath(window.location.pathname);
+      const params = new URLSearchParams(window.location.search);
+      if (path === '/app' || params.has('app') || params.has('landing')) {
+        params.delete('app');
+        params.delete('landing');
+        const qs = params.toString();
+        const target = pathForMainView(isMainView(view) ? view : resolveEntryView(selectedRef.current));
+        window.history.replaceState({}, '', `${target}${qs ? `?${qs}` : ''}`);
+      }
+    } catch {
+      // Ignore
     }
-    return hasSeenMascotOnboarding() && !hasCompletedUserSetup();
-  });
+    // Run once on boot only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sync browser popstate with view state
   useEffect(() => {
-    const syncViewFromLocation = () => setView(resolveViewFromLocation());
+    const syncViewFromLocation = () => {
+      setLaunchGateOpen(false);
+      setView(resolveViewFromLocation(selectedRef.current));
+    };
     window.addEventListener('popstate', syncViewFromLocation);
     return () => window.removeEventListener('popstate', syncViewFromLocation);
   }, []);
@@ -154,6 +190,65 @@ export function useAppNavigation() {
       // Ignore in SSR/jsdom
     }
   }, [activeTab, view.name]);
+
+  const commitSelection = useCallback((ids: readonly ModuleId[]) => {
+    const saved = saveSelectedModules(ids);
+    selectedRef.current = saved;
+    setSelectedModulesState(saved);
+    return saved;
+  }, []);
+
+  const showMainView = useCallback((next: MainView) => {
+    pushPath(pathForMainView(next));
+    setLaunchGateOpen(false);
+    if (next.name === 'shell') setActiveTab('path');
+    setView(next);
+  }, []);
+
+  /** Open a module workspace, adding it to the saved selection if new. */
+  const openModule = useCallback(
+    (id: ModuleId) => {
+      if (!selectedRef.current.includes(id)) commitSelection([...selectedRef.current, id]);
+      showMainView(viewForModule(id));
+    },
+    [commitSelection, showMainView]
+  );
+
+  /** Go to the single entry point ("/"): picker, the only module, or the launcher. */
+  const goEntry = useCallback(() => showMainView(resolveEntryView(selectedRef.current)), [showMainView]);
+
+  /** Picker confirmed: persist and route straight in. */
+  const chooseModules = useCallback(
+    (ids: readonly ModuleId[]) => {
+      const saved = commitSelection(ids);
+      showMainView(resolveEntryView(saved));
+    },
+    [commitSelection, showMainView]
+  );
+
+  const removeModule = useCallback(
+    (id: ModuleId) => {
+      const remaining = commitSelection(selectedRef.current.filter((m) => m !== id));
+      const current = moduleForView(view);
+      if (current === id || view.name === 'launcher') showMainView(resolveEntryView(remaining));
+    },
+    [commitSelection, showMainView, view]
+  );
+
+  const openPicker = useCallback(() => {
+    pushPath('/');
+    setLaunchGateOpen(false);
+    setView({ name: 'picker' });
+  }, []);
+
+  /** Module header back: launcher when there is one, otherwise the "+ الأقسام" sheet. */
+  const backFromModule = useCallback(() => {
+    if (selectedRef.current.length > 1) goEntry();
+    else setLaunchGateOpen(true);
+  }, [goEntry]);
+
+  /** Return from a sub-view (Settings, Flashcards, Story…) to the last workspace/entry view. */
+  const goHome = useCallback(() => showMainView(lastMainRef.current), [showMainView]);
 
   // Android Capacitor hardware back button
   useEffect(() => {
@@ -172,8 +267,12 @@ export function useAppNavigation() {
       }
       if (activeLessonNode) {
         setActiveLessonNode(null);
-      } else if (view.name !== 'shell') {
-        setView({ name: 'shell' });
+      } else if (launchGateOpen) {
+        setLaunchGateOpen(false);
+      } else if (!isMainView(view)) {
+        goHome();
+      } else if (view.name !== 'launcher' && view.name !== 'picker' && selectedRef.current.length > 1) {
+        goEntry();
       } else {
         CapApp.exitApp();
       }
@@ -181,146 +280,30 @@ export function useAppNavigation() {
     return () => {
       backListener.then((l) => l.remove()).catch(() => {});
     };
-  }, [view, activeLessonNode]);
+  }, [view, activeLessonNode, launchGateOpen, goHome, goEntry]);
 
-  const goHome = useCallback(() => setView({ name: 'shell' }), []);
-
-  const launchApp = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/app') {
-          window.history.pushState({}, '', '/app');
-        }
-        window.scrollTo(0, 0);
-      }
-      localStorage.setItem('tb.onboardingComplete', 'true');
-    } catch {
-      // Ignore storage errors
-    }
-    setShowSettingsPointer(false);
-    setActiveTab('path');
-    setView({ name: 'shell' });
-  }, []);
-
-  const openQuran = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/quran') {
-          window.history.pushState({}, '', '/quran');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
-    setLaunchGateOpen(false);
-    setView({ name: 'quran' });
-  }, []);
-
-  const openHadith = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/hadith') {
-          window.history.pushState({}, '', '/hadith');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
-    setLaunchGateOpen(false);
-    setView({ name: 'hadith' });
-  }, []);
-
-  const openNahw = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/nahw') {
-          window.history.pushState({}, '', '/nahw');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
-    setLaunchGateOpen(false);
-    setView({ name: 'nahw' });
-  }, []);
-
-  const openLiteracy = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/literacy') {
-          window.history.pushState({}, '', '/literacy');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
-    setLaunchGateOpen(false);
-    setView({ name: 'literacy' });
-  }, []);
+  const launchApp = useCallback(() => openModule('languages'), [openModule]);
+  const openQuran = useCallback(() => openModule('quran'), [openModule]);
+  const openHadith = useCallback(() => openModule('hadith'), [openModule]);
+  const openNahw = useCallback(() => openModule('nahw'), [openModule]);
+  const openLiteracy = useCallback(() => openModule('literacy'), [openModule]);
 
   const openStory = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/story') {
-          window.history.pushState({}, '', '/story');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
+    pushPath('/story');
     setLaunchGateOpen(false);
     setView({ name: 'story' });
   }, []);
 
   const openZombieStory = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/zombie-story') {
-          window.history.pushState({}, '', '/zombie-story');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
+    pushPath('/zombie-story');
     setLaunchGateOpen(false);
     setView({ name: 'zombie-story' });
   }, []);
 
   const openExam = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        if (window.history && normalizePath(window.location.pathname) !== '/exam') {
-          window.history.pushState({}, '', '/exam');
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
+    pushPath('/exam');
     setLaunchGateOpen(false);
     setView({ name: 'exam' });
-  }, []);
-
-  const openLanding = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const lang = new URLSearchParams(window.location.search).get('lang');
-        const targetUrl = lang ? '/?landing=true&lang=' + encodeURIComponent(lang) : '/?landing=true';
-        if (window.history) {
-          window.history.pushState({}, '', targetUrl);
-        }
-        window.scrollTo(0, 0);
-      }
-    } catch {
-      // Ignore history errors
-    }
-    setView({ name: 'landing' });
   }, []);
 
   return {
@@ -330,6 +313,13 @@ export function useAppNavigation() {
     setActiveTab,
     activeLessonNode,
     setActiveLessonNode,
+    selectedModules,
+    chooseModules,
+    openModule,
+    removeModule,
+    openPicker,
+    goEntry,
+    backFromModule,
     goHome,
     launchApp,
     openQuran,
@@ -339,7 +329,8 @@ export function useAppNavigation() {
     openStory,
     openZombieStory,
     openExam,
-    openLanding,
+    /** Legacy alias: the old marketing landing is gone; "home" is the single entry. */
+    openLanding: goEntry,
     modals: {
       shopOpen,
       setShopOpen,
@@ -367,12 +358,8 @@ export function useAppNavigation() {
       setLangSelectorOpen,
       launchGateOpen,
       setLaunchGateOpen,
-      mascotOnboardingOpen,
-      setMascotOnboardingOpen,
       rescueOpen,
       setRescueOpen,
-      userSetupOpen,
-      setUserSetupOpen,
       showSettingsPointer,
       setShowSettingsPointer,
     },

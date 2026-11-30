@@ -92,6 +92,9 @@ export interface LazyRouteOverlaysProps {
   onRawToast: (msg: string) => void;
   onOpenRescue?: () => void;
   onOpenNahw?: () => void;
+  /** Module header back: launcher (2+ modules) or the + sections sheet. */
+  onModuleBack: () => void;
+  onOpenLanguages: () => void;
   modals: {
     lightningBlitzOpen: boolean;
     setLightningBlitzOpen: (v: boolean) => void;
@@ -142,6 +145,8 @@ export function LazyRouteOverlays({
   onRawToast,
   onOpenRescue,
   onOpenNahw,
+  onModuleBack,
+  onOpenLanguages,
   modals,
 }: LazyRouteOverlaysProps) {
   return (
@@ -227,10 +232,7 @@ export function LazyRouteOverlays({
           targetLang={targetLang}
           isArabic={isArabic}
           onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
-          onOpenLaunchGate={() => {
-            setView({ name: 'shell' });
-            modals.setLaunchGateOpen(true);
-          }}
+          onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
           onOpenHome={!Capacitor.isNativePlatform() ? openLanding : undefined}
         />
       )}
@@ -246,14 +248,7 @@ export function LazyRouteOverlays({
           targetLang={targetLang}
           userCefrLevel={progression.currentLevelId || progression.currentStage || 'A0'}
           isArabic={isArabic}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            goHome();
-          }}
+          onBack={goHome}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
           onOpenZombieStory={() => {
@@ -272,14 +267,7 @@ export function LazyRouteOverlays({
           targetLang={targetLang}
           userCefrLevel={progression.currentLevelId || progression.currentStage || 'A1'}
           isArabic={isArabic}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            goHome();
-          }}
+          onBack={goHome}
           onXpEarned={onScenarioXpEarned}
         />
       )}
@@ -292,39 +280,15 @@ export function LazyRouteOverlays({
         <QuranSanctuaryView
           isArabic={isArabic}
           onOpenRescue={onOpenRescue}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            setView({ name: 'shell' });
-            modals.setLaunchGateOpen(true);
-          }}
-          onSwitchToLanguages={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            modals.setLaunchGateOpen(false);
-            setView({ name: 'shell' });
-          }}
+          onBack={onModuleBack}
+          onSwitchToLanguages={onOpenLanguages}
         />
       )}
 
       {view.name === 'nahw' && (
         <NahwAcademyView
           onOpenRescue={onOpenRescue}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            modals.setLaunchGateOpen(false);
-            setView({ name: 'shell' });
-          }}
+          onBack={onModuleBack}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
         />
@@ -335,30 +299,14 @@ export function LazyRouteOverlays({
           isArabic={isArabic}
           onOpenRescue={onOpenRescue}
           onOpenNahw={onOpenNahw}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            setView({ name: 'shell' });
-            modals.setLaunchGateOpen(true);
-          }}
+          onBack={onModuleBack}
         />
       )}
 
       {view.name === 'literacy' && (
         <LiteracyHubView
           onOpenRescue={onOpenRescue}
-          onBack={() => {
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/app');
-              }
-            } catch {}
-            setView({ name: 'shell' });
-            modals.setLaunchGateOpen(true);
-          }}
+          onBack={onModuleBack}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
         />

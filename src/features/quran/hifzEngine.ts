@@ -1039,8 +1039,86 @@ export function getDueWirdItems(
     .sort((a, b) => a.nextReviewAt - b.nextReviewAt);
 }
 
+export interface SurahMushafPage {
+  pageNumber: number;
+  subPageIndex: number;
+  startAyah: number;
+  endAyah: number;
+  ayahs: QuranAyah[];
+}
+
+/**
+ * Groups a Surah's Ayahs into Mushaf page chunks (~10–15 lines per view)
+ * using the authentic Madinah Mushaf `page` number on each Ayah.
+ * Never alters any Quranic text, tashkeel, or verse numbers.
+ */
+export function paginateSurahAyahs(
+  ayahs: ReadonlyArray<QuranAyah>,
+  maxAyahsPerPage = 15
+): SurahMushafPage[] {
+  if (!Array.isArray(ayahs) || ayahs.length === 0) return [];
+  const cap = Math.max(5, Math.trunc(maxAyahsPerPage));
+
+  const groups: Array<{ pageNumber: number; ayahs: QuranAyah[] }> = [];
+  for (const ayah of ayahs) {
+    const pageNum = typeof ayah.page === 'number' && ayah.page > 0 ? ayah.page : 1;
+    const last = groups[groups.length - 1];
+    if (last && last.pageNumber === pageNum) {
+      last.ayahs.push(ayah);
+    } else {
+      groups.push({ pageNumber: pageNum, ayahs: [ayah] });
+    }
+  }
+
+  const pages: SurahMushafPage[] = [];
+  for (const group of groups) {
+    if (group.ayahs.length <= cap) {
+      pages.push({
+        pageNumber: group.pageNumber,
+        subPageIndex: 0,
+        startAyah: group.ayahs[0].numberInSurah,
+        endAyah: group.ayahs[group.ayahs.length - 1].numberInSurah,
+        ayahs: group.ayahs,
+      });
+    } else {
+      let subIdx = 0;
+      for (let i = 0; i < group.ayahs.length; i += cap) {
+        const slice = group.ayahs.slice(i, i + cap);
+        pages.push({
+          pageNumber: group.pageNumber,
+          subPageIndex: subIdx,
+          startAyah: slice[0].numberInSurah,
+          endAyah: slice[slice.length - 1].numberInSurah,
+          ayahs: slice,
+        });
+        subIdx += 1;
+      }
+    }
+  }
+  return pages;
+}
+
+export function findPageIndexForAyah(
+  pages: ReadonlyArray<SurahMushafPage>,
+  ayahNumberInSurah: number
+): number {
+  if (pages.length === 0) return 0;
+  const idx = pages.findIndex(
+    (p) => ayahNumberInSurah >= p.startAyah && ayahNumberInSurah <= p.endAyah
+  );
+  return idx >= 0 ? idx : 0;
+}
+
+const inMemorySurahCache = new Map<number, QuranSurahData>();
+let surahDbPromise: Promise<IDBDatabase | null> | null = null;
+
+export function getCachedSurahSync(surahNumber: number): QuranSurahData | null {
+  return inMemorySurahCache.get(surahNumber) ?? null;
+}
+
 function openSurahDb(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
+  if (surahDbPromise) return surahDbPromise;
+  surahDbPromise = new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
@@ -1054,14 +1132,22 @@ function openSurahDb(): Promise<IDBDatabase | null> {
         }
       };
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(null);
+      request.onerror = () => {
+        surahDbPromise = null;
+        resolve(null);
+      };
     } catch {
+      surahDbPromise = null;
       resolve(null);
     }
   });
+  return surahDbPromise;
 }
 
 export async function readCachedSurah(surahNumber: number): Promise<QuranSurahData | null> {
+  const mem = inMemorySurahCache.get(surahNumber);
+  if (mem) return mem;
+
   const db = await openSurahDb();
   if (db) {
     const fromIdb = await new Promise<QuranSurahData | null>((resolve) => {
@@ -1078,7 +1164,10 @@ export async function readCachedSurah(surahNumber: number): Promise<QuranSurahDa
         resolve(null);
       }
     });
-    if (fromIdb) return fromIdb;
+    if (fromIdb) {
+      inMemorySurahCache.set(surahNumber, fromIdb);
+      return fromIdb;
+    }
   }
 
   const storage = getStorage();
@@ -1087,13 +1176,18 @@ export async function readCachedSurah(surahNumber: number): Promise<QuranSurahDa
     const raw = storage.getItem(`${SURAH_CACHE_LS_PREFIX}${surahNumber}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as QuranSurahData | null;
-    return parsed && Array.isArray(parsed.ayahs) && parsed.ayahs.length > 0 ? parsed : null;
+    if (parsed && Array.isArray(parsed.ayahs) && parsed.ayahs.length > 0) {
+      inMemorySurahCache.set(surahNumber, parsed);
+      return parsed;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
 export async function writeCachedSurah(surah: QuranSurahData): Promise<void> {
+  inMemorySurahCache.set(surah.number, surah);
   const db = await openSurahDb();
   if (db) {
     await new Promise<void>((resolve) => {
@@ -1295,6 +1389,14 @@ export async function fetchSurahWithCache(
 ): Promise<{ data: QuranSurahData; fromCache: boolean }> {
   if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
     throw new Error('INVALID_SURAH_NUMBER');
+  }
+
+  // Layer 0: Synchronous in-memory cache (0ms Surah switching)
+  if (!options?.forceRefresh) {
+    const memHit = inMemorySurahCache.get(surahNumber);
+    if (memHit) {
+      return { data: memHit, fromCache: true };
+    }
   }
 
   // Layer 1: Local IndexedDB / localStorage cache
@@ -1500,3 +1602,6 @@ export async function searchQuranVersesOffline(
 
   return hits;
 }
+
+export * from './quranRulesEngine';
+

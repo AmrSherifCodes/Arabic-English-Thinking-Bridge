@@ -158,6 +158,28 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Single entry (module picker / launcher): exactly one viewport, zero scroll, safe-area aware. */
+.tb-entry-screen {
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 768px) {
+  .tb-entry-screen {
+    padding-left: max(2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(2rem, env(safe-area-inset-right, 0px));
+  }
+}
+
 .landing-shell {
   min-height: 100dvh;
   width: 100%;
@@ -503,39 +525,51 @@ html[dir='rtl'] body { line-height: 1.8; }
   --qs-gold-ink: #0A101D;
   --qs-gold-soft: rgba(245, 158, 11, 0.14);
   --qs-ayah-active: rgba(245, 158, 11, 0.11);
+  --qs-tj-qalqalah: #38BDF8;
+  --qs-tj-ghunnah: #34D399;
+  --qs-tj-iqlab: #FBBF24;
+  --qs-tj-madd: #FB7185;
   --quran-scale: 1;
   background-color: var(--qs-bg);
   color: var(--qs-ink);
 }
 
 .quran-sanctuary[data-qs-theme="light"] {
-  --qs-bg: #FAF6EC;
-  --qs-surface: #FFFDF7;
-  --qs-surface-alt: #F3EAD6;
-  --qs-border: rgba(120, 96, 54, 0.22);
-  --qs-ink: #161E18;
+  --qs-bg: #FAF6EE;
+  --qs-surface: #FFFDF8;
+  --qs-surface-alt: #F2ECE0;
+  --qs-border: #DDD4C4;
+  --qs-ink: #1C1917;
   --qs-ink-muted: #57534E;
   --qs-accent: #047857;
   --qs-accent-ink: #FFFFFF;
-  --qs-accent-soft: rgba(4, 120, 87, 0.11);
+  --qs-accent-soft: #E6F4EF;
   --qs-gold: #B45309;
   --qs-gold-ink: #FFFFFF;
-  --qs-gold-soft: rgba(180, 83, 9, 0.12);
-  --qs-ayah-active: rgba(180, 83, 9, 0.09);
+  --qs-gold-soft: #F7EBDA;
+  --qs-ayah-active: #F4EAD5;
+  --qs-tj-qalqalah: #0284C7;
+  --qs-tj-ghunnah: #047857;
+  --qs-tj-iqlab: #B45309;
+  --qs-tj-madd: #BE123C;
 }
 
 .quran-uthmani-text {
-  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', 'Readex Pro', serif;
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
   font-size: calc(1.52rem * var(--quran-scale, 1));
-  line-height: 2.18;
+  line-height: 2.35;
   letter-spacing: 0;
   word-spacing: 0.06em;
+  padding-inline: 0.75rem;
+  overflow: visible;
+  font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
 }
 
 .quran-bismillah {
-  font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
   font-size: calc(1.38rem * var(--quran-scale, 1));
-  line-height: 1.75;
+  line-height: 1.9;
+  padding-inline: 0.75rem;
 }
 
 .quran-surah-ornament {
@@ -545,14 +579,19 @@ html[dir='rtl'] body { line-height: 1.8; }
   box-shadow: inset 0 0 0 2px var(--qs-bg), inset 0 0 0 3px var(--qs-border);
 }
 
+.quran-sanctuary[data-qs-theme="light"] .quran-surah-ornament {
+  background: var(--qs-surface-alt);
+  box-shadow: none;
+}
+
 .quran-ayah-row {
   border-bottom: 1px solid var(--qs-border);
-  transition: background-color 180ms ease, border-color 180ms ease;
+  border-inline-start: 3px solid transparent;
 }
 
 .quran-ayah-row[data-active="true"] {
   background-color: var(--qs-ayah-active);
-  box-shadow: inset -3px 0 0 var(--qs-gold);
+  border-inline-start-color: var(--qs-gold);
 }
 
 .quran-ayah-badge {
@@ -583,13 +622,26 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .quran-sanctuary[data-qs-theme="light"] .quran-word-faded {
-  background-color: rgba(180, 83, 9, 0.12);
-  border: 1.5px dashed rgba(180, 83, 9, 0.55);
+  background-color: #F3E5CE;
+  border: 1.5px dashed #B45309;
 }
 
 .quran-sheet-backdrop {
   background-color: rgba(2, 6, 23, 0.62);
   backdrop-filter: blur(4px);
+}
+
+.quran-sanctuary[data-qs-theme="light"] .quran-sheet-backdrop {
+  background-color: rgba(28, 25, 23, 0.52);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.quran-sanctuary[data-qs-theme="light"] .shadow-md,
+.quran-sanctuary[data-qs-theme="light"] .shadow-lg,
+.quran-sanctuary[data-qs-theme="light"] .shadow-xl,
+.quran-sanctuary[data-qs-theme="light"] .shadow-2xl {
+  box-shadow: none !important;
 }
 
 /* ============================================================
