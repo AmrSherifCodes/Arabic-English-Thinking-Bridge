@@ -382,7 +382,7 @@ export const LandingAllFeaturesModal: React.FC<LandingAllFeaturesModalProps> = (
               <a
                 data-testid="menu-link-apk"
                 href={apkDownloadUrl}
-                download="ThinkingBridge-v12.0.0.apk"
+                download="ThinkingBridge-v13.0.0.apk"
                 className="min-h-[58px] p-2.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/45 flex items-center gap-2.5 text-start cursor-pointer active:scale-[0.98] transition"
               >
                 <span className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 flex items-center justify-center shrink-0">
@@ -390,10 +390,10 @@ export const LandingAllFeaturesModal: React.FC<LandingAllFeaturesModalProps> = (
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs sm:text-[13px] font-black text-emerald-200 leading-snug break-words">
-                    {isArabic ? 'تحميل APK للأندرويد' : 'Android APK v12'}
+                    {isArabic ? 'تحميل APK للأندرويد' : 'Android APK v13'}
                   </span>
                   <span className="block text-[10px] sm:text-[11px] font-semibold text-emerald-300/90 leading-tight truncate mt-0.5">
-                    {isArabic ? 'نسخة v12.0.0 المجانية' : 'Offline v12.0.0'}
+                    {isArabic ? 'نسخة v13.0.0 المجانية' : 'Offline v13.0.0'}
                   </span>
                 </span>
               </a>
@@ -409,7 +409,7 @@ export const LandingAllFeaturesModal: React.FC<LandingAllFeaturesModalProps> = (
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs sm:text-[13px] font-black text-emerald-200 leading-snug break-words">
-                    {isArabic ? 'التطبيق المثبت v12' : 'Native App v12'}
+                    {isArabic ? 'التطبيق المثبت v13' : 'Native App v13'}
                   </span>
                   <span className="block text-[10px] sm:text-[11px] font-semibold text-emerald-300/90 leading-tight truncate mt-0.5">
                     {isArabic ? 'يعمل بالكامل بدون نت' : '100% offline active'}

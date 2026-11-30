@@ -6,7 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { RefreshCw, Download, X } from 'lucide-react';
 
-export const CURRENT_APP_VERSION = '12.0.0';
+export const CURRENT_APP_VERSION = '13.0.0';
 const REMOTE_VERSION_URL = 'https://tb-eg.vercel.app/version.json';
 
 interface RemoteVersionPayload {

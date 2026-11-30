@@ -26,7 +26,7 @@ const isTargetLanguage = (code: string): code is TargetLanguage =>
   Object.prototype.hasOwnProperty.call(TARGET_LANGUAGE_META, code);
 
 const APK_V12_DOWNLOAD_URL =
-  'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v12.0.0/ThinkingBridge-v12.0.0.apk';
+  'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v13.0.0/ThinkingBridge-v13.0.0.apk';
 
 export interface LandingPageProps {
   onLaunchApp: () => void;
@@ -324,11 +324,11 @@ export function LandingPage({
           {!isNative && (
             <a
               href={APK_V12_DOWNLOAD_URL}
-              download="ThinkingBridge-v12.0.0.apk"
+              download="ThinkingBridge-v13.0.0.apk"
               className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-xl bg-[#131C31] border border-emerald-400/35 text-emerald-300 font-black hover:bg-emerald-500/15 transition shrink-0"
             >
               <Smartphone size={13} />
-              <span>APK v12</span>
+              <span>APK v13</span>
             </a>
           )}
         </div>

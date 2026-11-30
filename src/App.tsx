@@ -858,11 +858,11 @@ export default function App() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-black break-words text-[#F8FAFC]">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
-              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · V12' : '100% Free & Offline · V12'}</span>
+              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · v13' : '100% Free & Offline · v13'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v12.0.0/ThinkingBridge-v12.0.0.apk" download="ThinkingBridge-v12.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v13.0.0/ThinkingBridge-v13.0.0.apk" download="ThinkingBridge-v13.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button

@@ -1,11 +1,11 @@
 {
-  "version": "12.0.0",
+  "version": "13.0.0",
   "versionCode": 12000,
   "releaseDate": "2026-11-29",
-  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v12.0.0/ThinkingBridge-v12.0.0.apk",
+  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v13.0.0/ThinkingBridge-v13.0.0.apk",
   "apkSizeBytes": 40268306,
   "apkSizeMb": "38.40",
   "apkSha256": "2D6959342AAA86680BDA436684FC68F8DF0ADA8A9F56585C59FCDC33F9995430",
-  "notesAr": "v12.0.0: خريطة مهمات التواصل من A إلى Z (٢٦ مهمة عبر ٥ عصور + ٥ زعماء)، عملات الجسر للمتعة فقط مع زر فتح مجاني فوري لكل المهمات، وضع القصة السينمائي في ٥ لغات، لعبة عبور الزومبي بـ ٥ لغات، ونظام كشف الأعطال التلقائي مع لوحة صائدي الأخطاء (+٥٠ عملة مكافأة) — كله مجاني وبدون إنترنت.",
-  "notesEn": "v12.0.0: Timeline-First A–Z Comms Missions (26 missions across 5 eras + 5 bosses E/J/O/T/Z), pure-fun Bridge Coins with instant Free Full-Unlock toggle, 5-language Cinematic Story Mode, 5-language Zombie Crossing, Auto Bug Detection with opt-in Bug Hunters Leaderboard (+50 coin reward), and official YouTube & WhatsApp Channel links — 100% free & offline-first."
+  "notesAr": "v13.0.0: خريطة مهمات التواصل من A إلى Z (٢٦ مهمة عبر ٥ عصور + ٥ زعماء)، عملات الجسر للمتعة فقط مع زر فتح مجاني فوري لكل المهمات، وضع القصة السينمائي في ٥ لغات، لعبة عبور الزومبي بـ ٥ لغات، ونظام كشف الأعطال التلقائي مع لوحة صائدي الأخطاء (+٥٠ عملة مكافأة) — كله مجاني وبدون إنترنت.",
+  "notesEn": "v13.0.0: Timeline-First A–Z Comms Missions (26 missions across 5 eras + 5 bosses E/J/O/T/Z), pure-fun Bridge Coins with instant Free Full-Unlock toggle, 5-language Cinematic Story Mode, 5-language Zombie Crossing, Auto Bug Detection with opt-in Bug Hunters Leaderboard (+50 coin reward), and official YouTube & WhatsApp Channel links — 100% free & offline-first."
 }
