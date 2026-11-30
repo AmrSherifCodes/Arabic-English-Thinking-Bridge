@@ -15,7 +15,6 @@ import {
   awardDailyStreakCoins,
   awardLevelCompletion,
 } from './features/gamification/economy';
-import { UpdateBanner } from './components/UpdateBanner';
 import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
 import { recordFeatureVisit, type DiscoveryFeatureId } from './utils/userPreferences';
 import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
@@ -830,7 +829,6 @@ export default function App() {
           />
         </Suspense>
       )}
-      <UpdateBanner isArabic={isArabic} />
       <UpdateAvailableBanner isArabic={isArabic} />
       <AchievementToast isArabic={isArabic} />
 

@@ -2,62 +2,101 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useState } from 'react';
-import { Download, Sparkles, X } from 'lucide-react';
+import { Download, CheckCircle, X } from 'lucide-react';
 import {
   applyAppUpdate,
   checkForAppUpdate,
   dismissUpdateVersion,
+  NativeAppUpdater,
   type RemoteVersionManifest,
 } from '../utils/appUpdater';
+import { Capacitor } from '@capacitor/core';
 
 export interface UpdateAvailableBannerProps {
   isArabic?: boolean;
-  manifestOverride?: RemoteVersionManifest | null;
 }
 
 /**
- * Calm, non-intrusive Arabic-first update banner.
- * Checks tb-eg.vercel.app/version.json once every 6 hours silently on launch.
+ * Calm, non-intrusive update banner & toast.
+ * Replaces blocking popups with silent, once-per-open Wi-Fi-only checks.
  */
 export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
   isArabic = true,
-  manifestOverride,
 }) => {
-  const [manifest, setManifest] = useState<RemoteVersionManifest | null>(
-    manifestOverride ?? null
-  );
+  const [manifest, setManifest] = useState<RemoteVersionManifest | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [showUpToDateToast, setShowUpToDateToast] = useState(false);
 
   useEffect(() => {
-    if (manifestOverride !== undefined) {
-      setManifest(manifestOverride);
-      return;
-    }
-
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void checkForAppUpdate().then((res) => {
-        if (!cancelled && res.available && res.manifest) {
-          setManifest(res.manifest);
+
+    const runSilentCheck = async () => {
+      if (typeof window === 'undefined') return;
+
+      // 1. Run only once per open session
+      if (window.sessionStorage.getItem('tb_update_checked')) {
+        return;
+      }
+      window.sessionStorage.setItem('tb_update_checked', '1');
+
+      // 2. Wi-Fi Check
+      let isWifi = false;
+      const navConn = (navigator as any).connection;
+      if (navConn && navConn.type === 'wifi') {
+        isWifi = true;
+      } else if (Capacitor.isNativePlatform()) {
+        try {
+          const res = await NativeAppUpdater.isOnWifi();
+          isWifi = res.isWifi;
+        } catch {
+          // fallback
         }
-      });
+      } else {
+        // Assume non-native web is fine to check
+        isWifi = true;
+      }
+
+      if (!isWifi) return;
+
+      // 3. Do check
+      const res = await checkForAppUpdate({ force: true });
+      if (cancelled) return;
+
+      if (res.available && res.manifest) {
+        setManifest(res.manifest);
+      } else if (res.reason === 'up_to_date') {
+        // Show up-to-date toast only once per day
+        const todayISO = new Date().toISOString().split('T')[0];
+        const lastToast = window.localStorage.getItem('tb_uptodate_toast_date');
+        if (lastToast !== todayISO) {
+          window.localStorage.setItem('tb_uptodate_toast_date', todayISO);
+          setShowUpToDateToast(true);
+          window.setTimeout(() => {
+            if (!cancelled) setShowUpToDateToast(false);
+          }, 2000);
+        }
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      void runSilentCheck();
     }, 1800);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [manifestOverride]);
-
-  if (!manifest) return null;
+  }, []);
 
   const handleDismiss = () => {
-    dismissUpdateVersion(manifest.versionCode);
+    if (manifest) {
+      dismissUpdateVersion(manifest.versionCode);
+    }
     setManifest(null);
   };
 
   const handleUpdateNow = async () => {
-    if (updating) return;
+    if (updating || !manifest) return;
     setUpdating(true);
     try {
       await applyAppUpdate(manifest);
@@ -66,73 +105,57 @@ export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
     }
   };
 
-  return (
-    <aside
-      role="status"
-      aria-live="polite"
-      data-testid="update-available-banner"
-      dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed bottom-20 sm:bottom-5 inset-x-3 sm:inset-x-auto sm:end-5 sm:max-w-md z-[215] rounded-2xl border border-emerald-400/35 bg-[#131C31]/95 backdrop-blur-md p-3.5 shadow-2xl text-[#F8FAFC]"
-    >
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-          <Sparkles size={19} />
-        </div>
+  // Render tiny up-to-date toast
+  if (showUpToDateToast && !manifest) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[250] px-4 py-2 bg-[#131C31]/95 backdrop-blur-md border border-emerald-500/30 text-emerald-300 rounded-full shadow-2xl flex items-center justify-center gap-2 text-xs font-bold pointer-events-none transition-all duration-300 ease-out"
+        dir={isArabic ? 'rtl' : 'ltr'}
+      >
+        <CheckCircle size={14} />
+        <span>{isArabic ? 'محدث لآخر إصدار' : 'Up to date'}</span>
+      </div>
+    );
+  }
 
-        <div className="min-w-0 flex-1 text-start space-y-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-black text-[#F8FAFC] leading-snug">
-              {isArabic
-                ? `تحديث جديد متاح — الإصدار ${manifest.version}`
-                : `New update available — v${manifest.version}`}
-            </p>
-            <button
-              type="button"
-              onClick={handleDismiss}
-              aria-label={isArabic ? 'لاحقاً' : 'Later'}
-              className="w-7 h-7 rounded-lg bg-[#1B2742] text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              <X size={15} />
-            </button>
-          </div>
+  // Render small dismissible bottom pill if update available
+  if (manifest) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 w-max max-w-[90vw] z-[250] px-3 py-1.5 bg-[#131C31]/95 backdrop-blur-md border border-emerald-500/40 rounded-full shadow-2xl flex items-center justify-between gap-4 text-sm transition-all duration-300"
+        dir={isArabic ? 'rtl' : 'ltr'}
+      >
+        <span className="text-emerald-50 font-bold whitespace-nowrap leading-none pt-0.5">
+          {isArabic ? 'تحديث جديد متاح' : 'Update available'}
+        </span>
 
-          {(manifest.notesAr || manifest.notesEn) && (
-            <p className="text-xs text-[#CBD5E1] leading-relaxed line-clamp-2">
-              {isArabic ? manifest.notesAr || manifest.notesEn : manifest.notesEn || manifest.notesAr}
-            </p>
-          )}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => void handleUpdateNow()}
+            className="h-8 px-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition disabled:opacity-60"
+          >
+            <Download size={12} />
+            <span>{updating ? (isArabic ? 'جاري...' : '...') : (isArabic ? 'تحديث' : 'Update')}</span>
+          </button>
 
-          <div className="pt-1.5 flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="update-now-btn"
-              disabled={updating}
-              onClick={() => void handleUpdateNow()}
-              className="min-h-[40px] px-4 rounded-xl bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition disabled:opacity-60"
-            >
-              <Download size={15} />
-              <span>
-                {updating
-                  ? isArabic
-                    ? 'جاري التحميل...'
-                    : 'Updating...'
-                  : isArabic
-                    ? 'حدّث الآن'
-                    : 'Update Now'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="update-later-btn"
-              onClick={handleDismiss}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#1B2742] hover:bg-[#233254] border border-slate-500/30 text-[#CBD5E1] font-bold text-xs sm:text-sm cursor-pointer active:scale-[0.98] transition"
-            >
-              {isArabic ? 'لاحقاً' : 'Later'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label={isArabic ? 'إغلاق' : 'Dismiss'}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition"
+          >
+            <X size={14} />
+          </button>
         </div>
       </div>
-    </aside>
-  );
+    );
+  }
+
+  return null;
 };

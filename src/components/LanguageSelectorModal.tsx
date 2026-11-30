@@ -21,7 +21,7 @@ const CANONICAL_SOURCE_OPTIONS: SourceLanguage[] = ['arz', 'en'];
 const TOP5_GLOBAL_FLAGSHIP: TargetLanguage[] = ['en', 'de', 'es', 'it', 'fr'];
 // Additional Offline Flagship Courses preserved intact underneath
 const SECONDARY_OFFLINE_TARGETS: TargetLanguage[] = ['tr', 'ja', 'pt'];
-const UNIVERSAL_TARGETS: TargetLanguage[] = ['zh', 'hi', 'ru', 'el', 'he', 'ar'];
+const UNIVERSAL_TARGETS: TargetLanguage[] = ['zh', 'hi', 'ru', 'el', 'he', 'nl', 'ar'];
 
 const isTop5FlagshipCourse = (source: SourceLanguage, target: TargetLanguage) => {
   if (source === 'arz' || source === 'ar') {

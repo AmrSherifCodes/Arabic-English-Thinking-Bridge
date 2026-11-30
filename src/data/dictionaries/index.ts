@@ -76,6 +76,18 @@ const CORE_TOP5_DICTIONARY_ENTRIES: Record<string, Array<{
     { word: 'yemek', arabicTranslation: 'يأكل / طعام', englishTranslation: 'eat', phoneticAr: 'ييميك', partOfSpeech: 'verb', isCore: true },
     { word: 'gitmek', arabicTranslation: 'يذهب', englishTranslation: 'go', phoneticAr: 'جيتميك', partOfSpeech: 'verb', isCore: true },
   ],
+  nl: [
+    { word: 'water', arabicTranslation: 'ماء', englishTranslation: 'water', phoneticAr: 'ڤاتر', partOfSpeech: 'noun', isCore: true },
+    { word: 'boek', arabicTranslation: 'كتاب', englishTranslation: 'book', phoneticAr: 'بوك', partOfSpeech: 'noun', isCore: true },
+    { word: 'huis', arabicTranslation: 'منزل', englishTranslation: 'house', phoneticAr: 'هاوس', partOfSpeech: 'noun', isCore: true },
+    { word: 'hallo', arabicTranslation: 'مرحباً', englishTranslation: 'hello', phoneticAr: 'هالو', partOfSpeech: 'phrase', isCore: true },
+    { word: 'dank je', arabicTranslation: 'شكراً', englishTranslation: 'thank you', phoneticAr: 'دانك يي', partOfSpeech: 'phrase', isCore: true },
+    { word: 'vriend', arabicTranslation: 'صديق', englishTranslation: 'friend', phoneticAr: 'ڤريند', partOfSpeech: 'noun', isCore: true },
+    { word: 'tijd', arabicTranslation: 'وقت', englishTranslation: 'time', phoneticAr: 'تَيد', partOfSpeech: 'noun', isCore: true },
+    { word: 'goed', arabicTranslation: 'جيد', englishTranslation: 'good', phoneticAr: 'خوت', partOfSpeech: 'adjective', isCore: true },
+    { word: 'eten', arabicTranslation: 'يأكل', englishTranslation: 'eat', phoneticAr: 'إيتن', partOfSpeech: 'verb', isCore: true },
+    { word: 'gaan', arabicTranslation: 'يذهب', englishTranslation: 'go', phoneticAr: 'خان', partOfSpeech: 'verb', isCore: true },
+  ],
 };
 
 function getCoreEntriesForLang(targetLang: string): DictWordEntry[] {
@@ -393,6 +405,7 @@ export const DICTIONARY_LOADERS: Record<string, () => Promise<DictWordEntry[]>> 
   el: async () => ((await import('./greekDictionary')).GREEK_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'el', idx)),
   tr: async () => ((await import('./trDictionary')).trDictionary as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'tr', idx)),
   he: async () => ((await import('./hebrewDictionary')).HEBREW_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'he', idx)),
+  nl: async () => ((await import('./dutchDictionary')).DUTCH_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'nl', idx)),
   en: async () => ((await import('./arabicDictionary')).ARABIC_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'en', idx + 10)),
   ar: async () => ((await import('./arabicDictionary')).ARABIC_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'ar', idx + 10)),
   arz: async () => ((await import('./egyptianArabicDictionary')).EGYPTIANARABIC_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'arz', idx)),

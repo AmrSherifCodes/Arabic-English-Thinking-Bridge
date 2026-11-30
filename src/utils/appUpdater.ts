@@ -4,7 +4,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 
-export const APP_VERSION_CODE = 12000;
+export const APP_VERSION_CODE = 13000;
 export const APP_VERSION_NAME = '13.0.0';
 export const VERSION_MANIFEST_URL = 'https://tb-eg.vercel.app/version.json';
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -45,9 +45,10 @@ interface NativeAppUpdaterPlugin {
     version: string;
     expectedSha256?: string;
   }): Promise<{ status: string; needsInstallPermission?: boolean; message?: string }>;
+  isOnWifi(): Promise<{ isWifi: boolean }>;
 }
 
-const NativeAppUpdater = registerPlugin<NativeAppUpdaterPlugin>('AppUpdater');
+export const NativeAppUpdater = registerPlugin<NativeAppUpdaterPlugin>('AppUpdater');
 
 function getDefaultStorage(): Storage | null {
   try {
