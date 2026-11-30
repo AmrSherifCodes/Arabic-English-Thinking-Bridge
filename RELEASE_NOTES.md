@@ -1,37 +1,37 @@
-# Thinking Bridge v4.4.0 (v1.0.0 Stable) — Release Notes
+# جسر التفكير — Thinking Bridge v13.0.0
 
-### Think in the language. Don't translate it.
-
-Thinking Bridge v4.4.0 brings transport-safe silent audio defaults with pulsing manual triggers, 16 fully pre-bundled offline languages, warm Egyptian dialect coaching defaults, and universal platform readiness (Android APK + PWA + Single-File HTML).
-
----
-
-## 🚀 What's New in v4.4.0 Stable
-
-- **🔊 Transport-Safe Audio Controls**:
-  - 100% silent on load across all interactive exercises and views.
-  - Prominent, pulsing `🔊 اسمع` button to manually listen to natural speech synthesis whenever desired.
-- **🌍 16 Pre-bundled Offline Languages & Dialects**:
-  - Zero-leak offline dictionaries for Arabic (`ar`), Egyptian (`arz`), Levantine (`apc`), Gulf (`afb`), Moroccan (`ary`), English, German, Japanese, Spanish, French, Italian, Portuguese, Russian, Chinese, Hindi, Greek, Hebrew, and Turkish.
-  - Optimized chunking with `sourcemap: false` to eliminate debug bloat.
-- **🇪🇬 Warm Egyptian Dialect Default**:
-  - Respectful Egyptian Arabic default UI (`عامية مصرية محترمة`) for intuitive cognitive transfer.
-- **📱 Universal Platform & APK Deployment**:
-  - Universal Android Release APK (`Thinking-Bridge-v1.0.0-stable.apk` / `Thinking-Bridge-v4.4.0-beta.apk`) built and copied directly to the user's Desktop.
-  - Offline Single-File HTML app (`Thinking-English-v4.html`) ready for zero-network environments.
+**التحميل المباشر / Live Web PWA:** https://tb-eg.vercel.app
+**Android APK:** `ThinkingBridge-v13.0.0.apk` (38.48 MB)
+**SHA-256:** `D6D5BA3BFABD82F03188203A55439333C82CB843C75D582FEFF3D88DC85A1E4B`
 
 ---
 
-## 📜 Licensing & Provenance
+## أبرز التحديثات (بالعربي)
 
-- **Software Code**: GNU AGPLv3
-- **Educational Content**: CC BY-NC-SA 4.0
-- **Trademark & Brand**: All rights reserved © Amr Sherif Abdelaal (Alexandria, Egypt 🇪🇬).
+### 1. تطبيق على مقاسك — بدون زحمة (Personalized Modular Home)
+- شاشة بداية هادئة تختار منها الأقسام اللي تهمك فقط (**اللغات**، **القرآن الكريم**، **صحيح البخاري**، **النحو**، **محو الأمية**) مع فتح مباشر لو اخترت قسم واحد.
+- زر **+ الأقسام** موحّد في كل الصفحات للتبديل أو إضافة أقسام في أي وقت، مع تحميل كسول (React.lazy) لكل قسم عشان التطبيق يفضل خفيف وسريع.
+- توحيد الهيدر وسهم الرجوع الصحيح للعربي (→) في كل الأقسام الخمسة وإزالة التكرار والزحمة البصرية.
+
+### 2. محراب القرآن الكريم — مصحف بالصفحة ومقرئ حتمي بدون ذكاء اصطناعي
+- **تصفح بالصفحة (مصحف المدينة):** وداعاً للتعليق عند فتح السور الطويلة مثل البقرة وآل عمران، مع كاش فوري للصور والصفحات.
+- **المقرئ الحتمي (صفر ذكاء اصطناعي / صفر هلوسة):** حلقة تحفيظ مبرمجة بدقة (قراءة الشيخ مرتين ← فجوة صمت تلقائية محسوبة من مدة الآية للتسميع مع عداد و+3 ثواني وتخطي ← قراءة ثالثة للتصحيح الفوري) + ربط الآيات التلقائي.
+- **خط Amiri Quran مدمج أوفلاين + علامات الوقف:** اختفاء مربعات ▯ تماماً مع دليل مبسط لـ **علامات الوقف** (م، لا، قلى، صلى، ج، ۛ) بالمصري، ومُظلّل تجويد اختياري (قلقلة، نون ساكنة وتنوين، مد)، وحارس المتشابهات، وجدول المراجعة الثلاثي (جديد / ربط / مراجعة).
+- **وضع القراءة النهاري الدافئ (60fps):** تحسين التباين في إعدادات المصحف، منع تداخل مشغل الصوت المصغّر مع أزرار التنقل، وتثبيت زر رقم الصفحة في سطر واحد.
+
+### 3. ستوديو الكتابة بملء الشاشة (محو الأمية)
+- تحويل المرحلة الأولى (الحروف وأصواتها) إلى لوحة رسم كاملة تملأ الشاشة (100dvh) بدون سكرول، مع أزرار تراجع ومسح وحجم القلم واختيار الحرف.
+- إصلاح تحميل خط الحروف قبل الرسم (بدون مربعات □)، عرض الحركات على دائرة منقوطة (◌َ / ◌ِ / ◌ْ)، وتصحيح مثال السكون إلى **قَلْب**.
+
+### 4. إصلاحات شاملة (صحيح البخاري واللغات)
+- إصلاح استخراج اسم الصحابي في **حديث اليوم** بحيث لا يقتطع بداية متن الحديث.
+- القضاء على جميع مربعات الخطوط المفقودة (□) في الإعدادات ومسار اللغات، وإزالة البطاقات المكررة.
 
 ---
 
-## 📦 Downloads & Links
+## English Release Notes (v13.0.0)
 
-- **Android APK**: [Thinking-Bridge-v1.0.0-stable.apk](https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v4.4.0/Thinking-Bridge-v1.0.0-stable.apk) (106 MB)
-- **Release Tag & Assets**: [https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v4.4.0](https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v4.4.0)
-- **Web App / PWA**: [https://tb-eg.vercel.app](https://tb-eg.vercel.app)
+- **User-Owned Modular Launcher:** First-launch module picker (	b.selectedModules.v1), single-module auto-open, unified RTL headers with + الأقسام switcher, and React.lazy per-module code splitting.
+- **Zero-AI Deterministic Quran Engine (/quran):** Authentic page-by-page Madinah Mushaf pagination, instant in-memory + IndexedDB surah caching, hardcoded 2-play → auto-duration silent gap → 3rd confirmation Muqri loop with auto-chaining, bundled offline Amiri Quran woff2 fonts (zero ▯ boxes), interactive علامات الوقف guide, optional Unicode Tajweed highlights, Mutashabihat side-by-side diff, 3-bucket Hifz tracker, and 60fps flat Light Mode with fixed modal contrast and mini-player clearance.
+- **Full-Screen 100dvh Literacy Studio (/literacy):** Edge-to-edge tracing canvas with document.fonts.ready draw guard, Undo/Clear/Brush controls, dotted-circle diacritics (◌َ / ◌ِ / ◌ْ), and fixed Sukun example (قَلْب).
+- **Global Polish:** Eliminated all missing-glyph □ boxes, fixed Bukhari الصحابي: narrator parsing, removed duplicated /languages cards, and verified clean TypeScript + Vite production builds.
