@@ -288,6 +288,10 @@ export function LazyRouteOverlays({
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
           onOpenZombieStory={() => {
+            if (progression.isUnder13 || isChildProfile()) {
+              setView({ name: 'story' });
+              return;
+            }
             try {
               if (typeof window !== 'undefined' && window.history) {
                 window.history.pushState({}, '', '/zombie-story');
@@ -358,7 +362,9 @@ export function LazyRouteOverlays({
           onOpenRescue={onOpenRescue}
           onBack={onModuleBack}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
+          onOpenSettings={() => setView({ name: 'preferences' })}
           onXpEarned={onScenarioXpEarned}
+          sharedXp={progression.xp}
           onToast={onToast}
         />
       )}
@@ -369,6 +375,7 @@ export function LazyRouteOverlays({
           onOpenRescue={onOpenRescue}
           onBack={onModuleBack}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
+          onOpenSettings={() => setView({ name: 'preferences' })}
           onToast={onToast}
         />
       )}

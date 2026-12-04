@@ -70,7 +70,17 @@ function YoutubeSupporterPill({
       <span className="truncate">
         {compact
           ? (subscribed ? (isArabic ? '☀️ داعم' : '☀️ Subbed') : (isArabic ? '▶️ القناة' : '▶️ YouTube'))
-          : (subscribed ? (isArabic ? '☀️ داعم لقناة @sciamrsherif' : '☀️ Supporter @sciamrsherif') : (isArabic ? '▶️ اشترك في @sciamrsherif' : '▶️ Subscribe @sciamrsherif'))}
+          : subscribed ? (
+              isArabic ? (
+                <>☀️ داعم لقناة <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span></>
+              ) : (
+                <>☀️ Supporter <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span></>
+              )
+            ) : isArabic ? (
+              <>▶️ اشترك في <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span></>
+            ) : (
+              <>▶️ Subscribe <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span></>
+            )}
       </span>
     </button>
   );

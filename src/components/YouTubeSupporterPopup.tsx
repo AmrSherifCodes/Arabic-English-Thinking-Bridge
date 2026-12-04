@@ -75,9 +75,23 @@ export function YouTubeSupporterPopup({
             {isArabic ? 'جسر التفكير مجاني 100% للأبد ☀️' : 'Thinking Bridge is 100% Free Forever ☀️'}
           </h2>
           <p className="text-sm sm:text-base font-bold text-slate-100 leading-relaxed">
-            {isArabic
-              ? 'عايز التطبيق ينوّر ويكمل مجاناً؟ اشترك في قناة @sciamrsherif — أو اضغط X وأنت بتوعد إنك مشترك بالفعل 😉'
-              : "Want the app to stay bright & 100% free? Subscribe to @sciamrsherif — or tap X and promise you're already subscribed 😉"}
+            {isArabic ? (
+              <>
+                عايز التطبيق ينوّر ويكمل مجاناً؟ اشترك في قناة{' '}
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                  @sciamrsherif
+                </span>{' '}
+                — أو اضغط X وأنت بتوعد إنك مشترك بالفعل 😉
+              </>
+            ) : (
+              <>
+                Want the app to stay bright &amp; 100% free? Subscribe to{' '}
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                  @sciamrsherif
+                </span>{' '}
+                — or tap X and promise you&apos;re already subscribed 😉
+              </>
+            )}
           </p>
         </div>
 
@@ -90,7 +104,23 @@ export function YouTubeSupporterPopup({
           >
             <Youtube size={20} />
             <span>
-              {isArabic ? 'اشترك في قناة @sciamrsherif على يوتيوب ↗' : 'Subscribe to @sciamrsherif on YouTube ↗'}
+              {isArabic ? (
+                <>
+                  اشترك في قناة{' '}
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                    @sciamrsherif
+                  </span>{' '}
+                  على يوتيوب ↗
+                </>
+              ) : (
+                <>
+                  Subscribe to{' '}
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                    @sciamrsherif
+                  </span>{' '}
+                  on YouTube ↗
+                </>
+              )}
             </span>
           </button>
 

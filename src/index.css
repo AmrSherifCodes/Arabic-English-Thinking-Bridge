@@ -14,9 +14,16 @@ html.light .chip-selected {
   color: var(--ink) !important;
 }
 
-html.light .tb-btn-emerald,
-html.light .tb-btn-gold {
+html.light .tb-btn-emerald:not(:disabled),
+html.light .tb-btn-gold:not(:disabled) {
   color: #FFFFFF;
+}
+
+html.light .tb-btn-emerald:disabled,
+html.light .tb-btn-gold:disabled {
+  background-color: var(--surface-2);
+  border-color: var(--border);
+  color: var(--ink-muted);
 }
 
 html {
@@ -116,11 +123,12 @@ body {
 
 /* Single entry (module picker / launcher): exactly one viewport, zero scroll, safe-area aware. */
 .tb-entry-screen {
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   max-width: 100vw;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: auto;
   background: var(--bg);
   color: var(--ink);
   padding-top: max(1rem, env(safe-area-inset-top, 0px));

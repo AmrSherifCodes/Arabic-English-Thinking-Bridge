@@ -140,24 +140,26 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
 
           const isLightTheme =
             typeof document !== 'undefined' && document.documentElement.classList.contains('light');
-          ctx.fillStyle = isLightTheme ? 'rgba(22, 27, 38, 0.14)' : 'rgba(248, 250, 252, 0.13)';
+          ctx.fillStyle = isLightTheme ? 'rgba(22, 27, 38, 0.22)' : 'rgba(248, 250, 252, 0.24)';
           ctx.fillText(cleanGuide, width / 2, centerY);
 
-          ctx.strokeStyle = isLightTheme ? 'rgba(22, 27, 38, 0.35)' : 'rgba(248, 250, 252, 0.28)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isLightTheme ? 'rgba(22, 27, 38, 0.48)' : 'rgba(248, 250, 252, 0.52)';
+          ctx.lineWidth = 1.8;
           ctx.setLineDash([5, 5]);
           ctx.strokeText(cleanGuide, width / 2, centerY);
           ctx.setLineDash([]);
 
           if (showStartDot) {
-            const dotX = direction === 'rtl' ? width * 0.62 : width * 0.38;
-            const dotY = Math.max(padY, centerY - usableH * 0.28);
+            const dotX = direction === 'rtl' ? width * 0.5 + Math.min(24, width * 0.07) : width * 0.5;
+            const dotY = Math.max(18, centerY - usableH * 0.32);
             ctx.fillStyle = '#F59E0B';
             ctx.beginPath();
-            ctx.arc(dotX, dotY, 7, 0, Math.PI * 2);
+            ctx.arc(dotX, dotY, 9, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#0B1120';
-            ctx.font = '900 10px "Readex Pro", sans-serif';
+            ctx.font = '900 11px "Readex Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             ctx.fillText('1', dotX, dotY + 0.5);
           }
         }

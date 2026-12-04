@@ -452,7 +452,7 @@ export const LandingAllFeaturesModal: React.FC<LandingAllFeaturesModalProps> = (
                   className="min-h-[36px] px-2.5 py-1 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-200 font-bold inline-flex items-center gap-1.5 hover:bg-rose-500/25 transition"
                 >
                   <Youtube size={14} />
-                  <span>@sciamrsherif</span>
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span>
                 </a>
                 <button
                   type="button"

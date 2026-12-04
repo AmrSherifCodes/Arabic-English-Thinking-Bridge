@@ -22,6 +22,7 @@ import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { speakUnified } from '../../../utils/offlineTts';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
+import { consumeHintToken, useEconomy } from '../../gamification/economy';
 import {
   STAGE_ORDER,
   completeBossGate,
@@ -78,6 +79,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   onAdvanceNextLevel,
   onClose,
 }) => {
+  const { economy } = useEconomy();
   const [stage, setStage] = useState<CognitiveStageKey>(initialStage);
   const [hintsUsed, setHintsUsed] = useState(0);
 
@@ -170,6 +172,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   const handleUseBuilderHint = () => {
     if (!currentDrill || drillCorrect) return;
+    if (economy.hintTokens <= 0) {
+      setCoachHint(
+        isArabic
+          ? '💡 نفدت التلميحات — اشترِ حزمة تلميحات من متجر الجسر!'
+          : '💡 Out of hints — restock a Hint Pack in the Bridge Shop!'
+      );
+      return;
+    }
+    const consumed = consumeHintToken();
+    if (!consumed.ok) return;
     setHintsUsed((h) => h + 1);
     const targetWords = currentDrill.targetSentence.split(/\s+/);
     const nextPos = placedChipIndices.length;
@@ -322,9 +334,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             <div
               className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+              aria-label={isArabic ? `التلميحات المتاحة: ${economy.hintTokens}` : `Available hints: ${economy.hintTokens}`}
+              title={isArabic ? 'حزمة التلميحات من متجر الجسر' : 'Hint tokens from Bridge Shop'}
             >
               <Lightbulb size={14} />
-              <span className="tabular-nums">{hintsUsed}</span>
+              <span className="tabular-nums">{economy.hintTokens}</span>
             </div>
           </div>
 
@@ -388,8 +402,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="p-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 space-y-1">
-                      <span className="text-[11px] font-black text-rose-400 block">
-                        ✕ {isArabic ? 'فخ الترجمة الحرفية' : 'Literal Trap'}
+                      <span className="text-[11px] font-black text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                        <X size={13} className="shrink-0" aria-hidden="true" />
+                        <span>{isArabic ? 'فخ الترجمة الحرفية' : 'Literal Trap'}</span>
                       </span>
                       <p dir="ltr" className="text-sm font-bold line-through opacity-85" style={{ color: 'var(--ink)' }}>
                         {card.literalTrap}
@@ -882,7 +897,12 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (!showRecallHint) setHintsUsed((h) => h + 1);
+                      if (!showRecallHint) {
+                        if (economy.hintTokens <= 0) return;
+                        const consumed = consumeHintToken();
+                        if (!consumed.ok) return;
+                        setHintsUsed((h) => h + 1);
+                      }
                       setShowRecallHint(true);
                     }}
                     className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer"

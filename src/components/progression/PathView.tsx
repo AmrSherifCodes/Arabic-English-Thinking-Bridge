@@ -64,6 +64,7 @@ import type {
 import { VerticalProgressionRoad } from '../../features/languages/components/VerticalProgressionRoad';
 import { CognitiveStageRunner } from '../../features/languages/components/CognitiveStageRunner';
 import { DailyGoalsWidget } from '../../features/gamification/DailyGoalsWidget';
+import { isChildProfile } from '../../utils/ageProfile';
 
 const langNamesAr: Record<string, string> = {
   en: 'الإنجليزية',
@@ -562,19 +563,26 @@ export function PathView({
       >
         {/* Card 1: Active A-Z Comms Mission — Calm Primary Focus */}
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-emerald-400/20 flex flex-col gap-4 text-start"
-          style={{ boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42)' }}
+          className="tb-card-elevated rounded-3xl p-5 border flex flex-col gap-4 text-start"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <AmrGuide mood="welcome" isArabic={isArabic} size={64} />
               <div className="min-w-0">
-                <span className="text-[15px] font-bold text-emerald-300/90 block">
-                  {isArabic
-                    ? `محطة التواصل ${activeMission.letter} · ${timelineSummary.completedCount}/${timelineSummary.totalCount}`
-                    : `Comms Mission ${activeMission.letter} · ${timelineSummary.completedCount}/${timelineSummary.totalCount}`}
+                <span className="text-[15px] font-bold block" style={{ color: 'var(--accent)' }}>
+                  {isArabic ? (
+                    <>
+                      محطة التواصل {activeMission.letter} ·{' '}
+                      <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                        {timelineSummary.completedCount}/{timelineSummary.totalCount}
+                      </span>
+                    </>
+                  ) : (
+                    `Comms Mission ${activeMission.letter} · ${timelineSummary.completedCount}/${timelineSummary.totalCount}`
+                  )}
                 </span>
-                <span className="text-[14px] text-[#94A3B8] block">
+                <span className="text-[14px] block" style={{ color: 'var(--ink-muted)' }}>
                   🪙 {economy.coins} · {isArabic ? 'العملات للمتعة فقط' : 'Coins are for fun'}
                 </span>
               </div>
@@ -585,17 +593,18 @@ export function PathView({
               data-testid="easy-home-audio-btn"
               onClick={speakEasyPrompt}
               aria-label={isArabic ? 'استمع للإرشاد' : 'Listen to guide'}
-              className="h-12 w-12 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-emerald-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              className="h-12 w-12 rounded-full border flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
             >
               <Volume2 size={22} />
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed break-words">
+            <h1 className="text-[22px] font-bold leading-relaxed break-words" style={{ color: 'var(--ink)' }}>
               {activeMission.emoji} {activeTitle}
             </h1>
-            <p className="text-[16px] text-[#CBD5E1] leading-relaxed">
+            <p className="text-[16px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? activeMission.briefingAr : activeMission.briefingEn}
             </p>
           </div>
@@ -604,8 +613,8 @@ export function PathView({
             type="button"
             data-testid="easy-home-start-lesson"
             onClick={() => (onSelectCommsMission ? onSelectCommsMission(activeMission) : handleLaunchActiveLesson())}
-            className="w-full min-h-[56px] px-6 rounded-full bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-bold text-[19px] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition"
-            style={{ boxShadow: '0 8px 20px rgba(16, 185, 129, 0.24)' }}
+            className="w-full min-h-[56px] px-6 rounded-full font-bold text-[19px] flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.98] transition shadow-md"
+            style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
           >
             <Play size={22} className="fill-current shrink-0" />
             <span>{isArabic ? `ابدأ المهمة ${activeMission.letter} الآن` : `Start Mission ${activeMission.letter}`}</span>
@@ -616,7 +625,8 @@ export function PathView({
               <button
                 type="button"
                 onClick={onOpenShop}
-                className="min-h-[46px] px-3 rounded-2xl bg-[#1B2742] border border-amber-400/35 text-amber-200 font-bold text-xs cursor-pointer"
+                className="min-h-[46px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
               >
                 🪙 {isArabic ? 'متجر المتعة' : 'Fun Coin Shop'}
               </button>
@@ -635,7 +645,8 @@ export function PathView({
                       : '🧭 Guided mode restored'
                 );
               }}
-              className="min-h-[46px] px-3 rounded-2xl bg-[#1B2742] border border-cyan-400/35 text-cyan-200 font-bold text-xs cursor-pointer"
+              className="min-h-[46px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               🔓 {timeline.allMissionsUnlocked
                 ? isArabic
@@ -658,18 +669,22 @@ export function PathView({
           return (
             <section
               data-testid="path-story-mode-card-simple"
-              className="rounded-3xl p-5 bg-[#131C31] border border-amber-400/25 flex flex-col gap-3.5 text-start"
-              style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+              className="tb-card-elevated rounded-3xl p-5 border flex flex-col gap-3.5 text-start"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-black text-amber-300">
+                <span className="text-sm font-black" style={{ color: 'var(--gold)' }}>
                   🎬 {isArabic ? 'وضع القصة التفاعلي' : 'Interactive Story Mode'}
                 </span>
-                <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200">
-                  {storyCity.flag} {storyDone}/6
+                <span
+                  className="text-xs font-black px-2.5 py-1 rounded-full border"
+                  style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                >
+                  {storyCity.flag}{' '}
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{storyDone}/6</span>
                 </span>
               </div>
-              <p className="text-[17px] text-[#E2E8F0] leading-relaxed font-bold">
+              <p className="text-[17px] leading-relaxed font-bold" style={{ color: 'var(--ink)' }}>
                 {isArabic
                   ? `عِش رحلة المسافر في ${storyCity.cityAr} من المطار لحد الطلاقة بالصوت والترجمة.`
                   : `Live the interactive story in ${storyCity.cityTarget} from A0 to C1.`}
@@ -678,7 +693,8 @@ export function PathView({
                 type="button"
                 data-testid="path-open-story-btn-simple"
                 onClick={onOpenStory}
-                className="w-full min-h-[54px] px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#0B1120] font-black text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                className="w-full min-h-[54px] px-5 rounded-full font-black text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                style={{ backgroundColor: 'var(--gold)', color: '#111827' }}
               >
                 <span>{isArabic ? '🎬 ابدأ القصة الآن' : '🎬 Start Story Now'}</span>
               </button>
@@ -688,18 +704,21 @@ export function PathView({
 
         {/* Card 2: Personal Word Bank */}
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
-          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          className="tb-card-elevated rounded-3xl p-5 border flex flex-col gap-4 text-start"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/12 border border-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+            <div
+              className="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+            >
               <BookmarkCheck size={24} />
             </div>
             <div className="min-w-0 space-y-0.5">
-              <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+              <h2 className="text-[22px] font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'بنك الكلمات' : 'Word Bank'}
               </h2>
-              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+              <p className="text-[18px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? `${wordBankCount} كلمة محفوظة للمراجعة الهادئة`
                   : `${wordBankCount} saved words to review`}
@@ -711,7 +730,8 @@ export function PathView({
             type="button"
             data-testid="easy-home-wordbank"
             onClick={() => onOpenWordBank?.()}
-            className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-amber-400/25 text-[#FEF3C7] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            className="w-full min-h-[56px] px-6 rounded-full border font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
           >
             <span>{isArabic ? 'افتح بنك الكلمات' : 'Open Word Bank'}</span>
           </button>
@@ -719,18 +739,21 @@ export function PathView({
 
         {/* Card 3: Settings & Dialect */}
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 flex flex-col gap-4 text-start"
-          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          className="tb-card-elevated rounded-3xl p-5 border flex flex-col gap-4 text-start"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-sky-500/12 border border-sky-400/20 text-sky-300 flex items-center justify-center shrink-0">
+            <div
+              className="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+            >
               <SlidersHorizontal size={22} />
             </div>
             <div className="min-w-0 space-y-0.5">
-              <h2 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+              <h2 className="text-[22px] font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'اللغة والإعدادات' : 'Language & Settings'}
               </h2>
-              <p className="text-[18px] text-[#CBD5E1] leading-relaxed">
+              <p className="text-[18px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? 'غيّر أسلوب الشرح أو افتح بوابة البداية'
                   : 'Change dialect or open the Launch Gate'}
@@ -742,7 +765,8 @@ export function PathView({
             type="button"
             data-testid="easy-home-change-mode"
             onClick={() => (onOpenModeSettings ? onOpenModeSettings() : onOpenPreferences?.())}
-            className="w-full min-h-[56px] px-6 rounded-full bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            className="w-full min-h-[56px] px-6 rounded-full border font-bold text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span>{isArabic ? 'فتح الإعدادات' : 'Open Settings'}</span>
           </button>
@@ -1448,13 +1472,14 @@ export function PathView({
           onClick={() => setToolsDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-[#131C31] border border-slate-400/25 p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+            className="w-full max-w-md rounded-3xl border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-1">
               <div className="flex items-center gap-2">
-                <Wrench size={20} className="text-cyan-400 shrink-0" />
-                <h3 className="text-lg font-black text-[#F8FAFC]">
+                <Wrench size={20} style={{ color: 'var(--fever)' }} className="shrink-0" />
+                <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
                   {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
                 </h3>
               </div>
@@ -1462,7 +1487,8 @@ export function PathView({
                 type="button"
                 onClick={() => setToolsDrawerOpen(false)}
                 aria-label={isArabic ? 'إغلاق' : 'Close'}
-                className="h-11 w-11 rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+                className="h-11 w-11 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <X size={20} />
               </button>
@@ -1473,7 +1499,8 @@ export function PathView({
                 <button
                   type="button"
                   onClick={() => { setToolsDrawerOpen(false); onOpenLiveTranslator(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
                   <span>🎙️ {isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
                 </button>
@@ -1483,17 +1510,19 @@ export function PathView({
                   type="button"
                   data-testid="path-travel-sprint-btn"
                   onClick={() => { setToolsDrawerOpen(false); onOpenTravelSprint(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-cyan-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
                 >
                   <span>✈️ {isArabic ? 'تحدي السفر 21 يوم' : 'Travel Sprint'}</span>
-                  <span className="text-[11px] text-cyan-300">{travelReadinessPct}%</span>
+                  <span className="text-[11px]" style={{ color: 'var(--fever)' }}>{travelReadinessPct}%</span>
                 </button>
               )}
               {onOpenLightningBlitz && (
                 <button
                   type="button"
                   onClick={() => { setToolsDrawerOpen(false); onOpenLightningBlitz(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
                 >
                   <span>⚡ {isArabic ? 'تحدي 60 ثانية' : '60s Blitz'}</span>
                 </button>
@@ -1502,17 +1531,19 @@ export function PathView({
                 <button
                   type="button"
                   onClick={() => { setToolsDrawerOpen(false); onOpenWordBank(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/30 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                 >
                   <span>🔖 {isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
-                  <span className="text-[11px] text-emerald-300">{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
+                  <span className="text-[11px]" style={{ color: 'var(--accent)' }}>{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
                 </button>
               )}
-              {onOpenLeaderboard && (
+              {onOpenLeaderboard && !state.isUnder13 && !isChildProfile() && (
                 <button
                   type="button"
                   onClick={() => { setToolsDrawerOpen(false); onOpenLeaderboard(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
                   <span>🏆 {isArabic ? 'لوحة الصدارة' : 'Leaderboard'}</span>
                 </button>
@@ -1521,7 +1552,8 @@ export function PathView({
                 <button
                   type="button"
                   onClick={() => { setToolsDrawerOpen(false); onOpenDictionary(); }}
-                  className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
                   <span>📖 {isArabic ? 'القاموس الناطق' : 'Dictionary'}</span>
                 </button>
@@ -1529,14 +1561,16 @@ export function PathView({
               <button
                 type="button"
                 onClick={() => { setToolsDrawerOpen(false); setPlacementOpen(true); }}
-                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <span>🎯 {isArabic ? 'تحديد المستوى' : '60s Level Test'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => { setToolsDrawerOpen(false); setNameForgeOpen(true); }}
-                className="min-h-[60px] p-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/20 text-[#F8FAFC] font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <span>✨ {nameForgeBtnLabel}</span>
               </button>

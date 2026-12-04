@@ -9,10 +9,11 @@ import { HonoraryDebuggersBoard } from '../components/HonoraryDebuggersBoard';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import { useEconomy } from '../features/gamification/economy';
 import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
+import { isChildProfile } from '../utils/ageProfile';
 import type { AppTab, AppView } from './useAppNavigation';
 
 const NAV_TABS = [
-  { id: 'path' as const, ar: 'المسار A-Z', en: 'A-Z Map', Icon: Map },
+  { id: 'path' as const, ar: 'المسار المعرفي (١-١٠)', en: 'Cognitive Path (1-10)', Icon: Map },
   { id: 'arcade' as const, ar: 'التحديات', en: 'Arcade', Icon: Gamepad2 },
   { id: 'practice' as const, ar: 'التدريب', en: 'Practice', Icon: BookOpen },
   { id: 'profile' as const, ar: 'ملفي', en: 'Profile', Icon: User },
@@ -65,7 +66,7 @@ export function DesktopSidebar({
             {isArabic ? 'مسار التواصل A-Z' : 'A-Z Comms Progress'}
           </span>
           <span className="px-2.5 py-0.5 rounded-full text-xs font-black tabular-nums" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>
-            {summary.completedCount}/{summary.totalCount} · {summary.currentMission.letter}
+            <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{summary.completedCount}/{summary.totalCount}</span> · {summary.currentMission.letter}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -282,7 +283,7 @@ export function ArcadeTabView({
             <span className="text-base block">🕹️</span>
             <span className="text-xs font-black block">{isArabic ? 'لعبة الجسر السريعة' : 'Bridge Speed Game'}</span>
           </button>
-          {!progression.isUnder13 && (
+          {!progression.isUnder13 && !isChildProfile() && (
           <button
             type="button"
             data-testid="launch-zombie-story-arcade"

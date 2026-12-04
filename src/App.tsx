@@ -215,7 +215,9 @@ export default function App() {
     const uninstallErrorHandlers = installAutoBugDetector();
     initDevicePerf();
     initTheme();
-    awardDailyStreakCoins(true);
+    if (hasSavedProgression()) {
+      awardDailyStreakCoins(true);
+    }
     syncUiModeClass();
     syncLearnerModeClass();
     return () => uninstallErrorHandlers();
@@ -473,6 +475,7 @@ export default function App() {
           isArabic={isArabic}
           initialSelection={selectedModules.length > 0 ? selectedModules : [legacyPreferredModule()].filter((m) => m !== null)}
           onConfirm={chooseModules}
+          onQuickStartLanguages={() => openModule('languages')}
         />
       )}
 
@@ -483,6 +486,7 @@ export default function App() {
           onOpenModule={openModule}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
           onOpenHelp={() => setV14WalkthroughOpen(true)}
+          onOpenSettings={() => setView({ name: 'preferences' })}
         />
       )}
 
@@ -505,6 +509,7 @@ export default function App() {
             onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
             onOpenRescue={() => modals.setRescueOpen(true)}
             onOpenShop={() => modals.setShopOpen(true)}
+            onOpenSettings={() => setView({ name: 'preferences' })}
           />
 
           <main className={`flex-1 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
@@ -886,7 +891,7 @@ export default function App() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-black break-words">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
-              <span className="text-[11px] font-bold break-words" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · v14' : '100% Free & Offline · v14'}</span>
+              <span className="text-[11px] font-bold break-words" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مجاني ١٠٠٪ · يعمل بدون إنترنت' : '100% Free & Offline'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">

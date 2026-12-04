@@ -91,13 +91,19 @@ export function DualSpeedAudio({
           aria-label={isArabic ? 'اسمع الجملة' : 'Listen'}
           className={`min-h-[56px] px-4 rounded-full border text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] ${
             isNormalSpeaking
-              ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
-              : 'bg-[#131C31] hover:bg-[#1B2742] border-emerald-400/25 text-[#F8FAFC]'
+              ? 'ring-2 ring-[var(--accent)]'
+              : ''
           }`}
+          style={
+            isNormalSpeaking
+              ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+              : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+          }
         >
           <Volume2
             size={21}
-            className={`text-emerald-400 shrink-0 ${isNormalSpeaking ? 'animate-pulse' : ''}`}
+            className={`shrink-0 ${isNormalSpeaking ? 'animate-pulse' : ''}`}
+            style={{ color: 'var(--accent)' }}
           />
           <span>{isArabic ? 'اسمع الجملة' : 'Listen'}</span>
         </button>
@@ -111,9 +117,14 @@ export function DualSpeedAudio({
           aria-label={isArabic ? 'اسمع ببطء' : 'Listen slowly'}
           className={`min-h-[56px] px-4 rounded-full border text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] ${
             isSlowSpeaking
-              ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
-              : 'bg-[#131C31] hover:bg-[#1B2742] border-amber-400/25 text-[#FEF3C7]'
+              ? 'ring-2 ring-[var(--gold)]'
+              : ''
           }`}
+          style={
+            isSlowSpeaking
+              ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }
+              : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+          }
         >
           <span aria-hidden="true" className={`text-lg leading-none ${isSlowSpeaking ? 'animate-pulse' : ''}`}>🐢</span>
           <span>{isArabic ? 'ببطء' : 'Slow'}</span>
@@ -130,14 +141,18 @@ export function DualSpeedAudio({
         data-speaking={isNormalSpeaking ? 'true' : 'false'}
         aria-pressed={isNormalSpeaking}
         title={isArabic ? `اسمع النطق (${normalRate}x)` : `Listen (${normalRate}x)`}
-        className={`${btnClassName} min-h-[48px] bg-[#10B981]/20 hover:bg-[#10B981]/30 text-[#F8FAFC] border border-[#10B981]/50 cursor-pointer ${
-          isNormalSpeaking ? 'ring-2 ring-[#10B981] bg-[#10B981]/35' : ''
-        }`}
+        className="px-3 py-2 rounded-2xl border transition-colors flex items-center justify-center gap-1.5 text-xs font-bold active:translate-y-0.5 whitespace-nowrap min-h-[48px] cursor-pointer"
+        style={
+          isNormalSpeaking
+            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+            : { backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+        }
         aria-label={isArabic ? `اسمع النطق (${normalRate}x)` : `Listen (${normalRate}x)`}
       >
         <Volume2
           size={16}
-          className={`text-[#10B981] shrink-0 ${isNormalSpeaking ? 'animate-pulse scale-110' : ''}`}
+          className={`shrink-0 ${isNormalSpeaking ? 'animate-pulse scale-110' : ''}`}
+          style={{ color: 'var(--accent)' }}
         />
         {showLabels && <span>{isArabic ? `اسمع (${normalRate}x)` : `Listen (${normalRate}x)`}</span>}
       </button>
@@ -147,9 +162,12 @@ export function DualSpeedAudio({
         data-speaking={isSlowSpeaking ? 'true' : 'false'}
         aria-pressed={isSlowSpeaking}
         title={isArabic ? `بطيء وواضح (${slowRate}x)` : `Slow (${slowRate}x)`}
-        className={`${btnClassName} min-h-[48px] text-[#FBBF24] border-[#F59E0B]/40 bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 cursor-pointer ${
-          isSlowSpeaking ? 'ring-2 ring-[#F59E0B] bg-[#F59E0B]/30' : ''
-        }`}
+        className="px-3 py-2 rounded-2xl border transition-colors flex items-center justify-center gap-1.5 text-xs font-bold active:translate-y-0.5 whitespace-nowrap min-h-[48px] cursor-pointer"
+        style={
+          isSlowSpeaking
+            ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+            : { backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+        }
         aria-label={isArabic ? `بطيء وواضح (${slowRate}x)` : `Slow (${slowRate}x)`}
       >
         <span aria-hidden="true" className={`text-sm leading-none ${isSlowSpeaking ? 'animate-pulse' : ''}`}>🐢</span>

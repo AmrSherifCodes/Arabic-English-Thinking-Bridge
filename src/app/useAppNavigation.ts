@@ -12,6 +12,7 @@ import {
   saveSelectedModules,
   type ModuleId,
 } from './modules';
+import { isChildProfile } from '../utils/ageProfile';
 
 export type AppTab = 'path' | 'arcade' | 'practice' | 'profile';
 
@@ -87,7 +88,9 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       const moduleId = moduleFromPath(path);
       if (moduleId) return viewForModule(moduleId);
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
-      if (path === '/zombie-story' || path === '/last-crossing') return { name: 'zombie-story' };
+      if (path === '/zombie-story' || path === '/zombiestory' || path === '/last-crossing') {
+        return isChildProfile() ? { name: 'story' } : { name: 'zombie-story' };
+      }
       if (path === '/exam') return { name: 'exam' };
       if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
@@ -304,6 +307,12 @@ export function useAppNavigation() {
   }, []);
 
   const openZombieStory = useCallback(() => {
+    if (isChildProfile()) {
+      pushPath('/story');
+      setLaunchGateOpen(false);
+      setView({ name: 'story' });
+      return;
+    }
     pushPath('/zombie-story');
     setLaunchGateOpen(false);
     setView({ name: 'zombie-story' });

@@ -137,6 +137,7 @@ import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
 import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
 import { MadaniMushafPageView, type MushafVisualTheme } from './MadaniMushafPageView';
+import { useThemeStore } from '../gamification/themeStore';
 import { findPageForSurahAyah, getMushafPageMeta } from './mushafPageMap';
 
 interface QuranSanctuaryViewProps {
@@ -294,7 +295,7 @@ const QuranAyahRow = React.memo(function QuranAyahRow({
                       }}
                       aria-label={isArabic ? tok.waqf.titleAr : tok.waqf.titleEn}
                       className="inline px-1 rounded-md cursor-pointer"
-                      style={{ color: 'var(--qs-gold)' }}
+                      style={{ color: 'var(--qs-gold)', fontFamily: "'Amiri Quran', 'Amiri', serif" }}
                     >
                       {tok.word}
                     </button>
@@ -1020,22 +1021,19 @@ export function QuranSanctuaryView({
       const candidateUrls: string[] = [];
       if (localMatch?.url) {
         candidateUrls.push(localMatch.url);
-      } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setAudioError(
-          isArabic
-            ? 'أنت بدون إنترنت — حمّل السورة للاستماع بدون نت، أو اتصل بالإنترنت للبث.'
-            : 'Offline — download this Surah to listen offline, or connect to stream.'
-        );
-        stopAllAudio(false);
-        return;
       }
       for (const u of remoteUrls) candidateUrls.push(u);
 
       if (candidateUrls.length === 0) {
+        const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
         setAudioError(
-          isArabic
-            ? 'رابط التلاوة غير متوفر لهذه الآية.'
-            : 'Recitation URL unavailable for this Ayah.'
+          isOfflineNow
+            ? isArabic
+              ? 'أنت بدون إنترنت — حمّل السورة للاستماع بدون نت، أو اتصل بالإنترنت للبث.'
+              : 'Offline — download this Surah to listen offline, or connect to stream.'
+            : isArabic
+              ? 'رابط التلاوة غير متوفر لهذه الآية.'
+              : 'Recitation URL unavailable for this Ayah.'
         );
         stopAllAudio(false);
         return;
@@ -1313,10 +1311,15 @@ export function QuranSanctuaryView({
             return;
           }
           setAudioLoading(false);
+          const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
           setAudioError(
-            isArabic
-              ? 'تعذّر تشغيل التلاوة من الخادم. تأكد من الاتصال بالإنترنت وحاول مجدداً.'
-              : 'Unable to stream recitation. Check your internet connection and retry.'
+            isOfflineNow && !localMatch
+              ? isArabic
+                ? 'أنت بدون إنترنت — حمّل السورة للاستماع بدون نت، أو اتصل بالإنترنت للبث.'
+                : 'Offline — download this Surah to listen offline, or connect to stream.'
+              : isArabic
+                ? 'تعذّر تشغيل التلاوة من الخادم. تأكد من الاتصال بالإنترنت وحاول مجدداً.'
+                : 'Unable to stream recitation. Check your internet connection and retry.'
           );
           stopAllAudio(false);
         };
@@ -1815,7 +1818,23 @@ export function QuranSanctuaryView({
     [goToNextPage, goToPrevPage, isArabic]
   );
 
+  const { isDark: isGlobalDark, toggleLightDark } = useThemeStore();
   const isDarkMushaf = hifzState.mushafTheme === 'dark';
+
+  const handleHeaderThemeToggle = () => {
+    const nextDark = !isDarkMushaf;
+    updateHifzState((prev) => ({ ...prev, mushafTheme: nextDark ? 'dark' : 'light' }));
+    const nextVisual: MushafVisualTheme = nextDark ? 'midnight' : 'parchment';
+    setMushafVisualTheme(nextVisual);
+    try {
+      localStorage.setItem('tb.mushafVisualTheme.v1', nextVisual);
+    } catch {
+      // ignore
+    }
+    if (isGlobalDark !== nextDark) {
+      toggleLightDark();
+    }
+  };
   const currentFontScale = clampFontScale(hifzState.fontScale || 1.0);
   const currentBitrate: QuranAudioBitrate = hifzState.audioBitrate || 64;
   const isActivelyPlaying = isPlaying && !isPaused;
@@ -1847,8 +1866,8 @@ export function QuranSanctuaryView({
           borderColor: 'var(--qs-border)',
         }}
       >
-        <div className="max-w-3xl lg:max-w-4xl mx-auto min-h-[60px] py-1 px-2.5 flex items-center justify-between gap-2">
-          {/* Right (RTL start): Compact Back Button (48px) */}
+        <div className="max-w-3xl lg:max-w-4xl mx-auto min-h-[56px] py-1 px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2">
+          {/* Right (RTL start): Compact Back Button */}
           <button
             type="button"
             data-testid="quran-back-btn"
@@ -1857,7 +1876,7 @@ export function QuranSanctuaryView({
               onBack();
             }}
             aria-label={isArabic ? 'رجوع' : 'Back'}
-            className="h-12 min-w-[48px] px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-10 min-w-[40px] sm:h-11 sm:min-w-[44px] px-2 sm:px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-surface-alt)',
               borderColor: 'var(--qs-border)',
@@ -1865,10 +1884,10 @@ export function QuranSanctuaryView({
             }}
           >
             {isArabic ? <ArrowRight size={16} /> : <ArrowLeft size={16} />}
-            <span>{isArabic ? 'رجوع' : 'Back'}</span>
+            <span className="hidden sm:inline">{isArabic ? 'رجوع' : 'Back'}</span>
           </button>
 
-          {/* Center: Single-line Tappable Surah Pill (NEVER wraps) */}
+          {/* Center: Single-line Tappable Surah Pill (NEVER collapses) */}
           <button
             type="button"
             data-testid="quran-surah-pill"
@@ -1878,7 +1897,7 @@ export function QuranSanctuaryView({
               setJumpAyah(activeAyahNumber);
             }}
             aria-label={isArabic ? 'فهرس السور والبحث في الآيات' : 'Surah index & verse search'}
-            className="h-12 max-w-[54vw] sm:max-w-xs px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
+            className="flex-1 min-w-0 h-10 sm:h-11 sm:max-w-xs px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-gold-soft)',
               borderColor: 'var(--qs-gold)',
@@ -1894,7 +1913,7 @@ export function QuranSanctuaryView({
                   ? 'القرآن الكريم'
                   : 'Holy Quran'}
             </span>
-            <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--qs-gold)' }} />
+            <ChevronDown size={14} className="shrink-0" style={{ color: 'var(--qs-gold)' }} />
             {currentSurahMeta && (
               <span
                 className="hidden sm:inline text-[11px] font-bold shrink-0 whitespace-nowrap"
@@ -1905,8 +1924,8 @@ export function QuranSanctuaryView({
             )}
           </button>
 
-          {/* Left (RTL end): + الأقسام + My Library + Settings Buttons (48px touch targets) */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Left (RTL end): + الأقسام + My Library + Theme + Settings + Rescue */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenModules && (
               <button
                 type="button"
@@ -1916,7 +1935,7 @@ export function QuranSanctuaryView({
                   onOpenModules();
                 }}
                 aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                className="h-12 min-w-[48px] px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+                className="h-10 min-w-[40px] sm:h-11 px-2 sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
                 style={{
                   backgroundColor: 'var(--qs-surface-alt)',
                   borderColor: 'var(--qs-border)',
@@ -1924,7 +1943,7 @@ export function QuranSanctuaryView({
                 }}
               >
                 <Plus size={15} className="shrink-0" style={{ color: 'var(--qs-accent)' }} />
-                <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
+                <span className="hidden sm:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
               </button>
             )}
             <button
@@ -1935,15 +1954,31 @@ export function QuranSanctuaryView({
                 setLibraryOpen(true);
               }}
               aria-label={isArabic ? 'مكتبتي القرآنية' : 'My Library'}
-              className="h-12 min-w-[48px] px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-10 w-10 sm:h-11 sm:w-auto sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
                 color: 'var(--qs-gold)',
               }}
             >
-              <BookOpen size={17} />
+              <BookOpen size={16} />
               <span className="hidden sm:inline">{isArabic ? 'مكتبتي' : 'Library'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="quran-theme-toggle"
+              onClick={handleHeaderThemeToggle}
+              aria-label={isArabic ? (isDarkMushaf ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Light Mode' : 'Dark Mode')}
+              title={isArabic ? (isDarkMushaf ? 'ورق المدينة النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Daylight Parchment' : 'Night Mode')}
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+                color: 'var(--qs-gold)',
+              }}
+            >
+              {isDarkMushaf ? <Sun size={16} /> : <Moon size={16} />}
             </button>
 
             <button
@@ -1951,21 +1986,21 @@ export function QuranSanctuaryView({
               data-testid="quran-settings-btn"
               onClick={() => setSettingsOpen(true)}
               aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-              className="h-12 w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
                 color: 'var(--qs-ink)',
               }}
             >
-              <Settings size={18} />
+              <Settings size={16} />
             </button>
 
             {onOpenRescue && (
               <RescueHelpButton
                 onClick={onOpenRescue}
                 isArabic={isArabic}
-                className={`h-12 min-h-[48px] min-w-[48px] px-2 rounded-xl ${
+                className={`!h-10 !min-h-[40px] !w-10 !min-w-[40px] !px-0 sm:!h-11 sm:!w-11 rounded-xl ${
                   !isDarkMushaf
                     ? '!bg-[#F4E6CA] !border-[#B8863B] !text-[#7A4A0B]'
                     : ''
@@ -1980,11 +2015,12 @@ export function QuranSanctuaryView({
       <main
         onTouchStart={handleMushafTouchStart}
         onTouchEnd={handleMushafTouchEnd}
-        className={`flex-1 w-full max-w-3xl lg:max-w-4xl mx-auto px-3 sm:px-5 pt-2.5 ${
-          isMiniPlayerVisible
-            ? 'pb-28 pb-[calc(11.5rem+env(safe-area-inset-bottom,0px))]'
-            : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
-        }`}
+        className="flex-1 w-full max-w-3xl lg:max-w-4xl mx-auto px-3 sm:px-5 pt-2.5"
+        style={{
+          paddingBottom: isMiniPlayerVisible
+            ? 'calc(12.5rem + env(safe-area-inset-bottom, 0px))'
+            : 'calc(6rem + env(safe-area-inset-bottom, 0px))',
+        }}
       >
         {/* 1-Tap Continue Listening Banner ("أكمل من حيث توقفت") */}
         {showContinueBanner && !isPlaying && currentSurahMeta && (
@@ -2678,13 +2714,13 @@ export function QuranSanctuaryView({
             </span>
           </button>
 
-          {/* Button 2: Speed (0.75× / 1.0× / 1.25×) */}
+          {/* Button 2: Speed (0.75x / 1x / 1.25x) */}
           <button
             type="button"
             data-testid="quran-dock-speed"
             onClick={handleCycleSpeed}
             aria-label={isArabic ? 'سرعة التلاوة' : 'Playback speed'}
-            className="h-12 px-2 rounded-2xl border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-12 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={
               playbackSpeed !== 1.0
                 ? {
@@ -2699,21 +2735,22 @@ export function QuranSanctuaryView({
                   }
             }
           >
-            <Gauge size={16} className="shrink-0" />
-            <span className="tabular-nums">
-              {isArabic
-                ? `${(playbackSpeed === 1.0 ? '١' : playbackSpeed.toFixed(2).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace('.', '٫'))}×`
-                : `${playbackSpeed.toFixed(playbackSpeed === 1.0 ? 1 : 2)}×`}
+            <span className="inline-flex items-center gap-1">
+              <Gauge size={14} className="shrink-0" />
+              <span>{isArabic ? 'السرعة' : 'Speed'}</span>
+            </span>
+            <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+              {playbackSpeed === 1.0 ? '1x' : `${playbackSpeed}x`}
             </span>
           </button>
 
-          {/* Button 3: Repeat (×1 / ×3 / ×5 / ∞) */}
+          {/* Button 3: Repeat (1× / 3× / 5× / ∞) */}
           <button
             type="button"
             data-testid="quran-dock-repeat"
             onClick={handleCycleRepeat}
             aria-label={isArabic ? 'تكرار الآية' : 'Repeat count'}
-            className="h-12 px-2 rounded-2xl border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-12 px-1.5 rounded-2xl border text-[11px] sm:text-xs font-black inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={
               repeatMode !== 1
                 ? {
@@ -2728,11 +2765,16 @@ export function QuranSanctuaryView({
                   }
             }
           >
-            <Repeat size={16} className="shrink-0" />
+            <span className="inline-flex items-center gap-1">
+              <Repeat size={14} className="shrink-0" />
+              <span>{isArabic ? 'التكرار' : 'Repeat'}</span>
+            </span>
             {repeatMode === 'infinite' ? (
-              <InfinityIcon size={16} className="shrink-0" />
+              <InfinityIcon size={14} className="shrink-0" />
             ) : (
-              <span className="tabular-nums">×{repeatMode}</span>
+              <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+                {repeatMode}×
+              </span>
             )}
           </button>
 

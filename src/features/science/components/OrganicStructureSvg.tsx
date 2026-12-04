@@ -16,16 +16,17 @@ export const OrganicStructureSvg: React.FC<{ familyId: OrganicFamilyId }> = ({ f
 
   return (
     <svg
-      viewBox="0 0 220 100"
-      className="w-full max-w-[240px] h-24 mx-auto select-none"
+      style={{ direction: 'ltr' }}
+      viewBox="-16 0 252 100"
+      className="w-full max-w-[260px] h-24 mx-auto select-none"
       role="img"
       aria-label={`Structural diagram for ${familyId}`}
     >
       {familyId === 'alkanes' && (
         <g stroke={stroke} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
           <polyline points="25,65 65,35 105,65 145,35 185,65" />
-          <text x="16" y="82" fontSize="11" fill="currentColor" stroke="none" fontWeight="700">CH₃</text>
-          <text x="176" y="82" fontSize="11" fill="currentColor" stroke="none" fontWeight="700">CH₃</text>
+          <text x="25" y="84" textAnchor="middle" fontSize="11" fill="currentColor" stroke="none" fontWeight="700">CH₃</text>
+          <text x="185" y="84" textAnchor="middle" fontSize="11" fill="currentColor" stroke="none" fontWeight="700">CH₃</text>
         </g>
       )}
 

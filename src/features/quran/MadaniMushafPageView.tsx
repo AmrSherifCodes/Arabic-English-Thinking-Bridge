@@ -3,12 +3,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
+  SlidersHorizontal,
   Sparkles,
   ZoomIn,
   ZoomOut,
@@ -118,6 +121,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
   const { highlights, stats, updateHighlight, markPageReviewed } = useMushafHighlights();
   const [maskMode, setMaskMode] = useState<PageMaskMode>('off');
+  const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [peekedKeys, setPeekedKeys] = useState<Record<string, boolean>>({});
   const [selectedAyah, setSelectedAyah] = useState<{ surah: number; ayah: QuranAyah } | null>(null);
   const [jumpInput, setJumpInput] = useState<string>(String(safePage));
@@ -315,125 +319,166 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       className="quran-sanctuary rounded-3xl p-2 sm:p-4 space-y-3 transition-colors"
       style={{ '--quran-scale': fontScale } as React.CSSProperties}
     >
-      {/* Top Mushaf Study Toolbar */}
+      {/* Slim Expandable "أدوات الحفظ والمصحف" Drawer (collapsed by default so Mushaf fills viewport) */}
       <div
-        className="rounded-2xl border p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2"
+        className="rounded-2xl border overflow-hidden"
         style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
       >
-        {/* 3 Museum-Grade Themes */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {(
-            [
-              { id: 'parchment', ar: 'ورق المدينة', en: 'Parchment', dot: '#FBF6EC' },
-              { id: 'midnight', ar: 'كحلي ذهبي', en: 'Midnight', dot: '#111A2E' },
-              { id: 'obsidian', ar: 'أوبسيديان', en: 'Obsidian', dot: '#040508' },
-            ] as const
-          ).map((t) => {
-            const active = mushafVisualTheme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                data-testid={`mushaf-theme-${t.id}`}
-                onClick={() => onChangeVisualTheme(t.id)}
-                className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
-                style={
-                  active
-                    ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)', borderColor: 'var(--qs-accent)' }
-                    : { backgroundColor: 'var(--qs-surface-alt)', color: 'var(--qs-ink)', borderColor: 'var(--qs-border)' }
-                }
+        <button
+          type="button"
+          data-testid="mushaf-tools-toggle"
+          aria-expanded={toolsDrawerOpen}
+          onClick={() => setToolsDrawerOpen((prev) => !prev)}
+          className="w-full min-h-[46px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer"
+          style={{ color: 'var(--qs-ink)' }}
+        >
+          <span className="inline-flex items-center gap-1.5 text-xs font-black min-w-0 truncate">
+            <SlidersHorizontal size={14} style={{ color: 'var(--qs-gold)' }} className="shrink-0" />
+            <span className="truncate">{isArabic ? 'أدوات الحفظ والمصحف' : 'Hifz & Mushaf Tools'}</span>
+            {maskMode !== 'off' && (
+              <span
+                className="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0"
+                style={{ backgroundColor: 'var(--qs-gold-soft)', color: 'var(--qs-gold)' }}
               >
-                <span className="w-3 h-3 rounded-full border border-amber-400/60" style={{ backgroundColor: t.dot }} />
-                <span>{isArabic ? t.ar : t.en}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Font Scale + Tajweed */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onChangeFontScale(Math.max(0.8, Number((fontScale - 0.1).toFixed(2))))}
-            aria-label={isArabic ? 'تصغير الخط' : 'Zoom out'}
-            className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
-            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
-          >
-            <ZoomOut size={15} />
-          </button>
-          <span className="text-[11px] font-black tabular-nums px-1" style={{ color: 'var(--qs-ink-muted)' }}>
-            {Math.round(fontScale * 100)}%
+                {isArabic ? 'إخفاء مفعّل' : 'Mask On'}
+              </span>
+            )}
           </span>
-          <button
-            type="button"
-            onClick={() => onChangeFontScale(Math.min(1.6, Number((fontScale + 0.1).toFixed(2))))}
-            aria-label={isArabic ? 'تكبير الخط' : 'Zoom in'}
-            className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
-            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
-          >
-            <ZoomIn size={15} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTajweed}
-            className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1 cursor-pointer"
-            style={
-              tajweedEnabled
-                ? { backgroundColor: 'var(--qs-gold-soft)', borderColor: 'var(--qs-gold)', color: 'var(--qs-gold)' }
-                : { backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink-muted)' }
-            }
-          >
-            <Sparkles size={13} />
-            <span>{isArabic ? 'تجويد' : 'Tajweed'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* On-Page Hifz Progressive Masking Bar */}
-      <div
-        className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2"
-        style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
-      >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] font-black flex items-center gap-1" style={{ color: 'var(--qs-gold)' }}>
-            {maskMode === 'off' ? <Eye size={14} /> : <EyeOff size={14} />}
-            <span>{isArabic ? 'اختبار الحفظ على الصفحة:' : 'On-Page Hifz Mask:'}</span>
+          <span className="inline-flex items-center gap-2 shrink-0 text-[11px] font-black" style={{ color: 'var(--qs-ink-muted)' }}>
+            <span title={isArabic ? 'آيات متقنة الحفظ' : 'Mastered verses'}>
+              🟢 {isArabic ? toArabicNum(stats.masteredCount) : stats.masteredCount}
+            </span>
+            <span title={isArabic ? 'آيات قيد المراجعة' : 'Reviewing verses'}>
+              🔵 {isArabic ? toArabicNum(stats.reviewingCount) : stats.reviewingCount}
+            </span>
+            <span title={isArabic ? 'آيات تحتاج تركيزاً' : 'Focus verses'}>
+              🟠 {isArabic ? toArabicNum(stats.focusCount) : stats.focusCount}
+            </span>
+            {toolsDrawerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </span>
-          {(
-            [
-              { id: 'off', ar: 'مكشوف', en: 'Full' },
-              { id: 'first-word', ar: 'أول كلمة', en: 'First Word' },
-              { id: 'hide-middle', ar: 'أطراف الآية', en: 'Edges' },
-              { id: 'full-blank', ar: 'إخفاء كامل', en: 'Blank' },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              data-testid={`mushaf-mask-${m.id}`}
-              onClick={() => {
-                setMaskMode(m.id);
-                setPeekedKeys({});
-              }}
-              className="min-h-[36px] px-2.5 rounded-xl border text-[11px] font-black cursor-pointer"
-              style={
-                maskMode === m.id
-                  ? { backgroundColor: 'var(--qs-gold)', color: 'var(--qs-gold-ink)', borderColor: 'var(--qs-gold)' }
-                  : { backgroundColor: 'var(--qs-surface-alt)', color: 'var(--qs-ink)', borderColor: 'var(--qs-border)' }
-              }
-            >
-              {isArabic ? m.ar : m.en}
-            </button>
-          ))}
-        </div>
+        </button>
 
-        {/* Hifz Mastery Color Map Legend */}
-        <div className="flex items-center gap-2 text-[10px] font-black" style={{ color: 'var(--qs-ink-muted)' }}>
-          <span>🟠 {stats.focusCount}</span>
-          <span>🔵 {stats.reviewingCount}</span>
-          <span>🟢 {stats.masteredCount}</span>
-        </div>
+        {toolsDrawerOpen && (
+          <div className="px-3 pb-3 pt-2 space-y-2.5 border-t" style={{ borderColor: 'var(--qs-border)' }}>
+            {/* Row 1: 3 Museum-Grade Themes + Font Scale + Tajweed */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: 'parchment', ar: 'ورق المدينة', en: 'Parchment', dot: '#FBF6EC' },
+                    { id: 'midnight', ar: 'كحلي ذهبي', en: 'Midnight', dot: '#111A2E' },
+                    { id: 'obsidian', ar: 'أوبسيديان', en: 'Obsidian', dot: '#040508' },
+                  ] as const
+                ).map((t) => {
+                  const active = mushafVisualTheme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      data-testid={`mushaf-theme-${t.id}`}
+                      onClick={() => onChangeVisualTheme(t.id)}
+                      className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                      style={
+                        active
+                          ? { backgroundColor: '#047857', color: '#FFFFFF', borderColor: '#047857' }
+                          : { backgroundColor: 'var(--qs-surface-alt)', color: 'var(--qs-ink)', borderColor: 'var(--qs-border)' }
+                      }
+                    >
+                      <span className="w-3 h-3 rounded-full border border-amber-400/60" style={{ backgroundColor: t.dot }} />
+                      <span>{isArabic ? t.ar : t.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onChangeFontScale(Math.max(0.8, Number((fontScale - 0.1).toFixed(2))))}
+                  aria-label={isArabic ? 'تصغير الخط' : 'Zoom out'}
+                  className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+                >
+                  <ZoomOut size={15} />
+                </button>
+                <span dir="ltr" style={{ unicodeBidi: 'isolate', color: 'var(--qs-ink-muted)' }} className="text-[11px] font-black tabular-nums px-1">
+                  {Math.round(fontScale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeFontScale(Math.min(1.6, Number((fontScale + 0.1).toFixed(2))))}
+                  aria-label={isArabic ? 'تكبير الخط' : 'Zoom in'}
+                  className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+                >
+                  <ZoomIn size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleTajweed}
+                  className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1 cursor-pointer"
+                  style={
+                    tajweedEnabled
+                      ? { backgroundColor: 'var(--qs-gold-soft)', borderColor: 'var(--qs-gold)', color: 'var(--qs-gold)' }
+                      : { backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink-muted)' }
+                  }
+                >
+                  <Sparkles size={13} />
+                  <span>{isArabic ? 'تجويد' : 'Tajweed'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: On-Page Hifz Progressive Masking + Labeled Mastery Legend */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--qs-border)' }}>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[11px] font-black flex items-center gap-1" style={{ color: 'var(--qs-gold)' }}>
+                  {maskMode === 'off' ? <Eye size={14} /> : <EyeOff size={14} />}
+                  <span>{isArabic ? 'اختبار الحفظ:' : 'Hifz Mask:'}</span>
+                </span>
+                {(
+                  [
+                    { id: 'off', ar: 'مكشوف', en: 'Full' },
+                    { id: 'first-word', ar: 'أول كلمة', en: 'First Word' },
+                    { id: 'hide-middle', ar: 'أطراف الآية', en: 'Edges' },
+                    { id: 'full-blank', ar: 'إخفاء كامل', en: 'Blank' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    data-testid={`mushaf-mask-${m.id}`}
+                    onClick={() => {
+                      setMaskMode(m.id);
+                      setPeekedKeys({});
+                    }}
+                    className="min-h-[36px] px-2.5 rounded-xl border text-[11px] font-black cursor-pointer"
+                    style={
+                      maskMode === m.id
+                        ? { backgroundColor: 'var(--qs-gold)', color: '#111827', borderColor: 'var(--qs-gold)' }
+                        : { backgroundColor: 'var(--qs-surface-alt)', color: 'var(--qs-ink)', borderColor: 'var(--qs-border)' }
+                    }
+                  >
+                    {isArabic ? m.ar : m.en}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
+                <span title={isArabic ? 'آيات متقنة الحفظ' : 'Mastered verses'}>
+                  🟢 {isArabic ? `متقن ${toArabicNum(stats.masteredCount)}` : `Mastered ${stats.masteredCount}`}
+                </span>
+                <span title={isArabic ? 'آيات قيد المراجعة' : 'Reviewing verses'}>
+                  🔵 {isArabic ? `مراجعة ${toArabicNum(stats.reviewingCount)}` : `Review ${stats.reviewingCount}`}
+                </span>
+                <span title={isArabic ? 'آيات تحتاج تركيزاً' : 'Needs focus'}>
+                  🟠 {isArabic ? `تركيز ${toArabicNum(stats.focusCount)}` : `Focus ${stats.focusCount}`}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Physical-Copy 15-Line Madani Mushaf Frame */}
@@ -444,20 +489,48 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Top Physical Page Header: Juz | Surah | Page */}
+        {/* Top Physical Page Header: Quick Prev (Right) | Juz · Surah · Page | Quick Next (Left) */}
         <div
-          className="flex items-center justify-between gap-2 pb-2.5 border-b text-xs font-black"
+          className="flex items-center justify-between gap-1.5 pb-2.5 border-b text-xs font-black"
           style={{ borderColor: 'var(--qs-border)', color: 'var(--qs-gold)' }}
         >
-          <span>
-            {isArabic ? `الجزء ${toArabicNum(pageMeta.juz)} · الحزب ${toArabicNum(pageMeta.hizb)}` : `Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}`}
-          </span>
-          <span>
-            {firstSurahMeta ? (isArabic ? `سورة ${firstSurahMeta.nameAr}` : firstSurahMeta.nameEn) : ''}
-          </span>
-          <span>
-            {isArabic ? `صفحة ${toArabicNum(safePage)}` : `Page ${safePage}`}
-          </span>
+          <button
+            type="button"
+            data-testid="mushaf-edge-prev-btn"
+            disabled={safePage <= 1}
+            onClick={() => onChangePage(clampMushafPage(safePage - 1))}
+            aria-label={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
+            title={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
+            className="min-h-[36px] min-w-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-30 shrink-0"
+            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          >
+            <ChevronRight size={16} />
+          </button>
+
+          <div className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1">
+            <span className="truncate">
+              {isArabic ? `ج${toArabicNum(pageMeta.juz)} · ح${toArabicNum(pageMeta.hizb)}` : `Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}`}
+            </span>
+            <span className="truncate">
+              {firstSurahMeta ? (isArabic ? `سورة ${firstSurahMeta.nameAr}` : firstSurahMeta.nameEn) : ''}
+            </span>
+            <span className="shrink-0">
+              {isArabic ? `ص ${toArabicNum(safePage)}` : `P. ${safePage}`}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="mushaf-edge-next-btn"
+            disabled={safePage >= MUSHAF_TOTAL_PAGES}
+            onClick={() => onChangePage(clampMushafPage(safePage + 1))}
+            aria-label={isArabic ? 'الصفحة التالية' : 'Next Page'}
+            title={isArabic ? 'الصفحة التالية' : 'Next Page'}
+            className="min-h-[36px] min-w-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-30 shrink-0"
+            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          >
+            <ChevronLeft size={16} />
+          </button>
         </div>
 
         {loadingPage && pageBlocks.every((b) => b.ayahs.length === 0) ? (
@@ -475,7 +548,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                     <div className="quran-surah-ornament rounded-2xl px-4 py-2.5 text-center">
                       <h2
                         className="text-xl sm:text-2xl font-black"
-                        style={{ color: 'var(--qs-ink)', fontFamily: "'Amiri', serif" }}
+                        style={{ color: 'var(--qs-ink)', fontFamily: "'Amiri Quran', 'Amiri', serif" }}
                       >
                         سورة {block.surahMeta.nameAr}
                       </h2>
@@ -554,7 +627,9 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           style={{ borderColor: 'var(--qs-border)' }}
         >
           <span style={{ color: 'var(--qs-gold)' }}>
-            {toArabicNum(safePage)} / {toArabicNum(MUSHAF_TOTAL_PAGES)}
+            {isArabic
+              ? `صفحة ${toArabicNum(safePage)} من ${toArabicNum(MUSHAF_TOTAL_PAGES)}`
+              : `Page ${safePage} / ${MUSHAF_TOTAL_PAGES}`}
           </span>
           <button
             type="button"
@@ -573,32 +648,47 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         </div>
       </div>
 
-      {/* Bottom 604-Page Scrubber & Prev/Next Controls */}
+      {/* Bottom 604-Page Scrubber & Natural RTL Prev (Right) / Next (Left) Controls */}
       <div
-        className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2"
+        className="rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
         style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
       >
-        <button
-          type="button"
-          data-testid="mushaf-next-page-btn"
-          disabled={safePage >= MUSHAF_TOTAL_PAGES}
-          onClick={() => onChangePage(clampMushafPage(safePage + 1))}
-          className="min-h-[46px] px-4 rounded-xl border font-black text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
-          style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
-        >
-          <ChevronRight size={16} />
-          <span>{isArabic ? 'الصفحة التالية' : 'Next Page'}</span>
-        </button>
+        <div className="grid grid-cols-2 gap-2 sm:contents">
+          <button
+            type="button"
+            data-testid="mushaf-prev-page-btn"
+            disabled={safePage <= 1}
+            onClick={() => onChangePage(clampMushafPage(safePage - 1))}
+            className="min-h-[46px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 sm:order-1"
+            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          >
+            <ChevronRight size={16} />
+            <span>{isArabic ? 'الصفحة السابقة' : 'Prev Page'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="mushaf-next-page-btn"
+            disabled={safePage >= MUSHAF_TOTAL_PAGES}
+            onClick={() => onChangePage(clampMushafPage(safePage + 1))}
+            className="min-h-[46px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 sm:order-3"
+            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          >
+            <span>{isArabic ? 'الصفحة التالية' : 'Next Page'}</span>
+            <ChevronLeft size={16} />
+          </button>
+        </div>
 
         <form
           onSubmit={(e) => {
             e.preventDefault();
             onChangePage(clampMushafPage(Number(jumpInput)));
           }}
-          className="flex items-center gap-1.5"
+          className="flex items-center justify-center gap-1.5 sm:order-2"
         >
           <input
             type="number"
+            dir="ltr"
             min={1}
             max={604}
             value={jumpInput}
@@ -610,23 +700,11 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           <button
             type="submit"
             className="min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer"
-            style={{ backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }}
+            style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
           >
             {isArabic ? 'انتقال' : 'Go'}
           </button>
         </form>
-
-        <button
-          type="button"
-          data-testid="mushaf-prev-page-btn"
-          disabled={safePage <= 1}
-          onClick={() => onChangePage(clampMushafPage(safePage - 1))}
-          className="min-h-[46px] px-4 rounded-xl border font-black text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
-          style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
-        >
-          <span>{isArabic ? 'الصفحة السابقة' : 'Prev Page'}</span>
-          <ChevronLeft size={16} />
-        </button>
       </div>
 
       {/* Floating Bottom Action Sheet for Tapped Ayah */}

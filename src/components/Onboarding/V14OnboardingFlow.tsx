@@ -2,7 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, FlaskConical, Shield, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Shield, Sparkles, X } from 'lucide-react';
 import {
   type AgeBand,
   loadAgeProfile,
@@ -25,7 +25,7 @@ const STEPS = [
     titleAr: '١. فكّر بالإنجليزي، مش تترجم حرفياً',
     titleEn: '1. Think in Structure, Not Literal Translation',
     bodyAr:
-      'مسار لغوي من ١٠ مستويات بـ ٤ مراحل واضحة (سر التفكير ➔ البطاقات والنمط ➔ السياق الحي ➔ تحدي النجوم)، مع مدرب معرفي يكتشف أخطاء الترتيب العربي فوراً.',
+      'مسار لغوي من ١٠ مستويات بـ ٤ مراحل واضحة (سر التفكير ← البطاقات والنمط ← السياق الحي ← تحدي النجوم)، مع مدرب معرفي يكتشف أخطاء الترتيب العربي فوراً.',
     bodyEn:
       '10 structured levels across 4 stages (Mental Model, Micro-Pattern, Living Context, Boss Recall) with instant L1-aware coaching.',
   },
@@ -98,8 +98,8 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
-            <FlaskConical size={16} />
-            <span>{isArabic ? 'مرحباً بك في جسر التفكير v14' : 'Welcome to Thinking Bridge v14'}</span>
+            <Sparkles size={16} />
+            <span>{isArabic ? 'مرحباً بك في اقرأ — جسر التفكير' : 'Welcome to Iqra — Thinking Bridge'}</span>
           </div>
           <button
             type="button"

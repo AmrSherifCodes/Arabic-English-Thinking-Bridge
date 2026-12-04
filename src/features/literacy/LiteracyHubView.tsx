@@ -8,10 +8,13 @@ import {
   BookOpen,
   CheckCircle2,
   Link2,
+  Moon,
   PenTool,
   Plus,
+  Settings,
   Signpost,
   Sparkles,
+  Sun,
   Volume2,
 } from 'lucide-react';
 import { LITERACY_COACH_LINES, LITERACY_STAGES } from './data/literacyCurriculum';
@@ -33,13 +36,27 @@ import { Stage6FirstReading } from './components/Stage6FirstReading';
 import { KindergartenStudio } from './components/KindergartenStudio';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
 import { isChildProfile } from '../../utils/ageProfile';
+import { useThemeStore } from '../gamification/themeStore';
 
 export interface LiteracyHubViewProps {
   onBack: () => void;
   onOpenModules?: () => void;
   onOpenRescue?: () => void;
+  onOpenSettings?: () => void;
   onXpEarned?: (xp: number) => void;
+  sharedXp?: number;
   onToast?: (ar: string, en: string) => void;
+}
+
+function readProgressionXp(): number | null {
+  try {
+    const raw = localStorage.getItem('tb.progressionState');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { xp?: unknown };
+    return typeof parsed?.xp === 'number' && Number.isFinite(parsed.xp) ? parsed.xp : null;
+  } catch {
+    return null;
+  }
 }
 
 function StageIcon({ id }: { id: LiteracyStageId }) {
@@ -64,9 +81,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
   onBack,
   onOpenModules,
   onOpenRescue,
+  onOpenSettings,
   onXpEarned,
+  sharedXp,
   onToast,
 }) => {
+  const { isDark, toggleLightDark } = useThemeStore();
   const [progress, setProgress] = useState<LiteracyProgressState>(() => loadLiteracyProgress());
   const [activeStage, setActiveStage] = useState<LiteracyStageId | null>(null);
   const [literacyMode, setLiteracyMode] = useState<'adult' | 'kg'>(() =>
@@ -190,11 +210,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
             type="button"
             data-testid="literacy-back-btn"
             onClick={handleBackPress}
-            className="min-h-[48px] px-3.5 rounded-2xl border font-bold text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            aria-label={activeStage ? 'المراحل' : 'رجوع'}
+            className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 rounded-2xl border font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <ArrowRight size={18} />
-            <span>{activeStage ? 'المراحل' : 'رجوع'}</span>
+            <span className="hidden sm:inline">{activeStage ? 'المراحل' : 'رجوع'}</span>
           </button>
 
           <div className="min-w-0 flex-1 text-center">
@@ -217,15 +238,44 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                   onOpenModules();
                 }}
                 aria-label="الأقسام"
-                className="min-h-[48px] px-3 rounded-2xl bg-[#131C31] hover:bg-[#1B2742] border border-slate-400/20 text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                className="min-h-[48px] px-3 rounded-2xl border font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <Plus size={15} className="text-emerald-400 shrink-0" />
+                <Plus size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
                 <span>الأقسام</span>
               </button>
             )}
-            <div className="hidden sm:flex min-h-[42px] px-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 font-black text-xs sm:text-sm items-center gap-1 shrink-0">
+            <button
+              type="button"
+              data-testid="literacy-theme-toggle"
+              onClick={toggleLightDark}
+              aria-label={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+              className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            {onOpenSettings && (
+              <button
+                type="button"
+                data-testid="literacy-settings-btn"
+                onClick={() => {
+                  stopLiteracyAudio();
+                  onOpenSettings();
+                }}
+                aria-label="الإعدادات"
+                className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                <Settings size={17} />
+              </button>
+            )}
+            <div
+              className="hidden sm:flex min-h-[42px] px-2.5 rounded-2xl border font-black text-xs sm:text-sm items-center gap-1 shrink-0"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+            >
               <Award size={15} className="shrink-0" />
-              <span>{progress.totalXp} نقطة</span>
+              <span className="tabular-nums">{sharedXp ?? readProgressionXp() ?? progress.totalXp} نقطة</span>
             </div>
             {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={true} />}
           </div>

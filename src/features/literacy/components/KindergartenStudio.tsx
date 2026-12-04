@@ -3,8 +3,8 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  Eraser,
+  ChevronLeft,
+  ChevronRight,
   Sparkles,
   Star,
   Volume2,
@@ -18,6 +18,7 @@ import {
   FingerTracingCanvas,
   type FingerTracingCanvasHandle,
 } from './FingerTracingCanvas';
+import { Capacitor } from '@capacitor/core';
 import { speakUnified } from '../../../utils/offlineTts';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
@@ -72,11 +73,49 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
 
   const speakKg = (text: string, lang: 'ar' | 'en') => {
     unlockAudio();
-    void speakUnified({
-      text,
-      lang: lang === 'ar' ? 'ar-EG' : 'en-US',
-      rate: 0.86,
-    });
+    if (Capacitor.isNativePlatform()) {
+      void speakUnified({
+        text,
+        lang: lang === 'ar' ? 'ar-EG' : 'en-US',
+        rate: 0.86,
+        onError: () => {
+          soundFX.playChipSelect();
+        },
+      });
+      return;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+      try {
+        const synth = window.speechSynthesis;
+        const voices = synth.getVoices();
+        const targetLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
+        const matchedVoice =
+          voices.find((v) => v.lang.toLowerCase() === targetLocale.toLowerCase()) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = matchedVoice?.lang || lang;
+        utterance.rate = 0.86;
+        if (matchedVoice) utterance.voice = matchedVoice;
+        utterance.onerror = () => {
+          soundFX.playChipSelect();
+        };
+        synth.cancel();
+        window.setTimeout(() => {
+          try {
+            synth.speak(utterance);
+          } catch {
+            soundFX.playChipSelect();
+          }
+        }, 40);
+        return;
+      } catch {
+        soundFX.playChipSelect();
+        return;
+      }
+    }
+
+    soundFX.playChipSelect();
   };
 
   const activeLetter: KgLetterCard =
@@ -220,36 +259,72 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
       </div>
 
       {/* TAB 1 & 2: ARABIC OR ENGLISH GUIDED TRACING + VOICE */}
-      {(kgTab === 'arabic' || kgTab === 'english') && (
+      {(kgTab === 'arabic' || kgTab === 'english') && (() => {
+        const letters = kgTab === 'arabic' ? KG_ARABIC_LETTERS : KG_ENGLISH_LETTERS;
+        const currentIdx = kgTab === 'arabic' ? selectedArIdx : selectedEnIdx;
+        const selectLetter = (nextIdx: number) => {
+          const safeIdx = (nextIdx + letters.length) % letters.length;
+          if (kgTab === 'arabic') setSelectedArIdx(safeIdx);
+          else setSelectedEnIdx(safeIdx);
+          canvasRef.current?.clear();
+          const item = letters[safeIdx];
+          if (item) speakKg(item.spokenName, item.lang);
+        };
+
+        return (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 justify-center">
-            {(kgTab === 'arabic' ? KG_ARABIC_LETTERS : KG_ENGLISH_LETTERS).map((item, idx) => {
-              const isSelected =
-                (kgTab === 'arabic' ? selectedArIdx : selectedEnIdx) === idx;
-              const traced = progress.tracedIds.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (kgTab === 'arabic') setSelectedArIdx(idx);
-                    else setSelectedEnIdx(idx);
-                    canvasRef.current?.clear();
-                    speakKg(item.spokenName, item.lang);
-                  }}
-                  className="min-h-[56px] min-w-[56px] px-3 rounded-2xl border-2 font-black text-xl flex items-center justify-center relative cursor-pointer tb-pressable"
-                  style={
-                    isSelected
-                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
-                      : traced
-                        ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }
-                        : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
-                  }
-                >
-                  <span>{item.letter}</span>
-                </button>
-              );
-            })}
+          {/* Clean Swipeable Letter Strip with Kid-Friendly >=60px Touch Tiles */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="kg-prev-letter"
+              onClick={() => selectLetter(currentIdx - 1)}
+              aria-label={kgTab === 'arabic' ? 'الحرف السابق' : 'Previous letter'}
+              className="min-h-[56px] min-w-[48px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <ChevronRight size={22} />
+            </button>
+
+            <div
+              data-testid="kg-letter-strip"
+              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto pb-1.5 snap-x snap-mandatory"
+              style={{ scrollbarWidth: 'thin' }}
+            >
+              {letters.map((item, idx) => {
+                const isSelected = currentIdx === idx;
+                const traced = progress.tracedIds.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectLetter(idx)}
+                    aria-label={`${item.letter} ${item.anchorWord}`}
+                    className="snap-center shrink-0 min-h-[60px] min-w-[60px] px-3 rounded-2xl border-2 font-black text-2xl flex items-center justify-center relative cursor-pointer tb-pressable"
+                    style={
+                      isSelected
+                        ? { backgroundColor: '#047857', color: '#FFFFFF', borderColor: '#047857' }
+                        : traced
+                          ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }
+                          : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                    }
+                  >
+                    <span>{item.letter}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              data-testid="kg-next-letter"
+              onClick={() => selectLetter(currentIdx + 1)}
+              aria-label={kgTab === 'arabic' ? 'الحرف التالي' : 'Next letter'}
+              className="min-h-[56px] min-w-[48px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <ChevronLeft size={22} />
+            </button>
           </div>
 
           <div className="tb-card-elevated rounded-3xl p-4 sm:p-5 space-y-4">
@@ -284,32 +359,13 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
               height={230}
               strokeWidth={14}
               title={kgTab === 'arabic' ? 'تتبّع النقطة البرتقالية ١ بإصبعك' : 'Start at dot 1 and trace'}
-              completeLabel={kgTab === 'arabic' ? 'خلّصت الحرف ⭐' : 'Done ⭐'}
+              completeLabel={kgTab === 'arabic' ? 'شاطر! احفظ النجمة ⭐' : 'Save Star ⭐'}
               onPracticeComplete={() => handleTraceSuccess(activeLetter)}
             />
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => canvasRef.current?.clear()}
-                className="min-h-[56px] px-5 rounded-2xl border font-black text-sm flex items-center gap-2 cursor-pointer"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                <Eraser size={18} />
-                <span>مسح</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTraceSuccess(activeLetter)}
-                className="flex-1 min-h-[56px] px-5 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
-              >
-                <CheckCircle2 size={20} />
-                <span>شاطر! احفظ النجمة ⭐</span>
-              </button>
-            </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 3: LETTER-SOUND ASSOCIATION CARDS */}
       {kgTab === 'cards' && (
@@ -352,7 +408,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
                 className="min-h-[60px] px-7 rounded-full font-black text-lg inline-flex items-center gap-2.5 cursor-pointer tb-btn-3d tb-btn-gold"
               >
                 <Volume2 size={22} />
-                <span>اسمع الصوت: «{targetMatchCard.letter}»</span>
+                <span>اسمع الصوت</span>
               </button>
             </div>
           </div>

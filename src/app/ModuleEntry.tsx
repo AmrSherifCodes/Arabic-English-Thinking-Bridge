@@ -17,6 +17,7 @@ import {
   Plus,
   ScrollText,
   Settings,
+  Sparkles,
   Sun,
   X,
   type LucideIcon,
@@ -35,8 +36,65 @@ const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
 
 const ACCENT = '#10B981';
 
-function label(id: ModuleId, isArabic: boolean) {
+function renderModuleLabel(id: ModuleId, isArabic: boolean) {
+  if (id === 'literacy' && isArabic) {
+    return (
+      <>
+        محو الأمية و<span className="whitespace-nowrap">كي جي</span>
+      </>
+    );
+  }
   return isArabic ? MODULE_META[id].ar : MODULE_META[id].en;
+}
+
+function HomeHeroBlock({
+  isArabic,
+  onStartLanguages,
+}: {
+  isArabic: boolean;
+  onStartLanguages: () => void;
+}) {
+  return (
+    <section
+      data-testid="home-hero-block"
+      className="w-full rounded-3xl border p-4 sm:p-5 text-center space-y-2.5 shadow-sm"
+      style={{
+        background:
+          'linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(245, 158, 11, 0.10) 100%)',
+        borderColor: 'var(--accent)',
+      }}
+    >
+      <h1
+        className="text-xl sm:text-2xl md:text-3xl font-black leading-tight"
+        style={{ color: 'var(--ink)' }}
+      >
+        {isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}
+      </h1>
+      <p
+        className="text-xs sm:text-sm font-bold leading-relaxed max-w-xl mx-auto"
+        style={{ color: 'var(--ink-muted)' }}
+      >
+        {isArabic
+          ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، وأوفلاين'
+          : 'Learn languages from zero, memorize Quran & understand Science — 100% free, ad-free & offline'}
+      </p>
+      <div className="pt-0.5">
+        <button
+          type="button"
+          data-testid="home-hero-cta"
+          onClick={onStartLanguages}
+          className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-md"
+          style={{
+            backgroundColor: '#047857',
+            color: '#FFFFFF',
+          }}
+        >
+          <Sparkles size={17} className="shrink-0" style={{ color: '#FDE68A' }} />
+          <span>{isArabic ? 'ابدأ أول دقيقتين دلوقتي' : 'Start your first 2 minutes now'}</span>
+        </button>
+      </div>
+    </section>
+  );
 }
 
 interface TileProps {
@@ -69,7 +127,7 @@ function ModuleTile({ id, isArabic, selected = false, onClick, className = '', p
         style={{ color: selected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }}
         strokeWidth={1.75}
       />
-      <span className="text-lg md:text-xl font-black leading-tight text-center">{label(id, isArabic)}</span>
+      <span className="text-base sm:text-lg md:text-xl font-black leading-tight text-center">{renderModuleLabel(id, isArabic)}</span>
       {pressable && selected && (
         <span
           aria-hidden="true"
@@ -108,9 +166,10 @@ export interface ModulePickerProps {
   isArabic: boolean;
   initialSelection?: readonly ModuleId[];
   onConfirm: (ids: ModuleId[]) => void;
+  onQuickStartLanguages?: () => void;
 }
 
-export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: ModulePickerProps) {
+export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQuickStartLanguages }: ModulePickerProps) {
   const [picked, setPicked] = useState<ModuleId[]>(() => [...initialSelection]);
   const toggle = (id: ModuleId) =>
     setPicked((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
@@ -122,15 +181,23 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: Mod
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
-      <div className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col md:justify-center gap-4 md:gap-10">
-        <h1 className="text-center text-2xl sm:text-3xl md:text-5xl font-black leading-tight pt-2 md:pt-0">
-          {isArabic ? 'اختار اللي تحب يكون في تطبيقك' : 'Choose what lives in your app'}
-        </h1>
+      <div className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col md:justify-center gap-3.5 md:gap-6">
+        <HomeHeroBlock
+          isArabic={isArabic}
+          onStartLanguages={() => {
+            if (onQuickStartLanguages) onQuickStartLanguages();
+            else onConfirm(['languages']);
+          }}
+        />
+
+        <p className="text-center text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink-muted)' }}>
+          {isArabic ? 'أو اختار الأقسام اللي تحب تكون في تطبيقك' : 'Or choose which sections live in your app'}
+        </p>
 
         <div
           role="group"
           aria-label={isArabic ? 'الأقسام' : 'Sections'}
-          className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-3 md:flex-none md:grid-cols-3 lg:grid-cols-6 md:h-60 md:gap-4"
+          className="grid grid-cols-2 auto-rows-[minmax(108px,1fr)] gap-3 md:grid-cols-3 lg:grid-cols-6 md:h-52 md:gap-4"
         >
           {MODULE_IDS.map((id, i) => (
             <ModuleTile
@@ -151,9 +218,9 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: Mod
           disabled={picked.length === 0}
           onClick={() => onConfirm(picked)}
           className="h-14 w-full md:max-w-sm md:mx-auto shrink-0 rounded-2xl text-lg font-black cursor-pointer transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ backgroundColor: ACCENT, color: '#04130D' }}
+          style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
         >
-          {isArabic ? 'ابدأ' : 'Start'}
+          {isArabic ? 'ابدأ بأقسامي المختارة' : 'Start with my sections'}
         </button>
       </div>
     </div>
@@ -170,31 +237,33 @@ export interface ModuleLauncherProps {
   onOpenModule: (id: ModuleId) => void;
   onOpenModules: () => void;
   onOpenHelp?: () => void;
+  onOpenSettings?: () => void;
 }
 
-export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules, onOpenHelp }: ModuleLauncherProps) {
+export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules, onOpenHelp, onOpenSettings }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
   const { isDark, toggleLightDark } = useThemeStore();
   return (
     <div
       data-testid="module-launcher"
-      className="tb-entry-screen flex flex-col gap-4"
+      className="tb-entry-screen flex flex-col gap-3.5"
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
       <header className="mx-auto w-full max-w-md md:max-w-5xl h-12 shrink-0 flex items-center justify-between gap-2">
-        <span className="text-base md:text-lg font-black truncate">{isArabic ? 'جسر التفكير' : 'Thinking Bridge'}</span>
+        <span className="text-base md:text-lg font-black truncate">{isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           {onOpenHelp && (
             <button
               type="button"
               data-testid="launcher-help-btn"
               onClick={onOpenHelp}
-              className="h-12 min-h-[48px] px-3 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black cursor-pointer transition active:scale-[0.98]"
+              aria-label={isArabic ? 'مساعدة / جولة تعريفية' : 'Help / Quick Tour'}
+              className="h-11 min-h-[44px] px-2.5 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black cursor-pointer transition active:scale-[0.98]"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               <HelpCircle size={16} style={{ color: 'var(--gold)' }} />
-              <span className="hidden sm:inline">{isArabic ? 'مساعدة / كيف تستخدم التطبيق' : 'Help / Guide'}</span>
+              <span className="hidden sm:inline">{isArabic ? 'جولة سريعة' : 'Quick Tour'}</span>
             </button>
           )}
           <button
@@ -202,18 +271,35 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
             data-testid="launcher-theme-toggle"
             onClick={toggleLightDark}
             aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
-            className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
+            className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
           >
             {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
+          {onOpenSettings && (
+            <button
+              type="button"
+              data-testid="launcher-settings-btn"
+              onClick={onOpenSettings}
+              aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+              className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <Settings size={17} />
+            </button>
+          )}
           <ModulesButton isArabic={isArabic} onClick={onOpenModules} />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex items-center">
+      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-center gap-3.5 md:gap-5">
+        <HomeHeroBlock
+          isArabic={isArabic}
+          onStartLanguages={() => onOpenModule('languages')}
+        />
+
         <div
-          className={`w-full h-full max-h-[620px] grid auto-rows-fr gap-3 md:h-60 md:gap-4 md:[grid-template-columns:repeat(var(--tb-cols),minmax(0,1fr))] ${
+          className={`w-full grid auto-rows-[minmax(112px,1fr)] gap-3 md:h-56 md:gap-4 md:[grid-template-columns:repeat(var(--tb-cols),minmax(0,1fr))] ${
             singleColumnMobile ? 'grid-cols-1' : 'grid-cols-2'
           }`}
           style={{ '--tb-cols': modules.length } as CSSProperties}
@@ -338,7 +424,7 @@ export function ModulesSheet({
                   }}
                 >
                   <Icon size={22} strokeWidth={1.75} className="shrink-0" style={{ color: isSelected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }} />
-                  <span className="flex-1 truncate">{label(id, isArabic)}</span>
+                  <span className="flex-1 truncate">{renderModuleLabel(id, isArabic)}</span>
                   {isSelected ? (
                     <Check size={18} className="shrink-0" style={{ color: ACCENT }} aria-hidden="true" />
                   ) : (

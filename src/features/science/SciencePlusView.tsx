@@ -14,6 +14,7 @@ import {
   Moon,
   Plus,
   Search,
+  Settings,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -61,11 +62,47 @@ function saveScienceProgress(state: ScienceProgressState): void {
   } catch {}
 }
 
+function renderChemicalEquation(eq: string): React.ReactNode {
+  const regex = /[—-]\(([^)]+)\)[→>]/g;
+  if (!regex.test(eq)) return eq;
+  regex.lastIndex = 0;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+  while ((match = regex.exec(eq)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(<React.Fragment key={`t-${idx++}`}>{eq.slice(lastIndex, match.index)}</React.Fragment>);
+    }
+    parts.push(
+      <span
+        key={`a-${idx++}`}
+        dir="ltr"
+        style={{ unicodeBidi: 'isolate' }}
+        className="inline-flex flex-col items-center align-middle mx-1.5 leading-none"
+      >
+        <span className="text-[10px] font-bold" style={{ color: 'var(--gold)' }}>
+          {match[1]}
+        </span>
+        <span className="text-sm font-black -mt-0.5" style={{ color: 'var(--accent)' }}>
+          ⟶
+        </span>
+      </span>
+    );
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < eq.length) {
+    parts.push(<React.Fragment key={`t-${idx++}`}>{eq.slice(lastIndex)}</React.Fragment>);
+  }
+  return parts;
+}
+
 export interface SciencePlusViewProps {
   isArabic: boolean;
   onBack: () => void;
   onOpenModules?: () => void;
   onOpenRescue?: () => void;
+  onOpenSettings?: () => void;
   onToast?: (ar: string, en: string) => void;
 }
 
@@ -76,6 +113,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
   onBack,
   onOpenModules,
   onOpenRescue,
+  onOpenSettings,
   onToast,
 }) => {
   const { isDark, toggleLightDark } = useThemeStore();
@@ -214,6 +252,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               )}
               <button
                 type="button"
+                data-testid="science-theme-toggle"
                 onClick={toggleLightDark}
                 aria-label={isArabic ? 'تبديل الثيم' : 'Toggle theme'}
                 className="min-h-[42px] min-w-[42px] rounded-xl border flex items-center justify-center cursor-pointer"
@@ -221,6 +260,18 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               >
                 {isDark ? <Sun size={16} /> : <Moon size={16} />}
               </button>
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  data-testid="science-settings-btn"
+                  onClick={onOpenSettings}
+                  aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+                  className="min-h-[42px] min-w-[42px] rounded-xl border flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                >
+                  <Settings size={16} />
+                </button>
+              )}
               {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
             </div>
           </div>
@@ -246,7 +297,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 className="min-h-[44px] px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition"
                 style={
                   tab === id
-                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    ? { backgroundColor: isDark ? '#065F46' : '#047857', color: '#FFFFFF' }
                     : { color: 'var(--ink-muted)' }
                 }
               >
@@ -292,7 +343,11 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
             <div className="tb-card-elevated rounded-3xl p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1 min-w-0 flex-1">
-                  <span className="text-xs font-black px-2.5 py-0.5 rounded-full inline-block" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                  <span
+                    dir="ltr"
+                    className="text-xs font-black px-2.5 py-0.5 rounded-full inline-block"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', unicodeBidi: 'isolate' }}
+                  >
                     {selectedFamily.generalFormula} · {selectedFamily.hybridization}
                   </span>
                   <h2 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
@@ -321,22 +376,22 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     <Sparkles size={14} />
                     <span>{isArabic ? 'مفكك تسمية IUPAC:' : 'IUPAC Naming Decoder:'}</span>
                   </span>
-                  <code dir="ltr" className="text-sm font-black px-2.5 py-0.5 rounded-lg" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--fever)' }}>
+                  <code dir="ltr" className="text-sm font-black px-2.5 py-0.5 rounded-lg" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--fever)', fontFamily: 'var(--font)', unicodeBidi: 'isolate' }}>
                     {selectedFamily.iupacExample}
                   </code>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Prefix</span>
-                    <span className="font-bold">{selectedFamily.iupacDecoder.prefix}</span>
+                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-bold inline-block">{selectedFamily.iupacDecoder.prefix}</span>
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Parent Chain</span>
-                    <span className="font-bold">{selectedFamily.iupacDecoder.parent}</span>
+                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-bold inline-block">{selectedFamily.iupacDecoder.parent}</span>
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Suffix</span>
-                    <span className="font-bold">{selectedFamily.iupacDecoder.suffix}</span>
+                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-bold inline-block">{selectedFamily.iupacDecoder.suffix}</span>
                   </div>
                 </div>
                 <p className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
@@ -358,8 +413,8 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     <h4 className="text-xs sm:text-sm font-black" style={{ color: 'var(--accent)' }}>
                       {isArabic ? rxn.titleAr : rxn.titleEn}
                     </h4>
-                    <code dir="ltr" className="block text-xs sm:text-sm font-black p-2 rounded-xl overflow-x-auto" style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}>
-                      {rxn.equation}
+                    <code dir="ltr" className="block text-xs sm:text-sm font-black p-2 rounded-xl overflow-x-auto" style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)', fontFamily: 'var(--font)', unicodeBidi: 'isolate' }}>
+                      {renderChemicalEquation(rxn.equation)}
                     </code>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic ? rxn.mechanismAr : rxn.mechanismEn}
@@ -424,8 +479,8 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
 
                   <div className="space-y-1.5">
                     {topic.equations.map((eq) => (
-                      <code key={eq} dir="ltr" className="block text-xs font-black p-2.5 rounded-xl border overflow-x-auto" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
-                        {eq}
+                      <code key={eq} dir="ltr" className="block text-xs font-black p-2.5 rounded-xl border overflow-x-auto" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', fontFamily: 'var(--font)', unicodeBidi: 'isolate' }}>
+                        {renderChemicalEquation(eq)}
                       </code>
                     ))}
                   </div>
@@ -496,7 +551,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               {filteredRoots.map((entry) => (
                 <div key={entry.id} className="tb-card-elevated rounded-3xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <code dir="ltr" className="text-base font-black" style={{ color: 'var(--accent)' }}>
+                    <code dir="ltr" className="text-base font-black inline-block" style={{ color: 'var(--accent)', fontFamily: 'var(--font)', unicodeBidi: 'isolate' }}>
                       {entry.root}
                     </code>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--gold)' }}>
@@ -508,7 +563,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     <div className="text-sm font-black" style={{ color: 'var(--ink)' }}>
                       {isArabic ? entry.meaningAr : entry.meaningEn}
                     </div>
-                    <div dir="ltr" className="text-xs font-bold" style={{ color: 'var(--fever)' }}>
+                    <div dir="ltr" className="text-xs font-bold inline-block" style={{ color: 'var(--fever)', unicodeBidi: 'isolate' }}>
                       e.g. {entry.exampleTerm}
                     </div>
                   </div>
@@ -520,7 +575,9 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                         className="px-2.5 py-1 rounded-xl border text-[11px] font-black"
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                       >
-                        <span dir="ltr" style={{ color: 'var(--gold)' }}>{part.part}</span>{' '}
+                        <span dir="ltr" style={{ color: 'var(--gold)', unicodeBidi: 'isolate' }} className="inline-block">
+                          {part.part}
+                        </span>{' '}
                         <span style={{ color: 'var(--ink-muted)' }}>= {part.meaningAr}</span>
                       </span>
                     ))}
@@ -666,9 +723,30 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     {calcResult.primaryValue}
                   </div>
                   <div className="space-y-1 pt-2 border-t text-xs font-bold" style={{ borderColor: 'var(--border)', color: 'var(--ink)' }}>
-                    {(isArabic ? calcResult.stepsAr : calcResult.stepsEn).map((step) => (
-                      <p key={step}>{step}</p>
-                    ))}
+                    {(isArabic ? calcResult.stepsAr : calcResult.stepsEn).map((step) => {
+                      const eqMatch = step.match(/^([^=]+=[^=]+(?:=\s*.*)?)$/);
+                      if (isArabic && eqMatch) {
+                        const parts = step.split(/(\s+[A-Za-z0-9\[\]⁻⁺·.()]+\s*\/\s*[A-Za-z0-9\[\]⁻⁺·.()]+\s*=\s*[A-Za-z0-9\[\]⁻⁺·.()% ]+|\d+(?:\.\d+)?\s*[/*+\-]\s*\d+(?:\.\d+)?(?:\s*=\s*\d+(?:\.\d+)?(?:\s*[A-Za-z/%]+)?)?)/g);
+                        return (
+                          <p key={step}>
+                            {parts.map((part, idx) =>
+                              /[0-9].*[=/*+\-]/.test(part) ? (
+                                <span key={idx} dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                                  {part}
+                                </span>
+                              ) : (
+                                <React.Fragment key={idx}>{part}</React.Fragment>
+                              )
+                            )}
+                          </p>
+                        );
+                      }
+                      return (
+                        <p key={step} dir={isArabic ? undefined : 'ltr'} style={{ unicodeBidi: 'isolate' }}>
+                          {step}
+                        </p>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (

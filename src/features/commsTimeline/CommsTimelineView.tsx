@@ -409,7 +409,7 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                     >
                       {era.lettersRange} · {era.cefrRange}
                     </span>
-                    <span className="text-[11px] font-black text-slate-300 tabular-nums">
+                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="text-[11px] font-black text-slate-300 tabular-nums">
                       {eraDoneCount} / {eraMissions.length}
                     </span>
                   </div>

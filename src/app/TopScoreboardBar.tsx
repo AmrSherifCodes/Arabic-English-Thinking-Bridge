@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { ArrowLeft, ArrowRight, SlidersHorizontal, Sparkles, LayoutGrid, Plus, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Settings, Sparkles, LayoutGrid, Plus, Sun, Moon } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
@@ -29,6 +29,7 @@ export interface TopScoreboardBarProps {
   onOpenHomeDoor?: () => void;
   onOpenRescue?: () => void;
   onOpenShop?: () => void;
+  onOpenSettings?: () => void;
 }
 
 /**
@@ -46,6 +47,7 @@ export function TopScoreboardBar({
   onOpenHomeDoor,
   onOpenRescue,
   onOpenShop,
+  onOpenSettings,
 }: TopScoreboardBarProps) {
   const [uiMode, setUiMode] = useUiMode();
   const { economy } = useEconomy();
@@ -140,20 +142,37 @@ export function TopScoreboardBar({
 
             <button
               type="button"
-              data-testid="hud-mode-pill"
-              onClick={onOpenModePopover}
+              data-testid="hud-settings-btn"
+              onClick={onOpenSettings ?? onOpenModePopover}
               aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+              title={isArabic ? 'الإعدادات' : 'Settings'}
               className="h-[42px] w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--ink-muted)',
+                color: 'var(--ink)',
               }}
             >
-              <SlidersHorizontal size={16} />
+              <Settings size={16} />
             </button>
 
-            {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
+            <button
+            type="button"
+            data-testid="hud-settings-btn"
+            onClick={onOpenSettings ?? onOpenModePopover}
+            aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+            title={isArabic ? 'الإعدادات' : 'Settings'}
+            className="min-h-[42px] min-w-[42px] h-[42px] w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <Settings size={16} />
+          </button>
+
+          {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
           </div>
         </div>
       </header>
@@ -179,18 +198,18 @@ export function TopScoreboardBar({
               data-testid="hud-back-btn"
               onClick={onBack}
               aria-label={isArabic ? 'رجوع' : 'Back'}
-              className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
                 color: 'var(--ink)',
               }}
             >
-              {isArabic ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
+              {isArabic ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}
             </button>
           )}
 
-          <span className="text-xs sm:text-sm font-black whitespace-nowrap" style={{ color: 'var(--ink)' }}>
+          <span className="hidden sm:inline text-sm font-black whitespace-nowrap" style={{ color: 'var(--ink)' }}>
             {isArabic ? 'اللغات' : 'Languages'}
           </span>
 
@@ -200,34 +219,34 @@ export function TopScoreboardBar({
               data-testid="hud-modules-btn"
               onClick={onOpenHomeDoor}
               aria-label={isArabic ? 'الأقسام' : 'Sections'}
-              className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[40px] h-10 sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-[11px] sm:text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
                 color: 'var(--ink)',
               }}
             >
-              <Plus size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
+              <Plus size={14} style={{ color: 'var(--accent)' }} className="shrink-0" />
               <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
             </button>
           )}
         </div>
 
         {/* 2. Active Language & Level Switcher + Live XP & Coins */}
-        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
           <button
             type="button"
             data-testid="hud-level-pill"
             onClick={onOpenLevelSwitcher}
             aria-label={isArabic ? 'تبديل اللغة والمستوى' : 'Switch Language & Level'}
-            className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[40px] h-10 sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center gap-1 text-[11px] sm:text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: 'var(--surface)',
               color: 'var(--ink)',
               borderColor: 'var(--accent)',
             }}
           >
-            <span aria-hidden="true" className="text-sm leading-none">
+            <span aria-hidden="true" className="text-xs sm:text-sm leading-none">
               {TARGET_LANGUAGE_META[targetLang]?.flag || '🇬🇧'}
             </span>
             <span style={{ color: 'var(--accent)' }}>{activeLevelLabel}</span>
@@ -255,7 +274,7 @@ export function TopScoreboardBar({
             data-testid="hud-coins-pill"
             onClick={onOpenShop}
             aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-            className="min-h-[42px] h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[40px] h-10 sm:h-[42px] px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 text-[11px] sm:text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--gold)',
@@ -267,7 +286,7 @@ export function TopScoreboardBar({
           </button>
         </div>
 
-        {/* 3. Right Controls: Theme Toggle + Simple Toggle + Universal ؟ Rescue */}
+        {/* 3. Right Controls: Theme Toggle + Settings + Simple Toggle + Universal ؟ Rescue */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
@@ -275,14 +294,14 @@ export function TopScoreboardBar({
             onClick={toggleLightDark}
             aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
             title={isArabic ? (isDark ? 'نهاري دافئ' : 'ليلي فاخر') : (isDark ? 'Warm Daylight' : 'Luxury Night')}
-            className="min-h-[42px] min-w-[42px] h-[42px] w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-[42px] sm:w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
               color: 'var(--gold)',
             }}
           >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            {isDark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
           <button
@@ -302,7 +321,23 @@ export function TopScoreboardBar({
             <span>{isArabic ? 'بسيط' : 'Simple'}</span>
           </button>
 
-          {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} />}
+          <button
+            type="button"
+            data-testid="hud-settings-btn"
+            onClick={onOpenSettings ?? onOpenModePopover}
+            aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+            title={isArabic ? 'الإعدادات' : 'Settings'}
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-[42px] sm:w-[42px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <Settings size={15} />
+          </button>
+
+          {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={isArabic} className="!h-10 !min-h-[40px] !w-10 !min-w-[40px] !px-0 sm:!h-[42px] sm:!w-[42px]" />}
         </div>
       </div>
     </header>

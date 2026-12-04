@@ -194,14 +194,17 @@ export function PracticeHubView({
     <div className="space-y-6 max-w-md md:max-w-2xl lg:max-w-3xl mx-auto pb-32 sm:pb-36" dir={isArabic ? 'rtl' : 'ltr'}>
       <div className="text-start space-y-1">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-xl font-black flex items-center gap-2" style={{ color: 'var(--ink)' }}>
             <span>مركز التدريب التفاعلي 🎯</span>
           </h2>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span
+            className="text-xs font-bold px-3 py-1 rounded-full border"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }}
+          >
             {isArabic ? `المستوى ${currentLevelNumber} من 10` : `Level ${currentLevelNumber} of 10`}
           </span>
         </div>
-        <p className="text-xs text-stone-400">
+        <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
           {isArabic
             ? 'تتفتح الأدوات التفاعلية تدرجياً مع تقدمك في مسار التفكير'
             : 'Interactive features unlock progressively as you advance through checkpoints'}
@@ -225,10 +228,10 @@ export function PracticeHubView({
               <div className="flex items-center gap-3 min-w-0">
                 <span className="text-3xl shrink-0">🎙️</span>
                 <div className="min-w-0">
-                  <h3 className="font-black text-sm sm:text-base text-[#F8FAFC] leading-snug">
+                  <h3 className="font-black text-sm sm:text-base leading-snug" style={{ color: 'var(--ink)' }}>
                     {isArabic ? 'مترجم السفر الفوري — بدون إنترنت' : 'Live Travel Translator — Offline'}
                   </h3>
-                  <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                  <p className="text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic
                       ? 'اتكلم عربي ← يترجم وينطق فوراً للأجنبي مع قلب الشاشة 180°'
                       : 'Face-to-face on-device ML Kit translation + 180° flip'}
@@ -255,10 +258,10 @@ export function PracticeHubView({
               <div className="flex items-center gap-3 min-w-0">
                 <span className="text-3xl shrink-0">🎭</span>
                 <div className="min-w-0">
-                  <h3 className="font-black text-sm sm:text-base text-[#F8FAFC] leading-snug">
+                  <h3 className="font-black text-sm sm:text-base leading-snug" style={{ color: 'var(--ink)' }}>
                     {isArabic ? 'محاكي التحدث مع أجنبي ✈️🎭' : 'Talk to a Stranger Abroad ✈️🎭'}
                   </h3>
-                  <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                  <p className="text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic
                       ? '8 مواقف سفر حقيقية بالصوت والأزرار (مطار، تاكسي، فندق، مطعم...)'
                       : '8 branching voice + tap roleplays across EN, DE, ES, IT, FR & AR'}
@@ -288,10 +291,10 @@ export function PracticeHubView({
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-3xl shrink-0">✈️</span>
             <div className="min-w-0">
-              <h3 className="font-black text-base text-[#F8FAFC]">
+              <h3 className="font-black text-base" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'تحدي السفر في 21 يوم ✈️' : '21-Day Travel Abroad Sprint ✈️'}
               </h3>
-              <p className="text-xs text-[#CBD5E1]">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? `جاهزيتك للسفر: ${travelReadinessPct}% · 15 دقيقة يومياً (Anki + حوارات سفر)`
                   : `Travel Readiness: ${travelReadinessPct}% · 15 min/day (Anki + Native Roleplay)`}
@@ -319,10 +322,10 @@ export function PracticeHubView({
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-3xl shrink-0">⚡</span>
             <div className="min-w-0">
-              <h3 className="font-black text-base text-[#F8FAFC]">
+              <h3 className="font-black text-base" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'تحدي الـ 60 ثانية ⚡ (Lightning Blitz)' : '60-Second Lightning Blitz ⚡'}
               </h3>
-              <p className="text-xs text-[#CBD5E1]">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? 'جولات سريعة بـ 4 أزرار · مضاعف كومبو x2 → x5 · مزامنة فورية للمتصدرين' : 'Rapid-fire 4-button pad · x2 → x5 combo · instant Leaderboard XP'}
               </p>
             </div>
@@ -338,20 +341,21 @@ export function PracticeHubView({
         <button
           type="button"
           onClick={onOpenDictionary}
-          className="w-full min-h-[64px] p-4 rounded-3xl bg-[#131C31] border-2 border-[#22D3EE]/50 hover:border-[#22D3EE] transition text-start shadow-xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99]"
+          className="w-full min-h-[64px] p-4 rounded-3xl border-2 transition text-start shadow-xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99]"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)' }}
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-3xl shrink-0">📖</span>
             <div className="min-w-0">
-              <h3 className="font-black text-base text-[#F8FAFC]">
+              <h3 className="font-black text-base" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'القاموس الناطق (بدون إنترنت)' : 'Talking Dictionary (Offline)'}
               </h3>
-              <p className="text-xs text-[#CBD5E1]">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? 'ابحث عن أي كلمة واسمع نطقها عادي وبطيء فوراً.' : 'Search any word with instant normal & slow audio.'}
               </p>
             </div>
           </div>
-          <span className="text-lg font-black text-[#22D3EE] shrink-0">{isArabic ? '←' : '→'}</span>
+          <span className="text-lg font-black shrink-0" style={{ color: 'var(--fever)' }}>{isArabic ? '←' : '→'}</span>
         </button>
       )}
 
@@ -359,23 +363,27 @@ export function PracticeHubView({
       <button
         type="button"
         onClick={() => setProArcadeOpen(true)}
-        className="w-full p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#131C31] via-[#1B2742] to-[#0B1120] border-2 border-amber-500/60 hover:border-amber-400 transition text-start shadow-2xl flex items-center justify-between gap-3 group cursor-pointer"
+        className="w-full p-4 sm:p-5 rounded-3xl border-2 transition text-start shadow-2xl flex items-center justify-between gap-3 group cursor-pointer"
+        style={{ background: 'linear-gradient(135deg, var(--gold-soft), var(--surface))', borderColor: 'var(--gold)' }}
       >
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }}
+            >
               <Crown size={12} />
               <span>{isArabic ? 'مجاني 100%' : '100% Free'}</span>
             </span>
-            <span className="text-[11px] font-bold text-cyan-300">
+            <span className="text-[11px] font-bold" style={{ color: 'var(--fever)' }}>
               {isArabic ? 'قناص الأخطاء (60ث) + معركة الزعيم' : '60s L1 Trap Blitz + Boss Duel'}
             </span>
           </div>
-          <h3 className="font-black text-base text-white group-hover:text-amber-300 transition-colors flex items-center gap-1.5">
-            <Swords size={16} className="text-amber-400 shrink-0" />
+          <h3 className="font-black text-base transition-colors flex items-center gap-1.5" style={{ color: 'var(--ink)' }}>
+            <Swords size={16} style={{ color: 'var(--gold)' }} className="shrink-0" />
             <span>{isArabic ? 'الأركيد التفاعلي — تحدّي الأخطاء والزعماء' : 'Interactive Arcade — Blitz & Boss Duels'}</span>
           </h3>
-          <p className="text-xs text-stone-300">
+          <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
             {isArabic
               ? 'كومبو x2 → x5، دروع 🛡️، ضربات CRIT!، وجوائز Steam في خزانة ملفك.'
               : 'x2 → x5 combos, 3 shields 🛡️, fast CRIT! strikes, and Steam-style Boss Trophies.'}
@@ -394,10 +402,10 @@ export function PracticeHubView({
         >
           <span className="text-3xl filter drop-shadow-md">📖</span>
           <div className="text-center">
-            <span className="font-bold text-sm block text-amber-200">
+            <span className="font-bold text-sm block" style={{ color: 'var(--gold)' }}>
               {isArabic ? 'القصة التفاعلية' : 'Story Engine'}
             </span>
-            <span className="text-[10px] text-amber-400/80 font-semibold block mt-0.5">
+            <span className="text-[10px] font-semibold block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'مفتوح 100%' : '100% Unlocked'}
             </span>
           </div>
@@ -411,10 +419,10 @@ export function PracticeHubView({
         >
           <span className="text-3xl filter drop-shadow-md">💻</span>
           <div className="text-center">
-            <span className="font-bold text-sm block text-green-300">
+            <span className="font-bold text-sm block" style={{ color: 'var(--accent)' }}>
               {isArabic ? 'الطرفية (Pyodide)' : 'Hacker Terminal'}
             </span>
-            <span className="text-[10px] text-green-400/80 font-semibold block mt-0.5">
+            <span className="text-[10px] font-semibold block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'مفتوح 100%' : '100% Unlocked'}
             </span>
           </div>
@@ -424,17 +432,18 @@ export function PracticeHubView({
       {/* Classroom Mode / Teacher Mode */}
       <button
         onClick={() => handleFeatureClick('teacher_mode', onOpenTeacherMode)}
-        className="w-full mt-4 p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between relative bg-stone-900 border border-indigo-500/40 hover:border-indigo-400 cursor-pointer"
+        className="w-full mt-4 p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between relative border cursor-pointer"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-indigo-400 font-bold text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--fever)' }}>
             <span>🏫</span>
             <span>{isArabic ? 'وضع المعلّم · Offline-Ready' : 'Classroom Mode'}</span>
           </div>
-          <h3 className="font-black text-sm text-white">
+          <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
             {isArabic ? 'وضع الفصل الدراسي' : 'Classroom Mode'}
           </h3>
-          <p className="text-xs text-stone-400">
+          <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
             {isArabic ? 'QR للطلاب + عرض تكبير للبروجيكتور' : 'Student QR + Projector Mode'}
           </p>
         </div>
@@ -445,17 +454,18 @@ export function PracticeHubView({
       {onOpenExam && (
         <button
           onClick={onOpenExam}
-          className="w-full p-4 rounded-3xl bg-gradient-to-r from-amber-950/70 via-stone-900 to-stone-900 border border-amber-500/50 hover:border-amber-400 transition text-start shadow-xl flex items-center justify-between group cursor-pointer"
+          className="w-full p-4 rounded-3xl border transition text-start shadow-xl flex items-center justify-between group cursor-pointer"
+          style={{ background: 'linear-gradient(135deg, var(--gold-soft), var(--surface))', borderColor: 'var(--gold)' }}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--gold)' }}>
               <Sparkles size={14} />
               <span>{isArabic ? 'اختبار تكيّفي · CEFR Assessment' : 'Adaptive CEFR Check'}</span>
             </div>
-            <h3 className="font-black text-sm text-white group-hover:text-amber-300 transition-colors">
+            <h3 className="font-black text-sm transition-colors" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'اختبار يا باشا — اعرف مستواك' : 'Ya Basha Check — CEFR Exam'}
             </h3>
-            <p className="text-xs text-stone-300">
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? '٢٠ سؤال، خط مترو الإسكندرية، ونتيجة فورية وبدون حسابات' : '20 adaptive questions, Alexandria metro progress, 100% local'}
             </p>
           </div>
@@ -467,17 +477,18 @@ export function PracticeHubView({
       {onOpenDictionary && (
         <button
           onClick={onOpenDictionary}
-          className="w-full p-4 rounded-3xl bg-gradient-to-r from-teal-950/70 via-stone-900 to-stone-900 border border-teal-500/50 hover:border-teal-400 transition text-start shadow-xl flex items-center justify-between group cursor-pointer"
+          className="w-full p-4 rounded-3xl border transition text-start shadow-xl flex items-center justify-between group cursor-pointer"
+          style={{ background: 'linear-gradient(135deg, var(--fever-soft), var(--surface))', borderColor: 'var(--fever)' }}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-teal-400 font-bold text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--fever)' }}>
               <span>📖</span>
               <span>{isArabic ? 'القاموس الذكي التفاعلي · Smart Dictionary' : 'Interactive Smart Dictionary'}</span>
             </div>
-            <h3 className="font-black text-sm text-white group-hover:text-teal-300 transition-colors">
+            <h3 className="font-black text-sm transition-colors" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'ابحث عن أي كلمة بالصوت والمعنى' : 'Search any word with instant audio'}
             </h3>
-            <p className="text-xs text-stone-300">
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'قاموس ثنائي ومترجم فوري يعمل 100% بدون إنترنت' : 'Bilingual offline-first dictionary'}
             </p>
           </div>
@@ -489,30 +500,32 @@ export function PracticeHubView({
         {/* Mode 1: AI Voice Conversation Practice */}
         <button
           onClick={() => handleFeatureClick('ai_voice', onOpenVoice)}
-          className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-teal-500/40 hover:border-teal-400 cursor-pointer"
+          className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)' }}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-teal-400 font-bold text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--fever)' }}>
               <Zap size={14} />
               <span>{isArabic ? 'صوت مباشر · AI Voice' : 'Live Voice · AI Coach'}</span>
             </div>
-            <h3 className="font-black text-sm text-white">
+            <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'تدريب المحادثة مع عمرو شريف' : 'Conversation Practice with Amr'}
             </h3>
-            <p className="text-xs text-stone-400">
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'تحدث بصوتك واحصل على تصحيحات فورية بلباقة' : 'Speak naturally with live voice feedback'}
             </p>
           </div>
-          <MessageSquare className="text-teal-400 shrink-0" size={28} />
+          <MessageSquare style={{ color: 'var(--fever)' }} className="shrink-0" size={28} />
         </button>
 
         {/* Mode 2: Daily Spaced Repetition SRS Review */}
         <button
           onClick={() => handleFeatureClick('srs_flashcards', onOpenFlashcards)}
-          className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-amber-500/40 hover:border-amber-400 cursor-pointer"
+          className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)' }}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--gold)' }}>
               <Layers size={14} />
               <span>
                 {isArabic
@@ -520,44 +533,46 @@ export function PracticeHubView({
                   : `${dueItems.length} cards due today`}
               </span>
             </div>
-            <h3 className="font-black text-sm text-white">
+            <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'المراجعة الذكية اليومية (SM-2 SRS)' : 'Daily SRS Flashcard Review'}
             </h3>
-            <p className="text-xs text-stone-400">
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'مراجعة الملاحظات والكلمات قبل نسيانها' : 'Review items right before memory decay'}
             </p>
           </div>
-          <Layers className="text-amber-400 shrink-0" size={28} />
+          <Layers style={{ color: 'var(--gold)' }} className="shrink-0" size={28} />
         </button>
 
         {/* Mode 3: Corporate Bridge & Egyptian Pro Track */}
         <button
           onClick={() => handleFeatureClick('corporate', onOpenCorporate)}
-          className="btn-shiny p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-blue-500/40 hover:border-blue-400 cursor-pointer"
+          className="btn-shiny p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-blue-400 font-bold text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--fever)' }}>
               <Briefcase size={14} />
               <span>{isArabic ? 'Corporate · إنترفيو وكول سنتر' : 'Interview & Call-Center Track'}</span>
             </div>
-            <h3 className="font-black text-sm text-white">
+            <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'من البلدي لـ Corporate + مسار الثقة' : 'Corporate, Interview & Call-Center'}
             </h3>
-            <p className="text-xs text-stone-400">
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'صياغة احترافية + سيناريوهات إنترفيو وكول سنتر مع تنبيهات L1' : 'Workplace phrasing + Egyptian interview & call-center coaching'}
             </p>
           </div>
-          <Briefcase className="text-blue-400 shrink-0" size={28} />
+          <Briefcase style={{ color: 'var(--fever)' }} className="shrink-0" size={28} />
         </button>
 
         {/* Mode 4: Socratic CQE AI Coach / Guided Practice */}
         {onOpenClarifying && (
           <button
             onClick={() => handleFeatureClick('guided_questions', onOpenClarifying)}
-            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-emerald-500/40 hover:border-emerald-400 cursor-pointer"
+            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)' }}
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--accent)' }}>
                 <HelpCircle size={14} />
                 <span>
                   {isNative
@@ -565,18 +580,18 @@ export function PracticeHubView({
                     : (isArabic ? 'أسئلة جاهزة · Guided Practice' : 'Guided Questions')}
                 </span>
               </div>
-              <h3 className="font-black text-sm text-white">
+              <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
                 {isNative
                   ? (isArabic ? 'اسألني أسئلة (المدرب الذكي)' : 'Socratic AI Coach')
                   : (isArabic ? 'أسئلة تدريبية' : 'Guided Clarifying Questions')}
               </h3>
-              <p className="text-xs text-stone-400">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isNative
                   ? (isArabic ? 'مدرب سقراطي محلي لتشخيص نقاط القوة والضعف' : 'Local AI coach to diagnose your level')
                   : (isArabic ? 'أسئلة تفاعلية لتنشيط فكرك وتحسين أسلوبك' : 'Interactive Socratic questions for reflection')}
               </p>
             </div>
-            <HelpCircle className="text-emerald-400 shrink-0" size={28} />
+            <HelpCircle style={{ color: 'var(--accent)' }} className="shrink-0" size={28} />
           </button>
         )}
 
@@ -584,17 +599,18 @@ export function PracticeHubView({
         {onOpenPronunciation && (
           <button
             onClick={() => handleFeatureClick('pronunciation', onOpenPronunciation)}
-            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-purple-500/40 hover:border-purple-400 cursor-pointer"
+            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-purple-400 font-bold text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--gold)' }}>
                 <Zap size={14} />
                 <span>{isArabic ? 'محلّي 100% · A/B Shadowing' : 'Local Only · A/B Shadowing'}</span>
               </div>
-              <h3 className="font-black text-sm text-white">
+              <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'استوديو النطق و Shadowing' : 'Voice Shadowing Studio'}
               </h3>
-              <p className="text-xs text-stone-400">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? 'سجّل صوتك وقارنه بالصوت الأصلي (1.0x / 0.75x) بدون رفع أي ملفات' : 'Record & A/B compare against 1.0x / 0.75x native audio locally'}
               </p>
             </div>
@@ -606,17 +622,18 @@ export function PracticeHubView({
         {onOpenMaintenance && (
           <button
             onClick={() => handleFeatureClick('maintenance', onOpenMaintenance)}
-            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between bg-stone-900 border border-emerald-500/40 hover:border-emerald-400 cursor-pointer"
+            className="p-4 rounded-3xl transition text-start shadow-md flex items-center justify-between border cursor-pointer"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)' }}
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-xs" style={{ color: 'var(--accent)' }}>
                 <Zap size={14} />
                 <span>{isArabic ? 'تحسين الأداء · Optimization' : 'Phone Maintenance'}</span>
               </div>
-              <h3 className="font-black text-sm text-white">
+              <h3 className="font-black text-sm" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'دليل صيانة وتسريع الهاتف' : 'Low-End Device Maintenance'}
               </h3>
-              <p className="text-xs text-stone-400">
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? '7 خطوات تفاعلية لإطالة عمر هاتفك وتسريعه' : '7 interactive steps to optimize low-end phones'}
               </p>
             </div>

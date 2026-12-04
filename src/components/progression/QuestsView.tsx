@@ -33,13 +33,16 @@ export function QuestsView({ state, isArabic = true }: QuestsViewProps) {
     <div className="space-y-6 w-full pb-8" dir={isArabic ? 'rtl' : 'ltr'}>
       {/* Daily Quests Header */}
       <div className="text-start space-y-1">
-        <h2 className="text-lg font-black text-[#F8FAFC] flex items-center gap-2 flex-wrap">
+        <h2 className="text-lg font-black flex items-center gap-2 flex-wrap" style={{ color: 'var(--ink)' }}>
           <span>⚡ {isArabic ? 'المهام والجوائز' : 'Quests & Rewards'}</span>
-          <span className="text-xs font-black text-[#0B1120] bg-[#F59E0B] px-2.5 py-0.5 rounded-full">
+          <span
+            className="text-xs font-black px-2.5 py-0.5 rounded-full"
+            style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
+          >
             {isArabic ? 'تتجدد يومياً' : 'Resets Daily'}
           </span>
         </h2>
-        <p className="text-xs font-medium text-[#CBD5E1]">
+        <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
           {isArabic
             ? 'أكمل المهام اليومية للحصول على دروع الحماية ونقاط XP'
             : 'Complete daily quests to earn XP and streak shields'}
@@ -61,21 +64,27 @@ export function QuestsView({ state, isArabic = true }: QuestsViewProps) {
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
-                  <h4 className="text-sm font-black text-[#F8FAFC] leading-snug">
+                  <h4 className="text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
                     {isArabic ? quest.titleAr : quest.titleEn}
                   </h4>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black bg-[#F59E0B] text-[#0B1120]">
+                  <span
+                    className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black"
+                    style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
+                  >
                     +{quest.xpReward} XP
                   </span>
                 </div>
 
                 {quest.isCompleted ? (
-                  <span className="flex items-center gap-1 text-xs font-black text-[#10B981] shrink-0">
+                  <span className="flex items-center gap-1 text-xs font-black shrink-0" style={{ color: 'var(--accent)' }}>
                     <CheckCircle2 size={16} />
                     <span>{isArabic ? 'مكتمل' : 'Done'}</span>
                   </span>
                 ) : (
-                  <span className="text-xs font-black text-[#F8FAFC] bg-[#1B2742] px-2.5 py-1 rounded-xl border border-slate-400/25 tabular-nums shrink-0">
+                  <span
+                    className="text-xs font-black px-2.5 py-1 rounded-xl border tabular-nums shrink-0"
+                    style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                  >
                     {quest.currentCount}/{quest.targetCount}
                   </span>
                 )}
@@ -101,7 +110,7 @@ export function QuestsView({ state, isArabic = true }: QuestsViewProps) {
 
       {/* Achievements Showcase */}
       <div className="pt-2 space-y-3 text-start">
-        <h3 className="text-base font-black text-[#F8FAFC] flex items-center gap-2">
+        <h3 className="text-base font-black flex items-center gap-2" style={{ color: 'var(--ink)' }}>
           <Award className="text-[#F59E0B]" size={18} />
           <span>{isArabic ? '🏆 الأوسمة والإنجازات' : '🏆 Badges & Achievements'}</span>
         </h3>

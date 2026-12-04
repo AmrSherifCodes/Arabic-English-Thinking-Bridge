@@ -74,7 +74,7 @@ export function FounderSection({ isArabic = true }: FounderSectionProps) {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-800 text-stone-200 text-xs font-bold hover:border-pink-500 hover:text-white transition shadow-sm"
               >
                 <span className="text-pink-400 font-black text-xs">♪</span>
-                <span>@sciamrsherif</span>
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span>
               </a>
 
               <a
@@ -84,7 +84,7 @@ export function FounderSection({ isArabic = true }: FounderSectionProps) {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-800 text-stone-200 text-xs font-bold hover:border-[var(--landing-secondary-amber)] hover:text-white transition shadow-sm"
               >
                 <span className="text-[var(--landing-secondary-amber)] font-black text-xs">𝕏</span>
-                <span>@sciamrsherif</span>
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>@sciamrsherif</span>
               </a>
 
               <button
