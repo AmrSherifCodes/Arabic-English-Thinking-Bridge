@@ -20,6 +20,7 @@ import {
   saveHunterName,
 } from '../utils/autoBugDetector';
 import { awardBugReportRewardCoins } from '../features/gamification/economy';
+import { isChunkLoadError } from '../utils/lazyWithRetry';
 
 interface ErrorConsentPanelProps {
   entries: SanitizedErrorEntry[];
@@ -289,6 +290,7 @@ interface GlobalErrorBoundaryProps {
 
 interface GlobalErrorBoundaryState {
   hasError: boolean;
+  error?: Error;
   dismissedReport: boolean;
 }
 
@@ -300,12 +302,13 @@ export class GlobalErrorBoundary extends React.Component<
     super(props);
     this.state = {
       hasError: false,
+      error: undefined,
       dismissedReport: false,
     };
   }
 
-  static getDerivedStateFromError(): Partial<GlobalErrorBoundaryState> {
-    return { hasError: true, dismissedReport: false };
+  static getDerivedStateFromError(error: Error): Partial<GlobalErrorBoundaryState> {
+    return { hasError: true, error, dismissedReport: false };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
@@ -331,6 +334,35 @@ export class GlobalErrorBoundary extends React.Component<
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (isChunkLoadError(this.state.error)) {
+      return (
+        <main
+          className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[var(--bg,#0A0E13)] text-[var(--ink,#EEF2F5)] flex items-center justify-center p-4 pt-safe pb-safe font-arabic"
+          dir="rtl"
+          lang="ar"
+          role="alert"
+          aria-live="assertive"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface,#111827)] border border-[var(--border,#1E293B)] p-6 shadow-2xl space-y-5 text-center">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 flex items-center justify-center">
+              <RefreshCw size={26} />
+            </div>
+            <p className="text-base font-black leading-relaxed text-[var(--ink,#F8FAFC)]">
+              تم تحديث التطبيق أو لا يوجد اتصال — اضغط لإعادة التحميل
+            </p>
+            <button
+              type="button"
+              onClick={this.handleReload}
+              className="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer transition"
+            >
+              <RefreshCw size={16} />
+              <span>تحديث الصفحة</span>
+            </button>
+          </div>
+        </main>
+      );
     }
 
     const isArabic = this.props.isArabic ?? true;

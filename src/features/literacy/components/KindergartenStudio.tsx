@@ -20,6 +20,7 @@ import {
 } from './FingerTracingCanvas';
 import { Capacitor } from '@capacitor/core';
 import { speakUnified } from '../../../utils/offlineTts';
+import { speakWithEngine } from '../../../utils/speechEngine';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
 
@@ -85,37 +86,15 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
       return;
     }
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-      try {
-        const synth = window.speechSynthesis;
-        const voices = synth.getVoices();
-        const targetLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
-        const matchedVoice =
-          voices.find((v) => v.lang.toLowerCase() === targetLocale.toLowerCase()) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith(lang));
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = matchedVoice?.lang || lang;
-        utterance.rate = 0.86;
-        if (matchedVoice) utterance.voice = matchedVoice;
-        utterance.onerror = () => {
-          soundFX.playChipSelect();
-        };
-        synth.cancel();
-        window.setTimeout(() => {
-          try {
-            synth.speak(utterance);
-          } catch {
-            soundFX.playChipSelect();
-          }
-        }, 40);
-        return;
-      } catch {
+    void speakWithEngine({
+      text,
+      lang: lang === 'ar' ? 'ar-EG' : 'en-US',
+      rate: 0.86,
+      onError: (reason) => {
         soundFX.playChipSelect();
-        return;
-      }
-    }
-
-    soundFX.playChipSelect();
+        onToast?.(reason, 'Audio unavailable on this browser');
+      },
+    });
   };
 
   const activeLetter: KgLetterCard =
@@ -288,11 +267,11 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
 
             <div
               data-testid="kg-letter-strip"
-              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto px-2 py-1 scrollbar-hide snap-x snap-mandatory"
+              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto px-3 py-1 scrollbar-hide snap-x snap-mandatory"
               style={{
                 scrollbarWidth: 'none',
                 scrollSnapType: 'x mandatory',
-                scrollPaddingInline: '0.5rem',
+                scrollPaddingInline: '0.75rem',
               }}
             >
               {letters.map((item, idx) => {
@@ -304,7 +283,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
                     type="button"
                     onClick={() => selectLetter(idx)}
                     aria-label={`${item.letter} ${item.anchorWord}`}
-                    className="snap-center shrink-0 min-h-[60px] min-w-[60px] px-3 rounded-2xl border-2 font-black text-2xl flex items-center justify-center relative cursor-pointer tb-pressable"
+                    className="snap-start shrink-0 min-h-[60px] min-w-[60px] px-3 rounded-2xl border-2 font-black text-2xl flex items-center justify-center relative cursor-pointer tb-pressable"
                     style={
                       isSelected
                         ? { backgroundColor: '#047857', color: '#FFFFFF', borderColor: '#047857' }

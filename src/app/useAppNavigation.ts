@@ -159,14 +159,17 @@ export function useAppNavigation() {
     if (isMainView(view)) lastMainRef.current = view;
   }, [view]);
 
-  // Retire the legacy "/app" + "?landing=true" URLs without a reload.
+  // Retire legacy "/app", "?landing=true", and tracking "?src=tiktok" params cleanly without a reload.
   useEffect(() => {
     try {
       const path = normalizePath(window.location.pathname);
       const params = new URLSearchParams(window.location.search);
-      if (path === '/app' || params.has('app') || params.has('landing')) {
+      const hasLegacyOrTracking =
+        path === '/app' || params.has('app') || params.has('landing') || params.has('src');
+      if (hasLegacyOrTracking) {
         params.delete('app');
         params.delete('landing');
+        params.delete('src');
         const qs = params.toString();
         const target = pathForMainView(isMainView(view) ? view : resolveEntryView(selectedRef.current));
         window.history.replaceState({}, '', `${target}${qs ? `?${qs}` : ''}`);

@@ -1646,7 +1646,8 @@ export function buildCourseStructure(
     case 'hi':
     case 'ru':
     case 'el':
-    case 'he': {
+    case 'he':
+    case 'nl': {
       const seedA0 = (LOCALIZED_A0_LESSONS as any)[targetLang] || [];
       const seedA1 = (LOCALIZED_A1_A2_LESSONS as any)[targetLang]?.A1 || [];
       const seedA2 = (LOCALIZED_A1_A2_LESSONS as any)[targetLang]?.A2 || [];

@@ -100,7 +100,7 @@ export const DailyGoalsWidget: React.FC<DailyGoalsWidgetProps> = ({
               <span>{isArabic ? 'هدف اليوم وتحدي الأسبوع' : 'Daily Goal & Weekly Challenge'}</span>
             </div>
             <p className="text-[11px] font-bold truncate" style={{ color: 'var(--ink-muted)' }}>
-              <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+              <span dir="ltr" className="inline-block [unicode-bidi:isolate] tabular-nums">
                 {todayPoints} / {targetPoints}
               </span>{' '}
               {isArabic ? 'نقطة' : 'pts'}

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
-import { speakUnified } from '../../../utils/offlineTts';
+import { speakWithEngine } from '../../../utils/speechEngine';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
 import { haptics } from '../../../utils/haptics';
@@ -150,7 +150,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   const speakTarget = (text: string, rate = 1.0) => {
     unlockAudio();
-    void speakUnified({ text, lang: level.lang, rate });
+    void speakWithEngine({ text, lang: level.lang, rate });
   };
 
   const advanceToStage = (next: CognitiveStageKey) => {

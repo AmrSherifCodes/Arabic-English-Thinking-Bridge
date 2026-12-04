@@ -199,8 +199,8 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
           }}
         />
 
-        <p className="text-center text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic ? 'أو اختار الأقسام اللي تحب تكون في تطبيقك' : 'Or choose which sections live in your app'}
+        <p className="text-center text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
+          {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
         </p>
 
         <div
@@ -246,13 +246,24 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
 export interface ModuleLauncherProps {
   isArabic: boolean;
   modules: readonly ModuleId[];
+  hasRealProgress?: boolean;
+  onResumeLast?: () => void;
   onOpenModule: (id: ModuleId) => void;
   onOpenModules: () => void;
   onOpenHelp?: () => void;
   onOpenSettings?: () => void;
 }
 
-export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules, onOpenHelp, onOpenSettings }: ModuleLauncherProps) {
+export function ModuleLauncher({
+  isArabic,
+  modules,
+  hasRealProgress = false,
+  onResumeLast,
+  onOpenModule,
+  onOpenModules,
+  onOpenHelp,
+  onOpenSettings,
+}: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
   const { isDark, toggleLightDark } = useThemeStore();
   const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
@@ -274,7 +285,7 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
   return (
     <div
       data-testid="module-launcher"
-      className="tb-entry-screen flex flex-col gap-3.5"
+      className="tb-entry-screen flex flex-col gap-2 sm:gap-3.5"
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
@@ -320,11 +331,36 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-start md:justify-center gap-3 md:gap-5 pt-0.5">
+      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-start md:justify-center gap-2.5 md:gap-5 pt-0">
         <HomeHeroBlock
           isArabic={isArabic}
           onStartLanguages={() => onOpenModule('languages')}
         />
+
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
+            {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
+          </h2>
+          {hasRealProgress && onResumeLast && (
+            <button
+              type="button"
+              data-testid="home-resume-chip"
+              onClick={() => {
+                haptics.tap();
+                onResumeLast();
+              }}
+              className="min-h-[36px] px-3 py-1 rounded-full border text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition active:scale-95"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent)',
+              }}
+            >
+              <Sparkles size={13} className="shrink-0" />
+              <span>{isArabic ? 'كمّل من آخر مكان' : 'Resume'}</span>
+            </button>
+          )}
+        </div>
 
         <div
           className={`w-full grid auto-rows-[minmax(112px,1fr)] gap-3 md:h-56 md:gap-4 md:[grid-template-columns:repeat(var(--tb-cols),minmax(0,1fr))] ${

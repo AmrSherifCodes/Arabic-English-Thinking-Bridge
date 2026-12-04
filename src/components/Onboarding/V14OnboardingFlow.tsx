@@ -211,10 +211,10 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
               >
                 <CardIcon size={28} />
               </div>
-              <h2 className="text-lg font-black leading-snug font-arabic">
+              <h2 className="text-lg font-black leading-snug font-arabic" style={{ color: 'var(--ink)' }}>
                 {isArabic ? currentCard.titleAr : currentCard.titleEn}
               </h2>
-              <p className="text-xs sm:text-sm font-medium leading-relaxed font-arabic" style={{ color: 'var(--ink-muted)' }}>
+              <p className="text-xs sm:text-sm font-semibold leading-relaxed font-arabic opacity-90" style={{ color: 'var(--ink)' }}>
                 {isArabic ? currentCard.bodyAr : currentCard.bodyEn}
               </p>
             </div>

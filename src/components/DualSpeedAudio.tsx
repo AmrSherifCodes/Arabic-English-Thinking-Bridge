@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { unlockAudio } from '../utils/audio';
-import { speakText } from '../utils/offlineTts';
+import { speakWithEngine } from '../utils/speechEngine';
 import { useUiMode } from '../utils/uiMode';
 
 interface DualSpeedAudioProps {
@@ -41,9 +41,11 @@ export function DualSpeedAudio({
 
   const triggerSpeak = (speed: 'normal' | 'slow', rate: number) => {
     setActiveSpeed(speed);
-    void speakText(text, targetLang, rate, {
+    void speakWithEngine({
+      text,
+      lang: targetLang || 'en-US',
+      rate,
       preferredVoiceName: preferredVoice,
-      isArabic,
       onStart: () => {
         if (mountedRef.current) setActiveSpeed(speed);
       },

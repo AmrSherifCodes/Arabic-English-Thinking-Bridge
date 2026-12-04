@@ -27,7 +27,7 @@
   --gold-soft: rgba(245, 158, 11, 0.16);
   --secondary-amber: #F59E0B;
 
-  --font: 'IBM Plex Sans Arabic', 'Readex Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font: 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Naskh Arabic', 'Geeza Pro', 'Tahoma', 'Arial', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --radius-sm: 12px;
   --radius-md: 20px;
   --radius-lg: 28px;

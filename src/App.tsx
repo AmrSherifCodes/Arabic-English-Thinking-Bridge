@@ -1,11 +1,18 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect, Suspense } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
-import { Download } from 'lucide-react';
+import { Download, ExternalLink, Copy, X } from 'lucide-react';
+import {
+  buildAndroidChromeIntentUrl,
+  detectInAppBrowser,
+  dismissInAppBanner,
+  isInAppBannerDismissed,
+} from './utils/inAppBrowser';
 
 import { initDevicePerf, PERF_MODE_STORAGE_KEY } from './utils/devicePerf';
 import { initTheme, THEME_STORAGE_KEY } from './features/gamification/themeStore';
@@ -71,22 +78,22 @@ const loadPathView = () => import('./components/progression/PathView');
 const loadPracticeHubView = () => import('./components/progression/PracticeHubView');
 const loadProfileView = () => import('./components/progression/ProfileView');
 const loadShellChrome = () => import('./app/ShellChrome');
-const PathView = lazy(() => loadPathView().then((m) => ({ default: m.PathView })));
-const PracticeHubView = lazy(() => loadPracticeHubView().then((m) => ({ default: m.PracticeHubView })));
-const ProfileView = lazy(() => loadProfileView().then((m) => ({ default: m.ProfileView })));
-const TopScoreboardBar = lazy(() => import('./app/TopScoreboardBar').then((m) => ({ default: m.TopScoreboardBar })));
-const DesktopSidebar = lazy(() => loadShellChrome().then((m) => ({ default: m.DesktopSidebar })));
-const BottomTabDock = lazy(() => loadShellChrome().then((m) => ({ default: m.BottomTabDock })));
-const ArcadeTabView = lazy(() => loadShellChrome().then((m) => ({ default: m.ArcadeTabView })));
-const CommsMissionRunner = lazy(() => import('./features/commsTimeline/CommsMissionRunner').then((m) => ({ default: m.CommsMissionRunner })));
-const LevelSwitcherSheet = lazy(() => import('./components/LevelSwitcherSheet').then((m) => ({ default: m.LevelSwitcherSheet })));
-const DialectModePopover = lazy(() => import('./components/DialectModePopover').then((m) => ({ default: m.DialectModePopover })));
-const ThemeShopModal = lazy(() => import('./features/gamification/ThemeShopModal').then((m) => ({ default: m.ThemeShopModal })));
+const PathView = lazyWithRetry(() => loadPathView().then((m) => ({ default: m.PathView })));
+const PracticeHubView = lazyWithRetry(() => loadPracticeHubView().then((m) => ({ default: m.PracticeHubView })));
+const ProfileView = lazyWithRetry(() => loadProfileView().then((m) => ({ default: m.ProfileView })));
+const TopScoreboardBar = lazyWithRetry(() => import('./app/TopScoreboardBar').then((m) => ({ default: m.TopScoreboardBar })));
+const DesktopSidebar = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.DesktopSidebar })));
+const BottomTabDock = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.BottomTabDock })));
+const ArcadeTabView = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.ArcadeTabView })));
+const CommsMissionRunner = lazyWithRetry(() => import('./features/commsTimeline/CommsMissionRunner').then((m) => ({ default: m.CommsMissionRunner })));
+const LevelSwitcherSheet = lazyWithRetry(() => import('./components/LevelSwitcherSheet').then((m) => ({ default: m.LevelSwitcherSheet })));
+const DialectModePopover = lazyWithRetry(() => import('./components/DialectModePopover').then((m) => ({ default: m.DialectModePopover })));
+const ThemeShopModal = lazyWithRetry(() => import('./features/gamification/ThemeShopModal').then((m) => ({ default: m.ThemeShopModal })));
 
 // Lazy-loaded top-level standalone pages
-const AndroidLandingPage = lazy(() => import('./components/AndroidLandingPage').then((m) => ({ default: m.AndroidLandingPage })));
-const AdminConsoleView = lazy(() => import('./pages/AdminConsoleView').then((m) => ({ default: m.AdminConsoleView })));
-const CertificateVerifyView = lazy(() => import('./pages/CertificateVerifyView').then((m) => ({ default: m.CertificateVerifyView })));
+const AndroidLandingPage = lazyWithRetry(() => import('./components/AndroidLandingPage').then((m) => ({ default: m.AndroidLandingPage })));
+const AdminConsoleView = lazyWithRetry(() => import('./pages/AdminConsoleView').then((m) => ({ default: m.AdminConsoleView })));
+const CertificateVerifyView = lazyWithRetry(() => import('./pages/CertificateVerifyView').then((m) => ({ default: m.CertificateVerifyView })));
 
 function getProfileStartingStage(): CefrStage | null {
   try {
@@ -172,6 +179,10 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<React.ReactNode | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [showApkBanner, setShowApkBanner] = useState(false);
+  const [inAppBannerOpen, setInAppBannerOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
+    return detectInAppBrowser().isInApp && !isInAppBannerDismissed();
+  });
   const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(() => !hasSeenV14Intro() && !loadAgeProfile());
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
 
@@ -467,8 +478,77 @@ export default function App() {
     );
   }
 
+  const hasRealProgress =
+    (progression.xp || 0) > 0 || (progression.completedLessonIds?.length || 0) > 0;
+
   return (
     <GlobalErrorBoundary isArabic={isArabic}>
+      {inAppBannerOpen && (
+        <div
+          data-testid="inapp-browser-banner"
+          dir="rtl"
+          lang="ar"
+          role="region"
+          aria-label="تنبيه متصفح التطبيق"
+          className="sticky top-0 z-[260] w-full border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-sm"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--accent)',
+            color: 'var(--ink)',
+            paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))',
+          }}
+        >
+          <span className="flex-1 min-w-[200px] leading-snug">
+            أنت فاتح من متصفح التطبيق — افتح في Chrome لتثبيت التطبيق وصوت أوضح
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a
+              href={buildAndroidChromeIntentUrl()}
+              data-testid="inapp-open-chrome-btn"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap"
+              style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
+            >
+              <ExternalLink size={13} className="shrink-0" />
+              <span>افتح في Chrome</span>
+            </a>
+            <button
+              type="button"
+              data-testid="inapp-copy-link-btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(window.location.href);
+                } catch {
+                  // Fallback ignored
+                }
+                showToast(T('تم نسخ الرابط', 'Link copied'));
+              }}
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              style={{
+                backgroundColor: 'var(--surface-2)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <Copy size={13} className="shrink-0" />
+              <span>نسخ الرابط</span>
+            </button>
+            <button
+              type="button"
+              data-testid="inapp-dismiss-btn"
+              aria-label="إغلاق"
+              onClick={() => {
+                dismissInAppBanner();
+                setInAppBannerOpen(false);
+              }}
+              className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center cursor-pointer opacity-75 hover:opacity-100"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {view.name === 'picker' && (
         <ModulePicker
           isArabic={isArabic}
@@ -482,6 +562,8 @@ export default function App() {
         <ModuleLauncher
           isArabic={isArabic}
           modules={selectedModules}
+          hasRealProgress={hasRealProgress}
+          onResumeLast={() => openModule(selectedModules[0] || 'languages')}
           onOpenModule={openModule}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
           onOpenHelp={() => setV14WalkthroughOpen(true)}

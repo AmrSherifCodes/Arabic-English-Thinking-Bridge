@@ -1,0 +1,465 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
+/**
+ * Studio-Grade 3-Tier Neural Speech Engine (Zero Dependencies)
+ *
+ * Tier 1: Pre-baked Neural & Custom Human Clips (`public/audio/manifest.json`)
+ *         - Always checks `custom` overrides first (e.g. Amr's real-voice KG letters & hype lines)
+ *         - Falls back to language-scoped neural clips (`ar`, `en`, etc.)
+ *         - Plays via HTML5 <Audio> with preservesPitch=true & playbackRate=rate
+ * Tier 2: Upgraded Web Speech API Fallback
+ *         - Handles Android async `speechSynthesis.onvoiceschanged`
+ *         - Scores voices to prefer Neural / Natural / Google voices
+ *         - Cancels overlapping speech cleanly and surfaces errors via onError (never silent)
+ * Tier 3: Extensible Provider Hook (`registerSpeechProvider`)
+ *         - Lets an opt-in offline WASM neural TTS pack plug in without touching UI
+ */
+
+export interface SpeechRequest {
+  text: string;
+  lang?: string;
+  rate?: number;
+  pitch?: number;
+  preferredVoiceName?: string;
+  clipKey?: string;
+  onStart?: () => void;
+  onEnd?: () => void;
+  onError?: (reason: string) => void;
+}
+
+export interface SpeechProvider {
+  id: string;
+  priority?: number;
+  canHandle?: (req: SpeechRequest) => boolean;
+  speak: (req: SpeechRequest) => Promise<boolean>;
+  stop?: () => void;
+}
+
+export interface AudioManifest {
+  version: number;
+  custom: Record<string, string>;
+  ar: Record<string, string>;
+  en: Record<string, string>;
+  [lang: string]: unknown;
+}
+
+export interface SpeechEngineEnv {
+  fetchImpl?: typeof fetch;
+  createAudio?: (url: string) => HTMLAudioElement;
+  getSpeechSynthesis?: () => SpeechSynthesis | null;
+}
+
+const EMPTY_MANIFEST: AudioManifest = {
+  version: 1,
+  custom: {},
+  ar: {},
+  en: {},
+};
+
+const customProviders: SpeechProvider[] = [];
+let cachedManifest: AudioManifest | null = null;
+let manifestPromise: Promise<AudioManifest> | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+
+/**
+ * Normalizes text into a deterministic lookup key for manifest matching.
+ */
+export function normalizeSpeechKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '') // strip Arabic diacritics for resilient matching
+    .replace(/[.,!?;:،؛؟"'()\[\]{}]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function normalizeSpeechLang(lang?: string): string {
+  const raw = (lang || 'en-US').trim().toLowerCase();
+  if (raw === 'ar' || raw === 'arz' || raw === 'ar-eg') return 'ar-EG';
+  if (raw.startsWith('ar-')) return lang!.trim();
+  if (raw === 'en' || raw === 'en-us') return 'en-US';
+  if (raw === 'de') return 'de-DE';
+  if (raw === 'fr') return 'fr-FR';
+  if (raw === 'es') return 'es-ES';
+  if (raw === 'it') return 'it-IT';
+  return lang?.trim() || 'en-US';
+}
+
+function getBaseLang(lang: string): string {
+  return lang.toLowerCase().split('-')[0] || 'en';
+}
+
+/**
+ * Registers an extensible Tier 3 speech provider (e.g. offline WASM neural TTS).
+ */
+export function registerSpeechProvider(provider: SpeechProvider): () => void {
+  const existingIdx = customProviders.findIndex((p) => p.id === provider.id);
+  if (existingIdx >= 0) {
+    customProviders.splice(existingIdx, 1);
+  }
+  customProviders.push(provider);
+  customProviders.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+  return () => {
+    const idx = customProviders.findIndex((p) => p.id === provider.id);
+    if (idx >= 0) customProviders.splice(idx, 1);
+  };
+}
+
+export function setAudioManifestForTests(manifest: AudioManifest | null): void {
+  cachedManifest = manifest;
+  manifestPromise = null;
+}
+
+export function resetSpeechEngineForTests(): void {
+  stopSpeech();
+  cachedManifest = null;
+  manifestPromise = null;
+  customProviders.length = 0;
+}
+
+/**
+ * Loads `public/audio/manifest.json` once with graceful fallback if missing/empty/offline.
+ */
+export async function loadAudioManifest(fetchImpl?: typeof fetch): Promise<AudioManifest> {
+  if (cachedManifest) return cachedManifest;
+  if (manifestPromise) return manifestPromise;
+
+  const fetcher = fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
+  if (!fetcher) {
+    cachedManifest = EMPTY_MANIFEST;
+    return cachedManifest;
+  }
+
+  manifestPromise = (async () => {
+    try {
+      const res = await fetcher('/audio/manifest.json', { cache: 'no-cache' });
+      if (!res.ok) {
+        cachedManifest = EMPTY_MANIFEST;
+        return cachedManifest;
+      }
+      const data = (await res.json()) as Partial<AudioManifest> | null;
+      if (!data || typeof data !== 'object') {
+        cachedManifest = EMPTY_MANIFEST;
+        return cachedManifest;
+      }
+      cachedManifest = {
+        ...EMPTY_MANIFEST,
+        ...data,
+        version: typeof data.version === 'number' ? data.version : 1,
+        custom: data.custom && typeof data.custom === 'object' ? data.custom : {},
+        ar: data.ar && typeof data.ar === 'object' ? data.ar : {},
+        en: data.en && typeof data.en === 'object' ? data.en : {},
+      };
+      return cachedManifest;
+    } catch {
+      cachedManifest = EMPTY_MANIFEST;
+      return cachedManifest;
+    } finally {
+      manifestPromise = null;
+    }
+  })();
+
+  return manifestPromise;
+}
+
+/**
+ * Resolves the best audio clip URL from the manifest:
+ * 1. `custom` overrides (exact key or normalized text)
+ * 2. Language bucket (`ar`, `en`, etc.)
+ */
+export function resolveManifestClipUrl(
+  manifest: AudioManifest,
+  text: string,
+  lang: string,
+  clipKey?: string
+): string | null {
+  const candidates = [
+    clipKey?.trim(),
+    text.trim(),
+    normalizeSpeechKey(text),
+  ].filter((k): k is string => Boolean(k));
+
+  // Priority 1: custom/ human recordings always override AI clips
+  for (const key of candidates) {
+    const customHit = manifest.custom?.[key];
+    if (typeof customHit === 'string' && customHit.trim()) {
+      return customHit.trim();
+    }
+  }
+
+  // Priority 2: language-specific pre-baked neural clips
+  const baseLang = getBaseLang(lang);
+  const langBucket = manifest[baseLang];
+  if (langBucket && typeof langBucket === 'object') {
+    const record = langBucket as Record<string, string>;
+    for (const key of candidates) {
+      const hit = record[key];
+      if (typeof hit === 'string' && hit.trim()) {
+        return hit.trim();
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Scores a Web Speech API voice so Neural / Natural / Google voices are preferred
+ * over robotic system defaults for both Arabic and English.
+ */
+export function scoreSpeechVoice(
+  voice: Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService'>,
+  targetLocale: string,
+  preferredVoiceName?: string
+): number {
+  const vName = (voice.name || '').toLowerCase();
+  const vLang = (voice.lang || '').toLowerCase();
+  const targetLower = targetLocale.toLowerCase();
+  const baseLang = getBaseLang(targetLocale);
+
+  if (preferredVoiceName && vName === preferredVoiceName.toLowerCase()) {
+    return 1000;
+  }
+
+  let score = 0;
+  if (vLang === targetLower) {
+    score += 50;
+  } else if (vLang.startsWith(`${baseLang}-`) || vLang === baseLang) {
+    score += 30;
+  } else {
+    return -100;
+  }
+
+  if (vName.includes('neural') || vName.includes('natural') || vName.includes('online')) {
+    score += 40;
+  }
+  if (vName.includes('google')) {
+    score += 30;
+  }
+  if (vName.includes('shakir') || vName.includes('salma') || vName.includes('andrew') || vName.includes('aria') || vName.includes('samantha')) {
+    score += 20;
+  }
+  if (baseLang === 'ar' && (vLang === 'ar-eg' || vName.includes('egypt'))) {
+    score += 15;
+  }
+  if (voice.localService) {
+    score += 5;
+  }
+
+  return score;
+}
+
+async function waitForVoices(synth: SpeechSynthesis, timeoutMs = 600): Promise<SpeechSynthesisVoice[]> {
+  const existing = synth.getVoices?.() || [];
+  if (existing.length > 0) return existing;
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      try {
+        synth.removeEventListener?.('voiceschanged', onVoicesChanged);
+      } catch {}
+      resolve(synth.getVoices?.() || []);
+    };
+    const onVoicesChanged = () => finish();
+
+    try {
+      synth.addEventListener?.('voiceschanged', onVoicesChanged);
+    } catch {}
+    globalThis.setTimeout(finish, timeoutMs);
+  });
+}
+
+async function playTier1Clip(
+  url: string,
+  req: SpeechRequest,
+  env: SpeechEngineEnv
+): Promise<boolean> {
+  const createAudio =
+    env.createAudio ??
+    (typeof Audio !== 'undefined' ? (u: string) => new Audio(u) : null);
+  if (!createAudio) return false;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const audio = createAudio(url);
+      activeHtmlAudio = audio;
+      const clampedRate = Math.min(2.0, Math.max(0.5, req.rate ?? 1.0));
+      audio.playbackRate = clampedRate;
+      if ('preservesPitch' in audio) {
+        audio.preservesPitch = true;
+      }
+      if ('webkitPreservesPitch' in audio) {
+        (audio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+      }
+
+      audio.onplay = () => {
+        req.onStart?.();
+      };
+      audio.onended = () => {
+        if (activeHtmlAudio === audio) activeHtmlAudio = null;
+        req.onEnd?.();
+        resolve(true);
+      };
+      audio.onerror = () => {
+        if (activeHtmlAudio === audio) activeHtmlAudio = null;
+        resolve(false);
+      };
+
+      const playResult = audio.play();
+      if (playResult && typeof playResult.then === 'function') {
+        playResult.catch(() => {
+          if (activeHtmlAudio === audio) activeHtmlAudio = null;
+          resolve(false);
+        });
+      }
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function playTier2WebSpeech(
+  req: SpeechRequest,
+  locale: string,
+  env: SpeechEngineEnv
+): Promise<boolean> {
+  const synth =
+    env.getSpeechSynthesis?.() ??
+    (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
+
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+    req.onError?.('الصوت غير مدعوم في هذا المتصفح');
+    return false;
+  }
+
+  try {
+    synth.cancel();
+  } catch {
+    // Ignore cancel errors
+  }
+
+  const voices = await waitForVoices(synth);
+  let bestVoice: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+
+  for (const voice of voices) {
+    const score = scoreSpeechVoice(voice, locale, req.preferredVoiceName);
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const utterance = new SpeechSynthesisUtterance(req.text);
+      utterance.lang = bestVoice?.lang || locale;
+      utterance.rate = Math.min(2.0, Math.max(0.5, req.rate ?? 1.0));
+      if (typeof req.pitch === 'number') {
+        utterance.pitch = req.pitch;
+      }
+      if (bestVoice) {
+        utterance.voice = bestVoice;
+      }
+
+      let settled = false;
+      const done = (ok: boolean, errMsg?: string) => {
+        if (settled) return;
+        settled = true;
+        if (ok) {
+          req.onEnd?.();
+        } else if (errMsg) {
+          req.onError?.(errMsg);
+        }
+        resolve(ok);
+      };
+
+      utterance.onstart = () => {
+        req.onStart?.();
+      };
+      utterance.onend = () => done(true);
+      utterance.onerror = (ev) => {
+        const code = (ev as { error?: string } | null)?.error || 'speech_error';
+        if (code === 'canceled' || code === 'interrupted') {
+          done(false);
+          return;
+        }
+        done(false, 'تعذر تشغيل الصوت — تأكد من عدم كتم الجهاز أو افتح في Chrome');
+      };
+
+      synth.speak(utterance);
+    } catch {
+      req.onError?.('تعذر تشغيل الصوت على هذا الجهاز');
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * Stops any currently playing audio clip, Web Speech utterance, or Tier 3 provider.
+ */
+export function stopSpeech(): void {
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {}
+    activeHtmlAudio = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
+  for (const provider of customProviders) {
+    try {
+      provider.stop?.();
+    } catch {}
+  }
+}
+
+/**
+ * Primary entry point for speaking text through the 3-tier SpeechEngine.
+ */
+export async function speakWithEngine(
+  req: SpeechRequest,
+  env: SpeechEngineEnv = {}
+): Promise<boolean> {
+  const cleanText = (req.text || '').trim();
+  if (!cleanText) {
+    req.onEnd?.();
+    return false;
+  }
+
+  stopSpeech();
+
+  const locale = normalizeSpeechLang(req.lang);
+  const normalizedReq: SpeechRequest = { ...req, text: cleanText, lang: locale };
+
+  // Tier 1: Pre-baked Neural & Custom Human Clips
+  const manifest = await loadAudioManifest(env.fetchImpl);
+  const clipUrl = resolveManifestClipUrl(manifest, cleanText, locale, req.clipKey);
+  if (clipUrl) {
+    const played = await playTier1Clip(clipUrl, normalizedReq, env);
+    if (played) return true;
+  }
+
+  // Tier 3 (Extensible Provider Hook, e.g. offline WASM neural TTS pack)
+  for (const provider of customProviders) {
+    if (provider.canHandle && !provider.canHandle(normalizedReq)) continue;
+    try {
+      const handled = await provider.speak(normalizedReq);
+      if (handled) return true;
+    } catch {
+      // Fall through to next provider / Tier 2
+    }
+  }
+
+  // Tier 2: Upgraded Web Speech API Fallback
+  return playTier2WebSpeech(normalizedReq, locale, env);
+}

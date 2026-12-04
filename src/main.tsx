@@ -6,9 +6,15 @@ import './i18n';
 import App from './App.tsx';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { attemptChunkReload } from './utils/lazyWithRetry';
 
 window.addEventListener('error', e => console.error('[TB_ERR]', e.message, e.filename, e.lineno));
 window.addEventListener('unhandledrejection', e => console.error('[TB_PROMISE]', e.reason));
+window.addEventListener('vite:preloadError', (event) => {
+  if (attemptChunkReload()) {
+    event.preventDefault();
+  }
+});
 
 // Configure native Android/iOS StatusBar immediately on boot
 if (Capacitor.isNativePlatform()) {

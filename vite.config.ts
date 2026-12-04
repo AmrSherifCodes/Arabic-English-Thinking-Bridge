@@ -93,7 +93,7 @@ export default defineConfig(async ({ command, mode }) => {
               return { manifest, warnings: [] };
             },
           ],
-          globPatterns: ['**/*.{js,css,html,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: ['**/pyodide/**', '**/*.wasm', '**/ort-wasm*', '**/assets/dict-*.js', '**/curriculum-core-*.js', '**/app-data-*.js'],
           navigateFallback: `${BASE}index.html`,
           navigateFallbackDenylist: [/^\/apk/, /^\/download/, /^\/api/],

@@ -103,7 +103,7 @@ function renderChemicalEquation(eq: string): React.ReactNode {
  * and suffixes (-ane, -ene) never flip order in Android/WebKit bidi layout.
  */
 const SCI_LTR_TOKEN_RE =
-  /((?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?|[<>≤≥≈]\s*[\d.]+(?:\s*(?:mg\/L|µg\/L|g\/mol|mol\/L|ppm|ppb|km|mL|L|M))?|-[0-9]?-?(?:ane|ene|yne|ol|al|one|oic acid|oate|amine|amide)\b|[A-Z][a-z]?(?:[₀-₉0-9]+)?(?:\([A-Z0-9a-z]+\))?[²³⁴]?[⁺⁻]+|Cr\((?:VI|III)\)(?:\s*≫\s*Cr\((?:VI|III)\))?|(?:BOD₅|BOD|COD|DO|UV-B|CFCs|NOₓ|SOₓ|VOCs|EDTA⁴⁻|H₂CO₃|H₂SO₄|HNO₃|HNO₂|CaCO₃|CO₂|SO₂|NO₂|O₃|N₂|O₂|H₂O|NaOH|PCC|KMnO₄|K₂Cr₂O₇|CₙH₂ₙ(?:[₊₋][₂2])?|\[A⁻\]|\[HA\]|\[H⁺\]))/g;
+  /(\((?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?\)|\((?:DO|BOD₅?|COD|CaCO₃|CO₂|O₃|EDTA|Speciation|Hardness|Coagulation|Eutrophication|Biomagnification|Phytoremediation|Chelation\/EDTA|H₂CO₃\s*\/\s*HCO₃⁻|HCO₃⁻\s*\/\s*CO₃²⁻)\)|(?:BOD₅?|BOD)\s*\/\s*COD(?:\s*[<>≤≥≈=]\s*[\d.]+)?|(?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?|[<>≤≥≈]\s*[\d.]+(?:\s*(?:mg\/L|µg\/L|g\/mol|mol\/L|ppm|ppb|km|mL|L|M))?|\b\d+-[a-z][a-z0-9-]*\b|-[0-9]?-?(?:ane|ene|yne|ol|al|one|oic acid|oate|amine|amide)\b|[A-Z][a-z]?(?:[₀-₉0-9]+)?(?:\([A-Z0-9a-z]+\))?[²³⁴]?[⁺⁻]+|Cr\((?:VI|III)\)(?:\s*≫\s*Cr\((?:VI|III)\))?|(?:BOD₅|BOD|COD|DO|UV-B|CFCs|NOₓ|SOₓ|VOCs|EDTA⁴⁻|H₂CO₃|H₂SO₄|HNO₃|HNO₂|CaCO₃|CO₂|SO₂|NO₂|O₃|N₂|O₂|H₂O|NaOH|PCC|KMnO₄|K₂Cr₂O₇|CₙH₂ₙ(?:[₊₋][₂2])?|\[A⁻\]|\[HA\]|\[H⁺\]))/g;
 
 function renderScienceBidiText(text: string): React.ReactNode {
   if (!text) return text;
@@ -111,7 +111,7 @@ function renderScienceBidiText(text: string): React.ReactNode {
   if (parts.length <= 1) return text;
   return parts.map((part, i) =>
     i % 2 === 1 ? (
-      <span key={i} dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+      <span key={i} dir="ltr" className="inline-block [unicode-bidi:isolate]">
         {part}
       </span>
     ) : (
@@ -121,26 +121,26 @@ function renderScienceBidiText(text: string): React.ReactNode {
 }
 
 function renderCalculatorStepAr(step: string): React.ReactNode {
-  // Split Arabic prose from LTR mathematical expressions (including n=, V=, M=, M₁V₁=, pH=, A=, %T=, 1 ppm=, etc.)
+  // Split Arabic prose from strictly non-Arabic LTR mathematical expressions so Arabic words
+  // NEVER enter a monospace or LTR span (prevents tofu boxes and mirrored operators).
   const mathExprRe =
-    /((?:[nVMAB]|V₁|M₁V₁|pH|pOH|%T|\[H⁺\]|1\s*ppm|\d+(?:\.\d+)?\s*(?:ppm|ppb|mL|mg\/L|mol\/L|M))\s*(?:[=≈]\s*[^،\n]+)?|\(\s*mg\/L[^)]+\)\s*\/[^=]+=\s*[^\s،\n]+(?:\s*[A-Za-z/]+)?|\d+(?:\.\d+)?\s*[/*×÷+\-]\s*\d+(?:\.\d+)?(?:\s*=\s*[\d.eE+\-]+(?:\s*[A-Za-z/%()]+)?)?)/g;
+    /((?:M₁\s*V₁\s*=\s*M₂\s*V₂|M₁V₁\s*=\s*M₂V₂|(?:V₁|M₁|M₂|V₂|[nVMAB]|pH|pOH|%T|\[H⁺\]|1\s*ppm)\s*[=≈]\s*[^\u0600-\u06FF،\n]+|\(\s*mg\/L[^)\u0600-\u06FF]*\)|\d+(?:\.\d+)?(?:e[+-]?\d+)?\s*(?:[/*×÷+\-]\s*\d+(?:\.\d+)?\s*)*(?:=\s*[\d.eE+\-]+\s*)?(?:mol\/L|mg\/L|µg\/L|g\/mol|ppm|ppb|mL|mol|L|M|%)(?:\s*\([^)\u0600-\u06FF]+\))?|\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?(?:\s*=\s*[\d.eE+\-]+(?:\s*(?:mol\/L|mg\/L|µg\/L|g\/mol|ppm|ppb|mL|mol|L|M))?)?))/g;
   const parts = step.split(mathExprRe);
   if (parts.length <= 1) {
     return (
-      <p key={step} dir="rtl" style={{ unicodeBidi: 'isolate' }}>
+      <p key={step} dir="rtl" className="font-arabic leading-relaxed [unicode-bidi:isolate]">
         {renderScienceBidiText(step)}
       </p>
     );
   }
   return (
-    <p key={step} className="leading-relaxed">
+    <p key={step} className="font-arabic leading-relaxed">
       {parts.map((part, idx) =>
-        idx % 2 === 1 && part.trim().length > 0 ? (
+        idx % 2 === 1 && part.trim().length > 0 && !/[\u0600-\u06FF]/.test(part) ? (
           <span
             key={idx}
             dir="ltr"
-            style={{ unicodeBidi: 'isolate' }}
-            className="inline-block font-mono text-[11px] sm:text-xs px-1.5 py-0.5 mx-0.5 rounded-lg bg-black/10 dark:bg-white/5"
+            className="inline-block [unicode-bidi:isolate] font-sans-en font-black text-[11px] sm:text-xs px-1.5 py-0.5 mx-0.5 rounded-lg bg-black/10 dark:bg-white/5 tabular-nums"
           >
             {part.trim()}
           </span>
@@ -447,15 +447,27 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Prefix</span>
-                    <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.prefix)}</span>
+                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.prefix) ? (
+                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.prefix)}</span>
+                    ) : (
+                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.prefix}</span>
+                    )}
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Parent Chain</span>
-                    <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.parent)}</span>
+                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.parent) ? (
+                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.parent)}</span>
+                    ) : (
+                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.parent}</span>
+                    )}
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
                     <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Suffix</span>
-                    <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.suffix)}</span>
+                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.suffix) ? (
+                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.suffix)}</span>
+                    ) : (
+                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.suffix}</span>
+                    )}
                   </div>
                 </div>
                 <p className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>

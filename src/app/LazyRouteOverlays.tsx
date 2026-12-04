@@ -1,46 +1,47 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { UserProfile, UserProgress, TargetLanguage } from '../types';
 import type { CefrLevelId, CefrStage, LessonNode, PhaseId, ProgressionState } from '../progression/types';
 import type { GuideMode } from '../utils/guideMode';
 import type { AppView } from './useAppNavigation';
 
 // Aggressive code splitting for secondary routes, heavy modals, and V10.2/V10.3 datasets
-const LessonRunner = lazy(() => import('../components/progression/LessonRunner').then((m) => ({ default: m.LessonRunner })));
-const LightningBlitzModal = lazy(() => import('../features/gamification/LightningBlitzModal').then((m) => ({ default: m.LightningBlitzModal })));
-const PlacementTestModal = lazy(() => import('../components/progression/PlacementTestModal').then((m) => ({ default: m.PlacementTestModal })));
-const PrivacyPolicyModal = lazy(() => import('../components/progression/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal })));
-const VoicePracticeView = lazy(() => import('../features/voice/VoicePracticeView').then((m) => ({ default: m.VoicePracticeView })));
-const FlashcardsView = lazy(() => import('../features/flashcards/FlashcardsView').then((m) => ({ default: m.FlashcardsView })));
-const CorporateBridgeView = lazy(() => import('../features/corporate/CorporateBridgeView').then((m) => ({ default: m.CorporateBridgeView })));
-const PreferencesView = lazy(() => import('../features/preferences/PreferencesView').then((m) => ({ default: m.PreferencesView })));
-const FeedbackModal = lazy(() => import('../components/FeedbackModal').then((m) => ({ default: m.FeedbackModal })));
-const LanguageSelectorModal = lazy(() => import('../components/LanguageSelectorModal').then((m) => ({ default: m.LanguageSelectorModal })));
-const AdminFeedbackView = lazy(() => import('../components/AdminFeedbackView').then((m) => ({ default: m.AdminFeedbackView })));
-const MaintenanceGuide = lazy(() => import('../features/maintenance/MaintenanceGuide').then((m) => ({ default: m.MaintenanceGuide })));
-const PronunciationRecorder = lazy(() => import('../features/voice/PronunciationRecorder').then((m) => ({ default: m.PronunciationRecorder })));
-const StudioDashboard = lazy(() => import('../features/studio/StudioDashboard').then((m) => ({ default: m.StudioDashboard })));
-const ClarifyingCoachView = lazy(() => import('../features/clarifying/ClarifyingCoachView').then((m) => ({ default: m.ClarifyingCoachView })));
-const LanguageGame = lazy(() => import('../pages/LanguageGame').then((m) => ({ default: m.LanguageGame })));
-const HackerTerminal = lazy(() => import('../components/story/HackerTerminal').then((m) => ({ default: m.HackerTerminal })));
-const StoryModeView = lazy(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
-const ZombieStoryView = lazy(() => import('../features/zombieStory/ZombieStoryView').then((m) => ({ default: m.ZombieStoryView })));
-const TeacherView = lazy(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
-const ExamPage = lazy(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
-const DictionaryView = lazy(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
-const LiveTranslatorModal = lazy(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
-const TravelScenariosModal = lazy(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
-const TravelSprintModal = lazy(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
-const WordBankModal = lazy(() => import('../components/WordBankModal').then((m) => ({ default: m.WordBankModal })));
-const QuranSanctuaryView = lazy(() => import('../features/quran/QuranSanctuaryView').then((m) => ({ default: m.QuranSanctuaryView })));
-const NahwAcademyView = lazy(() => import('../features/nahw/NahwAcademyView').then((m) => ({ default: m.NahwAcademyView })));
-const BukhariExplorerView = lazy(() => import('../features/hadith/BukhariExplorerView').then((m) => ({ default: m.BukhariExplorerView })));
-const LiteracyHubView = lazy(() => import('../features/literacy/LiteracyHubView').then((m) => ({ default: m.LiteracyHubView })));
-const SciencePlusView = lazy(() => import('../features/science/SciencePlusView').then((m) => ({ default: m.SciencePlusView })));
-const PrivacyPolicyView = lazy(() => import('../pages/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })));
+const LessonRunner = lazyWithRetry(() => import('../components/progression/LessonRunner').then((m) => ({ default: m.LessonRunner })));
+const LightningBlitzModal = lazyWithRetry(() => import('../features/gamification/LightningBlitzModal').then((m) => ({ default: m.LightningBlitzModal })));
+const PlacementTestModal = lazyWithRetry(() => import('../components/progression/PlacementTestModal').then((m) => ({ default: m.PlacementTestModal })));
+const PrivacyPolicyModal = lazyWithRetry(() => import('../components/progression/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal })));
+const VoicePracticeView = lazyWithRetry(() => import('../features/voice/VoicePracticeView').then((m) => ({ default: m.VoicePracticeView })));
+const FlashcardsView = lazyWithRetry(() => import('../features/flashcards/FlashcardsView').then((m) => ({ default: m.FlashcardsView })));
+const CorporateBridgeView = lazyWithRetry(() => import('../features/corporate/CorporateBridgeView').then((m) => ({ default: m.CorporateBridgeView })));
+const PreferencesView = lazyWithRetry(() => import('../features/preferences/PreferencesView').then((m) => ({ default: m.PreferencesView })));
+const FeedbackModal = lazyWithRetry(() => import('../components/FeedbackModal').then((m) => ({ default: m.FeedbackModal })));
+const LanguageSelectorModal = lazyWithRetry(() => import('../components/LanguageSelectorModal').then((m) => ({ default: m.LanguageSelectorModal })));
+const AdminFeedbackView = lazyWithRetry(() => import('../components/AdminFeedbackView').then((m) => ({ default: m.AdminFeedbackView })));
+const MaintenanceGuide = lazyWithRetry(() => import('../features/maintenance/MaintenanceGuide').then((m) => ({ default: m.MaintenanceGuide })));
+const PronunciationRecorder = lazyWithRetry(() => import('../features/voice/PronunciationRecorder').then((m) => ({ default: m.PronunciationRecorder })));
+const StudioDashboard = lazyWithRetry(() => import('../features/studio/StudioDashboard').then((m) => ({ default: m.StudioDashboard })));
+const ClarifyingCoachView = lazyWithRetry(() => import('../features/clarifying/ClarifyingCoachView').then((m) => ({ default: m.ClarifyingCoachView })));
+const LanguageGame = lazyWithRetry(() => import('../pages/LanguageGame').then((m) => ({ default: m.LanguageGame })));
+const HackerTerminal = lazyWithRetry(() => import('../components/story/HackerTerminal').then((m) => ({ default: m.HackerTerminal })));
+const StoryModeView = lazyWithRetry(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
+const ZombieStoryView = lazyWithRetry(() => import('../features/zombieStory/ZombieStoryView').then((m) => ({ default: m.ZombieStoryView })));
+const TeacherView = lazyWithRetry(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
+const ExamPage = lazyWithRetry(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
+const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
+const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
+const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
+const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
+const WordBankModal = lazyWithRetry(() => import('../components/WordBankModal').then((m) => ({ default: m.WordBankModal })));
+const QuranSanctuaryView = lazyWithRetry(() => import('../features/quran/QuranSanctuaryView').then((m) => ({ default: m.QuranSanctuaryView })));
+const NahwAcademyView = lazyWithRetry(() => import('../features/nahw/NahwAcademyView').then((m) => ({ default: m.NahwAcademyView })));
+const BukhariExplorerView = lazyWithRetry(() => import('../features/hadith/BukhariExplorerView').then((m) => ({ default: m.BukhariExplorerView })));
+const LiteracyHubView = lazyWithRetry(() => import('../features/literacy/LiteracyHubView').then((m) => ({ default: m.LiteracyHubView })));
+const SciencePlusView = lazyWithRetry(() => import('../features/science/SciencePlusView').then((m) => ({ default: m.SciencePlusView })));
+const PrivacyPolicyView = lazyWithRetry(() => import('../pages/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })));
 import { isChildProfile } from '../utils/ageProfile';
 
 /** Lightweight theme-aware inline skeleton — zero flash on lazy route transitions */

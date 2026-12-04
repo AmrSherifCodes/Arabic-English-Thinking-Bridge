@@ -579,14 +579,14 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                 {/* Ornamental Surah Header when a Surah begins on this page */}
                 {block.startsOnPage && block.surahMeta && (
                   <div className="space-y-2.5">
-                    <div className="quran-surah-ornament rounded-2xl px-4 py-2.5 text-center">
+                    <div className="quran-surah-ornament rounded-2xl px-4 pt-3 pb-4 text-center space-y-1">
                       <h2
-                        className="text-xl sm:text-2xl font-black"
+                        className="text-xl sm:text-2xl font-black leading-snug"
                         style={{ color: 'var(--qs-ink)', fontFamily: "'Amiri Quran', 'Amiri', serif" }}
                       >
                         سورة {block.surahMeta.nameAr}
                       </h2>
-                      <p className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
+                      <p className="text-[11px] font-bold leading-relaxed pb-0.5" style={{ color: 'var(--qs-ink-muted)' }}>
                         {block.surahMeta.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} · {formatAyahCountAr(block.surahMeta.ayahCount)}
                       </p>
                     </div>

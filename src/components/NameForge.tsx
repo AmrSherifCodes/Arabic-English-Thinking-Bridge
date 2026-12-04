@@ -259,7 +259,7 @@ export function NameForge({ onComplete }: NameForgeProps) {
                 {resolved.en}
               </div>
               <div className="flex justify-center">
-                <DualSpeedAudio text={resolved.en} showLabels={true} />
+                <DualSpeedAudio text={resolved.en} targetLang="en" showLabels={true} />
               </div>
               <button
                 onClick={startPuzzle}
@@ -324,7 +324,7 @@ export function NameForge({ onComplete }: NameForgeProps) {
                 "My name is {resolved.en}"
               </p>
               <div className="flex justify-center">
-                <DualSpeedAudio text={`My name is ${resolved.en}`} showLabels={true} />
+                <DualSpeedAudio text={`My name is ${resolved.en}`} targetLang="en" showLabels={true} />
               </div>
               <button
                 onClick={() => onComplete(resolved.en)}

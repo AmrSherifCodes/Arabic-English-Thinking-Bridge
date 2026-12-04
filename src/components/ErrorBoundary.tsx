@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import i18next from 'i18next';
+import { isChunkLoadError } from '../utils/lazyWithRetry';
 
 interface Props {
   children?: ReactNode;
@@ -54,6 +54,34 @@ export class ErrorBoundary extends Component<Props, State> {
       const isArabic =
         typeof document !== 'undefined' &&
         (document.documentElement.lang.startsWith('ar') || document.documentElement.dir === 'rtl');
+
+      if (isChunkLoadError(this.state.error)) {
+        return (
+          <div
+            className="min-h-[100dvh] bg-[var(--bg,#0A0E13)] text-[var(--ink,#EEF2F5)] flex flex-col items-center justify-center p-6 pt-safe pb-safe text-center font-arabic"
+            dir="rtl"
+            lang="ar"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="w-full max-w-sm rounded-3xl border border-[var(--border,#1E293B)] bg-[var(--surface,#111827)] p-6 shadow-2xl space-y-5">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-3xl">
+                🔄
+              </div>
+              <p className="text-base font-black leading-relaxed text-[var(--ink,#F8FAFC)]">
+                تم تحديث التطبيق أو لا يوجد اتصال — اضغط لإعادة التحميل
+              </p>
+              <button
+                type="button"
+                onClick={this.handleReload}
+                className="w-full min-h-[48px] px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm transition shadow-lg active:scale-95 cursor-pointer"
+              >
+                تحديث الصفحة
+              </button>
+            </div>
+          </div>
+        );
+      }
 
       return (
         <div

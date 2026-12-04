@@ -222,8 +222,8 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
             <span className="hidden sm:inline">{activeStage ? 'المراحل' : 'رجوع'}</span>
           </button>
 
-          <div className="min-w-0 flex-1 text-center px-1">
-            <h1 className="text-sm sm:text-lg font-black leading-tight whitespace-nowrap truncate" style={{ color: 'var(--ink)' }}>
+          <div className="min-w-0 flex-1 text-center px-0.5">
+            <h1 className="text-[13px] sm:text-lg font-black leading-tight whitespace-nowrap" style={{ color: 'var(--ink)' }}>
               {literacyMode === 'kg' ? (
                 <>
                   <span className="sm:hidden">ركن كي جي</span>
