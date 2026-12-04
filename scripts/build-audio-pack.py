@@ -120,11 +120,29 @@ def scan_custom_overrides() -> Dict[str, str]:
     return custom_map
 
 
-async def synthesize_clip(text: str, voice: str, out_path: Path) -> None:
+async def synthesize_clip(text: str, voice: str, out_path: Path, sem: asyncio.Semaphore) -> bool:
     import edge_tts  # type: ignore
 
-    communicate = edge_tts.Communicate(text=text, voice=voice)
-    await communicate.save(str(out_path))
+    tmp_path = out_path.with_suffix(".mp3.tmp")
+    async with sem:
+        for attempt in range(3):
+            try:
+                communicate = edge_tts.Communicate(text=text, voice=voice)
+                await asyncio.wait_for(communicate.save(str(tmp_path)), timeout=25)
+                if tmp_path.exists() and tmp_path.stat().st_size > 0:
+                    tmp_path.replace(out_path)
+                    return True
+            except Exception as exc:
+                if attempt == 2:
+                    print(f"[audio-pack] WARN failed '{text[:40]}': {exc}")
+                await asyncio.sleep(0.6 * (attempt + 1))
+            finally:
+                if tmp_path.exists():
+                    try:
+                        tmp_path.unlink()
+                    except OSError:
+                        pass
+    return False
 
 
 async def build_pack(dry_run: bool = False) -> None:
@@ -143,22 +161,21 @@ async def build_pack(dry_run: bool = False) -> None:
 
     ar_manifest: Dict[str, str] = {}
     en_manifest: Dict[str, str] = {}
+    sem = asyncio.Semaphore(6)
 
-    for phrase in ar_list:
+    async def process_item(phrase: str, lang: str, voice: str, target_dir: Path, manifest_bucket: Dict[str, str]) -> None:
         key = normalize_key(phrase)
-        fname = clip_filename("ar", key)
-        out_file = AR_DIR / fname
-        if not out_file.exists():
-            await synthesize_clip(phrase, AR_VOICE, out_file)
-        ar_manifest[key] = f"/audio/ar/{fname}"
+        fname = clip_filename(lang, key)
+        out_file = target_dir / fname
+        ok = True
+        if not out_file.exists() or out_file.stat().st_size == 0:
+            ok = await synthesize_clip(phrase, voice, out_file, sem)
+        if ok and out_file.exists() and out_file.stat().st_size > 0:
+            manifest_bucket[key] = f"/audio/{lang}/{fname}"
 
-    for phrase in en_list:
-        key = normalize_key(phrase)
-        fname = clip_filename("en", key)
-        out_file = EN_DIR / fname
-        if not out_file.exists():
-            await synthesize_clip(phrase, EN_VOICE, out_file)
-        en_manifest[key] = f"/audio/en/{fname}"
+    tasks = [process_item(p, "ar", AR_VOICE, AR_DIR, ar_manifest) for p in ar_list]
+    tasks += [process_item(p, "en", EN_VOICE, EN_DIR, en_manifest) for p in en_list]
+    await asyncio.gather(*tasks)
 
     manifest = {
         "version": 1,
