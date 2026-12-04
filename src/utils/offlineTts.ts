@@ -55,6 +55,7 @@ const STRICT_LANG_MAP: Record<string, string> = {
   hi: 'hi-IN',
   el: 'el-GR',
   he: 'he-IL',
+  nl: 'nl-NL',
 };
 
 const LANGUAGE_NAME_AR: Record<string, string> = {
@@ -73,6 +74,7 @@ const LANGUAGE_NAME_AR: Record<string, string> = {
   hi: 'الهندي',
   el: 'اليوناني',
   he: 'العبري',
+  nl: 'الهولندي',
 };
 
 const LANGUAGE_NAME_EN: Record<string, string> = {
@@ -91,6 +93,7 @@ const LANGUAGE_NAME_EN: Record<string, string> = {
   hi: 'Hindi',
   el: 'Greek',
   he: 'Hebrew',
+  nl: 'Dutch',
 };
 
 let cachedVoices: SpeechSynthesisVoice[] = [];

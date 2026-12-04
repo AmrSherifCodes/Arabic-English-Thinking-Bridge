@@ -285,6 +285,17 @@ export const SOURCE_LANGUAGES: Record<SourceLanguage, LanguageMeta> = {
     descriptionAr: 'من التركية إلى الإنجليزية',
     badge: 'Beta'
   },
+  nl: {
+    code: 'nl',
+    nameEn: 'Dutch',
+    nameNative: 'Nederlands',
+    nameAr: 'الهولندية',
+    flag: '🇳🇱',
+    direction: 'ltr',
+    descriptionEn: 'I currently think in Dutch',
+    descriptionAr: 'أفكر حالياً بالهولندية',
+    badge: 'Beta'
+  },
   he: {
     code: 'he',
     nameEn: 'Hebrew',
@@ -452,6 +463,17 @@ export const TARGET_LANGUAGE_META: Record<TargetLanguage, LanguageMeta> = {
     descriptionEn: 'Learn Hebrew grammar and phrasing',
     descriptionAr: 'تعلم قواعد وتراكيب اللغة العبرية',
     badge: 'جديد'
+  },
+  nl: {
+    code: 'nl',
+    nameEn: 'Dutch',
+    nameNative: 'Nederlands',
+    nameAr: 'الهولندية',
+    flag: '🇳🇱',
+    direction: 'ltr',
+    descriptionEn: 'Learn Dutch syntax and everyday phrasing',
+    descriptionAr: 'تعلم التراكيب الهولندية للمحادثات اليومية',
+    badge: 'جديد'
   }
 };
 
@@ -470,6 +492,7 @@ export const TARGET_LANGUAGES: LanguageConfig[] = [
   { code: 'it', nameEn: 'Italian', nameAr: 'الإيطالية', flag: '🇮🇹', defaultVoice: 'it-IT-IsabellaNeural' },
   { code: 'el', nameEn: 'Greek', nameAr: 'اليونانية', flag: '🇬🇷', defaultVoice: 'el-GR-NestorasNeural' },
   { code: 'he', nameEn: 'Hebrew', nameAr: 'العبرية', flag: 'PS', defaultVoice: 'he-IL-AvriNeural' },
+  { code: 'nl', nameEn: 'Dutch', nameAr: 'الهولندية', flag: '🇳🇱', defaultVoice: 'nl-NL-MaartenNeural' },
 ];
 
 export const TARGET_LANGUAGE_LOCALES: Record<TargetLanguage, string> = {
@@ -487,6 +510,7 @@ export const TARGET_LANGUAGE_LOCALES: Record<TargetLanguage, string> = {
   el: 'el-GR',
   tr: 'tr-TR',
   he: 'he-IL',
+  nl: 'nl-NL',
 };
 
 export const ARABIC_DIALECT_VOICES: Record<string, string> = {

@@ -25,9 +25,10 @@ export type SourceLanguage =
   | 'it'
   | 'el'
   | 'tr'
-  | 'he';
+  | 'he'
+  | 'nl';
 
-export type TargetLanguage = 'ar' | 'en' | 'de' | 'ja' | 'es' | 'fr' | 'zh' | 'hi' | 'ru' | 'pt' | 'it' | 'el' | 'tr' | 'he';
+export type TargetLanguage = 'ar' | 'en' | 'de' | 'ja' | 'es' | 'fr' | 'zh' | 'hi' | 'ru' | 'pt' | 'it' | 'el' | 'tr' | 'he' | 'nl';
 
 export interface LanguagePair {
   source: SourceLanguage;

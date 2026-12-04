@@ -34,6 +34,50 @@ public class AppUpdaterPlugin extends Plugin {
     private BroadcastReceiver activeReceiver = null;
 
     @PluginMethod
+    public void isOnWifi(PluginCall call) {
+        Context ctx = getContext();
+        if (ctx == null) {
+            call.reject("Android context unavailable.");
+            return;
+        }
+        
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                JSObject result = new JSObject();
+                result.put("isWifi", false);
+                call.resolve(result);
+                return;
+            }
+            android.net.Network network = cm.getActiveNetwork();
+            if (network == null) {
+                JSObject result = new JSObject();
+                result.put("isWifi", false);
+                call.resolve(result);
+                return;
+            }
+            android.net.NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
+            if (capabilities == null) {
+                JSObject result = new JSObject();
+                result.put("isWifi", false);
+                call.resolve(result);
+                return;
+            }
+            
+            boolean isWifi = capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || 
+                             capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+                             
+            JSObject result = new JSObject();
+            result.put("isWifi", isWifi);
+            call.resolve(result);
+        } catch (Exception ex) {
+            JSObject result = new JSObject();
+            result.put("isWifi", false);
+            call.resolve(result);
+        }
+    }
+
+    @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         String apkUrl = call.getString("apkUrl", "").trim();
         String version = call.getString("version", "latest").replaceAll("[^0-9A-Za-z._-]", "");

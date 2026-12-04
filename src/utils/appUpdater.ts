@@ -45,9 +45,10 @@ interface NativeAppUpdaterPlugin {
     version: string;
     expectedSha256?: string;
   }): Promise<{ status: string; needsInstallPermission?: boolean; message?: string }>;
+  isOnWifi(): Promise<{ isWifi: boolean }>;
 }
 
-const NativeAppUpdater = registerPlugin<NativeAppUpdaterPlugin>('AppUpdater');
+export const NativeAppUpdater = registerPlugin<NativeAppUpdaterPlugin>('AppUpdater');
 
 function getDefaultStorage(): Storage | null {
   try {
