@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2 } from 'lucide-react';
 import { TabTutorialModal } from '../../components/TabTutorialModal';
 import { CATEGORY_LABELS, CATEGORY_LABELS_AR, PreferenceCategory } from './settingsSchema';
 import { usePreferences } from './usePreferences';
@@ -15,6 +15,14 @@ import { SupportModal } from '../../components/SupportModal';
 import { useThemeStore } from '../gamification/themeStore';
 import { usePwaInstall } from '../../hooks/usePWAInstall';
 import { haptics, setHapticsEnabled } from '../../utils/haptics';
+import {
+  ARABIC_VOICE_PREVIEW_TEXT,
+  normalizeArabicVoiceId,
+  setSelectedArabicVoice,
+  speakWithEngine,
+  type ArabicVoiceId,
+} from '../../utils/speechEngine';
+import { unlockAudio } from '../../utils/audio';
 import type { HighSchoolTrack } from './usePreferences';
 import './preferences.css';
 
@@ -61,6 +69,39 @@ export function PreferencesView({
   const [customGeminiKey, setCustomGeminiKey] = useState<string>(() => getUserGeminiKey());
   const [isTestingKey, setIsTestingKey] = useState(false);
   const [testResult, setTestResult] = useState<{ status: 'success' | 'error'; msg: string } | null>(null);
+  const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
+
+  const selectedArabicVoice: ArabicVoiceId = normalizeArabicVoiceId(values.arabicVoice);
+
+  const handleSelectArabicVoice = (voice: ArabicVoiceId) => {
+    haptics.tap();
+    setSelectedArabicVoice(voice);
+    set('arabicVoice', voice);
+    set('voiceModel', voice === 'male' ? 'ar-EG-ShakirNeural' : 'ar-EG-SalmaNeural');
+    onToast?.(
+      isArabic
+        ? voice === 'male'
+          ? '🎙️ تم اختيار صوت شاكر (مصري)'
+          : '🎙️ تم اختيار صوت سلمى (مصري — افتراضي)'
+        : voice === 'male'
+          ? '🎙️ Switched Arabic voice to Shakir (Egyptian)'
+          : '🎙️ Switched Arabic voice to Salma (Egyptian — Default)'
+    );
+  };
+
+  const handlePreviewArabicVoice = () => {
+    haptics.tap();
+    unlockAudio();
+    setIsPreviewingVoice(true);
+    void speakWithEngine({
+      text: ARABIC_VOICE_PREVIEW_TEXT,
+      lang: 'ar-EG',
+      arabicVoice: selectedArabicVoice,
+      rate: typeof values.speechRate === 'number' ? values.speechRate : 1.0,
+      onEnd: () => setIsPreviewingVoice(false),
+      onError: () => setIsPreviewingVoice(false),
+    });
+  };
 
   const handleThemeChange = (newTheme: 'midnight-navy' | 'amoled-obsidian') => {
     selectTheme(newTheme);
@@ -548,6 +589,57 @@ export function PreferencesView({
               {isArabic ? CATEGORY_LABELS_AR[cat] : CATEGORY_LABELS[cat]}
             </h2>
             <div className="pref-section__fields">
+              {cat === 'audio' && (
+                <div
+                  data-testid="arabic-voice-selector"
+                  className="p-3.5 rounded-2xl bg-surface-2 border border-border space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-text">
+                      {isArabic ? 'الصوت العربي (المصري)' : 'Arabic Voice (Egyptian)'}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="arabic-voice-preview"
+                      onClick={handlePreviewArabicVoice}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-surface border border-border hover:border-success text-text font-black text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+                    >
+                      <Volume2 size={14} className={isPreviewingVoice ? 'text-success animate-pulse' : 'text-primary'} />
+                      <span>{isArabic ? 'جرّب الصوت' : 'Preview Voice'}</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={isArabic ? 'الصوت العربي (المصري)' : 'Arabic Voice (Egyptian)'}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selectedArabicVoice === 'female'}
+                      data-testid="arabic-voice-female"
+                      onClick={() => handleSelectArabicVoice('female')}
+                      className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        selectedArabicVoice === 'female'
+                          ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
+                          : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
+                      }`}
+                    >
+                      <span>{isArabic ? 'سلمى (مصري — افتراضي)' : 'Salma (Egyptian — Default)'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selectedArabicVoice === 'male'}
+                      data-testid="arabic-voice-male"
+                      onClick={() => handleSelectArabicVoice('male')}
+                      className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        selectedArabicVoice === 'male'
+                          ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
+                          : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
+                      }`}
+                    >
+                      <span>{isArabic ? 'شاكر (مصري)' : 'Shakir (Egyptian)'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
               {fields.map((f) => {
                 const effectiveValue =
                   f.id === 'dialect' && profile?.dialect

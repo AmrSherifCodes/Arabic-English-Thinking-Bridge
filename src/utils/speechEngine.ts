@@ -16,6 +16,12 @@
  *         - Lets an opt-in offline WASM neural TTS pack plug in without touching UI
  */
 
+export type ArabicVoiceId = 'female' | 'male';
+
+export const ARABIC_VOICE_STORAGE_KEY = 'tb.arabicVoice.v1';
+export const ARABIC_VOICE_PREVIEW_TEXT =
+  'أهلاً بيك في فكّر إنجليزي! الصوت شغال بوضوح وبدون إنترنت';
+
 export interface SpeechRequest {
   text: string;
   lang?: string;
@@ -23,6 +29,7 @@ export interface SpeechRequest {
   pitch?: number;
   preferredVoiceName?: string;
   clipKey?: string;
+  arabicVoice?: ArabicVoiceId;
   onStart?: () => void;
   onEnd?: () => void;
   onError?: (reason: string) => void;
@@ -36,10 +43,15 @@ export interface SpeechProvider {
   stop?: () => void;
 }
 
+export interface ArabicVoiceBuckets {
+  female: Record<string, string>;
+  male: Record<string, string>;
+}
+
 export interface AudioManifest {
   version: number;
   custom: Record<string, string>;
-  ar: Record<string, string>;
+  ar: ArabicVoiceBuckets | Record<string, string>;
   en: Record<string, string>;
   [lang: string]: unknown;
 }
@@ -51,9 +63,9 @@ export interface SpeechEngineEnv {
 }
 
 const EMPTY_MANIFEST: AudioManifest = {
-  version: 1,
+  version: 2,
   custom: {},
-  ar: {},
+  ar: { female: {}, male: {} },
   en: {},
 };
 
@@ -61,6 +73,43 @@ const customProviders: SpeechProvider[] = [];
 let cachedManifest: AudioManifest | null = null;
 let manifestPromise: Promise<AudioManifest> | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+
+export function normalizeArabicVoiceId(raw: unknown): ArabicVoiceId {
+  if (typeof raw !== 'string') return 'female';
+  const lowered = raw.trim().toLowerCase();
+  if (lowered === 'male' || lowered.includes('shakir')) return 'male';
+  return 'female';
+}
+
+export function getSelectedArabicVoice(): ArabicVoiceId {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const direct = localStorage.getItem(ARABIC_VOICE_STORAGE_KEY);
+      if (direct) return normalizeArabicVoiceId(direct);
+
+      const prefsRaw = localStorage.getItem('tb.preferences.v1');
+      if (prefsRaw) {
+        const parsed = JSON.parse(prefsRaw) as Record<string, unknown>;
+        if (parsed.arabicVoice) return normalizeArabicVoiceId(parsed.arabicVoice);
+        if (parsed.voiceModel) return normalizeArabicVoiceId(parsed.voiceModel);
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'female';
+}
+
+export function setSelectedArabicVoice(voice: ArabicVoiceId): void {
+  const normalized = normalizeArabicVoiceId(voice);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ARABIC_VOICE_STORAGE_KEY, normalized);
+    }
+  } catch {
+    // Ignore storage quota/access errors
+  }
+}
 
 /**
  * Normalizes text into a deterministic lookup key for manifest matching.
@@ -166,14 +215,16 @@ export async function loadAudioManifest(fetchImpl?: typeof fetch): Promise<Audio
 
 /**
  * Resolves the best audio clip URL from the manifest:
- * 1. `custom` overrides (exact key or normalized text)
- * 2. Language bucket (`ar`, `en`, etc.)
+ * 1. `manifest.custom[key]` (human recordings always override neural clips)
+ * 2. For Arabic (`ar`): `manifest.ar[selectedVoice][key]` -> `manifest.ar.female[key]` (or legacy flat `manifest.ar[key]`)
+ * 3. For other languages: `manifest[baseLang][key]`
  */
 export function resolveManifestClipUrl(
   manifest: AudioManifest,
   text: string,
   lang: string,
-  clipKey?: string
+  clipKey?: string,
+  arabicVoice?: ArabicVoiceId
 ): string | null {
   const candidates = [
     clipKey?.trim(),
@@ -191,6 +242,49 @@ export function resolveManifestClipUrl(
 
   // Priority 2: language-specific pre-baked neural clips
   const baseLang = getBaseLang(lang);
+  if (baseLang === 'ar') {
+    const arBucket = manifest.ar;
+    if (arBucket && typeof arBucket === 'object') {
+      const maybeDual = arBucket as Partial<ArabicVoiceBuckets>;
+      const hasDualBuckets =
+        (maybeDual.female && typeof maybeDual.female === 'object') ||
+        (maybeDual.male && typeof maybeDual.male === 'object');
+
+      if (hasDualBuckets) {
+        const selected = arabicVoice ? normalizeArabicVoiceId(arabicVoice) : getSelectedArabicVoice();
+        const primaryBucket = maybeDual[selected];
+        if (primaryBucket && typeof primaryBucket === 'object') {
+          for (const key of candidates) {
+            const hit = primaryBucket[key];
+            if (typeof hit === 'string' && hit.trim()) {
+              return hit.trim();
+            }
+          }
+        }
+        // Fallback to female (default) bucket if selected voice clip is absent
+        if (selected !== 'female' && maybeDual.female && typeof maybeDual.female === 'object') {
+          for (const key of candidates) {
+            const hit = maybeDual.female[key];
+            if (typeof hit === 'string' && hit.trim()) {
+              return hit.trim();
+            }
+          }
+        }
+        return null;
+      }
+
+      // Legacy flat `manifest.ar` support
+      const flatAr = arBucket as Record<string, string>;
+      for (const key of candidates) {
+        const hit = flatAr[key];
+        if (typeof hit === 'string' && hit.trim()) {
+          return hit.trim();
+        }
+      }
+    }
+    return null;
+  }
+
   const langBucket = manifest[baseLang];
   if (langBucket && typeof langBucket === 'object') {
     const record = langBucket as Record<string, string>;
@@ -443,7 +537,13 @@ export async function speakWithEngine(
 
   // Tier 1: Pre-baked Neural & Custom Human Clips
   const manifest = await loadAudioManifest(env.fetchImpl);
-  const clipUrl = resolveManifestClipUrl(manifest, cleanText, locale, req.clipKey);
+  const clipUrl = resolveManifestClipUrl(
+    manifest,
+    cleanText,
+    locale,
+    req.clipKey,
+    req.arabicVoice
+  );
   if (clipUrl) {
     const played = await playTier1Clip(clipUrl, normalizedReq, env);
     if (played) return true;

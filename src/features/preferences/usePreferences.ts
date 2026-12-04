@@ -3,6 +3,12 @@ import { SETTINGS_SCHEMA, PreferenceField } from './settingsSchema';
 import type { LanguageCode, FocusArea, LearningStyle } from '../../progression/profileMatcherEngine';
 import type { CEFRLevel } from '../../progression/cefrSorter';
 import { isHapticsEnabled, setHapticsEnabled } from '../../utils/haptics';
+import {
+  getSelectedArabicVoice,
+  normalizeArabicVoiceId,
+  setSelectedArabicVoice,
+  type ArabicVoiceId,
+} from '../../utils/speechEngine';
 
 export type PedagogicalStage =
   | 'kg_kids'
@@ -40,6 +46,8 @@ export interface ExtendedPreferences {
   age: number;
   computedStage: PedagogicalStage;
   highSchoolTrack?: HighSchoolTrack;
+  arabicVoice: ArabicVoiceId;
+  voiceModel: string;
 }
 
 const DEFAULT_EXTENDED_PREFS: ExtendedPreferences = {
@@ -55,6 +63,8 @@ const DEFAULT_EXTENDED_PREFS: ExtendedPreferences = {
   age: 22,
   computedStage: 'everyday_street',
   highSchoolTrack: 'thanawiya',
+  arabicVoice: 'female',
+  voiceModel: 'ar-EG-SalmaNeural',
 };
 
 function defaults(): PreferenceMap {
@@ -65,6 +75,10 @@ function defaults(): PreferenceMap {
 function load(): PreferenceMap {
   const d = defaults();
   try {
+    const storedArabicVoice = getSelectedArabicVoice();
+    d.arabicVoice = storedArabicVoice;
+    d.voiceModel = storedArabicVoice === 'male' ? 'ar-EG-ShakirNeural' : 'ar-EG-SalmaNeural';
+
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return d;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -83,6 +97,15 @@ function load(): PreferenceMap {
     if (typeof parsed.isStudent === 'boolean') d.isStudent = parsed.isStudent;
     if (typeof parsed.age === 'number') d.age = parsed.age;
     if (typeof parsed.highSchoolTrack === 'string') d.highSchoolTrack = parsed.highSchoolTrack;
+    if (typeof parsed.arabicVoice === 'string') {
+      const normalized = normalizeArabicVoiceId(parsed.arabicVoice);
+      d.arabicVoice = normalized;
+      d.voiceModel = normalized === 'male' ? 'ar-EG-ShakirNeural' : 'ar-EG-SalmaNeural';
+    } else if (typeof parsed.voiceModel === 'string') {
+      const normalized = normalizeArabicVoiceId(parsed.voiceModel);
+      d.arabicVoice = normalized;
+      d.voiceModel = normalized === 'male' ? 'ar-EG-ShakirNeural' : 'ar-EG-SalmaNeural';
+    }
     const computed = computePedagogicalStage(
       typeof d.age === 'number' ? d.age : 22,
       d.isStudent === true
@@ -113,6 +136,9 @@ export function usePreferences() {
       }
       if (typeof values.hapticsEnabled === 'boolean') {
         setHapticsEnabled(values.hapticsEnabled);
+      }
+      if (typeof values.arabicVoice === 'string') {
+        setSelectedArabicVoice(normalizeArabicVoiceId(values.arabicVoice));
       }
     } catch {
       /* quota */

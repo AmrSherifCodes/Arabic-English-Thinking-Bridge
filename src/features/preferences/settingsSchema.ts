@@ -57,18 +57,6 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     ],
   },
   {
-    id: 'voiceModel',
-    type: 'select',
-    category: 'audio',
-    labelKey: 'Arabic Voice (Egyptian)',
-    labelAr: 'الصوت العربي (المصري)',
-    default: 'ar-EG-SalmaNeural',
-    options: [
-      { label: 'Egyptian Arabic — Salma (Neural)', labelAr: 'عربي مصري — سلمى (طبيعي)', value: 'ar-EG-SalmaNeural' },
-      { label: 'Saudi Arabic — Hamed (Neural)', labelAr: 'عربي سعودي — حامد (طبيعي)', value: 'ar-SA-HamedNeural' },
-    ],
-  },
-  {
     id: 'speechRate',
     type: 'slider',
     category: 'audio',

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { speakText, stopUnifiedTts } from '../../utils/offlineTts';
+import { stopUnifiedTts } from '../../utils/offlineTts';
+import { speakWithEngine, stopSpeech } from '../../utils/speechEngine';
 import { unlockAudio } from '../../utils/audio';
 import type { LiteracyAudioItem } from './types';
 
@@ -17,6 +18,7 @@ export function stopLiteracyAudio(): void {
     }
     activeHtmlAudio = null;
   }
+  stopSpeech();
   void stopUnifiedTts();
 }
 
@@ -69,11 +71,13 @@ export async function playLiteracyAudio(
     return false;
   }
 
-  const lang = mode === 'coach' ? 'ar-EG' : 'ar-SA';
-  const rate = mode === 'coach' ? 0.9 : 0.85;
+  const lang = mode === 'coach' ? 'ar-EG' : 'ar-EG';
+  const rate = mode === 'coach' ? 0.95 : 0.9;
 
-  return speakText(cleanText, lang, rate, {
-    isArabic: true,
+  return speakWithEngine({
+    text: cleanText,
+    lang,
+    rate,
     onEnd,
   });
 }
