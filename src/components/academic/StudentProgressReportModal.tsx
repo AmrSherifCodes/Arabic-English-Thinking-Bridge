@@ -87,8 +87,8 @@ export const StudentProgressReportModal: React.FC<StudentProgressReportModalProp
   const handleShare = async () => {
     setSharing(true);
     const summaryText = isArabic
-      ? `تقرير إنجاز الطالب (${displayName}) — جسر التفكير v14.0.0\nاللقب: ${report.titleDef.badge} ${report.titleDef.nameAr}\nCEFR: ${report.cefrLabel} | مستويات الإنجليزية: ${report.enCompleted}/10 (${report.enStars}⭐)\nالمصحف: ${report.mushaf.reviewedPagesCount} صفحة مراجعة · ${report.mushaf.masteredCount} آية متقنة\nعلوم+: ${report.scienceExplored}/14 عائلة عضوية · ${report.scienceEnvDone}/4 محاور بيئية\nالسلسلة اليومية: ${report.streakDays} يوم`
-      : `Student Progress Report (${displayName}) — Thinking Bridge v14.0.0\nTitle: ${report.titleDef.badge} ${report.titleDef.nameEn}\nCEFR: ${report.cefrLabel} | English Levels: ${report.enCompleted}/10 (${report.enStars}⭐)\nMushaf: ${report.mushaf.reviewedPagesCount} pages reviewed · ${report.mushaf.masteredCount} mastered ayahs\nScience+: ${report.scienceExplored}/14 organic families · ${report.scienceEnvDone}/4 env modules\nStreak: ${report.streakDays} days`;
+      ? `تقرير إنجاز الطالب (${displayName}) — جسر التفكير v14.1.0\nاللقب: ${report.titleDef.badge} ${report.titleDef.nameAr}\nCEFR: ${report.cefrLabel} | مستويات الإنجليزية: ${report.enCompleted}/10 (${report.enStars}⭐)\nالمصحف: ${report.mushaf.reviewedPagesCount} صفحة مراجعة · ${report.mushaf.masteredCount} آية متقنة\nعلوم+: ${report.scienceExplored}/14 عائلة عضوية · ${report.scienceEnvDone}/4 محاور بيئية\nالسلسلة اليومية: ${report.streakDays} يوم`
+      : `Student Progress Report (${displayName}) — Thinking Bridge v14.1.0\nTitle: ${report.titleDef.badge} ${report.titleDef.nameEn}\nCEFR: ${report.cefrLabel} | English Levels: ${report.enCompleted}/10 (${report.enStars}⭐)\nMushaf: ${report.mushaf.reviewedPagesCount} pages reviewed · ${report.mushaf.masteredCount} mastered ayahs\nScience+: ${report.scienceExplored}/14 organic families · ${report.scienceEnvDone}/4 env modules\nStreak: ${report.streakDays} days`;
 
     try {
       if (Capacitor.isNativePlatform()) {
@@ -154,7 +154,7 @@ export const StudentProgressReportModal: React.FC<StudentProgressReportModalProp
             </span>
             <h3 className="text-lg font-black">{displayName}</h3>
             <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-              Thinking Bridge v14.0.0 · {new Date().toLocaleDateString()}
+              Thinking Bridge v14.1.0 · {new Date().toLocaleDateString()}
             </p>
           </div>
           <div className="text-center px-3 py-2 rounded-2xl border" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)' }}>

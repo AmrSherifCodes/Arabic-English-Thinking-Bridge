@@ -2,7 +2,7 @@ export const ERROR_LOG_STORAGE_KEY = 'tb.errorLog.v1';
 export const ERROR_PROMPT_DISMISSED_KEY = 'tb.errorLog.dismissedId.v1';
 export const ERROR_LOG_UPDATED_EVENT = 'tb:error-log-updated';
 export const MAX_ERROR_LOG_ENTRIES = 15;
-export const APP_VERSION = '14.0.0';
+export const APP_VERSION = '14.1.0';
 
 export type ErrorSource =
   | 'react'

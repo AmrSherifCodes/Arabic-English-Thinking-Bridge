@@ -1,11 +1,11 @@
 {
-  "version": "14.0.0",
-  "versionCode": 14000,
-  "releaseDate": "2026-12-03",
-  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.0.0/ThinkingBridge-v14.0.0.apk",
-  "apkSizeBytes": 40268306,
-  "apkSizeMb": "38.40",
-  "apkSha256": "2D6959342AAA86680BDA436684FC68F8DF0ADA8A9F56585C59FCDC33F9995430",
-  "notesAr": "v14.0.0 (إصدار الروح والأكاديمية): طريق لغوي متكامل من ٤ مراحل بـ ٥ لغات مع 10 مستويات إنجليزي متكاملة وتقييم نجوم، مصحف المدينة ٦٠٤ صفحة بنظام الحفظ والتظليل، قسم علوم+ (كيمياء عضوية وبيئية وحاسبات)، استوديو كي جي ومحو الأمية، أهداف يومية وأسبوعية ومتجر العملات.",
-  "notesEn": "v14.0.0 (The Soul & Academy Release): Architected 4-stage cognitive path across 5 languages with 10 complete English levels & star grading, authentic 604-page Madani Mushaf with inline Hifz highlighting & masking, Science+ Organic & Environmental Chemistry studio, KG & Adult Literacy tracing, daily/weekly goals, and coin storefront."
+  "version": "14.1.0",
+  "versionCode": 14001,
+  "releaseDate": "2026-12-04",
+  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk",
+  "apkSizeBytes": 44225816,
+  "apkSizeMb": "42.18",
+  "apkSha256": "5A8961ECA0B9E546BB15BFEF5E9D9BE52E2D1B425FE41F025C24A03482B3CCF9",
+  "notesAr": "v14.1.0 (إصدار أندرويد الأصلي والصوت العصبي): 249 مقطع صوتي عصبي بالعامية المصرية والإنجليزية مدمج أوفلاين، قوائم سفلية واهتزازات أصلية لأندرويد، تقليب صفحات المصحف بالسحب يمين/يسار (RTL)، زر الخروج لكروم من متصفح تيك توك، وتعافي تلقائي من الكاش القديم.",
+  "notesEn": "v14.1.0 (Android Native & Neural Voice Release): 249 bundled offline Egyptian Arabic & English neural MP3 clips, native Android bottom sheets & haptics, Mushaf RTL swipe navigation, TikTok in-app browser Chrome escape hatch, and stale-chunk auto-recovery."
 }

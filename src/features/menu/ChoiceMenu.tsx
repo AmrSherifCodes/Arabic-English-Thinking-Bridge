@@ -326,10 +326,10 @@ export function ChoiceMenu({
 
         {/* 6. Download App Button */}
         <a
-          href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v9.0.0/ThinkingBridge-v9.0.0.apk"
-          download="ThinkingBridge-v9.0.0.apk"
+          href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk"
+          download="ThinkingBridge-v14.1.0.apk"
           className="menu__download-btn"
-          aria-label={isArabic ? 'تحميل تطبيق الأندرويد V9 (v9.0.0)' : 'Download Android APK V9 (v9.0.0)'}
+          aria-label={isArabic ? 'تحميل تطبيق الأندرويد (v14.1.0)' : 'Download Android APK (v14.1.0)'}
         >
           <div className="menu__download-info">
             <Download className="menu__download-icon" />
@@ -339,12 +339,12 @@ export function ChoiceMenu({
               </span>
               <span className="menu__download-sub">
                 {isArabic
-                  ? 'يعمل 100% بدون إنترنت · 42.7 MB'
-                  : '100% Offline Signed APK · 42.7 MB'}
+                  ? 'يعمل 100% بدون إنترنت · صوت عصبي مدمج'
+                  : '100% Offline Signed APK · Bundled Neural Voice'}
               </span>
             </div>
           </div>
-          <span className="menu__download-badge">V6 · v6.0.0</span>
+          <span className="menu__download-badge">v14.1.0</span>
         </a>
 
         {/* 7. Two-line Footer + Socials */}

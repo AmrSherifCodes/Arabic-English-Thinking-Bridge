@@ -1,3 +1,26 @@
+# جسر التفكير — Thinking Bridge v14.1.0 (Android Native & Neural Voice Release)
+
+**التحميل المباشر / Live Web PWA:** https://tb-eg.vercel.app
+**Android APK:** `ThinkingBridge-v14.1.0.apk` (42.18 MB / `versionCode 14001`)
+**Download URL:** https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk
+**SHA-256:** `5A8961ECA0B9E546BB15BFEF5E9D9BE52E2D1B425FE41F025C24A03482B3CCF9`
+
+## أبرز التحديثات (v14.1.0)
+- **249 مقطع صوتي عصبي أوفلاين (عامية مصرية + إنجليزي):** دمج حزمة الصوت العصبي الكاملة (`public/audio/` + `manifest.json`) داخل ملف الـ APK للعمل 100% بدون إنترنت.
+- **تجربة أندرويد أصلية (Bottom Sheets & Haptics):** قوائم سفلية سلسة واستجابات لمسية أصلية على أجهزة أندرويد.
+- **تصفح المصحف بالسحب (Mushaf RTL Swipe):** تقليب طبيعي لصفحات مصحف المدينة بالسحب يميناً ويساراً بما يتوافق مع اتجاه القراءة العربي.
+- **زر الخروج لكروم من تيك توك (TikTok Chrome Escape Hatch):** حل فوري للخروج من متصفح تيك توك الداخلي وفتح التطبيق بسلاسة في Chrome.
+- **تعافي تلقائي من الكاش القديم (Stale-Chunk Auto-Recovery):** إعادة تحميل ذكية وآمنة تلقائياً عند تحديث الملفات بعد النشر لمنع أخطاء الشاشة البيضاء.
+
+## English Highlights (v14.1.0)
+- **249 Bundled Offline Neural Voice MP3 Clips:** Egyptian Arabic & English neural audio pack bundled directly inside the APK for 100% offline playback.
+- **Native Android Bottom Sheets & Haptics:** Smooth native-feel bottom sheets and tactile haptic feedback across Android interactions.
+- **Mushaf RTL Swipe:** Natural right-to-left touch swipe pagination for the Madani Mushaf.
+- **TikTok Chrome Escape Hatch:** Seamless prompt and deep-link escape out of TikTok's in-app WebView into Chrome.
+- **Stale-Chunk Auto-Recovery:** Automatic recovery from stale lazy-loaded chunk errors after deployments.
+
+---
+
 # جسر التفكير — Thinking Bridge v13.0.0
 
 **التحميل المباشر / Live Web PWA:** https://tb-eg.vercel.app
