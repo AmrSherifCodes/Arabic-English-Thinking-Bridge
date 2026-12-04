@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DualSpeedAudio } from './DualSpeedAudio';
-import { triggerHapticImpact } from '../utils/fx';
+import { haptics } from '../utils/haptics';
 
 interface NameForgeProps {
   onComplete: (forgedName: string) => void;
@@ -197,18 +197,19 @@ export function NameForge({ onComplete }: NameForgeProps) {
   };
 
   const handleTileClick = (tile: { id: number; chunk: string }) => {
-    triggerHapticImpact();
+    haptics.tap();
     setScrambledTiles(prev => prev.filter(t => t.id !== tile.id));
     setAssembledTiles(prev => [...prev, tile]);
   };
 
   const handleAssembledTileClick = (tile: { id: number; chunk: string }) => {
-    triggerHapticImpact();
+    haptics.tap();
     setAssembledTiles(prev => prev.filter(t => t.id !== tile.id));
     setScrambledTiles(prev => [...prev, tile]);
   };
 
   const handleResetTiles = () => {
+    haptics.tap();
     if (!resolved) return;
     const tiles = resolved.chunks.map((c, i) => ({ id: i, chunk: c }));
     const decoyChunk = resolved.chunks.some(c => c.toLowerCase() === 'ka') ? 'zo' : 'ka';
@@ -217,7 +218,13 @@ export function NameForge({ onComplete }: NameForgeProps) {
     setAssembledTiles([]);
   };
 
-  const isCompleted = resolved && assembledTiles.map(t => t.chunk).join('').toLowerCase() === resolved.en.toLowerCase();
+  const isCompleted = Boolean(resolved && assembledTiles.map(t => t.chunk).join('').toLowerCase() === resolved.en.toLowerCase());
+
+  useEffect(() => {
+    if (isCompleted) {
+      haptics.success();
+    }
+  }, [isCompleted]);
 
   return (
     <div className="w-full max-w-lg mx-auto bg-[#0B1C33] rounded-3xl p-6 border-2 border-amber-400/60 text-center shadow-2xl" dir="rtl">

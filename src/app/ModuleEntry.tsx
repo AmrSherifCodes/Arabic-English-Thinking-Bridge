@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
 import { useThemeStore } from '../features/gamification/themeStore';
+import { usePwaInstall } from '../hooks/usePWAInstall';
+import { haptics } from '../utils/haptics';
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   languages: Languages,
@@ -75,17 +77,21 @@ function HomeHeroBlock({
         style={{ color: 'var(--ink-muted)' }}
       >
         {isArabic
-          ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، وأوفلاين'
+          ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، بدون إنترنت'
           : 'Learn languages from zero, memorize Quran & understand Science — 100% free, ad-free & offline'}
       </p>
       <div className="pt-0.5">
         <button
           type="button"
           data-testid="home-hero-cta"
-          onClick={onStartLanguages}
-          className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-md"
+          onClick={() => {
+            haptics.tap();
+            onStartLanguages();
+          }}
+          className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn shadow-md"
           style={{
             backgroundColor: '#047857',
+            borderBottomColor: '#064E3B',
             color: '#FFFFFF',
           }}
         >
@@ -112,9 +118,12 @@ function ModuleTile({ id, isArabic, selected = false, onClick, className = '', p
     <button
       type="button"
       data-testid={`module-tile-${id}`}
-      onClick={onClick}
+      onClick={() => {
+        haptics.tap();
+        onClick();
+      }}
       aria-pressed={pressable ? selected : undefined}
-      className={`relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 flex flex-col items-center justify-center gap-2 md:gap-3 p-3 cursor-pointer transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${className}`}
+      className={`relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 flex flex-col items-center justify-center gap-2 md:gap-3 p-3 cursor-pointer tb-tactile-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${className}`}
       style={{
         backgroundColor: selected ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface)',
         borderColor: selected ? ACCENT : 'var(--border)',
@@ -216,9 +225,12 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
           type="button"
           data-testid="module-picker-start"
           disabled={picked.length === 0}
-          onClick={() => onConfirm(picked)}
-          className="h-14 w-full md:max-w-sm md:mx-auto shrink-0 rounded-2xl text-lg font-black cursor-pointer transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
+          onClick={() => {
+            haptics.tap();
+            onConfirm(picked);
+          }}
+          className="h-14 w-full md:max-w-sm md:mx-auto shrink-0 rounded-2xl text-lg font-black cursor-pointer tb-tactile-btn disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ backgroundColor: '#047857', borderBottomColor: '#064E3B', color: '#FFFFFF' }}
         >
           {isArabic ? 'ابدأ بأقسامي المختارة' : 'Start with my sections'}
         </button>
@@ -243,6 +255,22 @@ export interface ModuleLauncherProps {
 export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules, onOpenHelp, onOpenSettings }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
   const { isDark, toggleLightDark } = useThemeStore();
+  const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  useEffect(() => {
+    if (hasInteracted) return;
+    const markInteracted = () => setHasInteracted(true);
+    window.addEventListener('pointerdown', markInteracted, { once: true, passive: true });
+    window.addEventListener('keydown', markInteracted, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', markInteracted);
+      window.removeEventListener('keydown', markInteracted);
+    };
+  }, [hasInteracted]);
+
+  const showHomeInstallPill = hasInteracted && isInstallable && !isStandalone && !pwaDismissed;
+
   return (
     <div
       data-testid="module-launcher"
@@ -250,8 +278,8 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
-      <header className="mx-auto w-full max-w-md md:max-w-5xl h-12 shrink-0 flex items-center justify-between gap-2">
-        <span className="text-base md:text-lg font-black truncate">{isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}</span>
+      <header className="mx-auto w-full max-w-md md:max-w-5xl min-h-[48px] shrink-0 flex items-center justify-between gap-2">
+        <span className="text-base md:text-lg font-black truncate min-w-0">{isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           {onOpenHelp && (
             <button
@@ -259,10 +287,10 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
               data-testid="launcher-help-btn"
               onClick={onOpenHelp}
               aria-label={isArabic ? 'مساعدة / جولة تعريفية' : 'Help / Quick Tour'}
-              className="h-11 min-h-[44px] px-2.5 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black cursor-pointer transition active:scale-[0.98]"
+              className="h-12 min-h-[48px] min-w-[48px] px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition active:scale-[0.98]"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
-              <HelpCircle size={16} style={{ color: 'var(--gold)' }} />
+              <HelpCircle size={18} style={{ color: 'var(--gold)' }} />
               <span className="hidden sm:inline">{isArabic ? 'جولة سريعة' : 'Quick Tour'}</span>
             </button>
           )}
@@ -271,7 +299,7 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
             data-testid="launcher-theme-toggle"
             onClick={toggleLightDark}
             aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
-            className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
+            className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
           >
             {isDark ? <Sun size={18} /> : <Moon size={18} />}
@@ -282,17 +310,17 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
               data-testid="launcher-settings-btn"
               onClick={onOpenSettings}
               aria-label={isArabic ? 'الإعدادات' : 'Settings'}
-              className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
+              className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
-              <Settings size={17} />
+              <Settings size={18} />
             </button>
           )}
           <ModulesButton isArabic={isArabic} onClick={onOpenModules} />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-center gap-3.5 md:gap-5">
+      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-start md:justify-center gap-3 md:gap-5 pt-0.5">
         <HomeHeroBlock
           isArabic={isArabic}
           onStartLanguages={() => onOpenModule('languages')}
@@ -314,6 +342,47 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules,
             />
           ))}
         </div>
+
+        {showHomeInstallPill && (
+          <div
+            data-testid="home-pwa-install-pill"
+            className="w-full rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 shadow-sm"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--accent)',
+              color: 'var(--ink)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={async () => {
+                haptics.tap();
+                const accepted = await triggerInstall();
+                if (accepted) haptics.success();
+              }}
+              className="flex-1 min-h-[42px] flex items-center gap-2 text-start cursor-pointer"
+            >
+              <Download size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
+              <span className="text-xs font-black leading-snug">
+                {isArabic
+                  ? 'ثبّت التطبيق على موبايلك — يشتغل بدون نت'
+                  : 'Install app on your phone — works offline'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                dismissInstallPill();
+              }}
+              aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
+              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );
@@ -373,18 +442,18 @@ export function ModulesSheet({
       aria-modal="true"
       aria-label={isArabic ? 'الأقسام' : 'Sections'}
       data-testid="modules-sheet"
-      className="fixed inset-0 z-[150] flex items-end md:items-center justify-center"
+      className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
       <button
         type="button"
         aria-label={isArabic ? 'إغلاق' : 'Close'}
-        className="absolute inset-0 bg-black/60 cursor-default"
+        className="absolute inset-0 bg-black/60 backdrop-blur-xs cursor-default"
         onClick={onClose}
       />
       <div
-        className="relative w-full md:max-w-md max-h-[85dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl md:rounded-3xl border p-3 md:p-4"
+        className="tb-android-sheet relative w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-3 sm:p-4 shadow-2xl"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border)',
@@ -392,6 +461,7 @@ export function ModulesSheet({
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
         }}
       >
+        <div className="tb-sheet-handle sm:hidden mb-2.5" aria-hidden="true" />
         <div className="flex items-center justify-between px-1 pb-2">
           <h2 className="text-lg font-black">{isArabic ? 'الأقسام' : 'Sections'}</h2>
           <button

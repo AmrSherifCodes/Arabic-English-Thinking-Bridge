@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SETTINGS_SCHEMA, PreferenceField } from './settingsSchema';
 import type { LanguageCode, FocusArea, LearningStyle } from '../../progression/profileMatcherEngine';
 import type { CEFRLevel } from '../../progression/cefrSorter';
+import { isHapticsEnabled, setHapticsEnabled } from '../../utils/haptics';
 
 export type PedagogicalStage =
   | 'kg_kids'
@@ -87,6 +88,9 @@ function load(): PreferenceMap {
       d.isStudent === true
     );
     d.computedStage = computed;
+    if (parsed.hapticsEnabled === undefined) {
+      d.hapticsEnabled = isHapticsEnabled();
+    }
     if (parsed.knownLanguages && typeof parsed.knownLanguages === 'object') {
       d.knownLanguages = parsed.knownLanguages as Value;
     }
@@ -106,6 +110,9 @@ export function usePreferences() {
       }
       if (values.targetLang && typeof values.targetLang === 'string') {
         localStorage.setItem('tb.targetLang', values.targetLang);
+      }
+      if (typeof values.hapticsEnabled === 'boolean') {
+        setHapticsEnabled(values.hapticsEnabled);
       }
     } catch {
       /* quota */

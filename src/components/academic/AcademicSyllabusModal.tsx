@@ -25,14 +25,15 @@ export const AcademicSyllabusModal: React.FC<AcademicSyllabusModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isArabic ? 'المنهج والاعتماد الأكاديمي' : 'Academic Syllabus & Methodology'}
-      className="fixed inset-0 z-[210] flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-5 pt-safe pb-safe"
+      className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-5 sm:pt-safe sm:pb-safe"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88dvh] overflow-y-auto rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl"
+        className="tb-android-sheet w-full sm:max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-4 shadow-2xl"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-center gap-2">
             <Award size={20} style={{ color: 'var(--gold)' }} />

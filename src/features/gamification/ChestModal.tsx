@@ -10,6 +10,7 @@ import {
   openMilestoneChest,
 } from './economy';
 import { THEME_MAP } from './themeStore';
+import { haptics } from '../../utils/haptics';
 
 interface ChestModalProps {
   isOpen: boolean;
@@ -93,6 +94,7 @@ export function ChestModal({
 
   const handleTapChest = () => {
     if (phase !== 'ready') return;
+    haptics.tap();
     setPhase('shaking');
 
     window.setTimeout(() => {
@@ -103,6 +105,7 @@ export function ChestModal({
         return;
       }
       if (result.ok && result.reward) {
+        haptics.celebrate();
         setReward(result.reward);
         setPhase('revealed');
         onClaimed?.(result.reward);
@@ -114,20 +117,23 @@ export function ChestModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 pt-safe pb-safe"
+      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 sm:pt-safe sm:pb-safe"
       role="dialog"
       aria-modal="true"
       aria-label={isArabic ? meta.nameAr : meta.nameEn}
       dir={isArabic ? 'rtl' : 'ltr'}
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl p-6 text-center shadow-2xl border"
+        className="tb-android-sheet relative w-full sm:max-w-sm max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl p-6 pb-safe text-center shadow-2xl border-t sm:border"
         style={{
           backgroundColor: 'var(--surface)',
           color: 'var(--ink)',
           borderColor: 'var(--border)',
         }}
+        onClick={(e) => e.stopPropagation()}
       >
+        <div className="tb-sheet-handle sm:hidden -mt-2 mb-3" aria-hidden="true" />
         <button
           type="button"
           onClick={onClose}

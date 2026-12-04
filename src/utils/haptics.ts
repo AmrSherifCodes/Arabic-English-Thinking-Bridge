@@ -1,0 +1,86 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
+/**
+ * Lightweight, zero-dependency Android Haptics Engine.
+ * Safely wraps `navigator.vibrate?.()` with user-controlled persistence (default ON).
+ */
+
+export const HAPTICS_STORAGE_KEY = 'tb.haptics.enabled';
+const PREFS_STORAGE_KEY = 'tb.preferences.v1';
+
+export const HAPTIC_PATTERNS = {
+  tap: 10,
+  success: [15, 35, 25] as number[],
+  gentleNudge: [25, 25, 25] as number[],
+  celebrate: [20, 40, 20, 40, 40] as number[],
+} as const;
+
+export function isHapticsEnabled(): boolean {
+  try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return true;
+    }
+    const direct = localStorage.getItem(HAPTICS_STORAGE_KEY);
+    if (direct === 'false') return false;
+    if (direct === 'true') return true;
+
+    const rawPrefs = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (rawPrefs) {
+      const parsed = JSON.parse(rawPrefs) as { hapticsEnabled?: unknown };
+      if (typeof parsed.hapticsEnabled === 'boolean') {
+        return parsed.hapticsEnabled;
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return true;
+}
+
+export function setHapticsEnabled(enabled: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(HAPTICS_STORAGE_KEY, enabled ? 'true' : 'false');
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function firePattern(pattern: number | number[]): boolean {
+  if (!isHapticsEnabled()) return false;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      return navigator.vibrate(pattern);
+    }
+  } catch {
+    // Ignore unsupported or blocked vibration calls
+  }
+  return false;
+}
+
+export const haptics = {
+  /** Crisp 10ms tap for letter tiles, word pills, card flips, nav tabs, and page turns. */
+  tap(): boolean {
+    return firePattern(HAPTIC_PATTERNS.tap);
+  },
+
+  /** Encouraging double-pulse for correct answers, forged name, and saved stars. */
+  success(): boolean {
+    return firePattern(HAPTIC_PATTERNS.success);
+  },
+
+  /** Soft rhythmic nudge for cognitive coach hints and retry moments. */
+  gentleNudge(): boolean {
+    return firePattern(HAPTIC_PATTERNS.gentleNudge);
+  },
+
+  /** Celebratory cascade for level-up and milestone chest unlocks. */
+  celebrate(): boolean {
+    return firePattern(HAPTIC_PATTERNS.celebrate);
+  },
+
+  isEnabled: isHapticsEnabled,
+  setEnabled: setHapticsEnabled,
+};

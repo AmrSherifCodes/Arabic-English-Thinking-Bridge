@@ -39,7 +39,7 @@ export const ENVIRONMENTAL_TOPICS: readonly EnvironmentalTopic[] = [
     ],
     equations: [
       'Al₂(SO₄)₃·18H₂O + 6HCO₃⁻ → 2Al(OH)₃↓ + 3SO₄²⁻ + 6CO₂ + 18H₂O',
-      'CH₂O (مادة عضوية) + O₂ —(Microbes)→ CO₂ + H₂O (استنزاف DO)',
+      'CH₂O + O₂ —(Microbes)→ CO₂ + H₂O :: (مادة عضوية ← استنزاف DO)',
     ],
     egRelevanceAr: 'معالجة مياه الشرب على نهر النيل ومراقبة المصارف الزراعية في الدلتا وبحيرة مريوط.',
     egRelevanceEn: 'Nile potable water coagulation plants and Delta/Lake Mariout eutrophication monitoring.',
@@ -75,7 +75,7 @@ export const ENVIRONMENTAL_TOPICS: readonly EnvironmentalTopic[] = [
       { labelAr: 'أوزون الستراتوسفير', labelEn: 'Ozone Peak', value: '20–30 km' },
     ],
     equations: [
-      'Cl• + O₃ → ClO• + O₂  |  ClO• + O → Cl• + O₂ (دورة استنزاف الأوزون)',
+      'Cl• + O₃ → ClO• + O₂  |  ClO• + O → Cl• + O₂ :: (دورة استنزاف الأوزون)',
       'SO₂ + ½O₂ + H₂O → H₂SO₄  |  2NO₂ + H₂O → HNO₃ + HNO₂',
     ],
     egRelevanceAr: 'دراسة الضباب الدخاني في القاهرة الكبرى (السحابة السوداء) وآثار المطر الحمضي على الآثار الجيرية.',
@@ -112,7 +112,7 @@ export const ENVIRONMENTAL_TOPICS: readonly EnvironmentalTopic[] = [
       { labelAr: 'عامل الاستخلاب القياسي', labelEn: 'Hexadentate Ligand', value: 'EDTA⁴⁻' },
     ],
     equations: [
-      'Cr₂O₇²⁻ (Cr VI السام) + 6Fe²⁺ + 14H⁺ → 2Cr³⁺ (أقل سمية) + 6Fe³⁺ + 7H₂O',
+      'Cr₂O₇²⁻ + 6Fe²⁺ + 14H⁺ → 2Cr³⁺ + 6Fe³⁺ + 7H₂O :: (اختزال Cr(VI) السام إلى Cr(III) الأقل سمية)',
       'M²⁺ + H₂Y²⁻ (EDTA) → [MY]²⁻ + 2H⁺',
     ],
     egRelevanceAr: 'تقييم ترسب المعادن الثقيلة في التربة الزراعية والمناطق الصناعية بالإسكندرية وحلوان.',

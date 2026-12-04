@@ -136,7 +136,7 @@ import {
 import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
 import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
-import { MadaniMushafPageView, type MushafVisualTheme } from './MadaniMushafPageView';
+import { MadaniMushafPageView, type MushafVisualTheme, type PageMaskMode } from './MadaniMushafPageView';
 import { useThemeStore } from '../gamification/themeStore';
 import { findPageForSurahAyah, getMushafPageMeta } from './mushafPageMap';
 
@@ -159,6 +159,27 @@ const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩
 
 function toArabicNumeral(n: number): string {
   return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
+function formatArabicAyahCount(count: number): string {
+  if (count === 1) return 'آية واحدة';
+  if (count === 2) return 'آيتان';
+  if (count >= 3 && count <= 10) return `${count} آيات`;
+  return `${count} آية`;
+}
+
+function fadeStageToMaskMode(stage: FadeStage): PageMaskMode {
+  if (stage === 0) return 'off';
+  if (stage === 30) return 'hide-middle';
+  if (stage === 70) return 'first-word';
+  return 'full-blank';
+}
+
+function maskModeToFadeStage(mode: PageMaskMode): FadeStage {
+  if (mode === 'off') return 0;
+  if (mode === 'hide-middle') return 30;
+  if (mode === 'first-word') return 70;
+  return 100;
 }
 
 function tajweedColorForBucket(bucket: TajweedColorBucket): string {
@@ -1805,7 +1826,7 @@ export function QuranSanctuaryView({
       const t = e.changedTouches[0];
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (Math.abs(dx) <= 65 || Math.abs(dy) >= 40) return;
       // RTL Mushaf flips like an Arabic book: swipe right -> Next Page, swipe left -> Prev Page
       if (isArabic) {
         if (dx > 0) goToNextPage();
@@ -1919,7 +1940,7 @@ export function QuranSanctuaryView({
                 className="hidden sm:inline text-[11px] font-bold shrink-0 whitespace-nowrap"
                 style={{ color: 'var(--qs-ink-muted)' }}
               >
-                · {currentSurahMeta.ayahCount} {isArabic ? 'آية' : 'v'}
+                · {isArabic ? formatArabicAyahCount(currentSurahMeta.ayahCount) : `${currentSurahMeta.ayahCount} v`}
               </span>
             )}
           </button>
@@ -2018,8 +2039,8 @@ export function QuranSanctuaryView({
         className="flex-1 w-full max-w-3xl lg:max-w-4xl mx-auto px-3 sm:px-5 pt-2.5"
         style={{
           paddingBottom: isMiniPlayerVisible
-            ? 'calc(12.5rem + env(safe-area-inset-bottom, 0px))'
-            : 'calc(6rem + env(safe-area-inset-bottom, 0px))',
+            ? 'calc(13.5rem + env(safe-area-inset-bottom, 0px))'
+            : 'calc(7.5rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
         {/* 1-Tap Continue Listening Banner ("أكمل من حيث توقفت") */}
@@ -2374,6 +2395,11 @@ export function QuranSanctuaryView({
             tajweedEnabled={tajweedEnabled}
             bookmarks={hifzState.bookmarks || {}}
             isArabic={isArabic}
+            maskMode={fadeStageToMaskMode(fadeStage)}
+            onChangeMaskMode={(mode) => {
+              setFadeStage(maskModeToFadeStage(mode));
+              setRevealedWordKeys({});
+            }}
             onChangePage={handleMushafPageTurn}
             onChangeFontScale={(nextScale) =>
               updateHifzState((prev) => ({ ...prev, fontScale: clampFontScale(nextScale) }))
@@ -2986,7 +3012,7 @@ export function QuranSanctuaryView({
                                 : isArabic
                                   ? 'مدنية'
                                   : 'Medinan'}{' '}
-                              · {surah.ayahCount} {isArabic ? 'آية' : 'v'}
+                              · {isArabic ? formatArabicAyahCount(surah.ayahCount) : `${surah.ayahCount} v`}
                             </span>
                           </button>
                         ))}
@@ -3234,7 +3260,7 @@ export function QuranSanctuaryView({
                                   className="text-[11px] font-bold truncate"
                                   style={{ color: 'var(--qs-ink-muted)' }}
                                 >
-                                  {surah.ayahCount} {isArabic ? 'آية' : 'v'} · ~{estMb} {isArabic ? 'ميجابايت' : 'MB'}
+                                  {isArabic ? formatArabicAyahCount(surah.ayahCount) : `${surah.ayahCount} v`} · ~{estMb} {isArabic ? 'ميجابايت' : 'MB'}
                                 </p>
                               </div>
                             </button>

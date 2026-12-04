@@ -274,7 +274,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
         return (
         <div className="space-y-4">
           {/* Clean Swipeable Letter Strip with Kid-Friendly >=60px Touch Tiles */}
-          <div className="flex items-center gap-2">
+          <div dir="rtl" className="flex items-center gap-2">
             <button
               type="button"
               data-testid="kg-prev-letter"
@@ -288,8 +288,12 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
 
             <div
               data-testid="kg-letter-strip"
-              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto pb-1.5 snap-x snap-mandatory"
-              style={{ scrollbarWidth: 'thin' }}
+              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto px-2 py-1 scrollbar-hide snap-x snap-mandatory"
+              style={{
+                scrollbarWidth: 'none',
+                scrollSnapType: 'x mandatory',
+                scrollPaddingInline: '0.5rem',
+              }}
             >
               {letters.map((item, idx) => {
                 const isSelected = currentIdx === idx;

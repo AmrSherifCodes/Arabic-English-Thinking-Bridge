@@ -40,6 +40,7 @@ import {
   useMushafHighlights,
 } from './mushafHighlights';
 import { AyahActionSheet } from './AyahActionSheet';
+import { haptics } from '../../utils/haptics';
 
 export type MushafVisualTheme = 'parchment' | 'midnight' | 'obsidian';
 export type PageMaskMode = 'off' | 'first-word' | 'hide-middle' | 'full-blank';
@@ -49,6 +50,13 @@ const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩
 
 function toArabicNum(n: number): string {
   return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
+function formatAyahCountAr(count: number): string {
+  if (count === 1) return 'آية واحدة';
+  if (count === 2) return 'آيتان';
+  if (count >= 3 && count <= 10) return `${toArabicNum(count)} آيات`;
+  return `${toArabicNum(count)} آية`;
 }
 
 function getEquippedMushafBorder(): string {
@@ -84,6 +92,8 @@ export interface MadaniMushafPageViewProps {
   tajweedEnabled: boolean;
   bookmarks: Record<string, unknown>;
   isArabic: boolean;
+  maskMode?: PageMaskMode;
+  onChangeMaskMode?: (mode: PageMaskMode) => void;
   onChangePage: (nextPage: number) => void;
   onChangeFontScale: (nextScale: number) => void;
   onChangeVisualTheme: (theme: MushafVisualTheme) => void;
@@ -104,6 +114,8 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   tajweedEnabled,
   bookmarks,
   isArabic,
+  maskMode: controlledMaskMode,
+  onChangeMaskMode,
   onChangePage,
   onChangeFontScale,
   onChangeVisualTheme,
@@ -120,7 +132,12 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   const [loadingPage, setLoadingPage] = useState(false);
 
   const { highlights, stats, updateHighlight, markPageReviewed } = useMushafHighlights();
-  const [maskMode, setMaskMode] = useState<PageMaskMode>('off');
+  const [internalMaskMode, setInternalMaskMode] = useState<PageMaskMode>('off');
+  const maskMode = controlledMaskMode ?? internalMaskMode;
+  const setMaskMode = (next: PageMaskMode) => {
+    setInternalMaskMode(next);
+    onChangeMaskMode?.(next);
+  };
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [peekedKeys, setPeekedKeys] = useState<Record<string, boolean>>({});
   const [selectedAyah, setSelectedAyah] = useState<{ surah: number; ayah: QuranAyah } | null>(null);
@@ -128,6 +145,13 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const pinchDistRef = useRef<number | null>(null);
+
+  const turnToPage = (targetPage: number) => {
+    const clamped = clampMushafPage(targetPage);
+    if (clamped === safePage) return;
+    haptics.tap();
+    onChangePage(clamped);
+  };
 
   useEffect(() => {
     setJumpInput(String(safePage));
@@ -269,6 +293,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
     if (e.touches.length === 2) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -294,15 +319,21 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
     if (!touchStartRef.current || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
-    if (Math.abs(dx) > 65 && Math.abs(dy) < 48) {
-      // RTL Mushaf swipe: swipe right -> next page; swipe left -> prev page
-      if (dx > 0) onChangePage(clampMushafPage(safePage + 1));
-      else onChangePage(clampMushafPage(safePage - 1));
+    if (Math.abs(dx) > 65 && Math.abs(dy) < 40) {
+      // Natural RTL Mushaf book direction: swipe right -> next page; swipe left -> previous page
+      if (dx > 0) turnToPage(safePage + 1);
+      else turnToPage(safePage - 1);
     }
+  };
+
+  const handleTouchCancel = () => {
+    touchStartRef.current = null;
+    pinchDistRef.current = null;
   };
 
   const themeClass =
@@ -483,14 +514,17 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
       {/* Physical-Copy 15-Line Madani Mushaf Frame */}
       <div
+        data-testid="mushaf-swipe-surface"
         className="mushaf-page-frame rounded-3xl p-4 sm:p-7 space-y-4 select-text"
         data-mushaf-border={equippedBorder}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
       >
         {/* Top Physical Page Header: Quick Prev (Right) | Juz · Surah · Page | Quick Next (Left) */}
         <div
+          dir={isArabic ? 'rtl' : 'ltr'}
           className="flex items-center justify-between gap-1.5 pb-2.5 border-b text-xs font-black"
           style={{ borderColor: 'var(--qs-border)', color: 'var(--qs-gold)' }}
         >
@@ -498,13 +532,13 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             type="button"
             data-testid="mushaf-edge-prev-btn"
             disabled={safePage <= 1}
-            onClick={() => onChangePage(clampMushafPage(safePage - 1))}
+            onClick={() => turnToPage(safePage - 1)}
             aria-label={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
             title={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
-            className="min-h-[36px] min-w-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-30 shrink-0"
+            className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
             style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           >
-            <ChevronRight size={16} />
+            {isArabic ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
 
           <div className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1">
@@ -523,13 +557,13 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             type="button"
             data-testid="mushaf-edge-next-btn"
             disabled={safePage >= MUSHAF_TOTAL_PAGES}
-            onClick={() => onChangePage(clampMushafPage(safePage + 1))}
+            onClick={() => turnToPage(safePage + 1)}
             aria-label={isArabic ? 'الصفحة التالية' : 'Next Page'}
             title={isArabic ? 'الصفحة التالية' : 'Next Page'}
-            className="min-h-[36px] min-w-[36px] rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-30 shrink-0"
+            className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
             style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           >
-            <ChevronLeft size={16} />
+            {isArabic ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </button>
         </div>
 
@@ -553,7 +587,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                         سورة {block.surahMeta.nameAr}
                       </h2>
                       <p className="text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
-                        {block.surahMeta.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} · {toArabicNum(block.surahMeta.ayahCount)} آية
+                        {block.surahMeta.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} · {formatAyahCountAr(block.surahMeta.ayahCount)}
                       </p>
                     </div>
                     {block.segment.surah !== 1 && block.segment.surah !== 9 && (
@@ -650,6 +684,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
       {/* Bottom 604-Page Scrubber & Natural RTL Prev (Right) / Next (Left) Controls */}
       <div
+        dir={isArabic ? 'rtl' : 'ltr'}
         className="rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
         style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
       >
@@ -658,11 +693,11 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             type="button"
             data-testid="mushaf-prev-page-btn"
             disabled={safePage <= 1}
-            onClick={() => onChangePage(clampMushafPage(safePage - 1))}
-            className="min-h-[46px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 sm:order-1"
+            onClick={() => turnToPage(safePage - 1)}
+            className="min-h-[48px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer tb-tactile-btn disabled:opacity-40 sm:order-1"
             style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           >
-            <ChevronRight size={16} />
+            {isArabic ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
             <span>{isArabic ? 'الصفحة السابقة' : 'Prev Page'}</span>
           </button>
 
@@ -670,12 +705,12 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             type="button"
             data-testid="mushaf-next-page-btn"
             disabled={safePage >= MUSHAF_TOTAL_PAGES}
-            onClick={() => onChangePage(clampMushafPage(safePage + 1))}
-            className="min-h-[46px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 sm:order-3"
+            onClick={() => turnToPage(safePage + 1)}
+            className="min-h-[48px] px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-1 cursor-pointer tb-tactile-btn disabled:opacity-40 sm:order-3"
             style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           >
             <span>{isArabic ? 'الصفحة التالية' : 'Next Page'}</span>
-            <ChevronLeft size={16} />
+            {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </button>
         </div>
 

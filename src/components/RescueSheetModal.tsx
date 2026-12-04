@@ -80,14 +80,15 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isArabic ? 'مساعدة سريعة' : 'Quick Help'}
-      className="fixed inset-0 z-[250] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
+      className="fixed inset-0 z-[250] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
         {/* Header */}
         <div className="flex items-center justify-between gap-2 pb-1">
           <div className="flex items-center gap-2">

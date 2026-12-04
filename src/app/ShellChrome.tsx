@@ -10,6 +10,7 @@ import { getActiveLevelLabel, type ProgressionState } from '../progression/types
 import { useEconomy } from '../features/gamification/economy';
 import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
 import { isChildProfile } from '../utils/ageProfile';
+import { haptics } from '../utils/haptics';
 import type { AppTab, AppView } from './useAppNavigation';
 
 const NAV_TABS = [
@@ -126,7 +127,10 @@ export function DesktopSidebar({
             <button
               key={id}
               type="button"
-              onClick={() => onSelectTab(id)}
+              onClick={() => {
+                haptics.tap();
+                onSelectTab(id);
+              }}
               className="min-h-[48px] px-3 py-2 rounded-2xl flex items-center justify-center gap-2 text-xs font-black cursor-pointer transition"
               style={
                 isSelected
@@ -170,7 +174,10 @@ export function BottomTabDock({
             <button
               key={id}
               type="button"
-              onClick={() => onSelectTab(id)}
+              onClick={() => {
+                haptics.tap();
+                onSelectTab(id);
+              }}
               aria-current={isSelected ? 'page' : undefined}
               className="min-h-[48px] px-1 py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-black leading-tight text-center cursor-pointer transition"
               style={

@@ -176,7 +176,7 @@ export function ThemeShopModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-4 border shadow-2xl"
+        className="tb-android-sheet w-full max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-4 border-t sm:border shadow-2xl"
         style={{
           backgroundColor: 'var(--surface)',
           color: 'var(--ink)',
@@ -184,6 +184,7 @@ export function ThemeShopModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="text-start">

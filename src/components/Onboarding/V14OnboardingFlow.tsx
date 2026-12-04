@@ -25,7 +25,7 @@ const STEPS = [
     titleAr: '١. فكّر بالإنجليزي، مش تترجم حرفياً',
     titleEn: '1. Think in Structure, Not Literal Translation',
     bodyAr:
-      'مسار لغوي من ١٠ مستويات بـ ٤ مراحل واضحة (سر التفكير ← البطاقات والنمط ← السياق الحي ← تحدي النجوم)، مع مدرب معرفي يكتشف أخطاء الترتيب العربي فوراً.',
+      'مسار لغوي من ١٠ مستويات في ٤ مراحل واضحة (سر التفكير · البطاقات والنمط · السياق الحي · تحدي النجوم)، مع مدرب معرفي يكتشف أخطاء الترتيب العربي فوراً.',
     bodyEn:
       '10 structured levels across 4 stages (Mental Model, Micro-Pattern, Living Context, Boss Recall) with instant L1-aware coaching.',
   },
@@ -90,12 +90,18 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isArabic ? 'دليل جسر التفكير السريع' : 'Thinking Bridge Quick Guide'}
-      className="fixed inset-0 z-[240] flex items-center justify-center bg-black/75 backdrop-blur-md p-4 pt-safe pb-safe"
+      className="fixed inset-0 z-[240] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4 sm:pt-safe sm:pb-safe"
+      onClick={() => {
+        markV14IntroSeen();
+        onClose();
+      }}
     >
       <div
-        className="w-full max-w-md rounded-3xl border p-5 sm:p-6 space-y-5 shadow-2xl"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-5 shadow-2xl"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+        onClick={(e) => e.stopPropagation()}
       >
+        <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
             <Sparkles size={16} />
@@ -108,7 +114,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
               markV14IntroSeen();
               onClose();
             }}
-            className="min-h-[40px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer"
+            className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
           >
             <span>{isArabic ? 'تخطي' : 'Skip'}</span>
@@ -205,10 +211,10 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
               >
                 <CardIcon size={28} />
               </div>
-              <h2 className="text-lg font-black leading-snug">
+              <h2 className="text-lg font-black leading-snug font-arabic">
                 {isArabic ? currentCard.titleAr : currentCard.titleEn}
               </h2>
-              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+              <p className="text-xs sm:text-sm font-medium leading-relaxed font-arabic" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? currentCard.bodyAr : currentCard.bodyEn}
               </p>
             </div>

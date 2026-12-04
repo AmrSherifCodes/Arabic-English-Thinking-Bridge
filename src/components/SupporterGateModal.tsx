@@ -199,7 +199,13 @@ export function SupporterGateModal({
                   className="w-full py-3 px-4 rounded-xl font-black text-sm bg-rose-600 hover:bg-rose-500 text-white shadow-lg hover:shadow-rose-600/30 transition-all flex items-center justify-center gap-2 active:scale-98 min-h-[48px]"
                 >
                   <Youtube className="w-5 h-5" />
-                  <span>١. افتح قناة {YOUTUBE_CHANNEL_HANDLE} واشترك ↗</span>
+                  <span>
+                    ١. افتح قناة{' '}
+                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                      {YOUTUBE_CHANNEL_HANDLE}
+                    </span>{' '}
+                    واشترك ↗
+                  </span>
                 </button>
                 <p className="text-[11px] text-muted text-center font-semibold">
                   * تفتح صفحة القناة في نافذة جديدة. اشترك وارجع للتطبيق.
@@ -236,7 +242,10 @@ export function SupporterGateModal({
             <form onSubmit={handleVerifyPasscode} className="space-y-3 pt-1">
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-text">
-                  أدخل كود القناة الموجود في وصف فيديوهات {YOUTUBE_CHANNEL_HANDLE}:
+                  أدخل كود القناة الموجود في وصف فيديوهات{' '}
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="inline-block">
+                    {YOUTUBE_CHANNEL_HANDLE}
+                  </span>:
                 </label>
                 <div className="flex gap-2">
                   <input

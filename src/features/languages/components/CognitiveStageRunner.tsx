@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,6 +22,7 @@ import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { speakUnified } from '../../../utils/offlineTts';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
+import { haptics } from '../../../utils/haptics';
 import { consumeHintToken, useEconomy } from '../../gamification/economy';
 import {
   STAGE_ORDER,
@@ -82,6 +83,27 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const { economy } = useEconomy();
   const [stage, setStage] = useState<CognitiveStageKey>(initialStage);
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
+  const xpTimerRef = useRef<number | null>(null);
+
+  const triggerXpBurst = (amount = 10) => {
+    if (xpTimerRef.current !== null) {
+      window.clearTimeout(xpTimerRef.current);
+    }
+    setXpBurst({ id: Date.now(), amount });
+    xpTimerRef.current = window.setTimeout(() => {
+      setXpBurst(null);
+      xpTimerRef.current = null;
+    }, 980);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (xpTimerRef.current !== null) {
+        window.clearTimeout(xpTimerRef.current);
+      }
+    };
+  }, []);
 
   // Stage 2 state: Flashcards + Sentence Rearrange Builder
   const [cardIdx, setCardIdx] = useState(0);
@@ -132,6 +154,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   };
 
   const advanceToStage = (next: CognitiveStageKey) => {
+    haptics.tap();
     recordStageCompletion(level.lang, level.id, stage);
     onStageCompleted?.(stage);
     setStage(next);
@@ -146,6 +169,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handlePickChip = (chipIndex: number) => {
     if (!currentDrill || drillCorrect) return;
     if (placedChipIndices.includes(chipIndex)) return;
+    haptics.tap();
     const nextIndices = [...placedChipIndices, chipIndex];
     setPlacedChipIndices(nextIndices);
 
@@ -159,12 +183,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     if (slip) {
       setCoachHint(slip);
       soundFX.playError();
+      haptics.gentleNudge();
     } else {
       setCoachHint(null);
       const assembled = placedWords.join(' ').replace(/\s+([.,!?;:])/g, '$1');
       if (normalizeTextForRecall(assembled) === normalizeTextForRecall(currentDrill.targetSentence)) {
         setDrillCorrect(true);
         soundFX.playCorrect();
+        haptics.success();
+        triggerXpBurst(15);
         speakTarget(currentDrill.targetSentence);
       }
     }
@@ -172,6 +199,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   const handleUseBuilderHint = () => {
     if (!currentDrill || drillCorrect) return;
+    haptics.gentleNudge();
     if (economy.hintTokens <= 0) {
       setCoachHint(
         isArabic
@@ -202,10 +230,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     setSelectedTurnOption(optIdx);
     if (optIdx === (currentTurn.correctOptionIndex ?? 0)) {
       soundFX.playCorrect();
+      haptics.success();
+      triggerXpBurst(15);
       setTurnFeedback(currentTurn.coachNoteAr || (isArabic ? 'أحسنت! استجابة طبيعية ١٠٠٪.' : 'Great natural response!'));
       speakTarget(currentTurn.targetText);
     } else {
       soundFX.playError();
+      haptics.gentleNudge();
       setHintsUsed((h) => h + 1);
       setTurnFeedback(
         isArabic
@@ -223,6 +254,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       setMatchedPairIds(nextMatched);
       setSelectedTargetPairId(null);
       soundFX.playCorrect();
+      haptics.success();
+      triggerXpBurst(10);
       if (nextMatched.length >= level.stage4.lightningPairs.length) {
         setTimeout(() => setBossStep('recall'), 450);
       }
@@ -230,6 +263,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       setMatchMistakes((m) => m + 1);
       setSelectedTargetPairId(null);
       soundFX.playError();
+      haptics.gentleNudge();
     }
   };
 
@@ -245,15 +279,19 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     if (validTargets.includes(normalizedInput)) {
       setRecallChecked('correct');
       soundFX.playCorrect();
+      haptics.success();
+      triggerXpBurst(20);
       speakTarget(currentRecall.targetAnswer);
     } else {
       setRecallChecked('wrong');
       setRecallMistakes((m) => m + 1);
       soundFX.playError();
+      haptics.gentleNudge();
     }
   };
 
   const handleAdvanceRecallOrFinish = () => {
+    haptics.tap();
     if (recallIdx + 1 < level.stage4.recallPrompts.length) {
       setRecallIdx((i) => i + 1);
       setRecallInput('');
@@ -280,6 +318,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     setBossStep('summary');
 
     if (res.passed) {
+      haptics.celebrate();
       onLevelPassed?.({
         starsEarned: res.starsEarned,
         xpEarned: res.xpEarned,
@@ -290,6 +329,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       } catch {
         // Ignore in headless environments
       }
+    } else {
+      haptics.gentleNudge();
     }
   };
 
@@ -300,7 +341,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       data-testid="cognitive-stage-runner"
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
-      className="fixed inset-0 z-[130] overflow-y-auto overflow-x-clip flex flex-col pt-safe pb-safe"
+      className="fixed inset-0 z-[130] overflow-y-auto overflow-x-clip flex flex-col pt-safe"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
     >
       {/* Top Sticky Runner Bar */}
@@ -352,7 +393,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <button
                   key={sKey}
                   type="button"
-                  onClick={() => setStage(sKey)}
+                  onClick={() => {
+                    haptics.tap();
+                    setStage(sKey);
+                  }}
                   className="min-h-[40px] px-1.5 py-1 rounded-xl border text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer transition truncate"
                   style={
                     isCurrent
@@ -429,16 +473,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 </div>
               ))}
             </div>
-
-            <button
-              type="button"
-              data-testid="stage1-next-btn"
-              onClick={() => advanceToStage('micro_pattern')}
-              className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
-            >
-              <span>{isArabic ? 'فهمت الفكرة — ادخل على التمرين' : 'Got It — Start Micro-Pattern Drill'}</span>
-              {isArabic ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
-            </button>
           </div>
         )}
 
@@ -450,7 +484,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
               <button
                 type="button"
-                onClick={() => setDrillMode('cards')}
+                onClick={() => {
+                  haptics.tap();
+                  setDrillMode('cards');
+                }}
                 className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
                 style={
                   drillMode === 'cards'
@@ -462,7 +499,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setDrillMode('builder')}
+                onClick={() => {
+                  haptics.tap();
+                  setDrillMode('builder');
+                }}
                 className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
                 style={
                   drillMode === 'builder'
@@ -481,10 +521,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      haptics.tap();
                       setCardFlipped((f) => !f);
                       if (!cardFlipped) speakTarget(card.frontTarget);
                     }}
-                    className="w-full min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform duration-300 tb-card-elevated"
+                    className="w-full min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform duration-300 tb-card-elevated tb-tactile-btn"
                     style={{
                       borderColor: cardFlipped ? 'var(--accent)' : 'var(--border)',
                     }}
@@ -519,37 +560,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </button>
 
                   <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={cardIdx === 0}
-                      onClick={() => {
-                        setCardIdx((i) => Math.max(0, i - 1));
-                        setCardFlipped(false);
-                      }}
-                      className="min-h-[48px] px-4 rounded-2xl border font-bold text-sm cursor-pointer disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                    >
-                      {isArabic ? 'السابق' : 'Prev'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCardFlipped(false);
-                        if (cardIdx + 1 < level.stage2.flashcards.length) {
-                          setCardIdx((i) => i + 1);
-                        } else {
-                          setDrillMode('builder');
-                        }
-                      }}
-                      className="flex-1 min-h-[48px] px-4 rounded-2xl font-black text-sm cursor-pointer tb-btn-3d tb-btn-emerald"
-                    >
-                      {cardIdx + 1 < level.stage2.flashcards.length
-                        ? (isArabic ? 'البطاقة التالية' : 'Next Card')
-                        : (isArabic ? 'انتقل لبناء النمط ←' : 'Go to Pattern Builder →')}
-                    </button>
-                  </div>
                 </div>
               );
             })()}
@@ -596,10 +606,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       type="button"
                       disabled={drillCorrect}
                       onClick={() => {
+                        haptics.tap();
                         setPlacedChipIndices((prev) => prev.filter((_, i) => i !== pos));
                         setCoachHint(null);
                       }}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-pressable"
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-tactile-btn"
                       style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                     >
                       {shuffledChips[chipIdx]}
@@ -654,49 +665,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         type="button"
                         disabled={used || drillCorrect}
                         onClick={() => handlePickChip(idx)}
-                        className="min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm cursor-pointer tb-pressable disabled:opacity-30"
+                        className="min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm cursor-pointer tb-tactile-btn disabled:opacity-30"
                         style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                       >
                         {word}
                       </button>
                     );
                   })}
-                </div>
-
-                <div className="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlacedChipIndices([]);
-                      setCoachHint(null);
-                    }}
-                    disabled={drillCorrect || placedChipIndices.length === 0}
-                    className="min-h-[48px] px-4 rounded-2xl border flex items-center gap-1.5 text-sm font-bold cursor-pointer disabled:opacity-40"
-                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                  >
-                    <RotateCcw size={16} />
-                    <span>{isArabic ? 'مسح' : 'Clear'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!drillCorrect}
-                    onClick={() => {
-                      if (drillIdx + 1 < level.stage2.sentenceDrills.length) {
-                        setDrillIdx((i) => i + 1);
-                        setPlacedChipIndices([]);
-                        setCoachHint(null);
-                        setDrillCorrect(false);
-                      } else {
-                        advanceToStage('living_context');
-                      }
-                    }}
-                    className="flex-1 min-h-[48px] px-5 rounded-2xl font-black text-sm cursor-pointer tb-btn-3d tb-btn-emerald"
-                  >
-                    {drillIdx + 1 < level.stage2.sentenceDrills.length
-                      ? (isArabic ? 'الجملة التالية' : 'Next Sentence')
-                      : (isArabic ? 'ادخل السياق الحي ←' : 'Enter Living Context →')}
-                  </button>
                 </div>
               </div>
             )}
@@ -770,7 +745,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                               type="button"
                               dir="ltr"
                               onClick={() => handleSelectDialogueOption(optIdx)}
-                              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border text-left text-sm font-bold cursor-pointer tb-pressable"
+                              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border text-left text-sm font-bold cursor-pointer tb-tactile-btn"
                               style={
                                 picked
                                   ? isRight
@@ -794,28 +769,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              disabled={
-                currentTurn?.speaker === 'learner' &&
-                selectedTurnOption !== (currentTurn.correctOptionIndex ?? 0)
-              }
-              onClick={() => {
-                if (turnIdx + 1 < level.stage3.turns.length) {
-                  setTurnIdx((i) => i + 1);
-                  setSelectedTurnOption(null);
-                  setTurnFeedback(null);
-                } else {
-                  advanceToStage('boss_recall');
-                }
-              }}
-              className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
-            >
-              {turnIdx + 1 < level.stage3.turns.length
-                ? (isArabic ? 'متابعة الحوار' : 'Continue Dialogue')
-                : (isArabic ? 'ابدأ تحدي الإتقان (Boss Gate) ⚡' : 'Enter Boss Recall Gate ⚡')}
-            </button>
           </div>
         )}
 
@@ -851,8 +804,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           type="button"
                           dir="ltr"
                           disabled={done}
-                          onClick={() => setSelectedTargetPairId(pair.id)}
-                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-pressable disabled:opacity-35"
+                          onClick={() => {
+                            haptics.tap();
+                            setSelectedTargetPairId(pair.id);
+                          }}
+                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-tactile-btn disabled:opacity-35"
                           style={
                             selected
                               ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
@@ -874,7 +830,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           type="button"
                           disabled={done || !selectedTargetPairId}
                           onClick={() => handleMatchArabicTap(pair.id)}
-                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-pressable disabled:opacity-35"
+                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-tactile-btn disabled:opacity-35"
                           style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }}
                         >
                           {pair.arabic}
@@ -957,29 +913,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     <span>{isArabic ? 'ممتاز! إجابة متقنة.' : 'Accurate recall!'}</span>
                   </div>
                 )}
-
-                <div className="flex items-center gap-2">
-                  {recallChecked !== 'correct' ? (
-                    <button
-                      type="button"
-                      disabled={!recallInput.trim()}
-                      onClick={handleCheckRecall}
-                      className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
-                    >
-                      {isArabic ? 'تحقق من الإجابة' : 'Check Answer'}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleAdvanceRecallOrFinish}
-                      className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-gold"
-                    >
-                      {recallIdx + 1 < level.stage4.recallPrompts.length
-                        ? (isArabic ? 'السؤال التالي' : 'Next Prompt')
-                        : (isArabic ? 'اعرض النتيجة والنجوم ⭐' : 'See Stars & Results ⭐')}
-                    </button>
-                  )}
-                </div>
               </div>
             )}
 
@@ -1035,48 +968,287 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     </div>
                   </div>
                 )}
-
-                {bossResult.passed && hasNextLevel && onAdvanceNextLevel ? (
-                  <button
-                    type="button"
-                    data-testid="cognitive-next-level-btn"
-                    onClick={onAdvanceNextLevel}
-                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
-                  >
-                    <Flame size={20} />
-                    <span>{isArabic ? `افتح وابدأ المستوى ${level.levelNumber + 1}` : `Launch Level ${level.levelNumber + 1}`}</span>
-                  </button>
-                ) : !bossResult.passed ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBossStep('match');
-                      setMatchedPairIds([]);
-                      setMatchMistakes(0);
-                      setRecallIdx(0);
-                      setRecallInput('');
-                      setRecallMistakes(0);
-                      setRecallChecked('idle');
-                      setBossResult(null);
-                    }}
-                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-gold"
-                  >
-                    {isArabic ? 'أعد تحدي الإتقان الآن' : 'Retry Boss Recall Now'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
-                  >
-                    {isArabic ? 'العودة إلى المسار' : 'Return to Path'}
-                  </button>
-                )}
               </div>
             )}
           </div>
         )}
       </main>
+
+      {/* Sticky Bottom Thumb-Zone Action Bar (6.7" Android Ergonomics + Safe Area) */}
+      <footer
+        data-testid="stage-thumb-bar"
+        className="sticky bottom-0 z-30 border-t backdrop-blur-md px-4 pt-3"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border)',
+          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        <div className="relative max-w-2xl mx-auto">
+          {/* Instant Floating +XP Micro-Pill */}
+          {xpBurst && (
+            <div
+              key={xpBurst.id}
+              data-testid="floating-xp-pill"
+              aria-live="polite"
+              className="tb-xp-float absolute -top-9 left-1/2 z-40 px-3.5 py-1 rounded-full text-xs font-black shadow-lg border flex items-center gap-1 whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: 'var(--accent-ink)',
+                borderColor: 'var(--gold)',
+              }}
+            >
+              <Sparkles size={13} />
+              <span dir="ltr">+{xpBurst.amount} XP</span>
+            </div>
+          )}
+
+          {stage === 'mental_model' && (
+            <div className="flex items-center gap-2">
+              {level.stage1.contrastCards[0] && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    speakTarget(level.stage1.contrastCards[0].nativeTarget);
+                  }}
+                  aria-label={isArabic ? 'اسمع' : 'Listen'}
+                  className="min-h-[54px] px-4 rounded-2xl border font-black text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn shrink-0"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                >
+                  <Volume2 size={18} />
+                  <span>{isArabic ? 'اسمع' : 'Listen'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="stage1-next-btn"
+                onClick={() => advanceToStage('micro_pattern')}
+                className="flex-1 min-h-[54px] px-5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                <span>{isArabic ? 'فهمت الفكرة — التالي' : 'Got It — Next'}</span>
+                {isArabic ? <ArrowLeft size={19} /> : <ArrowRight size={19} />}
+              </button>
+            </div>
+          )}
+
+          {stage === 'micro_pattern' && drillMode === 'cards' && level.stage2.flashcards[cardIdx] && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={cardIdx === 0}
+                onClick={() => {
+                  haptics.tap();
+                  setCardIdx((i) => Math.max(0, i - 1));
+                  setCardFlipped(false);
+                }}
+                className="min-h-[54px] px-3.5 rounded-2xl border font-bold text-sm cursor-pointer tb-tactile-btn disabled:opacity-40 shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                {isArabic ? 'السابق' : 'Prev'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  speakTarget(level.stage2.flashcards[cardIdx].frontTarget);
+                }}
+                aria-label={isArabic ? 'اسمع' : 'Listen'}
+                className="min-h-[54px] min-w-[54px] px-3 rounded-2xl border inline-flex items-center justify-center gap-1 font-black text-xs cursor-pointer tb-tactile-btn shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+              >
+                <Volume2 size={18} />
+                <span className="hidden sm:inline">{isArabic ? 'اسمع' : 'Listen'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setCardFlipped(false);
+                  if (cardIdx + 1 < level.stage2.flashcards.length) {
+                    setCardIdx((i) => i + 1);
+                  } else {
+                    setDrillMode('builder');
+                  }
+                }}
+                className="flex-1 min-h-[54px] px-4 rounded-2xl font-black text-sm sm:text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                {cardIdx + 1 < level.stage2.flashcards.length
+                  ? (isArabic ? 'البطاقة التالية' : 'Next Card')
+                  : (isArabic ? 'بناء النمط ←' : 'Pattern Builder →')}
+              </button>
+            </div>
+          )}
+
+          {stage === 'micro_pattern' && drillMode === 'builder' && currentDrill && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setPlacedChipIndices([]);
+                  setCoachHint(null);
+                }}
+                disabled={drillCorrect || placedChipIndices.length === 0}
+                className="min-h-[54px] px-4 rounded-2xl border flex items-center gap-1.5 text-sm font-bold cursor-pointer tb-tactile-btn disabled:opacity-40 shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                <RotateCcw size={16} />
+                <span>{isArabic ? 'مسح' : 'Clear'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!drillCorrect}
+                onClick={() => {
+                  haptics.tap();
+                  if (drillIdx + 1 < level.stage2.sentenceDrills.length) {
+                    setDrillIdx((i) => i + 1);
+                    setPlacedChipIndices([]);
+                    setCoachHint(null);
+                    setDrillCorrect(false);
+                  } else {
+                    advanceToStage('living_context');
+                  }
+                }}
+                className="flex-1 min-h-[54px] px-5 rounded-2xl font-black text-sm sm:text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                {drillIdx + 1 < level.stage2.sentenceDrills.length
+                  ? (isArabic ? 'التالي' : 'Next Sentence')
+                  : (isArabic ? 'السياق الحي ←' : 'Living Context →')}
+              </button>
+            </div>
+          )}
+
+          {stage === 'living_context' && (
+            <div className="flex items-center gap-2">
+              {currentTurn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    speakTarget(currentTurn.targetText);
+                  }}
+                  aria-label={isArabic ? 'اسمع' : 'Listen'}
+                  className="min-h-[54px] px-4 rounded-2xl border font-black text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn shrink-0"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                >
+                  <Volume2 size={18} />
+                  <span>{isArabic ? 'اسمع' : 'Listen'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={
+                  currentTurn?.speaker === 'learner' &&
+                  selectedTurnOption !== (currentTurn.correctOptionIndex ?? 0)
+                }
+                onClick={() => {
+                  haptics.tap();
+                  if (turnIdx + 1 < level.stage3.turns.length) {
+                    setTurnIdx((i) => i + 1);
+                    setSelectedTurnOption(null);
+                    setTurnFeedback(null);
+                  } else {
+                    advanceToStage('boss_recall');
+                  }
+                }}
+                className="flex-1 min-h-[54px] px-5 rounded-2xl font-black text-sm sm:text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                {turnIdx + 1 < level.stage3.turns.length
+                  ? (isArabic ? 'التالي' : 'Continue')
+                  : (isArabic ? 'تحدي الإتقان ⚡' : 'Boss Recall ⚡')}
+              </button>
+            </div>
+          )}
+
+          {stage === 'boss_recall' && bossStep === 'match' && (
+            <div
+              className="min-h-[50px] px-4 rounded-2xl border flex items-center justify-between gap-2 text-xs font-black"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--gold)' }}>
+                <Zap size={15} />
+                <span>{isArabic ? 'وصّل العبارة بمعناها' : 'Match each phrase'}</span>
+              </span>
+              <span className="tabular-nums" style={{ color: 'var(--accent)' }}>
+                {matchedPairIds.length}/{level.stage4.lightningPairs.length}
+              </span>
+            </div>
+          )}
+
+          {stage === 'boss_recall' && bossStep === 'recall' && currentRecall && (
+            <div className="flex items-center gap-2">
+              {recallChecked !== 'correct' ? (
+                <button
+                  type="button"
+                  disabled={!recallInput.trim()}
+                  onClick={handleCheckRecall}
+                  className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
+                >
+                  {isArabic ? 'تحقق' : 'Check'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAdvanceRecallOrFinish}
+                  className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-gold"
+                >
+                  {recallIdx + 1 < level.stage4.recallPrompts.length
+                    ? (isArabic ? 'التالي' : 'Next')
+                    : (isArabic ? 'اعرض النتيجة والنجوم ⭐' : 'See Stars & Results ⭐')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {stage === 'boss_recall' && bossStep === 'summary' && bossResult && (
+            bossResult.passed && hasNextLevel && onAdvanceNextLevel ? (
+              <button
+                type="button"
+                data-testid="cognitive-next-level-btn"
+                onClick={() => {
+                  haptics.tap();
+                  onAdvanceNextLevel();
+                }}
+                className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                <Flame size={20} />
+                <span>{isArabic ? `افتح وابدأ المستوى ${level.levelNumber + 1}` : `Launch Level ${level.levelNumber + 1}`}</span>
+              </button>
+            ) : !bossResult.passed ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setBossStep('match');
+                  setMatchedPairIds([]);
+                  setMatchMistakes(0);
+                  setRecallIdx(0);
+                  setRecallInput('');
+                  setRecallMistakes(0);
+                  setRecallChecked('idle');
+                  setBossResult(null);
+                }}
+                className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-gold"
+              >
+                {isArabic ? 'أعد تحدي الإتقان الآن' : 'Retry Boss Recall Now'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onClose();
+                }}
+                className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
+              >
+                {isArabic ? 'العودة إلى المسار' : 'Return to Path'}
+              </button>
+            )
+          )}
+        </div>
+      </footer>
     </div>
   );
 };

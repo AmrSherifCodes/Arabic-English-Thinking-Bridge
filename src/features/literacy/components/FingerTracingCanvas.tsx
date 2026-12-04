@@ -165,8 +165,11 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
         }
 
         // Redraw all recorded user strokes
-        ctx.strokeStyle = '#34D399';
-        ctx.fillStyle = '#34D399';
+        const isLightForStroke =
+          typeof document !== 'undefined' && document.documentElement.classList.contains('light');
+        const activeStrokeColor = isLightForStroke ? '#047857' : '#34D399';
+        ctx.strokeStyle = activeStrokeColor;
+        ctx.fillStyle = activeStrokeColor;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -241,6 +244,20 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       };
     }, [guideText, resizeCanvas]);
 
+    // Redraw canvas immediately when app switches between Light and Dark Mode
+    useEffect(() => {
+      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+      const observer = new MutationObserver(() => {
+        const canvas = canvasRef.current;
+        if (canvas) drawGuideAndStrokes(canvas);
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme'],
+      });
+      return () => observer.disconnect();
+    }, [drawGuideAndStrokes]);
+
     // Responsive ResizeObserver in studioMode so canvas always fills 75-80%+ of viewport cleanly
     useEffect(() => {
       if (!studioMode) return undefined;
@@ -305,9 +322,10 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       const ctx = canvas.getContext('2d');
       if (ctx) {
         const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+        const isLight = typeof document !== 'undefined' && document.documentElement.classList.contains('light');
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = '#34D399';
+        ctx.fillStyle = isLight ? '#047857' : '#34D399';
         ctx.beginPath();
         ctx.arc(point.x, point.y, w / 2, 0, Math.PI * 2);
         ctx.fill();
@@ -330,9 +348,10 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       const ctx = canvas.getContext('2d');
       if (ctx) {
         const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+        const isLight = typeof document !== 'undefined' && document.documentElement.classList.contains('light');
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.strokeStyle = '#34D399';
+        ctx.strokeStyle = isLight ? '#047857' : '#34D399';
         ctx.lineWidth = stroke.width;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -353,14 +372,20 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       return (
         <div
           ref={containerRef}
-          className="flex-1 min-h-0 w-full rounded-2xl border-2 border-dashed border-emerald-400/35 bg-[#0F172A] overflow-hidden flex items-center justify-center"
-          style={{ overscrollBehavior: 'none', touchAction: 'none' }}
+          className="flex-1 min-h-0 w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
+          style={{
+            backgroundColor: 'var(--bg)',
+            borderColor: 'var(--accent)',
+            overscrollBehavior: 'none',
+            touchAction: 'none',
+            WebkitUserSelect: 'none',
+          }}
         >
           <canvas
             ref={canvasRef}
             data-testid="literacy-tracing-canvas"
             aria-label={`لوحة رسم ${guideText}`}
-            className="block touch-none cursor-crosshair w-full h-full"
+            className="block touch-none select-none cursor-crosshair w-full h-full"
             style={{ touchAction: 'none' }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -373,27 +398,36 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
     }
 
     return (
-      <div className="w-full rounded-3xl border border-slate-400/20 bg-[#0F172A] p-3.5 sm:p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-amber-300 font-bold text-base">
+      <div
+        className="w-full rounded-3xl border p-3.5 sm:p-4 flex flex-col gap-3"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 font-bold text-base" style={{ color: 'var(--gold)' }}>
             <PenTool size={20} className="shrink-0" />
             <span>{title}</span>
           </div>
-          <span className="text-xs font-semibold text-[#94A3B8]">
+          <span className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
             امشي بصابعك فوق الخط الخفيف
           </span>
         </div>
 
         <div
           ref={containerRef}
-          className="w-full rounded-2xl border-2 border-dashed border-emerald-400/30 bg-[#0B1120] overflow-hidden flex items-center justify-center"
-          style={{ overscrollBehavior: 'none', touchAction: 'none' }}
+          className="w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
+          style={{
+            backgroundColor: 'var(--bg)',
+            borderColor: 'var(--accent)',
+            overscrollBehavior: 'none',
+            touchAction: 'none',
+            WebkitUserSelect: 'none',
+          }}
         >
           <canvas
             ref={canvasRef}
             data-testid="literacy-tracing-canvas"
             aria-label={`لوحة رسم ${guideText}`}
-            className="block touch-none cursor-crosshair max-w-full"
+            className="block touch-none select-none cursor-crosshair max-w-full"
             style={{ touchAction: 'none' }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -408,9 +442,14 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
             type="button"
             data-testid="literacy-tracing-clear"
             onClick={handleClear}
-            className="w-full min-h-[56px] px-4 rounded-2xl border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-[#FEF3C7] font-bold text-base flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            className="w-full min-h-[56px] px-4 rounded-2xl border font-bold text-base flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            style={{
+              backgroundColor: 'var(--gold-soft)',
+              borderColor: 'var(--gold)',
+              color: 'var(--ink)',
+            }}
           >
-            <Eraser size={20} className="shrink-0" />
+            <Eraser size={20} className="shrink-0" style={{ color: 'var(--gold)' }} />
             <span>امسح وجرّب تاني</span>
           </button>
 
@@ -418,14 +457,22 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
             <button
               type="button"
               data-testid="literacy-tracing-done"
+              disabled={!hasStroke}
+              aria-disabled={!hasStroke}
               onClick={() => {
+                if (!hasStroke) return;
                 onPracticeComplete();
               }}
-              className={`w-full min-h-[56px] px-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer active:scale-[0.98] transition ${
+              className="w-full min-h-[56px] px-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 whitespace-nowrap transition cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              style={
                 hasStroke
-                  ? 'bg-[#10B981] hover:bg-[#0ea572] text-[#071318]'
-                  : 'bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/30 text-emerald-200'
-              }`}
+                  ? { backgroundColor: '#047857', color: '#FFFFFF' }
+                  : {
+                      backgroundColor: 'var(--surface-2)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--ink-muted)',
+                    }
+              }
             >
               <CheckCircle2 size={20} className="shrink-0" />
               <span className="whitespace-nowrap">{completeLabel}</span>

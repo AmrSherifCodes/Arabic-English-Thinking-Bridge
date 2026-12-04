@@ -13,6 +13,8 @@ import { getUserGeminiKey, setUserGeminiKey } from '../../services/geminiLexicon
 import { AgeTrackSlider } from '../../components/AgeTrack';
 import { SupportModal } from '../../components/SupportModal';
 import { useThemeStore } from '../gamification/themeStore';
+import { usePwaInstall } from '../../hooks/usePWAInstall';
+import { haptics, setHapticsEnabled } from '../../utils/haptics';
 import type { HighSchoolTrack } from './usePreferences';
 import './preferences.css';
 
@@ -54,6 +56,7 @@ export function PreferencesView({
   const isArabic = propIsArabic ?? (profile?.language !== 'english');
 
   const { themeId, selectTheme } = useThemeStore();
+  const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
 
   const [customGeminiKey, setCustomGeminiKey] = useState<string>(() => getUserGeminiKey());
   const [isTestingKey, setIsTestingKey] = useState(false);
@@ -234,6 +237,10 @@ export function PreferencesView({
 
   const handleFieldChange = (fId: string, v: boolean | string | number) => {
     set(fId, v);
+    if (fId === 'hapticsEnabled' && typeof v === 'boolean') {
+      setHapticsEnabled(v);
+      if (v) haptics.tap();
+    }
     if (profile && onSaveProfile) {
       if (fId === 'dialect' || fId === 'level' || fId === 'goal') {
         onSaveProfile({
@@ -321,6 +328,51 @@ export function PreferencesView({
       </header>
 
       <div className="pref-content space-y-6">
+        {/* Non-intrusive, dismissible Android PWA Install Pill */}
+        {isInstallable && !isStandalone && !pwaDismissed && (
+          <div
+            data-testid="settings-pwa-install-pill"
+            className="p-3 rounded-2xl border flex items-center justify-between gap-2.5 shadow-sm"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: 'var(--ink)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={async () => {
+                haptics.tap();
+                const accepted = await triggerInstall();
+                if (accepted) {
+                  haptics.success();
+                  onToast?.(isArabic ? '✅ تم تثبيت التطبيق بنجاح!' : '✅ App installed!');
+                }
+              }}
+              className="flex-1 min-h-[44px] flex items-center gap-2.5 text-start cursor-pointer"
+            >
+              <Download size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
+              <span className="text-xs sm:text-sm font-black leading-snug">
+                {isArabic
+                  ? 'ثبّت التطبيق على موبايلك — يشتغل بدون نت'
+                  : 'Install app on your phone — works offline'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                dismissInstallPill();
+              }}
+              aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
+              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* Launch Gate Shortcut (Languages vs. Quran Sanctuary) */}
         {onOpenLaunchGate && (
           <section className="p-4 rounded-3xl bg-surface border border-border shadow-md flex items-center justify-between gap-3">

@@ -202,33 +202,45 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
     >
       {/* Top Bar */}
       <header
-        className="sticky top-0 z-20 w-full backdrop-blur-md border-b px-4 py-3"
-        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        className="sticky top-0 z-20 w-full backdrop-blur-md border-b px-3 sm:px-4 py-2.5"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border)',
+          paddingTop: 'max(0.625rem, env(safe-area-inset-top, 0px))',
+        }}
       >
-        <div className="w-full max-w-lg mx-auto flex items-center justify-between gap-2">
+        <div className="w-full max-w-lg mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
           <button
             type="button"
             data-testid="literacy-back-btn"
             onClick={handleBackPress}
             aria-label={activeStage ? 'المراحل' : 'رجوع'}
-            className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 rounded-2xl border font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 sm:w-auto sm:px-3.5 rounded-2xl border font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <ArrowRight size={18} />
             <span className="hidden sm:inline">{activeStage ? 'المراحل' : 'رجوع'}</span>
           </button>
 
-          <div className="min-w-0 flex-1 text-center">
-            <h1 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
-              {literacyMode === 'kg'
-                ? 'كي جي (٤–٦ سنوات)'
-                : activeStageMeta
-                  ? activeStageMeta.title
-                  : 'محو الأمية (كبار)'}
+          <div className="min-w-0 flex-1 text-center px-1">
+            <h1 className="text-sm sm:text-lg font-black leading-tight whitespace-nowrap truncate" style={{ color: 'var(--ink)' }}>
+              {literacyMode === 'kg' ? (
+                <>
+                  <span className="sm:hidden">ركن كي جي</span>
+                  <span className="hidden sm:inline">كي جي (٤–٦ سنوات)</span>
+                </>
+              ) : activeStageMeta ? (
+                activeStageMeta.title
+              ) : (
+                <>
+                  <span className="sm:hidden">محو الأمية</span>
+                  <span className="hidden sm:inline">محو الأمية (كبار)</span>
+                </>
+              )}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenModules && (
               <button
                 type="button"
@@ -238,11 +250,11 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                   onOpenModules();
                 }}
                 aria-label="الأقسام"
-                className="min-h-[48px] px-3 rounded-2xl border font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                className="min-h-[48px] min-w-[48px] h-12 w-12 sm:w-auto sm:px-3 rounded-2xl border font-black text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <Plus size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
-                <span>الأقسام</span>
+                <Plus size={17} style={{ color: 'var(--accent)' }} className="shrink-0" />
+                <span className="hidden sm:inline">الأقسام</span>
               </button>
             )}
             <button
@@ -250,10 +262,10 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
               data-testid="literacy-theme-toggle"
               onClick={toggleLightDark}
               aria-label={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
-              className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
             >
-              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             {onOpenSettings && (
               <button
@@ -264,10 +276,10 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                   onOpenSettings();
                 }}
                 aria-label="الإعدادات"
-                className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <Settings size={17} />
+                <Settings size={18} />
               </button>
             )}
             <div
@@ -277,7 +289,7 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
               <Award size={15} className="shrink-0" />
               <span className="tabular-nums">{sharedXp ?? readProgressionXp() ?? progress.totalXp} نقطة</span>
             </div>
-            {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={true} />}
+            {onOpenRescue && <RescueHelpButton onClick={onOpenRescue} isArabic={true} className="!h-12 !min-h-[48px] !w-12 !min-w-[48px] !px-0" />}
           </div>
         </div>
       </header>
