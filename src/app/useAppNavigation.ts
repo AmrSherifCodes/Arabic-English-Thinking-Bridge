@@ -41,10 +41,12 @@ export type AppView =
   | { name: 'quran' }
   | { name: 'hadith' }
   | { name: 'nahw' }
-  | { name: 'literacy' };
+  | { name: 'literacy' }
+  | { name: 'science' }
+  | { name: 'privacy' };
 
 /** "Main" views are the entry screens + module workspaces a sub-view returns to. */
-type MainView = Extract<AppView, { name: 'picker' | 'launcher' | 'shell' | 'quran' | 'hadith' | 'nahw' | 'literacy' }>;
+type MainView = Extract<AppView, { name: 'picker' | 'launcher' | 'shell' | 'quran' | 'hadith' | 'nahw' | 'literacy' | 'science' }>;
 
 export function normalizePath(pathname: string): string {
   return pathname.toLowerCase().replace(/\/+$/, '') || '/';
@@ -56,7 +58,7 @@ export function viewForModule(id: ModuleId): MainView {
 
 export function moduleForView(view: AppView): ModuleId | null {
   if (view.name === 'shell') return 'languages';
-  if (view.name === 'quran' || view.name === 'hadith' || view.name === 'nahw' || view.name === 'literacy') return view.name;
+  if (view.name === 'quran' || view.name === 'hadith' || view.name === 'nahw' || view.name === 'literacy' || view.name === 'science') return view.name;
   return null;
 }
 
@@ -87,6 +89,7 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
       if (path === '/zombie-story' || path === '/last-crossing') return { name: 'zombie-story' };
       if (path === '/exam') return { name: 'exam' };
+      if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };
       if (path === '/teacher') return { name: 'teacher' };
@@ -287,6 +290,12 @@ export function useAppNavigation() {
   const openHadith = useCallback(() => openModule('hadith'), [openModule]);
   const openNahw = useCallback(() => openModule('nahw'), [openModule]);
   const openLiteracy = useCallback(() => openModule('literacy'), [openModule]);
+  const openScience = useCallback(() => openModule('science'), [openModule]);
+  const openPrivacyPage = useCallback(() => {
+    pushPath('/privacy');
+    setLaunchGateOpen(false);
+    setView({ name: 'privacy' });
+  }, []);
 
   const openStory = useCallback(() => {
     pushPath('/story');
@@ -326,6 +335,8 @@ export function useAppNavigation() {
     openHadith,
     openNahw,
     openLiteracy,
+    openScience,
+    openPrivacyPage,
     openStory,
     openZombieStory,
     openExam,

@@ -1,0 +1,1062 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Brain,
+  CheckCircle2,
+  Flame,
+  Lightbulb,
+  MessageCircle,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Volume2,
+  X,
+  Zap,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
+import { speakUnified } from '../../../utils/offlineTts';
+import { unlockAudio } from '../../../utils/audio';
+import { soundFX } from '../../../utils/soundFX';
+import {
+  STAGE_ORDER,
+  completeBossGate,
+  diagnoseArabicOrderSlip,
+  recordStageCompletion,
+} from '../engine/cognitiveEngine';
+import type {
+  CognitiveLevelDefinition,
+  CognitiveStageKey,
+} from '../engine/types';
+
+export interface CognitiveStageRunnerProps {
+  level: CognitiveLevelDefinition;
+  initialStage?: CognitiveStageKey;
+  hasNextLevel: boolean;
+  isArabic: boolean;
+  onStageCompleted?: (stage: CognitiveStageKey) => void;
+  onLevelPassed?: (result: { starsEarned: number; xpEarned: number; coinsEarned: number }) => void;
+  onAdvanceNextLevel?: () => void;
+  onClose: () => void;
+}
+
+const STAGE_META: Record<CognitiveStageKey, { num: number; ar: string; en: string }> = {
+  mental_model: { num: 1, ar: 'سر التفكير', en: 'Mental Model' },
+  micro_pattern: { num: 2, ar: 'البطاقات والنمط', en: 'Cards & Pattern' },
+  living_context: { num: 3, ar: 'السياق والواقع', en: 'Living Context' },
+  boss_recall: { num: 4, ar: 'تحدي الإتقان', en: 'Boss Recall' },
+};
+
+function shuffleDeterministically<T>(items: readonly T[], seed: number): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = (seed * (i + 7) + 13) % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function normalizeTextForRecall(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[.,!?;:¡¿'"’`]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
+  level,
+  initialStage = 'mental_model',
+  hasNextLevel,
+  isArabic,
+  onStageCompleted,
+  onLevelPassed,
+  onAdvanceNextLevel,
+  onClose,
+}) => {
+  const [stage, setStage] = useState<CognitiveStageKey>(initialStage);
+  const [hintsUsed, setHintsUsed] = useState(0);
+
+  // Stage 2 state: Flashcards + Sentence Rearrange Builder
+  const [cardIdx, setCardIdx] = useState(0);
+  const [cardFlipped, setCardFlipped] = useState(false);
+  const [drillMode, setDrillMode] = useState<'cards' | 'builder'>('cards');
+  const [drillIdx, setDrillIdx] = useState(0);
+  const [placedChipIndices, setPlacedChipIndices] = useState<number[]>([]);
+  const [coachHint, setCoachHint] = useState<string | null>(null);
+  const [drillCorrect, setDrillCorrect] = useState(false);
+
+  // Stage 3 state: Living Context dialogue
+  const [turnIdx, setTurnIdx] = useState(0);
+  const [selectedTurnOption, setSelectedTurnOption] = useState<number | null>(null);
+  const [turnFeedback, setTurnFeedback] = useState<string | null>(null);
+
+  // Stage 4 state: Lightning Match + Active Recall Boss
+  const [bossStep, setBossStep] = useState<'match' | 'recall' | 'summary'>('match');
+  const [selectedTargetPairId, setSelectedTargetPairId] = useState<string | null>(null);
+  const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
+  const [matchMistakes, setMatchMistakes] = useState(0);
+
+  const [recallIdx, setRecallIdx] = useState(0);
+  const [recallInput, setRecallInput] = useState('');
+  const [recallMistakes, setRecallMistakes] = useState(0);
+  const [recallChecked, setRecallChecked] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [showRecallHint, setShowRecallHint] = useState(false);
+  const [bossResult, setBossResult] = useState<{
+    starsEarned: 0 | 1 | 2 | 3;
+    passed: boolean;
+    accuracyPercent: number;
+    xpEarned: number;
+    coinsEarned: number;
+  } | null>(null);
+
+  const currentDrill = level.stage2.sentenceDrills[drillIdx];
+  const shuffledChips = useMemo(() => {
+    if (!currentDrill) return [];
+    return shuffleDeterministically(currentDrill.chips, level.levelNumber * 17 + drillIdx * 11 + 3);
+  }, [currentDrill, level.levelNumber, drillIdx]);
+
+  const shuffledArabicPairs = useMemo(() => {
+    return shuffleDeterministically(level.stage4.lightningPairs, level.levelNumber * 29 + 5);
+  }, [level.stage4.lightningPairs, level.levelNumber]);
+
+  const speakTarget = (text: string, rate = 1.0) => {
+    unlockAudio();
+    void speakUnified({ text, lang: level.lang, rate });
+  };
+
+  const advanceToStage = (next: CognitiveStageKey) => {
+    recordStageCompletion(level.lang, level.id, stage);
+    onStageCompleted?.(stage);
+    setStage(next);
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      // Ignore
+    }
+  };
+
+  // --- Stage 2 Sentence Builder handlers ---
+  const handlePickChip = (chipIndex: number) => {
+    if (!currentDrill || drillCorrect) return;
+    if (placedChipIndices.includes(chipIndex)) return;
+    const nextIndices = [...placedChipIndices, chipIndex];
+    setPlacedChipIndices(nextIndices);
+
+    const placedWords = nextIndices.map((i) => shuffledChips[i]);
+    const slip = diagnoseArabicOrderSlip(
+      placedWords,
+      currentDrill.targetSentence,
+      currentDrill.l1TrapPrefix,
+      isArabic ? currentDrill.cognitiveCoachHintAr : currentDrill.cognitiveCoachHintEn
+    );
+    if (slip) {
+      setCoachHint(slip);
+      soundFX.playError();
+    } else {
+      setCoachHint(null);
+      const assembled = placedWords.join(' ').replace(/\s+([.,!?;:])/g, '$1');
+      if (normalizeTextForRecall(assembled) === normalizeTextForRecall(currentDrill.targetSentence)) {
+        setDrillCorrect(true);
+        soundFX.playCorrect();
+        speakTarget(currentDrill.targetSentence);
+      }
+    }
+  };
+
+  const handleUseBuilderHint = () => {
+    if (!currentDrill || drillCorrect) return;
+    setHintsUsed((h) => h + 1);
+    const targetWords = currentDrill.targetSentence.split(/\s+/);
+    const nextPos = placedChipIndices.length;
+    if (nextPos >= targetWords.length) return;
+    const neededWord = normalizeTextForRecall(targetWords[nextPos]);
+    const availableIdx = shuffledChips.findIndex(
+      (chip, idx) => !placedChipIndices.includes(idx) && normalizeTextForRecall(chip) === neededWord
+    );
+    if (availableIdx >= 0) {
+      handlePickChip(availableIdx);
+    }
+  };
+
+  // --- Stage 3 Dialogue handlers ---
+  const currentTurn = level.stage3.turns[turnIdx];
+  const handleSelectDialogueOption = (optIdx: number) => {
+    if (!currentTurn || currentTurn.speaker !== 'learner') return;
+    setSelectedTurnOption(optIdx);
+    if (optIdx === (currentTurn.correctOptionIndex ?? 0)) {
+      soundFX.playCorrect();
+      setTurnFeedback(currentTurn.coachNoteAr || (isArabic ? 'أحسنت! استجابة طبيعية ١٠٠٪.' : 'Great natural response!'));
+      speakTarget(currentTurn.targetText);
+    } else {
+      soundFX.playError();
+      setHintsUsed((h) => h + 1);
+      setTurnFeedback(
+        isArabic
+          ? 'لاحظ الترتيب العربي اللي تسلّل للجملة — جرّب الاختيار اللي يطابق القاعدة اللي اتعلمناها!'
+          : 'Watch the word order trap — pick the option matching the mental model!'
+      );
+    }
+  };
+
+  // --- Stage 4 Boss Match + Recall handlers ---
+  const handleMatchArabicTap = (pairId: string) => {
+    if (matchedPairIds.includes(pairId) || !selectedTargetPairId) return;
+    if (selectedTargetPairId === pairId) {
+      const nextMatched = [...matchedPairIds, pairId];
+      setMatchedPairIds(nextMatched);
+      setSelectedTargetPairId(null);
+      soundFX.playCorrect();
+      if (nextMatched.length >= level.stage4.lightningPairs.length) {
+        setTimeout(() => setBossStep('recall'), 450);
+      }
+    } else {
+      setMatchMistakes((m) => m + 1);
+      setSelectedTargetPairId(null);
+      soundFX.playError();
+    }
+  };
+
+  const currentRecall = level.stage4.recallPrompts[recallIdx];
+  const handleCheckRecall = () => {
+    if (!currentRecall || !recallInput.trim()) return;
+    const normalizedInput = normalizeTextForRecall(recallInput);
+    const validTargets = [
+      currentRecall.targetAnswer,
+      ...(currentRecall.acceptableAnswers || []),
+    ].map(normalizeTextForRecall);
+
+    if (validTargets.includes(normalizedInput)) {
+      setRecallChecked('correct');
+      soundFX.playCorrect();
+      speakTarget(currentRecall.targetAnswer);
+    } else {
+      setRecallChecked('wrong');
+      setRecallMistakes((m) => m + 1);
+      soundFX.playError();
+    }
+  };
+
+  const handleAdvanceRecallOrFinish = () => {
+    if (recallIdx + 1 < level.stage4.recallPrompts.length) {
+      setRecallIdx((i) => i + 1);
+      setRecallInput('');
+      setRecallChecked('idle');
+      setShowRecallHint(false);
+      return;
+    }
+
+    const totalItems = Math.max(
+      1,
+      level.stage4.lightningPairs.length + level.stage4.recallPrompts.length
+    );
+    const totalMistakes = matchMistakes + recallMistakes;
+    const accuracyPercent = Math.max(0, Math.min(100, Math.round(((totalItems - totalMistakes * 0.65) / totalItems) * 100)));
+
+    const res = completeBossGate(level.lang, level.id, accuracyPercent, hintsUsed);
+    setBossResult({
+      starsEarned: res.starsEarned,
+      passed: res.passed,
+      accuracyPercent,
+      xpEarned: res.xpEarned,
+      coinsEarned: res.coinsEarned,
+    });
+    setBossStep('summary');
+
+    if (res.passed) {
+      onLevelPassed?.({
+        starsEarned: res.starsEarned,
+        xpEarned: res.xpEarned,
+        coinsEarned: res.coinsEarned,
+      });
+      try {
+        void confetti({ particleCount: 70, spread: 68, origin: { y: 0.65 } });
+      } catch {
+        // Ignore in headless environments
+      }
+    }
+  };
+
+  const stageIndex = STAGE_ORDER.indexOf(stage);
+
+  return (
+    <div
+      data-testid="cognitive-stage-runner"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      lang={isArabic ? 'ar' : 'en'}
+      className="fixed inset-0 z-[130] overflow-y-auto overflow-x-clip flex flex-col pt-safe pb-safe"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+    >
+      {/* Top Sticky Runner Bar */}
+      <header
+        className="sticky top-0 z-20 border-b backdrop-blur-md px-3 sm:px-5 py-3"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
+        <div className="max-w-2xl mx-auto space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={isArabic ? 'إغلاق الدرس' : 'Close lesson'}
+              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer tb-pressable shrink-0"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="min-w-0 flex-1 text-center">
+              <div className="flex items-center justify-center gap-1.5 text-[11px] font-black" style={{ color: 'var(--accent)' }}>
+                <span>{level.cefr}</span>
+                <span>·</span>
+                <span>{isArabic ? `المستوى ${level.levelNumber}` : `Level ${level.levelNumber}`}</span>
+              </div>
+              <h1 className="text-sm sm:text-base font-black truncate" style={{ color: 'var(--ink)' }}>
+                {isArabic ? level.titleAr : level.titleEn}
+              </h1>
+            </div>
+
+            <div
+              className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+            >
+              <Lightbulb size={14} />
+              <span className="tabular-nums">{hintsUsed}</span>
+            </div>
+          </div>
+
+          {/* 4-Stage Stepper Pills */}
+          <div className="grid grid-cols-4 gap-1.5">
+            {STAGE_ORDER.map((sKey, idx) => {
+              const meta = STAGE_META[sKey];
+              const isCurrent = sKey === stage;
+              const isPast = idx < stageIndex;
+              return (
+                <button
+                  key={sKey}
+                  type="button"
+                  onClick={() => setStage(sKey)}
+                  className="min-h-[40px] px-1.5 py-1 rounded-xl border text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer transition truncate"
+                  style={
+                    isCurrent
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      : isPast
+                        ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }
+                        : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
+                  }
+                >
+                  <span>{meta.num}.</span>
+                  <span className="truncate">{isArabic ? meta.ar : meta.en}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-5 space-y-5">
+        {/* =============================================================== */}
+        {/* STAGE 1: MENTAL MODEL CONTRAST                                  */}
+        {/* =============================================================== */}
+        {stage === 'mental_model' && (
+          <div className="space-y-4 tb-pop-bounce">
+            <div className="tb-card-elevated rounded-3xl p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
+                <Brain size={18} />
+                <span>{isArabic ? 'المرحلة ١ · سر التفكير' : 'Stage 1 · Mental Model Contrast'}</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                {isArabic ? level.stage1.titleAr : level.stage1.titleEn}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic ? level.stage1.explanationAr : level.stage1.explanationEn}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {level.stage1.contrastCards.map((card) => (
+                <div key={card.id} className="tb-card-elevated rounded-3xl p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-black px-2.5 py-1 rounded-full" style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}>
+                      {isArabic ? 'الفكرة بالعربي:' : 'Arabic Thought:'} {card.arabicThought}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 space-y-1">
+                      <span className="text-[11px] font-black text-rose-400 block">
+                        ✕ {isArabic ? 'فخ الترجمة الحرفية' : 'Literal Trap'}
+                      </span>
+                      <p dir="ltr" className="text-sm font-bold line-through opacity-85" style={{ color: 'var(--ink)' }}>
+                        {card.literalTrap}
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-2xl border space-y-1" style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }}>
+                      <span className="text-[11px] font-black block" style={{ color: 'var(--accent)' }}>
+                        ✓ {isArabic ? 'التفكير الطبيعي' : 'Native Pattern'}
+                      </span>
+                      <p dir="ltr" className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
+                        {card.nativeTarget}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs font-bold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                    💡 {isArabic ? card.noteAr : card.noteEn}
+                  </p>
+
+                  <DualSpeedAudio text={card.nativeTarget} targetLang={level.lang} isArabic={isArabic} />
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              data-testid="stage1-next-btn"
+              onClick={() => advanceToStage('micro_pattern')}
+              className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
+            >
+              <span>{isArabic ? 'فهمت الفكرة — ادخل على التمرين' : 'Got It — Start Micro-Pattern Drill'}</span>
+              {isArabic ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
+            </button>
+          </div>
+        )}
+
+        {/* =============================================================== */}
+        {/* STAGE 2: MICRO-PATTERN DRILL (3D FLASHCARDS + SENTENCE BUILDER) */}
+        {/* =============================================================== */}
+        {stage === 'micro_pattern' && (
+          <div className="space-y-4 tb-pop-bounce">
+            <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setDrillMode('cards')}
+                className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+                style={
+                  drillMode === 'cards'
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { color: 'var(--ink-muted)' }
+                }
+              >
+                {isArabic ? `١. البطاقات (${cardIdx + 1}/${level.stage2.flashcards.length})` : `1. Flashcards (${cardIdx + 1}/${level.stage2.flashcards.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrillMode('builder')}
+                className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+                style={
+                  drillMode === 'builder'
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { color: 'var(--ink-muted)' }
+                }
+              >
+                {isArabic ? `٢. بناء النمط (${drillIdx + 1}/${level.stage2.sentenceDrills.length})` : `2. Pattern Builder (${drillIdx + 1}/${level.stage2.sentenceDrills.length})`}
+              </button>
+            </div>
+
+            {drillMode === 'cards' && level.stage2.flashcards[cardIdx] && (() => {
+              const card = level.stage2.flashcards[cardIdx];
+              return (
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCardFlipped((f) => !f);
+                      if (!cardFlipped) speakTarget(card.frontTarget);
+                    }}
+                    className="w-full min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform duration-300 tb-card-elevated"
+                    style={{
+                      borderColor: cardFlipped ? 'var(--accent)' : 'var(--border)',
+                    }}
+                  >
+                    <span className="text-[11px] font-black px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                      {cardFlipped ? (isArabic ? 'المعنى والمثال' : 'Meaning & Example') : (isArabic ? 'اضغط لقلب البطاقة' : 'Tap to flip card')}
+                    </span>
+
+                    <div dir="ltr" className="text-2xl sm:text-3xl font-black" style={{ color: 'var(--ink)' }}>
+                      {card.frontTarget}
+                    </div>
+
+                    {card.frontPhonetic && !cardFlipped && (
+                      <div className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
+                        ({card.frontPhonetic})
+                      </div>
+                    )}
+
+                    {cardFlipped && (
+                      <div className="space-y-2 pt-2 border-t w-full" style={{ borderColor: 'var(--border)' }}>
+                        <p className="text-lg font-black" style={{ color: 'var(--accent)' }}>
+                          {isArabic ? card.backAr : card.backEn}
+                        </p>
+                        <p dir="ltr" className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                          “{card.exampleTarget}”
+                        </p>
+                        <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+                          {card.exampleAr}
+                        </p>
+                      </div>
+                    )}
+                  </button>
+
+                  <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={cardIdx === 0}
+                      onClick={() => {
+                        setCardIdx((i) => Math.max(0, i - 1));
+                        setCardFlipped(false);
+                      }}
+                      className="min-h-[48px] px-4 rounded-2xl border font-bold text-sm cursor-pointer disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                    >
+                      {isArabic ? 'السابق' : 'Prev'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardFlipped(false);
+                        if (cardIdx + 1 < level.stage2.flashcards.length) {
+                          setCardIdx((i) => i + 1);
+                        } else {
+                          setDrillMode('builder');
+                        }
+                      }}
+                      className="flex-1 min-h-[48px] px-4 rounded-2xl font-black text-sm cursor-pointer tb-btn-3d tb-btn-emerald"
+                    >
+                      {cardIdx + 1 < level.stage2.flashcards.length
+                        ? (isArabic ? 'البطاقة التالية' : 'Next Card')
+                        : (isArabic ? 'انتقل لبناء النمط ←' : 'Go to Pattern Builder →')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {drillMode === 'builder' && currentDrill && (
+              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black" style={{ color: 'var(--accent)' }}>
+                    {isArabic ? 'رتّب الكلمات بالنمط الصحيح' : 'Build the Native Pattern'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleUseBuilderHint}
+                    disabled={drillCorrect}
+                    className="min-h-[40px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                    style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                  >
+                    <Lightbulb size={14} />
+                    <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                  </button>
+                </div>
+
+                <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? currentDrill.promptAr : currentDrill.promptEn}
+                </h3>
+
+                {/* Drop tray */}
+                <div
+                  dir="ltr"
+                  className="min-h-[76px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: drillCorrect ? 'var(--accent)' : coachHint ? '#F43F5E' : 'var(--border)',
+                  }}
+                >
+                  {placedChipIndices.length === 0 && (
+                    <span className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
+                      {isArabic ? 'اضغط على الكلمات بالأسفل بالترتيب الصحيح...' : 'Tap words below in order...'}
+                    </span>
+                  )}
+                  {placedChipIndices.map((chipIdx, pos) => (
+                    <button
+                      key={`${chipIdx}-${pos}`}
+                      type="button"
+                      disabled={drillCorrect}
+                      onClick={() => {
+                        setPlacedChipIndices((prev) => prev.filter((_, i) => i !== pos));
+                        setCoachHint(null);
+                      }}
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-pressable"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                    >
+                      {shuffledChips[chipIdx]}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Cognitive Coach Instant Hint */}
+                {coachHint && (
+                  <div
+                    role="status"
+                    className="p-3.5 rounded-2xl border border-rose-500/45 bg-rose-500/12 flex items-start gap-2.5 text-start"
+                  >
+                    <Sparkles size={18} className="text-rose-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1 text-xs font-bold" style={{ color: 'var(--ink)' }}>
+                      <span className="text-rose-400 block font-black">
+                        {isArabic ? 'تنبيه المدرب المعرفي:' : 'Cognitive Coach:'}
+                      </span>
+                      <p>{coachHint}</p>
+                    </div>
+                  </div>
+                )}
+
+                {drillCorrect && (
+                  <div
+                    className="p-3.5 rounded-2xl border flex items-center justify-between gap-2"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                  >
+                    <div className="flex items-center gap-2 font-black text-sm">
+                      <CheckCircle2 size={18} style={{ color: 'var(--accent)' }} />
+                      <span>{isArabic ? 'ممتاز! تركيب سليم ١٠٠٪' : 'Spot-on native order!'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => speakTarget(currentDrill.targetSentence)}
+                      className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                      aria-label={isArabic ? 'اسمع' : 'Listen'}
+                    >
+                      <Volume2 size={16} />
+                    </button>
+                  </div>
+                )}
+
+                {/* Word chips pool */}
+                <div dir="ltr" className="flex flex-wrap gap-2 justify-center pt-1">
+                  {shuffledChips.map((word, idx) => {
+                    const used = placedChipIndices.includes(idx);
+                    return (
+                      <button
+                        key={`${word}-${idx}`}
+                        type="button"
+                        disabled={used || drillCorrect}
+                        onClick={() => handlePickChip(idx)}
+                        className="min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm cursor-pointer tb-pressable disabled:opacity-30"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                      >
+                        {word}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlacedChipIndices([]);
+                      setCoachHint(null);
+                    }}
+                    disabled={drillCorrect || placedChipIndices.length === 0}
+                    className="min-h-[48px] px-4 rounded-2xl border flex items-center gap-1.5 text-sm font-bold cursor-pointer disabled:opacity-40"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                  >
+                    <RotateCcw size={16} />
+                    <span>{isArabic ? 'مسح' : 'Clear'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!drillCorrect}
+                    onClick={() => {
+                      if (drillIdx + 1 < level.stage2.sentenceDrills.length) {
+                        setDrillIdx((i) => i + 1);
+                        setPlacedChipIndices([]);
+                        setCoachHint(null);
+                        setDrillCorrect(false);
+                      } else {
+                        advanceToStage('living_context');
+                      }
+                    }}
+                    className="flex-1 min-h-[48px] px-5 rounded-2xl font-black text-sm cursor-pointer tb-btn-3d tb-btn-emerald"
+                  >
+                    {drillIdx + 1 < level.stage2.sentenceDrills.length
+                      ? (isArabic ? 'الجملة التالية' : 'Next Sentence')
+                      : (isArabic ? 'ادخل السياق الحي ←' : 'Enter Living Context →')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =============================================================== */}
+        {/* STAGE 3: LIVING CONTEXT MINI-DIALOGUE                           */}
+        {/* =============================================================== */}
+        {stage === 'living_context' && (
+          <div className="space-y-4 tb-pop-bounce">
+            <div className="tb-card-elevated rounded-3xl p-5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
+                <MessageCircle size={17} />
+                <span>{isArabic ? 'المرحلة ٣ · السياق والواقع' : 'Stage 3 · Living Context'}</span>
+              </div>
+              <h2 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
+                {isArabic ? level.stage3.sceneTitleAr : level.stage3.sceneTitleEn}
+              </h2>
+              <p className="text-xs sm:text-sm" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic ? level.stage3.sceneSettingAr : level.stage3.sceneSettingEn}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {level.stage3.turns.slice(0, turnIdx + 1).map((turn, idx) => {
+                const isCurrentLearnerTurn = idx === turnIdx && turn.speaker === 'learner';
+                return (
+                  <div
+                    key={turn.id}
+                    className="tb-card-elevated rounded-3xl p-4 space-y-3"
+                    style={{
+                      borderColor: turn.speaker === 'learner' ? 'var(--accent)' : 'var(--border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--gold)' }}>
+                        {isArabic ? turn.speakerNameAr : turn.speakerNameEn}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => speakTarget(turn.targetText)}
+                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                        aria-label={isArabic ? 'استمع' : 'Listen'}
+                      >
+                        <Volume2 size={16} />
+                      </button>
+                    </div>
+
+                    {!isCurrentLearnerTurn || selectedTurnOption === (turn.correctOptionIndex ?? 0) ? (
+                      <>
+                        <p dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                          {turn.targetText}
+                        </p>
+                        <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+                          {turn.arabicMeaning}
+                        </p>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                          {isArabic ? `اختر الرد الصحيح للتعبير عن: «${turn.arabicMeaning}»` : `Choose the natural response for: "${turn.arabicMeaning}"`}
+                        </p>
+                        {(turn.options || []).map((opt, optIdx) => {
+                          const picked = selectedTurnOption === optIdx;
+                          const isRight = optIdx === (turn.correctOptionIndex ?? 0);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              dir="ltr"
+                              onClick={() => handleSelectDialogueOption(optIdx)}
+                              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border text-left text-sm font-bold cursor-pointer tb-pressable"
+                              style={
+                                picked
+                                  ? isRight
+                                    ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+                                    : { backgroundColor: 'rgba(244, 63, 94, 0.14)', borderColor: '#F43F5E', color: 'var(--ink)' }
+                                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                              }
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                        {turnFeedback && (
+                          <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+                            {turnFeedback}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              disabled={
+                currentTurn?.speaker === 'learner' &&
+                selectedTurnOption !== (currentTurn.correctOptionIndex ?? 0)
+              }
+              onClick={() => {
+                if (turnIdx + 1 < level.stage3.turns.length) {
+                  setTurnIdx((i) => i + 1);
+                  setSelectedTurnOption(null);
+                  setTurnFeedback(null);
+                } else {
+                  advanceToStage('boss_recall');
+                }
+              }}
+              className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
+            >
+              {turnIdx + 1 < level.stage3.turns.length
+                ? (isArabic ? 'متابعة الحوار' : 'Continue Dialogue')
+                : (isArabic ? 'ابدأ تحدي الإتقان (Boss Gate) ⚡' : 'Enter Boss Recall Gate ⚡')}
+            </button>
+          </div>
+        )}
+
+        {/* =============================================================== */}
+        {/* STAGE 4: BOSS RECALL & STAR GRADING                             */}
+        {/* =============================================================== */}
+        {stage === 'boss_recall' && (
+          <div className="space-y-4 tb-pop-bounce">
+            {bossStep === 'match' && (
+              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--gold)' }}>
+                    <Zap size={17} />
+                    <span>{isArabic ? 'المرحلة ٤أ · التوصيل السريع' : 'Stage 4A · Lightning Match'}</span>
+                  </div>
+                  <span className="text-xs font-black tabular-nums" style={{ color: 'var(--accent)' }}>
+                    {matchedPairIds.length}/{level.stage4.lightningPairs.length}
+                  </span>
+                </div>
+
+                <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? 'اختر العبارة ثم اختر معناها بالعربي بأسرع وقت بدون أخطاء لتحصد ٣ نجوم ⭐' : 'Tap each target phrase then match its Arabic meaning for 3 Stars ⭐'}
+                </p>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    {level.stage4.lightningPairs.map((pair) => {
+                      const done = matchedPairIds.includes(pair.id);
+                      const selected = selectedTargetPairId === pair.id;
+                      return (
+                        <button
+                          key={pair.id}
+                          type="button"
+                          dir="ltr"
+                          disabled={done}
+                          onClick={() => setSelectedTargetPairId(pair.id)}
+                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-pressable disabled:opacity-35"
+                          style={
+                            selected
+                              ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                              : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                          }
+                        >
+                          {pair.target}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2">
+                    {shuffledArabicPairs.map((pair) => {
+                      const done = matchedPairIds.includes(pair.id);
+                      return (
+                        <button
+                          key={pair.id}
+                          type="button"
+                          disabled={done || !selectedTargetPairId}
+                          onClick={() => handleMatchArabicTap(pair.id)}
+                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-pressable disabled:opacity-35"
+                          style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }}
+                        >
+                          {pair.arabic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {bossStep === 'recall' && currentRecall && (
+              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black" style={{ color: 'var(--gold)' }}>
+                    {isArabic
+                      ? `المرحلة ٤ب · الاسترجاع النشط (${recallIdx + 1}/${level.stage4.recallPrompts.length})`
+                      : `Stage 4B · Active Recall (${recallIdx + 1}/${level.stage4.recallPrompts.length})`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!showRecallHint) setHintsUsed((h) => h + 1);
+                      setShowRecallHint(true);
+                    }}
+                    className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer"
+                    style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                  >
+                    <Lightbulb size={14} />
+                    <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                  </button>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? currentRecall.promptAr : currentRecall.promptEn}
+                </h3>
+
+                {showRecallHint && (
+                  <p className="text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}>
+                    💡 {isArabic ? currentRecall.hintAr : currentRecall.hintEn}
+                  </p>
+                )}
+
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={recallInput}
+                  onChange={(e) => {
+                    setRecallInput(e.target.value);
+                    if (recallChecked !== 'idle') setRecallChecked('idle');
+                  }}
+                  placeholder={isArabic ? 'اكتب الجملة باللغة المستهدفة...' : 'Type your answer...'}
+                  className="w-full min-h-[54px] px-4 rounded-2xl border text-base font-bold outline-none focus:ring-2"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: recallChecked === 'correct' ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
+                    color: 'var(--ink)',
+                  }}
+                />
+
+                {recallChecked === 'wrong' && (
+                  <div className="p-3 rounded-2xl border border-rose-500/40 bg-rose-500/12 text-xs font-bold space-y-1">
+                    <span className="text-rose-400 block">
+                      {isArabic ? 'قريبة جداً! راجع الإجابة النموذجية وجرّب تكتبها بإيدك:' : 'Almost! Check the model answer and try again:'}
+                    </span>
+                    <span dir="ltr" className="block font-black" style={{ color: 'var(--ink)' }}>
+                      {currentRecall.targetAnswer}
+                    </span>
+                  </div>
+                )}
+
+                {recallChecked === 'correct' && (
+                  <div className="p-3 rounded-2xl border flex items-center gap-2 text-xs font-black" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
+                    <CheckCircle2 size={18} />
+                    <span>{isArabic ? 'ممتاز! إجابة متقنة.' : 'Accurate recall!'}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {recallChecked !== 'correct' ? (
+                    <button
+                      type="button"
+                      disabled={!recallInput.trim()}
+                      onClick={handleCheckRecall}
+                      className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
+                    >
+                      {isArabic ? 'تحقق من الإجابة' : 'Check Answer'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleAdvanceRecallOrFinish}
+                      className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-gold"
+                    >
+                      {recallIdx + 1 < level.stage4.recallPrompts.length
+                        ? (isArabic ? 'السؤال التالي' : 'Next Prompt')
+                        : (isArabic ? 'اعرض النتيجة والنجوم ⭐' : 'See Stars & Results ⭐')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {bossStep === 'summary' && bossResult && (
+              <div className="tb-card-elevated rounded-3xl p-6 text-center space-y-5">
+                <div className="flex items-center justify-center gap-2 py-2">
+                  {[1, 2, 3].map((slot) => {
+                    const earned = bossResult.starsEarned >= slot;
+                    return (
+                      <div
+                        key={slot}
+                        className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center tb-star-pop ${
+                          slot === 2 ? '-translate-y-2' : ''
+                        }`}
+                        style={{
+                          animationDelay: `${slot * 110}ms`,
+                          backgroundColor: earned ? 'var(--gold-soft)' : 'var(--surface-2)',
+                          borderColor: earned ? 'var(--gold)' : 'var(--border)',
+                        }}
+                      >
+                        <Star
+                          size={28}
+                          fill={earned ? 'var(--gold)' : 'transparent'}
+                          style={{ color: earned ? 'var(--gold)' : 'var(--ink-muted)' }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-black" style={{ color: 'var(--ink)' }}>
+                    {bossResult.passed
+                      ? (isArabic ? `عاش! أتقنت المستوى ${level.levelNumber}` : `Level ${level.levelNumber} Mastered!`)
+                      : (isArabic ? 'قريبة جداً — أعد التحدي لفتح المستوى التالي' : 'Almost there — retry to unlock next level')}
+                  </h2>
+                  <p className="text-sm font-bold" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic
+                      ? `الدقة: ${bossResult.accuracyPercent}% · التلميحات المستخدمة: ${hintsUsed}`
+                      : `Accuracy: ${bossResult.accuracyPercent}% · Hints used: ${hintsUsed}`}
+                  </p>
+                </div>
+
+                {bossResult.passed && (
+                  <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto">
+                    <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                      <span className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>XP</span>
+                      <span className="text-lg font-black tabular-nums" style={{ color: 'var(--fever)' }}>+{bossResult.xpEarned}</span>
+                    </div>
+                    <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                      <span className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'العملات' : 'Coins'}</span>
+                      <span className="text-lg font-black tabular-nums" style={{ color: 'var(--gold)' }}>+{bossResult.coinsEarned} 🪙</span>
+                    </div>
+                  </div>
+                )}
+
+                {bossResult.passed && hasNextLevel && onAdvanceNextLevel ? (
+                  <button
+                    type="button"
+                    data-testid="cognitive-next-level-btn"
+                    onClick={onAdvanceNextLevel}
+                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
+                  >
+                    <Flame size={20} />
+                    <span>{isArabic ? `افتح وابدأ المستوى ${level.levelNumber + 1}` : `Launch Level ${level.levelNumber + 1}`}</span>
+                  </button>
+                ) : !bossResult.passed ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBossStep('match');
+                      setMatchedPairIds([]);
+                      setMatchMistakes(0);
+                      setRecallIdx(0);
+                      setRecallInput('');
+                      setRecallMistakes(0);
+                      setRecallChecked('idle');
+                      setBossResult(null);
+                    }}
+                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-gold"
+                  >
+                    {isArabic ? 'أعد تحدي الإتقان الآن' : 'Retry Boss Recall Now'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base cursor-pointer tb-btn-3d tb-btn-emerald"
+                  >
+                    {isArabic ? 'العودة إلى المسار' : 'Return to Path'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};

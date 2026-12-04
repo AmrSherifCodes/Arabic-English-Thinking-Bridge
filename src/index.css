@@ -2,65 +2,21 @@
 @import "./styles/tokens.css";
 
 /* ============================================================
-   V10 Unified Deep Navy & AMOLED Obsidian Theme System
+   V14 Unified Theme System — Dark Luxury & Crisp Warm Daylight
    ============================================================ */
-:root,
-[data-theme="midnight-navy"],
-[data-theme="daylight-cyan"],
-[data-theme="midnight-cyan"],
-[data-theme="royal-emerald"] {
-  --bg: #0B1120;
-  --surface: #131C31;
-  --surface-2: #1B2742;
-  --ink: #F8FAFC;
-  --ink-muted: #CBD5E1;
-  --accent: #10B981;
-  --accent-lip: #059669;
-  --accent-ink: #0B1120;
-  --accent-soft: rgba(16, 185, 129, 0.16);
-  --fever: #22D3EE;
-  --fever-soft: rgba(34, 211, 238, 0.16);
-  --gold: #F59E0B;
-  --gold-glow: #FBBF24;
-  --gold-ink: #0B1120;
-  --gold-soft: rgba(245, 158, 11, 0.16);
-  --border: rgba(148, 163, 184, 0.16);
-  --text: var(--ink);
-  --muted: var(--ink-muted);
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-text: var(--ink);
-  --color-muted: var(--ink-muted);
+html.light body::before {
+  opacity: 0.06;
 }
 
-[data-theme="amoled-obsidian"],
-[data-theme="noir-mono"] {
-  --bg: #05070B;
-  --surface: #0F141E;
-  --surface-2: #172030;
-  --ink: #F8FAFC;
-  --ink-muted: #CBD5E1;
-  --accent: #10B981;
-  --accent-lip: #059669;
-  --accent-ink: #05070B;
-  --accent-soft: rgba(16, 185, 129, 0.16);
-  --fever: #22D3EE;
-  --fever-soft: rgba(34, 211, 238, 0.16);
-  --gold: #F59E0B;
-  --gold-glow: #FBBF24;
-  --gold-ink: #05070B;
-  --gold-soft: rgba(245, 158, 11, 0.16);
-  --border: rgba(148, 163, 184, 0.16);
-  --text: var(--ink);
-  --muted: var(--ink-muted);
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-text: var(--ink);
-  --color-muted: var(--ink-muted);
+html.light .chip-selected {
+  background-color: var(--fever-soft) !important;
+  border-color: var(--fever) !important;
+  color: var(--ink) !important;
+}
+
+html.light .tb-btn-emerald,
+html.light .tb-btn-gold {
+  color: #FFFFFF;
 }
 
 html {
@@ -268,17 +224,48 @@ body::before {
 
 .tb-btn-emerald:disabled,
 .tb-btn-gold:disabled {
-  background-color: #1B2742;
-  border-color: rgba(148, 163, 184, 0.3);
-  color: rgba(203, 213, 225, 0.55);
+  background-color: var(--surface-2);
+  border-color: var(--border);
+  color: var(--ink-muted);
+  opacity: 0.65;
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .tb-btn-surface {
   background-color: var(--surface-2);
-  border-color: rgba(148, 163, 184, 0.28);
-  color: #F8FAFC;
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+/* Handcrafted V14 Micro-Interactions & Card Polish */
+.tb-card-elevated {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.35);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+html.light .tb-card-elevated {
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.14);
+}
+
+.tb-pressable {
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.16s ease, background-color 0.16s ease;
+}
+
+.tb-pressable:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+@keyframes tb-star-pop {
+  0% { transform: scale(0.4) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.tb-star-pop {
+  animation: tb-star-pop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 /* Bouncy New-Word Pop-Up & Mascot Transitions */
@@ -703,10 +690,104 @@ html[dir='rtl'] body { line-height: 1.8; }
   animation: tbStampDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.quran-sanctuary[data-qs-theme="obsidian"] {
+  --qs-bg: #040508;
+  --qs-surface: #0A0D14;
+  --qs-surface-alt: #121722;
+  --qs-border: rgba(148, 163, 184, 0.16);
+  --qs-ink: #F8FAFC;
+  --qs-ink-muted: #94A3B8;
+  --qs-accent: #10B981;
+  --qs-accent-ink: #040508;
+  --qs-accent-soft: rgba(16, 185, 129, 0.15);
+  --qs-gold: #FBBF24;
+  --qs-gold-ink: #040508;
+  --qs-gold-soft: rgba(251, 191, 36, 0.14);
+  --qs-ayah-active: rgba(251, 191, 36, 0.12);
+}
+
+/* Authentic 15-Line Madani Mushaf Page Frame & Inline Verse Highlighting */
+.mushaf-page-frame {
+  background-color: var(--qs-surface);
+  border: 2px solid var(--qs-gold);
+  box-shadow: inset 0 0 0 4px var(--qs-bg), inset 0 0 0 5px var(--qs-border);
+}
+
+.mushaf-page-frame[data-mushaf-border="andalusian-emerald"] {
+  border-color: var(--qs-accent);
+  box-shadow: inset 0 0 0 4px var(--qs-bg), inset 0 0 0 6px var(--qs-accent-soft);
+}
+
+.mushaf-page-frame[data-mushaf-border="ottoman-royal"] {
+  border-color: var(--qs-gold);
+  box-shadow: inset 0 0 0 3px var(--qs-bg), inset 0 0 0 6px var(--qs-gold), inset 0 0 0 9px var(--qs-bg);
+}
+
+.mushaf-page-frame[data-mushaf-border="clean-minimal"] {
+  border-width: 1px;
+  border-color: var(--qs-border);
+  box-shadow: none;
+}
+
+.mushaf-justified-flow {
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', 'Scheherazade New', serif;
+  font-size: calc(1.48rem * var(--quran-scale, 1));
+  line-height: 2.38;
+  text-align: justify;
+  text-align-last: center;
+  word-spacing: 0.05em;
+  font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
+}
+
+.mushaf-inline-ayah {
+  display: inline;
+  border-radius: 0.45rem;
+  padding: 0.06em 0.14em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 0.18s ease;
+  cursor: pointer;
+}
+
+.mushaf-inline-ayah[data-selected="true"] {
+  background-color: rgba(245, 158, 11, 0.22);
+  outline: 1.5px solid rgba(245, 158, 11, 0.55);
+}
+
+.mushaf-inline-ayah[data-hifz="focus"] {
+  background-color: rgba(245, 158, 11, 0.22);
+}
+
+.mushaf-inline-ayah[data-hifz="reviewing"] {
+  background-color: rgba(56, 189, 248, 0.2);
+}
+
+.mushaf-inline-ayah[data-hifz="mastered"] {
+  background-color: rgba(16, 185, 129, 0.2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tb-story-wave-bar,
   .tb-story-rain-layer,
   .tb-stamp-drop {
     animation: none !important;
+  }
+}
+
+/* Academic Student Progress Report Clean Print CSS */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+  }
+  body::before,
+  .no-print {
+    display: none !important;
+  }
+  .tb-print-surface {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border-color: #CBD5E1 !important;
+    box-shadow: none !important;
   }
 }

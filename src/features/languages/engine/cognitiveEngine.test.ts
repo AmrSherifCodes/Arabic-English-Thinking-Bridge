@@ -1,0 +1,110 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  calculateBossStars,
+  completeBossGate,
+  diagnoseArabicOrderSlip,
+  getLanguageCurriculum,
+  isLevelUnlocked,
+} from './cognitiveEngine';
+
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear() {
+      store.clear();
+    },
+    getItem(key: string) {
+      return store.get(key) ?? null;
+    },
+    key(index: number) {
+      return Array.from(store.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      store.delete(key);
+    },
+    setItem(key: string, value: string) {
+      store.set(key, value);
+    },
+  };
+}
+
+describe('Cognitive Rotation Engine v14', () => {
+  it('provides 10 complete ready levels for English across all 4 stages', () => {
+    const enLevels = getLanguageCurriculum('en');
+    assert.equal(enLevels.length, 10);
+    for (let i = 0; i < enLevels.length; i += 1) {
+      const lvl = enLevels[i];
+      assert.equal(lvl.levelNumber, i + 1);
+      assert.equal(lvl.status, 'ready');
+      assert.ok(lvl.stage1.titleAr.length > 0);
+      assert.ok(lvl.stage1.contrastCards.length >= 1);
+      assert.ok(lvl.stage2.flashcards.length >= 2);
+      assert.ok(lvl.stage2.sentenceDrills.length >= 1);
+      assert.ok(lvl.stage3.turns.length >= 2);
+      assert.ok(lvl.stage4.lightningPairs.length >= 2);
+      assert.ok(lvl.stage4.recallPrompts.length >= 1);
+    }
+  });
+
+  it('migrates DE, FR, ES, IT with Levels 1-4 ready and Levels 5-10 honestly marked under_construction', () => {
+    for (const lang of ['de', 'fr', 'es', 'it'] as const) {
+      const levels = getLanguageCurriculum(lang);
+      assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
+      for (const lvl of levels) {
+        if (lvl.levelNumber <= 4) {
+          assert.equal(lvl.status, 'ready', `${lang} level ${lvl.levelNumber} should be ready`);
+          assert.ok(lvl.stage1.contrastCards.length >= 1);
+          assert.ok(lvl.stage2.flashcards.length >= 1);
+          assert.ok(lvl.stage2.sentenceDrills.length >= 1);
+          assert.ok(lvl.stage3.turns.length >= 2);
+          assert.ok(lvl.stage4.recallPrompts.length >= 1);
+        } else {
+          assert.equal(
+            lvl.status,
+            'under_construction',
+            `${lang} level ${lvl.levelNumber} should be under_construction`
+          );
+        }
+      }
+    }
+  });
+
+  it('grades boss recall into 0-3 stars with exact accuracy and hint thresholds', () => {
+    assert.equal(calculateBossStars(100, 0), 3);
+    assert.equal(calculateBossStars(95, 1), 3);
+    assert.equal(calculateBossStars(95, 2), 2);
+    assert.equal(calculateBossStars(80, 3), 2);
+    assert.equal(calculateBossStars(79, 0), 1);
+    assert.equal(calculateBossStars(65, 0), 1);
+    assert.equal(calculateBossStars(64, 0), 0);
+  });
+
+  it('detects L1 Arabic word-order slips deterministically', () => {
+    const trapMsg = diagnoseArabicOrderSlip(
+      ['drink', 'I'],
+      'I drink water',
+      ['drink', 'I'],
+      'ابدأ بالفاعل I قبل الفعل.'
+    );
+    assert.equal(trapMsg, 'ابدأ بالفاعل I قبل الفعل.');
+
+    const clean = diagnoseArabicOrderSlip(['I', 'drink'], 'I drink water', ['drink', 'I']);
+    assert.equal(clean, null);
+  });
+
+  it('unlocks level 2 after passing level 1 boss gate', () => {
+    const storage = createMemoryStorage();
+    const enLevels = getLanguageCurriculum('en');
+    const res = completeBossGate('en', enLevels[0].id, 96, 0, storage);
+    assert.equal(res.passed, true);
+    assert.equal(res.starsEarned, 3);
+    assert.equal(isLevelUnlocked(res.state, 'en', enLevels[1], enLevels), true);
+  });
+});

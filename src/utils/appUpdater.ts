@@ -4,8 +4,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 
-export const APP_VERSION_CODE = 12000;
-export const APP_VERSION_NAME = '13.0.0';
+export const APP_VERSION_CODE = 14000;
+export const APP_VERSION_NAME = '14.0.0';
 export const VERSION_MANIFEST_URL = 'https://tb-eg.vercel.app/version.json';
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
@@ -181,9 +181,18 @@ export interface CheckForUpdateOptions {
   manifestUrl?: string;
 }
 
+const isPlayChannel = (): boolean => {
+  try {
+    return (import.meta as { env?: Record<string, unknown> })?.env?.VITE_DIST_CHANNEL === 'play';
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Checks for a newer app release from tb-eg.vercel.app/version.json.
  * Throttled to once every 6 hours by default and completely silent when offline.
+ * Disabled on the Google Play Store distribution flavor (VITE_DIST_CHANNEL=play).
  */
 export async function checkForAppUpdate(
   options: CheckForUpdateOptions = {}
@@ -192,6 +201,18 @@ export async function checkForAppUpdate(
   const storage = options.storage === undefined ? getDefaultStorage() : options.storage;
   const currentVersionCode =
     options.currentVersionCode ?? (await getInstalledVersionCode());
+
+  if (isPlayChannel()) {
+    return {
+      available: false,
+      currentVersionCode,
+      remoteVersionCode: currentVersionCode,
+      remoteVersion: APP_VERSION_NAME,
+      manifest: null,
+      dismissed: false,
+      reason: 'up_to_date',
+    };
+  }
 
   const online =
     options.isOnline !== undefined
@@ -337,6 +358,10 @@ function isSafeHttpsUrl(url?: string): url is string {
  * - Web/PWA: triggers Service Worker registration.update() and cleanly reloads.
  */
 export async function applyAppUpdate(manifest: RemoteVersionManifest): Promise<ApplyUpdateResult> {
+  if (isPlayChannel()) {
+    return { status: 'error', message: 'Updates are managed by Google Play.' };
+  }
+
   const isAndroidNative =
     Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 

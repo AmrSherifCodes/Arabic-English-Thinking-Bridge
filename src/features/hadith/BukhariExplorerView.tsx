@@ -339,10 +339,14 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
     <div
       data-testid="bukhari-explorer-view"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#0B1120] text-[#F8FAFC] flex flex-col pt-safe pb-safe"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col pt-safe pb-safe"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
     >
       {/* Top Sticky Header — Title owns Row 1 with full breathing room; utilities live in compact Row 2 */}
-      <header className="sticky top-0 z-30 border-b border-slate-500/20 bg-[#0B1120]/95 backdrop-blur-md">
+      <header
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
         <div className="w-full max-w-3xl mx-auto px-3.5 sm:px-5 pt-2.5 pb-2 space-y-2">
           {/* Row 1: Back + Unclipped Full Title + Info */}
           <div className="flex items-center justify-between gap-2.5">
@@ -359,13 +363,14 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }
                 }}
                 aria-label={isArabic ? 'رجوع' : 'Back'}
-                className="h-11 w-11 rounded-2xl border border-slate-500/30 bg-[#131C31] text-[#F8FAFC] flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                className="h-11 w-11 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 {isArabic ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}
               </button>
 
               <div className="min-w-0 flex-1">
-                <h1 className="text-[18px] sm:text-xl font-black text-[#F8FAFC] leading-snug break-words">
+                <h1 className="text-[18px] sm:text-xl font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
                   {activeBookMeta
                     ? isArabic
                       ? activeBookMeta.nameAr

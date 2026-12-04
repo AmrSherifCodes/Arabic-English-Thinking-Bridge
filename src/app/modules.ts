@@ -6,9 +6,9 @@
  * Pure + storage-only: no React, no UI imports, so it never pulls module code upfront.
  */
 
-export type ModuleId = 'languages' | 'quran' | 'hadith' | 'nahw' | 'literacy';
+export type ModuleId = 'languages' | 'quran' | 'hadith' | 'nahw' | 'literacy' | 'science';
 
-export const MODULE_IDS: readonly ModuleId[] = ['languages', 'quran', 'hadith', 'nahw', 'literacy'];
+export const MODULE_IDS: readonly ModuleId[] = ['languages', 'quran', 'hadith', 'nahw', 'literacy', 'science'];
 
 export const SELECTED_MODULES_STORAGE_KEY = 'tb.selectedModules.v1';
 
@@ -23,7 +23,8 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
   quran: { ar: 'القرآن الكريم', en: 'Holy Quran', path: '/quran' },
   hadith: { ar: 'صحيح البخاري', en: 'Sahih al-Bukhari', path: '/hadith' },
   nahw: { ar: 'النحو', en: 'Grammar', path: '/nahw' },
-  literacy: { ar: 'محو الأمية', en: 'Literacy', path: '/literacy' },
+  literacy: { ar: 'محو الأمية وكي جي', en: 'Literacy & KG', path: '/literacy' },
+  science: { ar: 'علوم+ (كيمياء)', en: 'Science+ (Chem)', path: '/science' },
 };
 
 export function isModuleId(value: unknown): value is ModuleId {

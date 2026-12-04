@@ -153,12 +153,16 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
 
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#0B1120] text-[#F8FAFC] pb-16"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-16"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       dir="rtl"
       lang="ar"
     >
       {/* Sticky Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-400/15 bg-[#0B1120]/95 backdrop-blur-md">
+      <header
+        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
         <div className="mx-auto max-w-4xl px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -171,16 +175,17 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                   onBack();
                 }
               }}
-              className="min-h-[48px] min-w-[48px] shrink-0 rounded-2xl border border-slate-400/20 bg-[#131C31] text-slate-100 flex items-center justify-center cursor-pointer hover:bg-[#1B2742] active:scale-[0.98] transition"
+              className="min-h-[48px] min-w-[48px] shrink-0 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               aria-label={activeLevelId !== null ? 'العودة لخريطة المستويات' : 'العودة للتطبيق'}
             >
               <ArrowRight size={20} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-black text-[#F8FAFC] truncate">
+              <h1 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
                 {activeLevel ? `المستوى ${activeLevel.id}: ${activeLevel.title}` : 'تعلّم النحو والصرف'}
               </h1>
-              <p className="text-[11px] sm:text-xs font-semibold text-slate-300 truncate">
+              <p className="text-[11px] sm:text-xs font-semibold truncate" style={{ color: 'var(--ink-muted)' }}>
                 {activeLevel
                   ? activeLevel.subtitle
                   : 'فصحى مشكّلة + شرح مصري بسيط · يعمل ١٠٠٪ بدون إنترنت'}
@@ -195,9 +200,10 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                 data-testid="nahw-modules-btn"
                 onClick={onOpenModules}
                 aria-label="الأقسام"
-                className="min-h-[48px] px-3 rounded-2xl border border-slate-400/20 bg-[#131C31] hover:bg-[#1B2742] text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                className="min-h-[48px] px-3 rounded-2xl border font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <Plus size={15} className="text-emerald-400 shrink-0" />
+                <Plus size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
                 <span>الأقسام</span>
               </button>
             )}

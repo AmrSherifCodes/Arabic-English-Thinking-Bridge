@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
+
 import React from 'react';
 import { Shield, Lock, CheckCircle2, X } from 'lucide-react';
 
@@ -12,12 +15,15 @@ export function PrivacyPolicyModal({ isOpen, onClose, isArabic = true }: Privacy
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-safe pb-safe bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-safe pb-safe bg-black/75 backdrop-blur-md"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      <div className="w-full max-w-lg rounded-3xl bg-[#0F151C] border border-[#1E2933] p-6 space-y-4 text-start max-h-[85dvh] overflow-y-auto shadow-2xl">
-        <div className="flex items-center justify-between border-b border-stone-800 pb-3">
-          <div className="flex items-center gap-2 text-teal-400 font-black text-sm">
+      <div
+        className="w-full max-w-lg rounded-3xl border p-6 space-y-4 text-start max-h-[85dvh] overflow-y-auto shadow-2xl"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+      >
+        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex items-center gap-2 font-black text-sm" style={{ color: 'var(--accent)' }}>
             <Shield size={18} />
             <span>{isArabic ? 'عن التطبيق والخصوصية والشروط' : 'About, Privacy & Terms'}</span>
           </div>
@@ -25,41 +31,42 @@ export function PrivacyPolicyModal({ isOpen, onClose, isArabic = true }: Privacy
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full text-stone-400 hover:text-white hover:bg-white/10 font-bold text-xs cursor-pointer"
+            className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full font-bold text-xs cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-3 text-xs text-stone-300 leading-relaxed font-medium">
-          <p className="font-bold text-white">
+        <div className="space-y-3 text-xs leading-relaxed font-medium" style={{ color: 'var(--ink-muted)' }}>
+          <p className="font-bold" style={{ color: 'var(--ink)' }}>
             {isArabic
-              ? 'تطبيق جسر التفكير مصمم بالكامل بمبدأ الخصوصية أولاً (Privacy by Default). لا نجمع أي بيانات شخصية حساسة.'
-              : 'Thinking Bridge is strictly Privacy-by-Default. We do not track or sell personal data.'}
+              ? 'تطبيق جسر التفكير مصمم بالكامل بمبدأ الخصوصية أولاً (Privacy by Default). ١٠٠٪ محلي على جهازك بدون جمع بيانات أو كاميرا أو تتبع.'
+              : 'Thinking Bridge is strictly Privacy-by-Default: 100% local-only storage, zero data collection, and zero camera or mic uploads.'}
           </p>
 
-          <div className="space-y-2 p-3 rounded-2xl bg-stone-900 border border-stone-800">
-            <h4 className="font-black text-teal-400 flex items-center gap-1.5">
+          <div className="space-y-2 p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+            <h4 className="font-black flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
               <CheckCircle2 size={14} />
-              <span>{isArabic ? 'الملخص البسيط:' : 'Plain English Summary:'}</span>
+              <span>{isArabic ? 'الملخص الواضح:' : 'Plain Summary:'}</span>
             </h4>
-            <ul className="list-disc list-inside space-y-1 text-stone-400">
-              <li>{isArabic ? 'لا يتطلب التطبيق رقم هاتف أو اسم حقيقي.' : 'No real name or phone number required.'}</li>
-              <li>{isArabic ? 'يتم حفظ تقدمك محلياً على جهازك مع إمكانية التصدير والمسح فوراً.' : 'Your data stays local on device with export/delete rights.'}</li>
-              <li>{isArabic ? 'لا توجد أي أدوات تتبع إعلانية أو حزم طرف ثالث للتسويق.' : 'Zero third-party advertising SDKs or tracking pixels.'}</li>
-              <li>{isArabic ? 'تسجيلات الصوت تُعالج محلياً ولا تُخزن على خوادم خارجية.' : 'Microphone audio is processed locally on device.'}</li>
+            <ul className="list-disc list-inside space-y-1">
+              <li>{isArabic ? 'لا يتطلب التطبيق رقم هاتف أو اسم حقيقي أو حساب سحابي.' : 'No real name, phone number, or mandatory account required.'}</li>
+              <li>{isArabic ? 'جميع البيانات تحفظ محلياً (IndexedDB / localStorage) مع حق التصدير والحذف الفوري.' : 'All progress stays local on device with instant export & delete controls.'}</li>
+              <li>{isArabic ? 'صفر أدوات تتبع إعلانية، صفر كاميرا، وصفر أذونات موقع جغرافي.' : 'Zero third-party ad/tracking SDKs, zero camera, and zero location permissions.'}</li>
+              <li>{isArabic ? 'حماية مدمجة للأطفال (كي جي / تحت ١٣ سنة) وفق سياسات Google Play Families.' : 'Built-in child profile gating aligned with Google Play Families Policy.'}</li>
             </ul>
           </div>
 
-          <div className="space-y-1.5 p-3 rounded-2xl bg-stone-900/90 border border-teal-500/25">
-            <p className="font-black text-teal-300 text-xs flex items-center gap-1.5">
+          <div className="space-y-1.5 p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)' }}>
+            <p className="font-black text-xs flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
               <Lock size={13} className="shrink-0" />
-              <span dir="ltr">© 2026 Amr Sherif — All Rights Reserved</span>
+              <span>Amr Sherif Abdelaal · Chemistry & Environmental Sciences, Alexandria University</span>
             </p>
-            <p className="text-[11px] text-stone-300 leading-relaxed">
+            <p className="text-[11px] leading-relaxed">
               {isArabic
-                ? '© 2026 عمرو شريف — جميع الحقوق محفوظة. التطبيق متاح مجاناً للاستخدام الشخصي والتعليمي، ويُحظر إعادة توزيعه أو استغلاله تجارياً أو نسخ محتواه.'
-                : 'Free for personal and educational use. Unauthorized redistribution, commercial reuse, or reverse engineering is prohibited.'}
+                ? '© 2026 عمرو شريف عبدالعال — كلية العلوم (الكيمياء وعلوم البيئة)، جامعة الإسكندرية. البرمجيات مرخصة بـ AGPL-3.0-or-later والمحتوى التعليمي بـ CC BY-NC-SA 4.0.'
+                : '© 2026 Amr Sherif Abdelaal — Chemistry & Environmental Sciences, Alexandria University. Code: AGPL-3.0-or-later; Content: CC BY-NC-SA 4.0.'}
             </p>
           </div>
         </div>

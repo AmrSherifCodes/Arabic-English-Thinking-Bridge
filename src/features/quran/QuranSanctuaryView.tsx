@@ -136,6 +136,8 @@ import {
 import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
 import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
+import { MadaniMushafPageView, type MushafVisualTheme } from './MadaniMushafPageView';
+import { findPageForSurahAyah, getMushafPageMeta } from './mushafPageMap';
 
 interface QuranSanctuaryViewProps {
   onBack: () => void;
@@ -418,6 +420,19 @@ export function QuranSanctuaryView({
     () => loadHifzState().lastAyahNumber || 1
   );
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
+  const [readerLayout, setReaderLayout] = useState<'mushaf' | 'list'>('mushaf');
+  const [mushafPage, setMushafPage] = useState<number>(() => {
+    const init = loadHifzState();
+    return findPageForSurahAyah(init.lastSurahNumber || 1, init.lastAyahNumber || 1);
+  });
+  const [mushafVisualTheme, setMushafVisualTheme] = useState<MushafVisualTheme>(() => {
+    try {
+      const saved = localStorage.getItem('tb.mushafVisualTheme.v1');
+      if (saved === 'parchment' || saved === 'midnight' || saved === 'obsidian') return saved;
+    } catch {}
+    return loadHifzState().mushafTheme === 'light' ? 'parchment' : 'midnight';
+  });
+  const muqriRangeRef = useRef<{ surah: number; start: number; end: number } | null>(null);
   const loadRequestIdRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -1113,10 +1128,15 @@ export function QuranSanctuaryView({
             )
           : undefined;
 
+        const rangeCap =
+          muqriRangeRef.current && muqriRangeRef.current.surah === surahNum
+            ? Math.min(surahAyahs.length, muqriRangeRef.current.end)
+            : surahAyahs.length;
+
         const step = advanceMuqriStep({
           phase: currentPhase,
           ayahIndex: currentAyahIdx,
-          totalAyahs: surahAyahs.length,
+          totalAyahs: rangeCap,
           autoChain: muqriAutoChainRef.current,
           paceMultiplier: muqriPaceRef.current,
           tCurrSec,
@@ -1706,10 +1726,47 @@ export function QuranSanctuaryView({
 
   const handleStartMuqri = useCallback(() => {
     if (!surahData || surahData.ayahs.length === 0) return;
+    muqriRangeRef.current = null;
     muqriOpenRef.current = true;
     setMuqriOpen(true);
     void startPlaybackAt(surahData.number, activeAyahNumber || 1, surahData);
   }, [activeAyahNumber, startPlaybackAt, surahData]);
+
+  const handleStartMuqriRange = useCallback(
+    (surahNum: number, startAyah: number, endAyah: number) => {
+      muqriRangeRef.current = { surah: surahNum, start: startAyah, end: endAyah };
+      muqriOpenRef.current = true;
+      setMuqriOpen(true);
+      void loadSurahDataOnly(surahNum, startAyah).then((loaded) => {
+        if (loaded) {
+          void startPlaybackAt(surahNum, startAyah, loaded);
+        }
+      });
+    },
+    [loadSurahDataOnly, startPlaybackAt]
+  );
+
+  const handleMushafPageTurn = useCallback(
+    (nextPage: number) => {
+      setMushafPage(nextPage);
+      const meta = getMushafPageMeta(nextPage);
+      const firstSeg = meta.segments[0];
+      if (firstSeg && !isPlaying) {
+        setActiveAyahNumber(firstSeg.startAyah);
+        if (firstSeg.surah !== selectedSurahNumber) {
+          void loadSurahDataOnly(firstSeg.surah, firstSeg.startAyah);
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [isPlaying, loadSurahDataOnly, selectedSurahNumber]
+  );
+
+  // Sync Madani Mushaf page when Surah/Ayah changes externally (Jump or Audio Playback)
+  useEffect(() => {
+    const targetPage = findPageForSurahAyah(selectedSurahNumber, activeAyahNumber);
+    setMushafPage((prev) => (prev === targetPage ? prev : targetPage));
+  }, [selectedSurahNumber, activeAyahNumber]);
 
   const handleCloseMuqri = useCallback(() => {
     stopAllAudio(false);
@@ -1975,8 +2032,54 @@ export function QuranSanctuaryView({
             </button>
           </div>
         )}
+        {/* Reader Layout Switcher: Authentic 604-Page Madani Mushaf vs Single-Ayah List */}
+        <div className="mb-2.5 flex items-center justify-between gap-2 flex-wrap">
+          <div
+            className="inline-grid grid-cols-2 gap-1 p-1 rounded-2xl border"
+            style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
+          >
+            <button
+              type="button"
+              data-testid="quran-mode-mushaf"
+              onClick={() => setReaderLayout('mushaf')}
+              className="min-h-[40px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              style={
+                readerLayout === 'mushaf'
+                  ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }
+                  : { color: 'var(--qs-ink-muted)' }
+              }
+            >
+              {isArabic ? '📖 مصحف المدينة (٦٠٤ ص)' : '📖 Madani Mushaf (604p)'}
+            </button>
+            <button
+              type="button"
+              data-testid="quran-mode-list"
+              onClick={() => setReaderLayout('list')}
+              className="min-h-[40px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              style={
+                readerLayout === 'list'
+                  ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }
+                  : { color: 'var(--qs-ink-muted)' }
+              }
+            >
+              {isArabic ? '📜 عرض الآيات' : '📜 Verse List'}
+            </button>
+          </div>
+
+          {muqriRangeRef.current && muqriOpen && (
+            <span
+              className="px-3 py-1 rounded-full text-[11px] font-black border"
+              style={{ backgroundColor: 'var(--qs-gold-soft)', borderColor: 'var(--qs-gold)', color: 'var(--qs-gold)' }}
+            >
+              {isArabic
+                ? `نطاق المقرئ: ${muqriRangeRef.current.start}–${muqriRangeRef.current.end}`
+                : `Muqri Range: ${muqriRangeRef.current.start}-${muqriRangeRef.current.end}`}
+            </span>
+          )}
+        </div>
+
         {/* Ornamental Surah Header on Page 1; Compact Mushaf Page Strip on Pages 2+ */}
-        {currentSurahMeta && safePageIndex === 0 && (
+        {readerLayout === 'list' && currentSurahMeta && safePageIndex === 0 && (
           <div
             data-testid="quran-surah-header"
             className="quran-surah-ornament rounded-2xl px-4 py-2 text-center mb-1.5"
@@ -2041,7 +2144,7 @@ export function QuranSanctuaryView({
         )}
 
         {/* Bismillah (on Page 1 of all Surahs except Al-Fatihah & At-Tawbah) */}
-        {showBismillahBanner && safePageIndex === 0 && (
+        {readerLayout === 'list' && showBismillahBanner && safePageIndex === 0 && (
           <p
             dir="rtl"
             lang="ar"
@@ -2224,8 +2327,59 @@ export function QuranSanctuaryView({
           </div>
         )}
 
+        {/* AUTHENTIC 604-PAGE MADANI MUSHAF VIEW */}
+        {readerLayout === 'mushaf' && (
+          <MadaniMushafPageView
+            pageNumber={mushafPage}
+            activeSurahNumber={selectedSurahNumber}
+            activeAyahNumber={activeAyahNumber}
+            fontScale={currentFontScale}
+            mushafVisualTheme={mushafVisualTheme}
+            tajweedEnabled={tajweedEnabled}
+            bookmarks={hifzState.bookmarks || {}}
+            isArabic={isArabic}
+            onChangePage={handleMushafPageTurn}
+            onChangeFontScale={(nextScale) =>
+              updateHifzState((prev) => ({ ...prev, fontScale: clampFontScale(nextScale) }))
+            }
+            onChangeVisualTheme={(t) => {
+              setMushafVisualTheme(t);
+              try {
+                localStorage.setItem('tb.mushafVisualTheme.v1', t);
+              } catch {}
+              updateHifzState((prev) => ({
+                ...prev,
+                mushafTheme: t === 'parchment' ? 'light' : 'dark',
+              }));
+            }}
+            onToggleTajweed={() => setTajweedEnabled((v) => !v)}
+            onStartMuqriRange={handleStartMuqriRange}
+            onPlaySingleAyah={(surahNum, ayahNum) => {
+              muqriRangeRef.current = null;
+              void loadSurahDataOnly(surahNum, ayahNum).then((loaded) => {
+                if (loaded) void startPlaybackAt(surahNum, ayahNum, loaded);
+              });
+            }}
+            onToggleBookmark={(surahNum, ayah) => {
+              const meta = getSurahMeta(surahNum);
+              updateHifzState((prev) => {
+                const { nextState } = toggleBookmark(prev, {
+                  surahNumber: surahNum,
+                  ayahNumber: ayah.numberInSurah,
+                  surahNameAr: meta?.nameAr || '',
+                  surahNameEn: meta?.nameEn || '',
+                  textUthmani: ayah.textUthmani,
+                });
+                return nextState;
+              });
+            }}
+            onOpenMutashabihat={setActiveMutashabihat}
+            onInspectWaqf={setActiveWaqfTip}
+          />
+        )}
+
         {/* Crisp Uthmani Ayahs — Page-by-Page Mushaf Reader (zero DOM lag on Al-Baqarah) */}
-        {surahData && activePage && (
+        {readerLayout === 'list' && surahData && activePage && (
           <div data-testid="quran-ayah-list" className="divide-y divide-transparent">
             {activePage.ayahs.map((ayah) => {
               const isActive = activeAyahNumber === ayah.numberInSurah;

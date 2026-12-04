@@ -30,6 +30,10 @@ export interface FingerTracingCanvasProps {
   onStrokeCountChange?: (count: number) => void;
   /** Fired on first pointer down inside the canvas */
   onFirstInteract?: () => void;
+  /** Text direction for Arabic (rtl) or English (ltr) letter tracing */
+  direction?: 'rtl' | 'ltr';
+  /** Show a gentle guided start dot for stroke-order clarity */
+  showStartDot?: boolean;
 }
 
 interface StrokeRecord {
@@ -49,6 +53,8 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       strokeWidth = 12,
       onStrokeCountChange,
       onFirstInteract,
+      direction = 'rtl',
+      showStartDot = false,
     },
     ref
   ) {
@@ -110,7 +116,7 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
           ctx.font = `800 ${Math.round(fontSize)}px "Readex Pro", "Segoe UI", Tahoma, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.direction = 'rtl';
+          ctx.direction = direction;
 
           // Center slightly below midpoint so tall hamzas & diacritics have extra top clearance
           let centerY = logicalHeight * 0.54;
@@ -132,14 +138,28 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
             centerY = padY + (usableH - (ascent + descent)) / 2 + ascent;
           }
 
-          ctx.fillStyle = 'rgba(248, 250, 252, 0.13)';
+          const isLightTheme =
+            typeof document !== 'undefined' && document.documentElement.classList.contains('light');
+          ctx.fillStyle = isLightTheme ? 'rgba(22, 27, 38, 0.14)' : 'rgba(248, 250, 252, 0.13)';
           ctx.fillText(cleanGuide, width / 2, centerY);
 
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+          ctx.strokeStyle = isLightTheme ? 'rgba(22, 27, 38, 0.35)' : 'rgba(248, 250, 252, 0.28)';
           ctx.lineWidth = 1.5;
           ctx.setLineDash([5, 5]);
           ctx.strokeText(cleanGuide, width / 2, centerY);
           ctx.setLineDash([]);
+
+          if (showStartDot) {
+            const dotX = direction === 'rtl' ? width * 0.62 : width * 0.38;
+            const dotY = Math.max(padY, centerY - usableH * 0.28);
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0B1120';
+            ctx.font = '900 10px "Readex Pro", sans-serif';
+            ctx.fillText('1', dotX, dotY + 0.5);
+          }
         }
 
         // Redraw all recorded user strokes
@@ -168,7 +188,7 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
 
         ctx.restore();
       },
-      [guideText]
+      [guideText, direction, showStartDot]
     );
 
     const resizeCanvas = useCallback(

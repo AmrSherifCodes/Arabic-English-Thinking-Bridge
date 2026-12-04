@@ -70,6 +70,7 @@ import { PassportHubHeader } from './components/PassportHubHeader';
 import { PassportStampFinale } from './components/PassportStampFinale';
 import { PocketJournalDrawer } from './components/PocketJournalDrawer';
 import { ShadowingControls } from './components/ShadowingControls';
+import { isChildProfile } from '../../utils/ageProfile';
 
 export interface StoryModeViewProps {
   targetLang: string;
@@ -1004,7 +1005,7 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
           </div>
         </div>
 
-        {onOpenZombieStory && (
+        {onOpenZombieStory && !isChildProfile() && (
           <button
             type="button"
             data-testid="story-open-zombie-btn"

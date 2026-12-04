@@ -30,7 +30,9 @@ import { Stage3Stitching } from './components/Stage3Stitching';
 import { Stage4MaddSukoon } from './components/Stage4MaddSukoon';
 import { Stage5DailyLife } from './components/Stage5DailyLife';
 import { Stage6FirstReading } from './components/Stage6FirstReading';
+import { KindergartenStudio } from './components/KindergartenStudio';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
+import { isChildProfile } from '../../utils/ageProfile';
 
 export interface LiteracyHubViewProps {
   onBack: () => void;
@@ -67,6 +69,9 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
 }) => {
   const [progress, setProgress] = useState<LiteracyProgressState>(() => loadLiteracyProgress());
   const [activeStage, setActiveStage] = useState<LiteracyStageId | null>(null);
+  const [literacyMode, setLiteracyMode] = useState<'adult' | 'kg'>(() =>
+    isChildProfile() ? 'kg' : 'adult'
+  );
 
   useEffect(() => {
     saveLiteracyProgress(progress);
@@ -153,8 +158,8 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
     ? LITERACY_STAGES.find((s) => s.id === activeStage)
     : undefined;
 
-  // Stage 1: Zero-Scroll 100dvh Full-Screen Drawing Studio
-  if (activeStage === 1) {
+  // Stage 1: Zero-Scroll 100dvh Full-Screen Drawing Studio (Adult Literacy mode only)
+  if (literacyMode === 'adult' && activeStage === 1) {
     return (
       <div data-testid="literacy-hub-view" className="h-[100dvh] w-full overflow-hidden">
         <Stage1Letters
@@ -172,24 +177,33 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
       data-testid="literacy-hub-view"
       dir="rtl"
       lang="ar"
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#0B1120] text-[#F8FAFC] flex flex-col pt-safe pb-safe"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col pt-safe pb-safe"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
     >
       {/* Top Bar */}
-      <header className="sticky top-0 z-20 w-full bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-400/15 px-4 py-3">
+      <header
+        className="sticky top-0 z-20 w-full backdrop-blur-md border-b px-4 py-3"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
         <div className="w-full max-w-lg mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             data-testid="literacy-back-btn"
             onClick={handleBackPress}
-            className="min-h-[48px] px-3.5 rounded-2xl bg-[#131C31] hover:bg-[#1B2742] border border-slate-400/20 text-[#F8FAFC] font-bold text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="min-h-[48px] px-3.5 rounded-2xl border font-bold text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <ArrowRight size={18} />
             <span>{activeStage ? 'المراحل' : 'رجوع'}</span>
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <h1 className="text-base sm:text-lg font-black text-[#F8FAFC] truncate">
-              {activeStageMeta ? activeStageMeta.title : 'محو الأمية'}
+            <h1 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
+              {literacyMode === 'kg'
+                ? 'كي جي (٤–٦ سنوات)'
+                : activeStageMeta
+                  ? activeStageMeta.title
+                  : 'محو الأمية (كبار)'}
             </h1>
           </div>
 
@@ -218,30 +232,76 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
         </div>
       </header>
 
-      <main className="w-full max-w-lg mx-auto flex-1 px-4 py-4 pb-10 flex flex-col gap-4">
-        {activeStage === null ? (
+      <main className="w-full max-w-2xl mx-auto flex-1 px-4 py-4 pb-10 flex flex-col gap-4">
+        {/* Respectful Track Switcher: Adult Literacy vs Kindergarten (KG) */}
+        {activeStage === null && (
+          <div
+            className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl border"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          >
+            <button
+              type="button"
+              data-testid="literacy-mode-adult"
+              onClick={() => {
+                stopLiteracyAudio();
+                setLiteracyMode('adult');
+              }}
+              className="min-h-[52px] px-3 rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+              style={
+                literacyMode === 'adult'
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                  : { color: 'var(--ink-muted)' }
+              }
+            >
+              محو الأمية (كبار — خطوة بخطوة)
+            </button>
+            <button
+              type="button"
+              data-testid="literacy-mode-kg"
+              onClick={() => {
+                stopLiteracyAudio();
+                setLiteracyMode('kg');
+              }}
+              className="min-h-[52px] px-3 rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+              style={
+                literacyMode === 'kg'
+                  ? { backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }
+                  : { color: 'var(--ink-muted)' }
+              }
+            >
+              🌟 ركن كي جي (٤–٦ سنوات)
+            </button>
+          </div>
+        )}
+
+        {literacyMode === 'kg' ? (
+          <KindergartenStudio onXpEarned={onXpEarned} onToast={onToast} />
+        ) : activeStage === null ? (
           <>
             {/* Hero Header */}
-            <section className="w-full rounded-3xl bg-[#131C31] border border-emerald-400/25 p-5 flex flex-col gap-2 text-start">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+            <section
+              className="tb-card-elevated w-full rounded-3xl p-5 flex flex-col gap-2 text-start"
+              style={{ borderColor: 'var(--accent)' }}
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--accent)' }}>
                 <Sparkles size={14} />
                 <span>تعليم هادئ بالصوت · خطوة بخطوة · بدون إنترنت</span>
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-[#F8FAFC] leading-snug">
+              <h2 className="text-2xl sm:text-3xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
                 اتعلّم القراءة والكتابة
               </h2>
-              <p className="text-base sm:text-lg text-[#CBD5E1] leading-relaxed">
+              <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 من أول حرف لحد ما تقرأ وتكتب لوحدك
               </p>
 
-              <div className="pt-2 flex items-center justify-between text-xs sm:text-sm font-bold text-amber-200">
+              <div className="pt-2 flex items-center justify-between text-xs sm:text-sm font-bold" style={{ color: 'var(--gold)' }}>
                 <span>تقدّمك في الرحلة</span>
                 <span>{progress.completedStages.length} / 6 مراحل</span>
               </div>
-              <div className="w-full h-3 rounded-full bg-[#0B1120] overflow-hidden border border-slate-400/15">
+              <div className="w-full h-3 rounded-full overflow-hidden border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
                 <div
-                  className="h-full bg-[#10B981] rounded-full transition-all duration-300"
-                  style={{ width: `${Math.round((progress.completedStages.length / 6) * 100)}%` }}
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{ backgroundColor: 'var(--accent)', width: `${Math.round((progress.completedStages.length / 6) * 100)}%` }}
                 />
               </div>
             </section>

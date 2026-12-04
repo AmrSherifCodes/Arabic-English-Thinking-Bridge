@@ -1,15 +1,34 @@
 (function () {
   try {
+    var LIGHT_THEMES = {
+      'warm-daylight': true,
+      'alexandria-sea-breeze': true,
+      'warm-parchment': true,
+      'olive-academic': true,
+      'daylight-cyan': true,
+    };
+    var THEME_MAP = {
+      'midnight-navy': 'midnight-navy',
+      'warm-daylight': 'warm-daylight',
+      'amoled-obsidian': 'amoled-obsidian',
+      'alexandria-sea-breeze': 'alexandria-sea-breeze',
+      'midnight-gold': 'midnight-gold',
+      'warm-parchment': 'warm-parchment',
+      'chemistry-neon-dark': 'chemistry-neon-dark',
+      'olive-academic': 'olive-academic',
+      'daylight-cyan': 'warm-daylight',
+      'midnight-cyan': 'midnight-navy',
+      'noir-mono': 'amoled-obsidian',
+      'royal-emerald': 'midnight-navy',
+    };
     var savedV10 = localStorage.getItem('tb.theme.v10');
-    var savedLegacy = localStorage.getItem('tb.theme');
-    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    void savedLegacy;
-    void prefersDark;
-    var theme = savedV10 === 'amoled-obsidian' ? 'amoled-obsidian' : 'midnight-navy';
-    document.documentElement.classList.remove('light', 'theme-emerald', 'theme-sapphire');
-    document.documentElement.classList.add('dark');
+    var theme = THEME_MAP[savedV10] || 'midnight-navy';
+    var isLight = Boolean(LIGHT_THEMES[theme]);
+
+    document.documentElement.classList.remove('light', 'dark', 'theme-emerald', 'theme-sapphire');
+    document.documentElement.classList.add(isLight ? 'light' : 'dark');
     document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.colorScheme = 'dark';
+    document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
 
     var uiModeRaw = localStorage.getItem('tb.ui_mode') || localStorage.getItem('tb.uiMode');
     if (uiModeRaw === 'simple' || uiModeRaw === 'easy') {
@@ -27,7 +46,7 @@
       var msg = document.createElement('div');
       msg.dir = 'rtl';
       msg.lang = 'ar';
-      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:#F8FAFC;background:#0B1120;';
+      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:var(--ink,#F8FAFC);background:var(--bg,#0B1120);';
       var p1 = document.createElement('p');
       p1.textContent = 'التطبيق مش بيفتح على جهازك. جرّب تقفله وتفتحه تاني.';
       var p2 = document.createElement('p');

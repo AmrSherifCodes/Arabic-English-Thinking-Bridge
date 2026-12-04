@@ -28,7 +28,12 @@ export const RescueHelpButton: React.FC<RescueHelpButtonProps> = ({
       onClick={onClick}
       aria-label={isArabic ? 'مساعدة سريعة' : 'Quick Help'}
       title={isArabic ? 'مساعدة' : 'Help'}
-      className={`min-h-[42px] min-w-[42px] h-[42px] px-2.5 rounded-2xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-black text-sm flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-[0.98] transition ${className}`.trim()}
+      className="min-h-[42px] min-w-[42px] h-[42px] px-2.5 rounded-2xl border font-black text-sm flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-[0.98] transition"
+      style={{
+        backgroundColor: 'var(--gold-soft)',
+        borderColor: 'var(--gold)',
+        color: 'var(--gold)',
+      }}
     >
       <span aria-hidden="true" className="text-base leading-none font-black">
         {isArabic ? '؟' : '?'}
@@ -43,6 +48,8 @@ export interface RescueSheetModalProps {
   onClose: () => void;
   onGoHomeDoor: () => void;
   onReplayOnboarding: () => void;
+  onOpenV14Walkthrough?: () => void;
+  onOpenAcademicSyllabus?: () => void;
   onLaunchDiscoveryFeature?: (featureId: DiscoveryFeatureId) => void;
 }
 
@@ -56,6 +63,8 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
   onClose,
   onGoHomeDoor,
   onReplayOnboarding,
+  onOpenV14Walkthrough,
+  onOpenAcademicSyllabus,
   onLaunchDiscoveryFeature,
 }) => {
   const [uiMode, setUiMode] = useUiMode();
@@ -75,16 +84,17 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-[#131C31] border border-slate-400/25 p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+        className="w-full max-w-md rounded-3xl border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 pb-1">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}>
               <HelpCircle size={22} />
             </div>
-            <h2 className="text-lg font-black text-[#F8FAFC]">
+            <h2 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'مساعدة سريعة' : 'Quick Help'}
             </h2>
           </div>
@@ -93,7 +103,8 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="h-11 w-11 rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+            className="h-11 w-11 rounded-2xl flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)' }}
           >
             <X size={20} />
           </button>
@@ -108,9 +119,10 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
               onClose();
               onGoHomeDoor();
             }}
-            className="w-full min-h-[58px] px-4 py-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/25 text-[#F8FAFC] font-bold text-base flex items-center gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+            className="w-full min-h-[58px] px-4 py-3 rounded-2xl border font-bold text-base flex items-center gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
-            <Home size={22} className="text-emerald-400 shrink-0" />
+            <Home size={22} style={{ color: 'var(--accent)' }} className="shrink-0" />
             <span>
               {isArabic
                 ? '🏠 ارجع للشاشة الرئيسية (اختار قسم تاني)'
@@ -125,14 +137,15 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
               setUiMode(isSimple ? 'standard' : 'simple');
               onClose();
             }}
-            className={`w-full min-h-[58px] px-4 py-3 rounded-2xl border font-bold text-base flex items-center justify-between gap-3 text-start cursor-pointer active:scale-[0.98] transition ${
+            className="w-full min-h-[58px] px-4 py-3 rounded-2xl border font-bold text-base flex items-center justify-between gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+            style={
               isSimple
-                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100'
-                : 'bg-[#1B2742] hover:bg-[#233254] border-slate-400/25 text-[#F8FAFC]'
-            }`}
+                ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+                : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+            }
           >
             <span className="flex items-center gap-3">
-              <Sparkles size={22} className="text-emerald-300 shrink-0" />
+              <Sparkles size={22} style={{ color: 'var(--accent)' }} className="shrink-0" />
               <span>
                 {isArabic
                   ? isSimple
@@ -150,13 +163,31 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
             data-testid="rescue-replay-intro-btn"
             onClick={() => {
               onClose();
-              onReplayOnboarding();
+              if (onOpenV14Walkthrough) onOpenV14Walkthrough();
+              else onReplayOnboarding();
             }}
-            className="w-full min-h-[58px] px-4 py-3 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/30 text-[#FEF3C7] font-bold text-base flex items-center gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+            className="w-full min-h-[58px] px-4 py-3 rounded-2xl border font-bold text-base flex items-center gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
           >
-            <Hand size={22} className="text-amber-300 shrink-0" />
-            <span>{isArabic ? '👋 أعد الجولة السريعة' : '👋 Replay Quick Intro'}</span>
+            <Hand size={22} style={{ color: 'var(--gold)' }} className="shrink-0" />
+            <span>{isArabic ? '👋 مساعدة / كيف تستخدم التطبيق' : '👋 Help / How to Use App'}</span>
           </button>
+
+          {onOpenAcademicSyllabus && (
+            <button
+              type="button"
+              data-testid="rescue-syllabus-btn"
+              onClick={() => {
+                onClose();
+                onOpenAcademicSyllabus();
+              }}
+              className="w-full min-h-[54px] px-4 py-3 rounded-2xl border font-bold text-sm flex items-center gap-3 text-start cursor-pointer active:scale-[0.98] transition"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span aria-hidden="true" className="text-lg">🏛️</span>
+              <span>{isArabic ? 'المنهج والاعتماد الأكاديمي' : 'Academic Syllabus & Methodology'}</span>
+            </button>
+          )}
 
           {onLaunchDiscoveryFeature && (
             <TrySomethingNewCard

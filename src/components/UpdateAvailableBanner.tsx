@@ -49,6 +49,10 @@ export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
     };
   }, [manifestOverride]);
 
+  if ((import.meta as { env?: Record<string, unknown> })?.env?.VITE_DIST_CHANNEL === 'play') {
+    return null;
+  }
+
   if (!manifest) return null;
 
   const handleDismiss = () => {

@@ -17,6 +17,8 @@ import { TrophyCabinet } from '../../features/gamification/TrophyCabinet';
 import { PerfModeSetting, usePerfMode } from '../../utils/devicePerf';
 import { AVATAR_FRAME_MAP, EconomyState, loadEconomyState, saveEconomyState, useEconomy } from '../../features/gamification/economy';
 import { loadUserProgress, saveUserProgress } from '../../utils/storage';
+import { AcademicSyllabusModal } from '../academic/AcademicSyllabusModal';
+import { StudentProgressReportModal } from '../academic/StudentProgressReportModal';
 
 const categoryLabelsAr: Record<string, string> = {
   copula: 'الرابط الخفي (is / am / are)',
@@ -240,6 +242,8 @@ export function ProfileView({
   const [diagConfirmOpen, setDiagConfirmOpen] = useState(false);
   const [diagPreviewOpen, setDiagPreviewOpen] = useState(false);
   const [diagSending, setDiagSending] = useState(false);
+  const [syllabusOpen, setSyllabusOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const handleConfirmSendDiagnostics = async () => {
     setDiagSending(true);
@@ -1044,7 +1048,54 @@ export function ProfileView({
 
       {guidePreferenceCard}
 
+      {/* Academic Adoption & Student Report Card */}
+      <div
+        className="tb-card-elevated p-5 rounded-3xl border space-y-3 text-start"
+      >
+        <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+          🎓 {isArabic ? 'التقرير الأكاديمي والمنهجية' : 'Academic Report & Syllabus'}
+        </h4>
+        <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+          {isArabic
+            ? 'استخرج بطاقة إنجاز شاملة للطباعة أو المشاركة، أو تصفّح المنهج الأكاديمي الكامل.'
+            : 'Print/share a comprehensive Student Progress Report or inspect the full Academic Syllabus.'}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            data-testid="open-student-report-btn"
+            onClick={() => setReportOpen(true)}
+            className="min-h-[48px] px-4 rounded-2xl font-black text-xs cursor-pointer tb-btn-3d tb-btn-emerald"
+          >
+            📄 {isArabic ? 'بطاقة وتقرير إنجاز الطالب' : 'Student Progress Report'}
+          </button>
+          <button
+            type="button"
+            data-testid="open-academic-syllabus-btn"
+            onClick={() => setSyllabusOpen(true)}
+            className="min-h-[48px] px-4 rounded-2xl border font-black text-xs cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+          >
+            🏛️ {isArabic ? 'المنهج والاعتماد الأكاديمي' : 'Academic Syllabus'}
+          </button>
+        </div>
+      </div>
+
       {perfControlCard}
+
+      <AcademicSyllabusModal
+        isOpen={syllabusOpen}
+        isArabic={isArabic}
+        onClose={() => setSyllabusOpen(false)}
+      />
+      <StudentProgressReportModal
+        isOpen={reportOpen}
+        isArabic={isArabic}
+        progression={state}
+        learnerName={profile?.name}
+        onClose={() => setReportOpen(false)}
+        onToast={onToast}
+      />
 
       <TrophyCabinet
         state={state}

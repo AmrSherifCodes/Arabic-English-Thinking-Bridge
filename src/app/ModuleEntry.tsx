@@ -7,17 +7,22 @@ import {
   BookOpen,
   Check,
   Download,
+  FlaskConical,
   GraduationCap,
+  HelpCircle,
   Languages,
   Minus,
+  Moon,
   PenLine,
   Plus,
   ScrollText,
   Settings,
+  Sun,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
+import { useThemeStore } from '../features/gamification/themeStore';
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   languages: Languages,
@@ -25,6 +30,7 @@ const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   hadith: ScrollText,
   nahw: PenLine,
   literacy: GraduationCap,
+  science: FlaskConical,
 };
 
 const ACCENT = '#10B981';
@@ -124,7 +130,7 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: Mod
         <div
           role="group"
           aria-label={isArabic ? 'الأقسام' : 'Sections'}
-          className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-3 md:flex-none md:grid-cols-5 md:h-60 md:gap-4"
+          className="flex-1 min-h-0 grid grid-cols-2 auto-rows-fr gap-3 md:flex-none md:grid-cols-3 lg:grid-cols-6 md:h-60 md:gap-4"
         >
           {MODULE_IDS.map((id, i) => (
             <ModuleTile
@@ -134,7 +140,7 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm }: Mod
               pressable
               selected={picked.includes(id)}
               onClick={() => toggle(id)}
-              className={i === MODULE_IDS.length - 1 ? 'col-span-2 md:col-span-1' : ''}
+              className={MODULE_IDS.length % 2 === 1 && i === MODULE_IDS.length - 1 ? 'col-span-2 md:col-span-1' : ''}
             />
           ))}
         </div>
@@ -163,10 +169,12 @@ export interface ModuleLauncherProps {
   modules: readonly ModuleId[];
   onOpenModule: (id: ModuleId) => void;
   onOpenModules: () => void;
+  onOpenHelp?: () => void;
 }
 
-export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules }: ModuleLauncherProps) {
+export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules, onOpenHelp }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
+  const { isDark, toggleLightDark } = useThemeStore();
   return (
     <div
       data-testid="module-launcher"
@@ -176,7 +184,31 @@ export function ModuleLauncher({ isArabic, modules, onOpenModule, onOpenModules 
     >
       <header className="mx-auto w-full max-w-md md:max-w-5xl h-12 shrink-0 flex items-center justify-between gap-2">
         <span className="text-base md:text-lg font-black truncate">{isArabic ? 'جسر التفكير' : 'Thinking Bridge'}</span>
-        <ModulesButton isArabic={isArabic} onClick={onOpenModules} />
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenHelp && (
+            <button
+              type="button"
+              data-testid="launcher-help-btn"
+              onClick={onOpenHelp}
+              className="h-12 min-h-[48px] px-3 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black cursor-pointer transition active:scale-[0.98]"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <HelpCircle size={16} style={{ color: 'var(--gold)' }} />
+              <span className="hidden sm:inline">{isArabic ? 'مساعدة / كيف تستخدم التطبيق' : 'Help / Guide'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="launcher-theme-toggle"
+            onClick={toggleLightDark}
+            aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
+            className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+          >
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <ModulesButton isArabic={isArabic} onClick={onOpenModules} />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex items-center">

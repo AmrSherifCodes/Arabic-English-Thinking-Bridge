@@ -204,7 +204,7 @@ describe('Auto Bug Detector, Server Bug Inbox, and Opt-In Bug Hunters Leaderboar
           query: { __route: 'report-error' },
           headers: { 'x-forwarded-for': '10.0.0.2' },
           body: {
-            appVersion: '13.0.0',
+            appVersion: '14.0.0',
             optInLeaderboard: false,
             hunterName: 'ShouldNotAppear',
             errors: [{ source: 'window.onerror', message: 'Anon bug', stack: '', route: '/app' }],

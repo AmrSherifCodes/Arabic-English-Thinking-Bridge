@@ -675,6 +675,12 @@ export const STREET_SIGNS: StreetSignItem[] = [
   { id: 'phone-call', word: 'اتِّصَال', category: 'phone', contextHint: 'زرار المكالمة في التليفون', icon: 'phone', accent: 'emerald' },
   { id: 'phone-send', word: 'إِرْسَال', category: 'phone', contextHint: 'زرار بعت الرسالة', icon: 'send', accent: 'sky' },
   { id: 'phone-cancel', word: 'إِلْغَاء', category: 'phone', contextHint: 'زرار الرجوع أو الإلغاء', icon: 'x-circle', accent: 'rose' },
+  { id: 'med-after-meal', word: 'قُرْصٌ بَعْدَ الأَكْلِ', category: 'street', contextHint: 'ملصق دواء الصيدلية بعد الوجبات', icon: 'pill', accent: 'emerald' },
+  { id: 'med-morning-evening', word: 'صَبَاحًا وَمَسَاءً', category: 'street', contextHint: 'مواعيد جرعة الدواء اليومية', icon: 'pill', accent: 'sky' },
+  { id: 'med-fridge', word: 'يُحْفَظُ فِي الثَّلَّاجَةِ', category: 'street', contextHint: 'تعليمات حفظ الدواء بارداً', icon: 'pill', accent: 'amber' },
+  { id: 'form-fullname', word: 'الِاسْمُ الرُّبَاعِيُّ', category: 'street', contextHint: 'خانة الاسم الكامل في الاستمارة الرسمية', icon: 'receipt', accent: 'sky' },
+  { id: 'form-national-id', word: 'الرَّقْمُ القَوْمِيُّ', category: 'street', contextHint: 'خانة رقم البطاقة في الأوراق الرسمية', icon: 'receipt', accent: 'amber' },
+  { id: 'form-signature', word: 'التَّوْقِيعُ', category: 'street', contextHint: 'مكان الإمضاء في أسفل المستند', icon: 'receipt', accent: 'emerald' },
 ];
 
 export const ARABIC_NUMERALS: ArabicNumeralItem[] = [

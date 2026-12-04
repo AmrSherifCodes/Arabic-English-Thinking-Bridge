@@ -62,6 +62,9 @@ import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
 import { useAppNavigation, moduleForView } from './app/useAppNavigation';
 import { ModuleLauncher, ModulePicker, ModulesSheet } from './app/ModuleEntry';
 import { legacyPreferredModule } from './app/modules';
+import { V14OnboardingFlow } from './components/Onboarding/V14OnboardingFlow';
+import { AcademicSyllabusModal } from './components/academic/AcademicSyllabusModal';
+import { hasSeenV14Intro, loadAgeProfile } from './utils/ageProfile';
 
 // Languages workspace: lazy so Quran/Hadith/Nahw/Literacy-only learners never download it.
 // Sibling tabs are prefetched once the workspace mounts → no loading flash on tab switches.
@@ -170,6 +173,8 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<React.ReactNode | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [showApkBanner, setShowApkBanner] = useState(false);
+  const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(() => !hasSeenV14Intro() && !loadAgeProfile());
+  const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
 
   const stageFlashcardDecks =
     profile?.dialect === 'egyptian'
@@ -477,6 +482,7 @@ export default function App() {
           modules={selectedModules}
           onOpenModule={openModule}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
+          onOpenHelp={() => setV14WalkthroughOpen(true)}
         />
       )}
 
@@ -768,7 +774,29 @@ export default function App() {
           modals.setRescueOpen(false);
           openPicker();
         }}
+        onOpenV14Walkthrough={() => setV14WalkthroughOpen(true)}
+        onOpenAcademicSyllabus={() => setSyllabusModalOpen(true)}
         onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
+      />
+
+      <V14OnboardingFlow
+        isOpen={v14WalkthroughOpen}
+        isArabic={isArabic}
+        onComplete={(ageBand) => {
+          updateProgression((prev) => ({
+            ...prev,
+            isUnder13: ageBand === 'child',
+            leagueOptOut: ageBand === 'child' ? true : prev.leagueOptOut,
+          }));
+          setV14WalkthroughOpen(false);
+        }}
+        onClose={() => setV14WalkthroughOpen(false)}
+      />
+
+      <AcademicSyllabusModal
+        isOpen={syllabusModalOpen}
+        isArabic={isArabic}
+        onClose={() => setSyllabusModalOpen(false)}
       />
 
       <AmrGuideDock
@@ -839,7 +867,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-[260] max-w-[calc(100vw-1.5rem)] px-4 py-2.5 border text-xs font-bold rounded-2xl shadow-xl pointer-events-none text-center break-words"
-          style={{ backgroundColor: 'var(--surface)', borderColor: '#10B981', color: '#F8FAFC' }}
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           {toastMsg}
         </div>
@@ -848,7 +876,7 @@ export default function App() {
       {showApkBanner && view.name === 'shell' && !Capacitor.isNativePlatform() && (progression.completedLessonIds?.length || 0) >= 1 && (
         <div
           className="fixed bottom-0 left-0 right-0 z-[48] p-3.5 pb-safe border-t shadow-2xl flex flex-wrap items-center justify-between gap-3"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: '#F8FAFC' }}
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           dir={isArabic ? 'rtl' : 'ltr'}
           lang={isArabic ? 'ar' : 'en'}
         >
@@ -857,12 +885,12 @@ export default function App() {
               <Download size={20} />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-black break-words text-[#F8FAFC]">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
-              <span className="text-[11px] font-bold break-words text-[#CBD5E1]">{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · v13' : '100% Free & Offline · v13'}</span>
+              <span className="text-sm font-black break-words">{isArabic ? 'حمّل تطبيق جسر التفكير' : 'Download Thinking Bridge App'}</span>
+              <span className="text-[11px] font-bold break-words" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مجاني 100% · يعمل بدون إنترنت · v14' : '100% Free & Offline · v14'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v13.0.0/ThinkingBridge-v13.0.0.apk" download="ThinkingBridge-v13.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.0.0/ThinkingBridge-v14.0.0.apk" download="ThinkingBridge-v14.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button
@@ -870,8 +898,8 @@ export default function App() {
                 setShowApkBanner(false);
                 try { localStorage.setItem('hide_download_banner', 'true'); } catch { }
               }}
-              className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border transition cursor-pointer text-[#CBD5E1]"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border transition cursor-pointer"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
               aria-label={isArabic ? 'إغلاق' : 'Close'}
             >
               ✕

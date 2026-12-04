@@ -17,7 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OfflineSTTPlugin.class);
         registerPlugin(LocalTranslatorPlugin.class);
         registerPlugin(QuranAudioPlugin.class);
-        registerPlugin(AppUpdaterPlugin.class);
+        UpdaterPluginRegistrar.register(this);
         super.onCreate(savedInstanceState);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
