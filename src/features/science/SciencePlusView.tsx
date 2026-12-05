@@ -109,7 +109,7 @@ function renderChemicalEquation(eq: string): React.ReactNode {
  * and suffixes (-ane, -ene) never flip order in Android/WebKit bidi layout.
  */
 const SCI_LTR_TOKEN_RE =
-  /(\((?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?\)|\((?:DO|BOD₅?|COD|CaCO₃|CO₂|O₃|EDTA|Speciation|Hardness|Coagulation|Eutrophication|Biomagnification|Phytoremediation|Chelation\/EDTA|H₂CO₃\s*\/\s*HCO₃⁻|HCO₃⁻\s*\/\s*CO₃²⁻)\)|(?:BOD₅?|BOD)\s*\/\s*COD(?:\s*[<>≤≥≈=]\s*[\d.]+)?|(?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?|[<>≤≥≈]\s*[\d.]+(?:\s*(?:mg\/L|µg\/L|g\/mol|mol\/L|ppm|ppb|km|mL|L|M))?|\b\d+-[a-z][a-z0-9-]*\b|-[0-9]?-?(?:ane|ene|yne|ol|al|one|oic acid|oate|amine|amide)\b|[A-Z][a-z]?(?:[₀-₉0-9]+)?(?:\([A-Z0-9a-z]+\))?[²³⁴]?[⁺⁻]+|Cr\((?:VI|III)\)(?:\s*≫\s*Cr\((?:VI|III)\))?|(?:BOD₅|BOD|COD|DO|UV-B|CFCs|NOₓ|SOₓ|VOCs|EDTA⁴⁻|H₂CO₃|H₂SO₄|HNO₃|HNO₂|CaCO₃|CO₂|SO₂|NO₂|O₃|N₂|O₂|H₂O|NaOH|PCC|KMnO₄|K₂Cr₂O₇|CₙH₂ₙ(?:[₊₋][₂2])?|\[A⁻\]|\[HA\]|\[H⁺\]))/g;
+  /(\((?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?\)|\((?:DO|BOD₅?|COD|CaCO₃|CO₂|O₃|EDTA|Speciation|Hardness|Coagulation|Eutrophication|Biomagnification|Phytoremediation|Chelation\/EDTA|H₂CO₃\s*\/\s*HCO₃⁻|HCO₃⁻\s*\/\s*CO₃²⁻)\)|(?:BOD₅?|BOD)\s*\/\s*COD(?:\s*[<>≤≥≈=]\s*[\d.]+)?|(?:pH|pOH|pKa[₁₂]?)\s*[<>≤≥≈=]\s*[\d.]+(?:\s*[–-]\s*[\d.]+)?|[<>≤≥≈]\s*[\d.]+(?:\s*(?:mg\/L|µg\/L|g\/mol|mol\/L|ppm|ppb|km|mL|L|M))?|\b\d+\s*\/\s*\d+\b|\b\d+-[a-z][a-z0-9-]*\b|-[0-9]?-?(?:ane|ene|yne|ol|al|one|oic acid|oate|amine|amide|yl)\b|\b(?:meth|eth|prop|but|pent|hex|hept|oct|cyclo|iso|tert|sec|ortho|meta|para|chloro|bromo|fluoro|iodo|hydroxy|amino|nitro|oxo|alkoxy|methoxy|ethoxy)-|\bR-(?:OH|COOH|CHO|COOR|CONH₂|NH₂|X|O-R'|CO-R')\b|C[=≡–-]C|C=O|[A-Z][a-z]?(?:[₀-₉0-9]+)?(?:\([A-Z0-9a-z]+\))?[²³⁴]?[⁺⁻]+|Cr\((?:VI|III)\)(?:\s*≫\s*Cr\((?:VI|III)\))?|(?:BOD₅|BOD|COD|DO|UV-B|UV|CFCs|NOₓ|SOₓ|VOCs|EDTA⁴⁻|H₂CO₃|H₂SO₄|HNO₃|HNO₂|H₃PO₄|HCl|Cl₂|NaCl|NH₃|CH₄|C₆H₆|CaCO₃|CO₂|SO₂|NO₂|O₃|N₂|O₂|H₂O|NaOH|PCC|KMnO₄|K₂Cr₂O₇|CₙH₂ₙ(?:[₊₋][₂2])?|\[A⁻\]|\[HA\]|\[H⁺\]))/g;
 
 function renderScienceBidiText(text: string): React.ReactNode {
   if (!text) return text;
@@ -123,6 +123,28 @@ function renderScienceBidiText(text: string): React.ReactNode {
     ) : (
       <React.Fragment key={i}>{part}</React.Fragment>
     )
+  );
+}
+
+function renderIupacAffix(raw: string): React.ReactNode {
+  if (!raw) return raw;
+  const match = raw.match(/^([^\u0600-\u06FF(]+?)(\s*\(.*\))?$/);
+  if (match && match[1].trim()) {
+    return (
+      <>
+        <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+          {match[1].trim()}
+        </span>
+        {match[2] ? <> {renderScienceBidiText(match[2].trim())}</> : null}
+      </>
+    );
+  }
+  return /[\u0600-\u06FF]/.test(raw) ? (
+    renderScienceBidiText(raw)
+  ) : (
+    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+      {raw}
+    </span>
   );
 }
 
@@ -292,9 +314,23 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                   {isArabic ? 'علوم+ · رفيق كلية العلوم' : 'Science+ · Chemistry Buddy'}
                 </h1>
                 <p className="text-[11px] sm:text-xs font-semibold truncate" style={{ color: 'var(--ink-muted)' }}>
-                  {isArabic
-                    ? `كيمياء عضوية وبيئية · ${progress.exploredFamilies.length}/${ORGANIC_FAMILIES.length} عائلة`
-                    : `Organic & Environmental Chem · ${progress.exploredFamilies.length}/${ORGANIC_FAMILIES.length} families`}
+                  {isArabic ? (
+                    <>
+                      كيمياء عضوية وبيئية ·{' '}
+                      <span dir="ltr" className="inline-block tabular-nums [unicode-bidi:isolate]">
+                        {progress.exploredFamilies.length} / {ORGANIC_FAMILIES.length}
+                      </span>{' '}
+                      عائلة
+                    </>
+                  ) : (
+                    <>
+                      Organic &amp; Environmental Chem ·{' '}
+                      <span dir="ltr" className="inline-block tabular-nums [unicode-bidi:isolate]">
+                        {progress.exploredFamilies.length} / {ORGANIC_FAMILIES.length}
+                      </span>{' '}
+                      families
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -427,7 +463,10 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     )}
                   </h2>
                   <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-                    {selectedFamily.functionalGroup} · {isArabic ? selectedFamily.polarityAr : selectedFamily.polarityEn}
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+                      {selectedFamily.functionalGroup}
+                    </span>{' '}
+                    · {isArabic ? renderScienceBidiText(selectedFamily.polarityAr) : selectedFamily.polarityEn}
                   </p>
                 </div>
 
@@ -455,28 +494,16 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
-                    <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Prefix</span>
-                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.prefix) ? (
-                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.prefix)}</span>
-                    ) : (
-                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.prefix}</span>
-                    )}
+                    <span dir="ltr" className="text-[10px] font-black block [unicode-bidi:isolate]" style={{ color: 'var(--ink-muted)' }}>Prefix</span>
+                    <span className="font-bold inline-block">{renderIupacAffix(selectedFamily.iupacDecoder.prefix)}</span>
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
-                    <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Parent Chain</span>
-                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.parent) ? (
-                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.parent)}</span>
-                    ) : (
-                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.parent}</span>
-                    )}
+                    <span dir="ltr" className="text-[10px] font-black block [unicode-bidi:isolate]" style={{ color: 'var(--ink-muted)' }}>Parent Chain</span>
+                    <span className="font-bold inline-block">{renderIupacAffix(selectedFamily.iupacDecoder.parent)}</span>
                   </div>
                   <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
-                    <span className="text-[10px] font-black block" style={{ color: 'var(--ink-muted)' }}>Suffix</span>
-                    {/[\u0600-\u06FF]/.test(selectedFamily.iupacDecoder.suffix) ? (
-                      <span className="font-bold inline-block">{renderScienceBidiText(selectedFamily.iupacDecoder.suffix)}</span>
-                    ) : (
-                      <span dir="ltr" className="font-bold inline-block [unicode-bidi:isolate]">{selectedFamily.iupacDecoder.suffix}</span>
-                    )}
+                    <span dir="ltr" className="text-[10px] font-black block [unicode-bidi:isolate]" style={{ color: 'var(--ink-muted)' }}>Suffix</span>
+                    <span className="font-bold inline-block">{renderIupacAffix(selectedFamily.iupacDecoder.suffix)}</span>
                   </div>
                 </div>
                 <p className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
@@ -515,7 +542,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                   <span className="font-black block" style={{ color: 'var(--accent)' }}>
                     {isArabic ? 'التطبيق المعملي والصناعي:' : 'Lab & Industrial Relevance:'}
                   </span>
-                  <span>{isArabic ? selectedFamily.labRelevanceAr : selectedFamily.labRelevanceEn}</span>
+                  <span>{isArabic ? renderScienceBidiText(selectedFamily.labRelevanceAr) : selectedFamily.labRelevanceEn}</span>
                 </div>
               </div>
             </div>
@@ -554,7 +581,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 <article key={topic.id} className="tb-card-elevated rounded-3xl p-5 space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-base sm:text-lg font-black" style={{ color: 'var(--ink)' }}>
-                      {isArabic ? topic.titleAr : topic.titleEn}
+                      {isArabic ? renderScienceBidiText(topic.titleAr) : topic.titleEn}
                     </h2>
                     {isSolved && (
                       <span className="px-2.5 py-1 rounded-full text-[11px] font-black shrink-0" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
@@ -605,13 +632,14 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                   </div>
 
                   <p className="text-xs font-bold" style={{ color: 'var(--accent)' }}>
-                    🇪🇬 {isArabic ? topic.egRelevanceAr : topic.egRelevanceEn}
+                    🇪🇬 {isArabic ? renderScienceBidiText(topic.egRelevanceAr) : topic.egRelevanceEn}
                   </p>
 
                   {/* Quick Exam Check */}
                   <div className="p-3.5 rounded-2xl border space-y-2" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
                     <h3 className="text-xs font-black" style={{ color: 'var(--gold)' }}>
-                      {isArabic ? 'اختبر فهمك:' : 'Quick Check:'} {isArabic ? topic.quickCheck.questionAr : topic.quickCheck.questionEn}
+                      {isArabic ? 'اختبر فهمك:' : 'Quick Check:'}{' '}
+                      {isArabic ? renderScienceBidiText(topic.quickCheck.questionAr) : topic.quickCheck.questionEn}
                     </h3>
                     <div className="space-y-1.5">
                       {opts.map((opt, idx) => {
@@ -631,14 +659,14 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                                 : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
                             }
                           >
-                            {opt}
+                            {isArabic ? renderScienceBidiText(opt) : opt}
                           </button>
                         );
                       })}
                     </div>
                     {selectedAns !== undefined && (
                       <p className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
-                        💡 {topic.quickCheck.explanationAr}
+                        💡 {renderScienceBidiText(topic.quickCheck.explanationAr)}
                       </p>
                     )}
                   </div>
@@ -703,7 +731,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                   </div>
 
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                    {isArabic ? entry.chemistryNoteAr : entry.chemistryNoteEn}
+                    {isArabic ? renderScienceBidiText(entry.chemistryNoteAr) : entry.chemistryNoteEn}
                   </p>
                 </div>
               ))}
@@ -738,7 +766,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                       : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
-                  {isArabic ? c.ar : c.en}
+                  {isArabic ? renderScienceBidiText(c.ar) : c.en}
                 </button>
               ))}
             </div>
@@ -748,15 +776,31 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs font-bold">
                     <span>{isArabic ? 'الكتلة (جم)' : 'Mass (g)'}</span>
-                    <input type="number" step="any" value={massG} onChange={(e) => setMassG(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <input dir="ltr" type="number" step="any" value={massG} onChange={(e) => setMassG(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>{isArabic ? 'الكتلة المولية (g/mol)' : 'Molar Mass (g/mol)'}</span>
-                    <input type="number" step="any" value={molarMass} onChange={(e) => setMolarMass(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span>
+                      {isArabic ? (
+                        <>
+                          الكتلة المولية <span dir="ltr" className="inline-block [unicode-bidi:isolate]">(g/mol)</span>
+                        </>
+                      ) : (
+                        'Molar Mass (g/mol)'
+                      )}
+                    </span>
+                    <input dir="ltr" type="number" step="any" value={molarMass} onChange={(e) => setMolarMass(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>{isArabic ? 'الحجم (mL)' : 'Volume (mL)'}</span>
-                    <input type="number" step="any" value={volMl} onChange={(e) => setVolMl(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span>
+                      {isArabic ? (
+                        <>
+                          الحجم <span dir="ltr" className="inline-block [unicode-bidi:isolate]">(mL)</span>
+                        </>
+                      ) : (
+                        'Volume (mL)'
+                      )}
+                    </span>
+                    <input dir="ltr" type="number" step="any" value={volMl} onChange={(e) => setVolMl(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                 </div>
               )}
@@ -764,16 +808,16 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               {calcMode === 'dilution' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs font-bold">
-                    <span>M₁ (Stock M)</span>
-                    <input type="number" step="any" value={m1} onChange={(e) => setM1(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">M₁ (Stock M)</span>
+                    <input dir="ltr" type="number" step="any" value={m1} onChange={(e) => setM1(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>M₂ (Target M)</span>
-                    <input type="number" step="any" value={m2} onChange={(e) => setM2(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">M₂ (Target M)</span>
+                    <input dir="ltr" type="number" step="any" value={m2} onChange={(e) => setM2(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>V₂ (Target mL)</span>
-                    <input type="number" step="any" value={v2} onChange={(e) => setV2(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">V₂ (Target mL)</span>
+                    <input dir="ltr" type="number" step="any" value={v2} onChange={(e) => setV2(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                 </div>
               )}
@@ -782,18 +826,18 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs font-bold">
                     <span>{isArabic ? 'التركيز' : 'Concentration'}</span>
-                    <input type="number" step="any" value={ppmVal} onChange={(e) => setPpmVal(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <input dir="ltr" type="number" step="any" value={ppmVal} onChange={(e) => setPpmVal(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
                     <span>{isArabic ? 'الوحدة' : 'Unit'}</span>
-                    <select value={ppmUnit} onChange={(e) => setPpmUnit(e.target.value as 'ppm' | 'ppb')} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+                    <select dir="ltr" value={ppmUnit} onChange={(e) => setPpmUnit(e.target.value as 'ppm' | 'ppb')} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
                       <option value="ppm">ppm (mg/L)</option>
                       <option value="ppb">ppb (µg/L)</option>
                     </select>
                   </label>
                   <label className="space-y-1 text-xs font-bold">
                     <span>{isArabic ? 'الكتلة المولية (اختياري)' : 'Molar Mass (g/mol)'}</span>
-                    <input type="number" step="any" value={molarMass} onChange={(e) => setMolarMass(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <input dir="ltr" type="number" step="any" value={molarMass} onChange={(e) => setMolarMass(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                 </div>
               )}
@@ -801,16 +845,16 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               {calcMode === 'buffer' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs font-bold">
-                    <span>pKa</span>
-                    <input type="number" step="any" value={pka} onChange={(e) => setPka(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">pKa</span>
+                    <input dir="ltr" type="number" step="any" value={pka} onChange={(e) => setPka(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>[HA] (Acid M)</span>
-                    <input type="number" step="any" value={acidC} onChange={(e) => setAcidC(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">[HA] (Acid M)</span>
+                    <input dir="ltr" type="number" step="any" value={acidC} onChange={(e) => setAcidC(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>[A⁻] (Base M)</span>
-                    <input type="number" step="any" value={baseC} onChange={(e) => setBaseC(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">[A⁻] (Base M)</span>
+                    <input dir="ltr" type="number" step="any" value={baseC} onChange={(e) => setBaseC(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                 </div>
               )}
@@ -818,16 +862,16 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               {calcMode === 'beer' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs font-bold">
-                    <span>ε (L·mol⁻¹·cm⁻¹)</span>
-                    <input type="number" step="any" value={epsilon} onChange={(e) => setEpsilon(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">ε (L·mol⁻¹·cm⁻¹)</span>
+                    <input dir="ltr" type="number" step="any" value={epsilon} onChange={(e) => setEpsilon(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>b (Path cm)</span>
-                    <input type="number" step="any" value={pathCm} onChange={(e) => setPathCm(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">b (Path cm)</span>
+                    <input dir="ltr" type="number" step="any" value={pathCm} onChange={(e) => setPathCm(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                   <label className="space-y-1 text-xs font-bold">
-                    <span>c (mol/L)</span>
-                    <input type="number" step="any" value={concM} onChange={(e) => setConcM(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">c (mol/L)</span>
+                    <input dir="ltr" type="number" step="any" value={concM} onChange={(e) => setConcM(e.target.value)} className="w-full min-h-[46px] px-3 rounded-xl border font-black tabular-nums" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }} />
                   </label>
                 </div>
               )}

@@ -5,7 +5,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -65,6 +64,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
   onToast,
 }) => {
   const [kgTab, setKgTab] = useState<'arabic' | 'english' | 'cards' | 'match'>('arabic');
+  const [cardLang, setCardLang] = useState<'ar' | 'en'>('ar');
   const [progress, setProgress] = useState<KgProgressState>(() => loadKgProgress());
   const [selectedArIdx, setSelectedArIdx] = useState(0);
   const [selectedEnIdx, setSelectedEnIdx] = useState(0);
@@ -167,56 +167,51 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
   };
 
   return (
-    <div data-testid="kindergarten-studio" className="w-full max-w-2xl mx-auto space-y-4 pb-10">
-      {/* Gentle Star & Sticker Reward Bar */}
+    <div data-testid="kindergarten-studio" className="w-full max-w-2xl mx-auto space-y-5 pb-12">
+      {/* Calm, De-densified Star & Sticker Reward Bar */}
       <div
-        className="tb-card-elevated rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3"
+        className="tb-card-elevated rounded-3xl px-4 py-3.5 flex items-center justify-between gap-3"
         style={{ background: 'linear-gradient(135deg, var(--gold-soft), var(--accent-soft))' }}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3 min-w-0">
           <div
             className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
             style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
           >
             ⭐
           </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-black" style={{ color: 'var(--ink)' }}>
-              ركن كي جي الهادئ (٤–٦ سنوات)
-            </h2>
-            <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-              اضغط على أي زرار ليقرأ لك بصوت واضح
-            </p>
-          </div>
+          <h2 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
+            ركن كي جي الهادئ
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <span
-            className="px-3 py-1.5 rounded-2xl border text-xs font-black flex items-center gap-1 tabular-nums"
+            className="min-h-[44px] px-3.5 rounded-2xl border text-sm font-black flex items-center gap-1.5 tabular-nums"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
           >
-            <Star size={14} fill="currentColor" />
-            <span>{progress.stars}</span>
+            <Star size={16} fill="currentColor" />
+            <span dir="ltr" className="inline-block [unicode-bidi:isolate]">{progress.stars}</span>
           </span>
           {progress.stickers.length > 0 && (
             <span
-              className="px-3 py-1.5 rounded-2xl border text-sm"
+              className="hidden sm:inline-flex min-h-[44px] items-center px-3 rounded-2xl border text-base"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
             >
-              {progress.stickers.slice(-4).join(' ')}
+              {progress.stickers.slice(-3).join(' ')}
             </span>
           )}
         </div>
       </div>
 
-      {/* Zero-Reading Voice-Guided Navigation Tabs (>=56px touch targets) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {/* Zero-Reading Voice-Guided Navigation Tabs (>=64px touch targets) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {(
           [
             { id: 'arabic', icon: 'أ', label: 'حروف العربي' },
             { id: 'english', icon: 'A', label: 'English ABC' },
-            { id: 'cards', icon: '🦁', label: 'بطاقات الأصوات' },
-            { id: 'match', icon: '🎯', label: 'لعبة التوصيل' },
+            { id: 'cards', icon: '🦁', label: 'الأصوات' },
+            { id: 'match', icon: '🎯', label: 'التوصيل' },
           ] as const
         ).map((t) => (
           <button
@@ -224,14 +219,14 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
             type="button"
             data-testid={`kg-tab-${t.id}`}
             onClick={() => handleTabSwitch(t.id)}
-            className="min-h-[58px] px-3 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-pressable"
+            className="min-h-[64px] px-3.5 rounded-2xl border-2 font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-pressable"
             style={
               kgTab === t.id
                 ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
                 : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
             }
           >
-            <span className="text-lg">{t.icon}</span>
+            <span className="text-xl">{t.icon}</span>
             <span>{t.label}</span>
           </button>
         ))}
@@ -241,6 +236,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
       {(kgTab === 'arabic' || kgTab === 'english') && (() => {
         const letters = kgTab === 'arabic' ? KG_ARABIC_LETTERS : KG_ENGLISH_LETTERS;
         const currentIdx = kgTab === 'arabic' ? selectedArIdx : selectedEnIdx;
+        const isEnglishTab = kgTab === 'english';
         const selectLetter = (nextIdx: number) => {
           const safeIdx = (nextIdx + letters.length) % letters.length;
           if (kgTab === 'arabic') setSelectedArIdx(safeIdx);
@@ -251,23 +247,23 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
         };
 
         return (
-        <div className="space-y-4">
-          {/* Clean Swipeable Letter Strip with Kid-Friendly >=60px Touch Tiles */}
-          <div dir="rtl" className="flex items-center gap-2">
+        <div className="space-y-5">
+          {/* Clean Swipeable Letter Strip with Kid-Friendly >=68px Touch Tiles & Outward Chevrons */}
+          <div dir={isEnglishTab ? 'ltr' : 'rtl'} className="flex items-center gap-2.5">
             <button
               type="button"
               data-testid="kg-prev-letter"
               onClick={() => selectLetter(currentIdx - 1)}
-              aria-label={kgTab === 'arabic' ? 'الحرف السابق' : 'Previous letter'}
-              className="min-h-[56px] min-w-[48px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              aria-label={isEnglishTab ? 'Previous letter' : 'الحرف السابق'}
+              className="min-h-[64px] min-w-[56px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
-              <ChevronRight size={22} />
+              {isEnglishTab ? <ChevronLeft size={26} /> : <ChevronRight size={26} />}
             </button>
 
             <div
               data-testid="kg-letter-strip"
-              className="flex-1 min-w-0 flex items-center gap-2.5 overflow-x-auto px-3 py-1 scrollbar-hide snap-x snap-mandatory"
+              className="flex-1 min-w-0 flex items-center gap-3 overflow-x-auto px-3 py-1 scrollbar-hide snap-x snap-mandatory"
               style={{
                 scrollbarWidth: 'none',
                 scrollSnapType: 'x mandatory',
@@ -283,7 +279,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
                     type="button"
                     onClick={() => selectLetter(idx)}
                     aria-label={`${item.letter} ${item.anchorWord}`}
-                    className="snap-start shrink-0 min-h-[60px] min-w-[60px] px-3 rounded-2xl border-2 font-black text-2xl flex items-center justify-center relative cursor-pointer tb-pressable"
+                    className="snap-start shrink-0 min-h-[68px] min-w-[68px] px-3 rounded-2xl border-2 font-black text-3xl flex items-center justify-center relative cursor-pointer tb-pressable"
                     style={
                       isSelected
                         ? { backgroundColor: '#047857', color: '#FFFFFF', borderColor: '#047857' }
@@ -302,24 +298,21 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
               type="button"
               data-testid="kg-next-letter"
               onClick={() => selectLetter(currentIdx + 1)}
-              aria-label={kgTab === 'arabic' ? 'الحرف التالي' : 'Next letter'}
-              className="min-h-[56px] min-w-[48px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              aria-label={isEnglishTab ? 'Next letter' : 'الحرف التالي'}
+              className="min-h-[64px] min-w-[56px] rounded-2xl border-2 flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
-              <ChevronLeft size={22} />
+              {isEnglishTab ? <ChevronRight size={26} /> : <ChevronLeft size={26} />}
             </button>
           </div>
 
-          <div className="tb-card-elevated rounded-3xl p-4 sm:p-5 space-y-4">
+          <div className="tb-card-elevated rounded-3xl p-5 sm:p-6 space-y-5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-3">
-                <span className="text-4xl">{activeLetter.emoji}</span>
+              <div className="flex items-center gap-3.5">
+                <span className="text-5xl">{activeLetter.emoji}</span>
                 <div>
-                  <div className="text-2xl font-black" style={{ color: 'var(--ink)' }}>
+                  <div className="text-2xl sm:text-3xl font-black" style={{ color: 'var(--ink)' }}>
                     {activeLetter.letter} · {activeLetter.anchorWord}
-                  </div>
-                  <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-                    {activeLetter.phonicsHint} · {activeLetter.anchorMeaning}
                   </div>
                 </div>
               </div>
@@ -327,10 +320,10 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
               <button
                 type="button"
                 onClick={() => speakKg(activeLetter.spokenName, activeLetter.lang)}
-                className="min-h-[56px] px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer tb-btn-3d tb-btn-gold"
+                className="min-h-[60px] px-6 rounded-2xl font-black text-base flex items-center gap-2.5 cursor-pointer tb-btn-3d tb-btn-gold"
               >
-                <Volume2 size={20} />
-                <span>{kgTab === 'arabic' ? 'اسمع الحرف' : 'Listen'}</span>
+                <Volume2 size={22} />
+                <span>{isEnglishTab ? 'Listen' : 'اسمع'}</span>
               </button>
             </div>
 
@@ -339,10 +332,10 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
               guideText={activeLetter.letter}
               direction={activeLetter.lang === 'ar' ? 'rtl' : 'ltr'}
               showStartDot
-              height={230}
-              strokeWidth={14}
-              title={kgTab === 'arabic' ? 'تتبّع النقطة البرتقالية ١ بإصبعك' : 'Start at dot 1 and trace'}
-              completeLabel={kgTab === 'arabic' ? 'شاطر! احفظ النجمة ⭐' : 'Save Star ⭐'}
+              height={240}
+              strokeWidth={15}
+              title={isEnglishTab ? 'Start at dot 1 and trace' : 'تتبّع النقطة البرتقالية ١ بإصبعك'}
+              completeLabel={isEnglishTab ? 'Save Star ⭐' : 'احفظ النجمة ⭐'}
               onPracticeComplete={() => handleTraceSuccess(activeLetter)}
             />
           </div>
@@ -350,76 +343,101 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
         );
       })()}
 
-      {/* TAB 3: LETTER-SOUND ASSOCIATION CARDS */}
+      {/* TAB 3: LETTER-SOUND ASSOCIATION CARDS (De-densified: 1 language at a time, large 2-col tiles) */}
       {kgTab === 'cards' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {[...KG_ARABIC_LETTERS.slice(0, 9), ...KG_ENGLISH_LETTERS.slice(0, 9)].map((card) => (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
-              key={card.id}
               type="button"
-              onClick={() => speakKg(card.spokenName, card.lang)}
-              className="min-h-[120px] p-4 rounded-3xl border-2 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer tb-card-elevated tb-pressable"
+              onClick={() => {
+                setCardLang('ar');
+                speakKg('حروف العربي', 'ar');
+              }}
+              className="min-h-[56px] rounded-2xl border-2 text-base font-black cursor-pointer tb-pressable"
+              style={
+                cardLang === 'ar'
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                  : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+              }
             >
-              <span className="text-4xl">{card.emoji}</span>
-              <span className="text-2xl font-black" style={{ color: 'var(--accent)' }}>
-                {card.letter}
-              </span>
-              <span className="text-sm font-black" style={{ color: 'var(--ink)' }}>
-                {card.anchorWord}
-              </span>
-              <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
-                {card.anchorMeaning}
-              </span>
+              أ ب ت · عربي
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => {
+                setCardLang('en');
+                speakKg('English ABC', 'en');
+              }}
+              className="min-h-[56px] rounded-2xl border-2 text-base font-black cursor-pointer tb-pressable"
+              style={
+                cardLang === 'en'
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                  : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+              }
+            >
+              A B C · English
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5">
+            {(cardLang === 'ar' ? KG_ARABIC_LETTERS.slice(0, 8) : KG_ENGLISH_LETTERS.slice(0, 8)).map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => speakKg(card.spokenName, card.lang)}
+                className="min-h-[144px] p-5 rounded-3xl border-2 flex flex-col items-center justify-center gap-2 text-center cursor-pointer tb-card-elevated tb-pressable"
+              >
+                <span className="text-5xl">{card.emoji}</span>
+                <span className="text-3xl font-black" style={{ color: 'var(--accent)' }}>
+                  {card.letter}
+                </span>
+                <span className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                  {card.anchorWord}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* TAB 4: VOICE-PROMPTED PHONICS MATCHING GAME */}
+      {/* TAB 4: VOICE-PROMPTED PHONICS MATCHING GAME (De-densified, large touch targets) */}
       {kgTab === 'match' && (
-        <div className="tb-card-elevated rounded-3xl p-5 space-y-5 text-center">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-              <Sparkles size={14} />
-              <span>اضغط لتسمع واختر الحرف والصورة الصحيحة</span>
-            </span>
-
-            <div>
-              <button
-                type="button"
-                onClick={() => speakKg(targetMatchCard.spokenName, targetMatchCard.lang)}
-                className="min-h-[60px] px-7 rounded-full font-black text-lg inline-flex items-center gap-2.5 cursor-pointer tb-btn-3d tb-btn-gold"
-              >
-                <Volume2 size={22} />
-                <span>اسمع الصوت</span>
-              </button>
-            </div>
+        <div className="tb-card-elevated rounded-3xl p-6 space-y-6 text-center">
+          <div>
+            <button
+              type="button"
+              onClick={() => speakKg(targetMatchCard.spokenName, targetMatchCard.lang)}
+              className="min-h-[68px] px-8 rounded-full font-black text-xl inline-flex items-center gap-3 cursor-pointer tb-btn-3d tb-btn-gold"
+            >
+              <Volume2 size={26} />
+              <span>اسمع الصوت</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3.5">
             {matchOptions.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => handleMatchPick(opt)}
-                className="min-h-[128px] p-3 rounded-3xl border-2 flex flex-col items-center justify-center gap-2 cursor-pointer tb-pressable"
+                className="min-h-[148px] p-4 rounded-3xl border-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer tb-pressable"
                 style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <span className="text-4xl">{opt.emoji}</span>
-                <span className="text-2xl font-black" style={{ color: 'var(--accent)' }}>{opt.letter}</span>
-                <span className="text-xs font-bold">{opt.anchorWord}</span>
+                <span className="text-5xl">{opt.emoji}</span>
+                <span className="text-3xl font-black" style={{ color: 'var(--accent)' }}>{opt.letter}</span>
+                <span className="text-sm font-black">{opt.anchorWord}</span>
               </button>
             ))}
           </div>
 
           {matchFeedback === 'correct' && (
-            <p className="text-base font-black" style={{ color: 'var(--accent)' }}>
-              🎉 برافو يا بطل! إجابة ممتازة ⭐
+            <p className="text-lg font-black" style={{ color: 'var(--accent)' }}>
+              🎉 برافو يا بطل! ⭐
             </p>
           )}
           {matchFeedback === 'retry' && (
-            <p className="text-sm font-black" style={{ color: 'var(--gold)' }}>
-              اسمع الصوت مرة تانية وجرّب!
+            <p className="text-base font-black" style={{ color: 'var(--gold)' }}>
+              اسمع الصوت وجرّب تاني!
             </p>
           )}
         </div>

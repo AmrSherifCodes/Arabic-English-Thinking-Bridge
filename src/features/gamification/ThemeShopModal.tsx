@@ -39,6 +39,7 @@ import {
   useStoreCatalog,
 } from './storeCatalog';
 import { toggleAllMissionsUnlocked, useCommsTimeline } from '../commsTimeline/timelineEngine';
+import { RELEASE_FLAGS } from '../../config/releaseFlags';
 
 interface ThemeShopModalProps {
   isOpen: boolean;
@@ -256,17 +257,19 @@ export function ThemeShopModal({
           </button>
         </div>
 
-        {/* 5 Visual Store Tabs */}
+        {/* Visual Store Tabs */}
         <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
           {(
             [
-              { id: 'themes', ar: 'الثيمات', en: 'Themes', Icon: Palette },
-              { id: 'mushaf', ar: 'زخرفة المصحف', en: 'Mushaf', Icon: BookOpen },
-              { id: 'titles', ar: 'الألقاب والإطارات', en: 'Titles & Frames', Icon: Award },
-              { id: 'powerups', ar: 'الدروع والتعزيزات', en: 'Shields & Boosts', Icon: Zap },
-              { id: 'badges', ar: 'الأوسمة', en: 'Badges', Icon: Sparkles },
+              { id: 'themes', ar: 'الثيمات', en: 'Themes', Icon: Palette, customize: false },
+              { id: 'mushaf', ar: 'زخرفة المصحف', en: 'Mushaf', Icon: BookOpen, customize: true },
+              { id: 'titles', ar: 'الألقاب والإطارات', en: 'Titles & Frames', Icon: Award, customize: true },
+              { id: 'powerups', ar: 'الدروع والتعزيزات', en: 'Shields & Boosts', Icon: Zap, customize: false },
+              { id: 'badges', ar: 'الأوسمة', en: 'Badges', Icon: Sparkles, customize: true },
             ] as const
-          ).map(({ id, ar, en, Icon }) => (
+          )
+            .filter((item) => RELEASE_FLAGS.SHOW_AD_CUSTOMIZE_TAB || !item.customize)
+            .map(({ id, ar, en, Icon }) => (
             <button
               key={id}
               type="button"

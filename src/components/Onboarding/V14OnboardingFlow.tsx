@@ -115,7 +115,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
               onClose();
             }}
             className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span>{isArabic ? 'تخطي' : 'Skip'}</span>
             <X size={14} />
@@ -195,7 +195,8 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                   className="h-2.5 rounded-full transition-all cursor-pointer"
                   style={{
                     width: cardIdx === idx ? '2rem' : '0.65rem',
-                    backgroundColor: cardIdx === idx ? 'var(--accent)' : 'var(--border)',
+                    backgroundColor: cardIdx === idx ? 'var(--accent)' : 'var(--ink-muted)',
+                    opacity: cardIdx === idx ? 1 : 0.35,
                   }}
                 />
               ))}

@@ -3,6 +3,7 @@ import { X, Check, ArrowRight, Share2, Globe, Sparkles } from 'lucide-react';
 import { SourceLanguage, TargetLanguage } from '../types';
 import { SOURCE_LANGUAGES, TARGET_LANGUAGE_META, getPairConfig } from '../data/languages';
 import { LanguageFlag } from './LanguageFlag';
+import { RELEASE_FLAGS } from '../config/releaseFlags';
 
 interface LanguageSelectorModalProps {
   isOpen: boolean;
@@ -66,7 +67,14 @@ export function LanguageSelectorModal({
   const isSourceArabic = selectedSource === 'arz' || selectedSource === 'ar';
 
   // Auto-exclude Step 1 native language (including ar when arz is selected) from Step 2 targets
-  const filteredTargets = [...TOP5_GLOBAL_FLAGSHIP, ...SECONDARY_OFFLINE_TARGETS, ...UNIVERSAL_TARGETS]
+  // Hide unfinished/WIP languages whenever RELEASE_FLAGS.SHOW_WIP_LANGUAGES is false (keep ar -> en & en -> ar active).
+  const candidateTargets: TargetLanguage[] = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
+    ? [...TOP5_GLOBAL_FLAGSHIP, ...SECONDARY_OFFLINE_TARGETS, ...UNIVERSAL_TARGETS]
+    : isSourceArabic
+      ? ['en']
+      : ['ar'];
+
+  const filteredTargets = candidateTargets
     .filter((code, idx, arr) => arr.indexOf(code) === idx)
     .filter((code) => {
       if (!TARGET_LANGUAGE_META[code]) return false;

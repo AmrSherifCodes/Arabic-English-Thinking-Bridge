@@ -320,10 +320,10 @@
 .pref-dict-card {
   margin-top: 14px;
   padding: 16px;
-  background: linear-gradient(135deg, rgba(19, 78, 74, 0.35), rgba(28, 25, 23, 0.7));
-  border: 1px solid rgba(20, 184, 166, 0.4);
+  background: var(--surface, #131C31);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
   border-radius: 18px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
 .pref-dict-card__header {
@@ -335,8 +335,8 @@
 
 .pref-dict-card__badge {
   font-size: 11px;
-  font-weight: 700;
-  color: #2dd4bf;
+  font-weight: 800;
+  color: var(--accent, #059669);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -344,9 +344,9 @@
 .pref-dict-card__count {
   font-size: 12.5px;
   font-weight: 800;
-  color: #5eead4;
-  background: rgba(13, 148, 136, 0.25);
-  border: 1px solid rgba(45, 212, 191, 0.4);
+  color: var(--accent, #059669);
+  background: var(--accent-soft, rgba(16, 185, 129, 0.14));
+  border: 1px solid var(--accent, #10b981);
   padding: 3px 10px;
   border-radius: 9999px;
 }
@@ -354,7 +354,7 @@
 .pref-dict-card__desc {
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--ink-muted, #CBD5E1);
+  color: var(--ink-muted, #64748b);
   margin: 0 0 12px;
 }
 
@@ -366,11 +366,11 @@
 
 .pref-dict-card__tag {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-muted, #CBD5E1);
-  background: var(--surface-2, rgba(41, 37, 36, 0.8));
-  border: 1px solid var(--border, rgba(68, 64, 60, 0.6));
-  padding: 3px 9px;
+  font-weight: 700;
+  color: var(--ink, #0f172a);
+  background: var(--surface-2, #f1f5f9);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  padding: 4px 10px;
   border-radius: 8px;
 }
 
@@ -380,9 +380,9 @@
   margin-bottom: 24px;
   padding: 18px 20px;
   background: var(--surface, #131C31);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid var(--border, rgba(16, 185, 129, 0.3));
   border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
 .pref-vault-card__header {
@@ -398,7 +398,7 @@
   gap: 8px;
   font-size: 13.5px;
   font-weight: 800;
-  color: #2dd4bf;
+  color: var(--accent, #059669);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0;
@@ -407,9 +407,9 @@
 .pref-vault-card__badge {
   font-size: 11px;
   font-weight: 700;
-  color: #5eead4;
-  background: rgba(20, 184, 166, 0.15);
-  border: 1px solid rgba(20, 184, 166, 0.35);
+  color: var(--accent, #059669);
+  background: var(--accent-soft, rgba(16, 185, 129, 0.14));
+  border: 1px solid var(--accent, #10b981);
   padding: 3px 8px;
   border-radius: 10px;
 }
@@ -428,8 +428,8 @@
 }
 
 .pref-vault-item {
-  background: rgba(41, 37, 36, 0.6);
-  border: 1px solid rgba(87, 83, 78, 0.4);
+  background: var(--surface-2, #1B2742);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
   border-radius: 14px;
   padding: 10px 12px;
   display: flex;
@@ -439,14 +439,14 @@
 .pref-vault-item__val {
   font-size: 17px;
   font-weight: 900;
-  color: #F8FAFC;
+  color: var(--ink, #F8FAFC);
   letter-spacing: -0.02em;
 }
 
 .pref-vault-item__lbl {
   font-size: 10.5px;
   font-weight: 600;
-  color: #a8a29e;
+  color: var(--ink-muted, #94A3B8);
   margin-top: 2px;
 }
 
@@ -459,6 +459,7 @@
 .pref-vault-btn {
   flex: 1;
   min-width: 140px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -469,15 +470,15 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  border: 1px solid rgba(87, 83, 78, 0.6);
-  background: rgba(41, 37, 36, 0.85);
-  color: #F8FAFC;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  background: var(--surface-2, #1B2742);
+  color: var(--ink, #F8FAFC);
 }
 
 .pref-vault-btn:hover {
-  background: rgba(20, 184, 166, 0.15);
-  border-color: #2dd4bf;
-  color: #2dd4bf;
+  background: var(--accent-soft, rgba(16, 185, 129, 0.14));
+  border-color: var(--accent, #10b981);
+  color: var(--accent, #10b981);
 }
 
 /* Creator & Socials Card */
@@ -487,7 +488,7 @@
   background: var(--surface, #131C31);
   border: 1px solid var(--border, rgba(148, 163, 184, 0.16));
   border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
 .pref-creator-card__header {
@@ -502,9 +503,9 @@
   height: 52px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #14b8a6;
+  border: 2px solid var(--accent, #10b981);
   flex-shrink: 0;
-  background: #0B1120;
+  background: var(--bg, #0B1120);
 }
 
 .pref-creator-card__avatar {
@@ -516,21 +517,21 @@
 .pref-creator-card__name {
   font-size: 16px;
   font-weight: 800;
-  color: #F8FAFC;
+  color: var(--ink, #F8FAFC);
   margin: 0 0 2px;
 }
 
 .pref-creator-card__sub {
   font-size: 11.5px;
-  color: #2dd4bf;
-  font-weight: 600;
+  color: var(--accent, #059669);
+  font-weight: 700;
   margin: 0;
 }
 
 .pref-creator-card__bio {
   font-size: 12px;
   line-height: 1.5;
-  color: #a8a29e;
+  color: var(--ink-muted, #64748b);
   margin: 0 0 14px;
 }
 
@@ -544,27 +545,33 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 11.5px;
   font-weight: 700;
   border-radius: 9999px;
-  background: rgba(41, 37, 36, 0.9);
-  border: 1px solid rgba(68, 64, 60, 0.7);
-  color: #e7e5e4;
+  background: var(--surface-2, #1B2742);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  color: var(--ink, #F8FAFC);
   text-decoration: none;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .pref-creator-card__link:hover {
-  background: #292524;
-  border-color: #14b8a6;
-  color: #ffffff;
+  background: var(--accent-soft, rgba(16, 185, 129, 0.14));
+  border-color: var(--accent, #10b981);
+  color: var(--accent, #10b981);
   transform: translateY(-1px);
 }
 
 .pref-creator-card__link--yt {
-  background: rgba(153, 27, 27, 0.25);
-  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #dc2626;
+}
+
+html.dark .pref-creator-card__link--yt,
+[data-theme="dark"] .pref-creator-card__link--yt {
   color: #fca5a5;
 }
 

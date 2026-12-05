@@ -9,14 +9,13 @@ import { HonoraryDebuggersBoard } from '../components/HonoraryDebuggersBoard';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import { useEconomy } from '../features/gamification/economy';
 import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
-import { isChildProfile } from '../utils/ageProfile';
 import { haptics } from '../utils/haptics';
 import type { AppTab, AppView } from './useAppNavigation';
 
 const NAV_TABS = [
-  { id: 'path' as const, ar: 'المسار المعرفي (١-١٠)', en: 'Cognitive Path (1-10)', Icon: Map },
-  { id: 'arcade' as const, ar: 'التحديات', en: 'Arcade', Icon: Gamepad2 },
+  { id: 'path' as const, ar: 'المسار', en: 'Path', Icon: Map },
   { id: 'practice' as const, ar: 'التدريب', en: 'Practice', Icon: BookOpen },
+  { id: 'arcade' as const, ar: 'التحديات', en: 'Arcade', Icon: Gamepad2 },
   { id: 'profile' as const, ar: 'ملفي', en: 'Profile', Icon: User },
 ];
 
@@ -42,9 +41,9 @@ export function DesktopSidebar({
   const summary = getTimelineProgressSummary(timeline, economy);
 
   return (
-    <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 sticky top-[68px]">
+    <aside className="hidden lg:flex lg:col-span-4 flex-col gap-5 sticky top-[72px]">
       <div
-        className="p-4 rounded-3xl border flex items-center gap-3"
+        className="p-5 rounded-3xl border flex items-center gap-3.5"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <AmrGuide mood="welcome" isArabic={isArabic} size={68} />
@@ -212,9 +211,9 @@ export function ArcadeTabView({
   onUpdateProgression: (updater: (prev: ProgressionState) => ProgressionState) => void;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <section
-        className="tb-card-surface p-4 rounded-3xl border space-y-3 text-start"
+        className="tb-card-surface p-5 rounded-3xl border space-y-4 text-start"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -284,35 +283,12 @@ export function ArcadeTabView({
           <button
             type="button"
             onClick={() => onSetView({ name: 'language-game' })}
-            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer transition active:scale-95"
+            className="min-h-[56px] p-3.5 rounded-2xl border text-start cursor-pointer transition active:scale-95"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span className="text-base block">🕹️</span>
             <span className="text-xs font-black block">{isArabic ? 'لعبة الجسر السريعة' : 'Bridge Speed Game'}</span>
           </button>
-          {!progression.isUnder13 && !isChildProfile() && (
-          <button
-            type="button"
-            data-testid="launch-zombie-story-arcade"
-            onClick={() => onSetView({ name: 'zombie-story' })}
-            className="col-span-2 min-h-[56px] p-3.5 rounded-2xl border text-start flex items-center justify-between gap-2 cursor-pointer transition active:scale-95"
-            style={{
-              background: 'linear-gradient(135deg, var(--gold-soft), rgba(225, 29, 72, 0.14))',
-              borderColor: 'var(--gold)',
-              color: 'var(--ink)',
-            }}
-          >
-            <div>
-              <span className="text-xs font-black block" style={{ color: 'var(--gold)' }}>
-                ☣️ {isArabic ? 'العبور الأخير — نسخة الزومبي' : 'The Last Crossing — Zombie Edition'}
-              </span>
-              <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic ? 'مؤقت حي · تفتيش أوراق · ٥ لغات بدون إنترنت' : 'Live timers · Checkpoint inspections · 5 languages offline'}
-              </span>
-            </div>
-            <span className="text-lg shrink-0">⛴️</span>
-          </button>
-          )}
         </div>
       </section>
 

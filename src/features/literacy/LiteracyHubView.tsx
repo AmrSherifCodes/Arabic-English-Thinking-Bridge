@@ -358,7 +358,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
 
               <div className="pt-2 flex items-center justify-between text-xs sm:text-sm font-bold" style={{ color: 'var(--gold)' }}>
                 <span>تقدّمك في الرحلة</span>
-                <span>{progress.completedStages.length} / 6 مراحل</span>
+                <span>
+                  <span dir="ltr" className="inline-block tabular-nums [unicode-bidi:isolate]">
+                    {progress.completedStages.length} / 6
+                  </span>{' '}
+                  مراحل
+                </span>
               </div>
               <div className="w-full h-3 rounded-full overflow-hidden border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
                 <div

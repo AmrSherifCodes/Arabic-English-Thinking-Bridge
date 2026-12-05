@@ -285,26 +285,33 @@ export function TabTutorialModal({
       }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      <div className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl bg-stone-900 border border-stone-800 text-stone-100 shadow-2xl p-4 sm:p-7 space-y-4 my-auto">
+      <div
+        className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl border shadow-2xl p-4 sm:p-7 space-y-4 my-auto"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+      >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label={isArabic ? 'إغلاق' : 'Close'}
-          className="absolute top-4 right-4 p-2 rounded-full text-stone-400 hover:text-white hover:bg-stone-800 transition"
+          className="absolute top-4 end-4 min-h-[44px] min-w-[44px] p-2 rounded-full border flex items-center justify-center cursor-pointer transition"
+          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header Tabs Navigation */}
-        <div className="pr-8">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-400 mb-2">
+        <div className="pe-12">
+          <div className="flex items-center gap-1.5 text-xs font-bold mb-2" style={{ color: 'var(--accent)' }}>
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isArabic ? 'دليل الأقسام التفاعلي' : 'Interactive Tab Guide'}</span>
           </div>
 
           {/* Quick Tab Switcher Pills */}
-          <div className="flex flex-wrap gap-1.5 p-1 rounded-2xl bg-stone-950 border border-stone-800">
+          <div
+            className="flex flex-wrap gap-1.5 p-1 rounded-2xl border"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
             {(Object.keys(TAB_GUIDES) as TabId[]).map((tId) => {
               const item = TAB_GUIDES[tId];
               const isActive = activeTab === tId;
@@ -313,11 +320,12 @@ export function TabTutorialModal({
                   key={tId}
                   type="button"
                   onClick={() => handleTabChange(tId)}
-                  className={`flex-1 min-w-[70px] py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                  className="flex-1 min-w-[70px] min-h-[40px] py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                  style={
                     isActive
-                      ? 'bg-teal-500 text-stone-950 shadow-md font-bold'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900/60'
-                  }`}
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                      : { backgroundColor: 'transparent', color: 'var(--ink)' }
+                  }
                 >
                   {item.icon}
                   <span className="hidden sm:inline">{isArabic ? item.label.ar : item.label.en}</span>
@@ -328,8 +336,8 @@ export function TabTutorialModal({
         </div>
 
         {/* Section Title & Progress Dots */}
-        <div className="flex items-center justify-between border-b border-stone-800 pb-3">
-          <div className="text-xs font-bold text-stone-400">
+        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border)' }}>
+          <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
             {isArabic ? guide.badge.ar : guide.badge.en}
           </div>
           <div className="flex items-center gap-1.5">
@@ -339,11 +347,12 @@ export function TabTutorialModal({
                 type="button"
                 onClick={() => setStepIndex(idx)}
                 aria-label={`Go to step ${idx + 1}`}
-                className={`h-2 rounded-full transition-all ${
-                  idx === stepIndex
-                    ? 'w-6 bg-teal-400'
-                    : 'w-2 bg-stone-700 hover:bg-stone-600'
-                }`}
+                className="h-2 rounded-full transition-all cursor-pointer"
+                style={{
+                  width: idx === stepIndex ? '1.5rem' : '0.5rem',
+                  backgroundColor: idx === stepIndex ? 'var(--accent)' : 'var(--ink-muted)',
+                  opacity: idx === stepIndex ? 1 : 0.35,
+                }}
               />
             ))}
           </div>
@@ -361,23 +370,27 @@ export function TabTutorialModal({
                 animate={{ y: [0, -3, 0] }}
                 transition={{ repeat: Infinity, duration: 2.8, ease: 'easeInOut' }}
               />
-              <span className="text-[9px] font-bold text-teal-400 mt-1">
+              <span className="text-[10px] font-bold mt-1" style={{ color: 'var(--accent)' }}>
                 عمرو شريف
               </span>
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <span className="p-1 rounded-lg bg-stone-800 text-teal-400 shrink-0">
+                <span
+                  className="p-1.5 rounded-lg border shrink-0"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                >
                   {currentStep.icon}
                 </span>
                 <h3
                   id="tab-tutorial-title"
-                  className="text-base sm:text-lg font-black text-stone-100"
+                  className="text-base sm:text-lg font-black"
+                  style={{ color: 'var(--ink)' }}
                 >
                   {isArabic ? currentStep.title.ar : currentStep.title.en}
                 </h3>
               </div>
-              <p className="text-xs sm:text-sm text-stone-300 mt-1 leading-relaxed">
+              <p className="text-xs sm:text-sm mt-1 leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? currentStep.desc.ar : currentStep.desc.en}
               </p>
             </div>
@@ -385,10 +398,13 @@ export function TabTutorialModal({
 
           {/* Optional Bullet Points */}
           {currentStep.bulletPoints && currentStep.bulletPoints.length > 0 && (
-            <div className="space-y-1.5 p-3 rounded-2xl bg-stone-950/60 border border-stone-800">
+            <div
+              className="space-y-1.5 p-3 rounded-2xl border"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
               {currentStep.bulletPoints.map((bp, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-stone-300">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                <div key={i} className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
                   <span>{isArabic ? bp.ar : bp.en}</span>
                 </div>
               ))}
@@ -397,8 +413,11 @@ export function TabTutorialModal({
 
           {/* Optional Pro Tip */}
           {currentStep.proTip && (
-            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div
+              className="p-3 rounded-2xl border text-xs flex items-start gap-2"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+            >
+              <Sparkles className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--gold)' }} />
               <span>
                 <strong>{isArabic ? '💡 نصيحة ذكية: ' : '💡 Pro-Tip: '}</strong>
                 {isArabic ? currentStep.proTip.ar : currentStep.proTip.en}
@@ -408,17 +427,18 @@ export function TabTutorialModal({
         </div>
 
         {/* Footer Navigation Buttons */}
-        <div className="flex items-center justify-between pt-2 border-t border-stone-800">
+        <div className="flex items-center justify-between pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
           <button
             type="button"
             onClick={handlePrev}
             disabled={stepIndex === 0}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition flex items-center gap-1"
+            className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition flex items-center gap-1"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             {isArabic ? (
               <>
-                <span>التالي</span>
                 <ChevronRight className="w-4 h-4" />
+                <span>السابق</span>
               </>
             ) : (
               <>
@@ -428,21 +448,22 @@ export function TabTutorialModal({
             )}
           </button>
 
-          <div className="text-xs text-stone-500">
+          <div dir="ltr" className="text-xs font-bold tabular-nums [unicode-bidi:isolate]" style={{ color: 'var(--ink-muted)' }}>
             {stepIndex + 1} / {guide.steps.length}
           </div>
 
           <button
             type="button"
             onClick={handleNext}
-            className="px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-95 text-stone-950 font-bold text-xs shadow-md transition flex items-center gap-1"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-xs shadow-md cursor-pointer active:scale-95 transition flex items-center gap-1"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
           >
             {isLastStep ? (
               <span>{isArabic ? 'فهمت ذلك! 🚀' : 'Got it! 🚀'}</span>
             ) : isArabic ? (
               <>
-                <ChevronLeft className="w-4 h-4" />
                 <span>الخطوة التالية</span>
+                <ChevronLeft className="w-4 h-4" />
               </>
             ) : (
               <>

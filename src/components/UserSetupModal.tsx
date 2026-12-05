@@ -121,7 +121,8 @@ export function UserSetupModal({
             <div className="space-y-0.5 text-start min-w-0">
               <h2
                 id="user-setup-modal-title"
-                className="text-lg sm:text-xl font-black leading-snug text-[#F8FAFC]"
+                className="text-lg sm:text-xl font-black leading-snug"
+                style={{ color: 'var(--ink)' }}
               >
                 {isAr
                   ? isMsa
@@ -129,7 +130,7 @@ export function UserSetupModal({
                     : 'أهلاً بيك في جسر التفكير'
                   : 'Welcome to Thinking Bridge'}
               </h2>
-              <p className="text-xs font-medium text-[#CBD5E1] leading-snug">
+              <p className="text-xs font-medium leading-snug" style={{ color: 'var(--ink-muted)' }}>
                 {isAr
                   ? 'مجاني 100% ويعمل بدون إنترنت — ظبّط واجهتك في ثانية.'
                   : '100% free & offline — tailor your experience in 1 tap.'}
@@ -144,7 +145,7 @@ export function UserSetupModal({
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
-              color: '#CBD5E1',
+              color: 'var(--ink)',
             }}
           >
             <X size={20} />
@@ -153,7 +154,7 @@ export function UserSetupModal({
 
         {/* Question 1: Guide Language / Dialect (3 uniform single-line buttons) */}
         <div className="space-y-2 text-start">
-          <span className="text-xs font-bold block text-[#CBD5E1]">
+          <span className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>
             {isAr ? '١. أسلوب الشرح المفضل' : '1. Preferred Guide Style'}
           </span>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={isAr ? 'أسلوب الشرح' : 'Guide Style'}>
@@ -168,9 +169,9 @@ export function UserSetupModal({
                   onClick={() => handlePickGuide(pill.id)}
                   className={`${uiMode === 'simple' ? 'min-h-[56px]' : 'min-h-[48px]'} px-1.5 py-2 rounded-2xl border-2 text-xs font-black text-center flex items-center justify-center cursor-pointer transition active:scale-[0.97] min-w-0`}
                   style={{
-                    backgroundColor: active ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
-                    borderColor: active ? '#10B981' : 'var(--border)',
-                    color: active ? '#10B981' : '#F8FAFC',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent)' : 'var(--ink)',
                   }}
                 >
                   {pill.label}
@@ -182,7 +183,7 @@ export function UserSetupModal({
 
         {/* Question 2: UI Complexity Mode (Easy / Standard / Pro) */}
         <div className="space-y-2 text-start">
-          <span className="text-xs font-bold block text-[#CBD5E1]">
+          <span className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>
             {isAr ? '٢. شكل الواجهة المناسب ليك' : '2. Choose UI Complexity'}
           </span>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={isAr ? 'شكل الواجهة' : 'UI Mode'}>
@@ -197,13 +198,15 @@ export function UserSetupModal({
                   onClick={() => setUiMode(m.id)}
                   className={`${uiMode === 'simple' ? 'min-h-[76px]' : 'min-h-[68px]'} p-2.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-[0.97]`}
                   style={{
-                    backgroundColor: active ? 'rgba(34, 211, 238, 0.16)' : 'var(--bg)',
-                    borderColor: active ? '#22D3EE' : 'var(--border)',
-                    color: '#F8FAFC',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: 'var(--ink)',
                   }}
                 >
-                  <span className="text-xs font-black">{isAr ? m.ar : m.en}</span>
-                  <span className="text-xs font-medium text-[#CBD5E1] leading-tight">
+                  <span className="text-xs font-black" style={{ color: active ? 'var(--accent)' : 'var(--ink)' }}>
+                    {isAr ? m.ar : m.en}
+                  </span>
+                  <span className="text-xs font-medium leading-tight" style={{ color: 'var(--ink-muted)' }}>
                     {isAr ? m.descAr : m.descEn}
                   </span>
                 </button>
@@ -229,10 +232,11 @@ export function UserSetupModal({
             type="button"
             onClick={() => handleFinish(true)}
             data-testid="setup-start-placement"
-            className={`w-full ${uiMode === 'simple' ? 'min-h-[56px]' : 'min-h-[50px]'} px-5 py-2.5 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98] flex items-center justify-center gap-2 text-[#F8FAFC]`}
+            className={`w-full ${uiMode === 'simple' ? 'min-h-[56px]' : 'min-h-[50px]'} px-5 py-2.5 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98] flex items-center justify-center gap-2`}
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
+              color: 'var(--ink)',
             }}
           >
             <span>

@@ -12,6 +12,7 @@ import {
   Link2,
   Play,
   Plus,
+  SkipBack,
   SkipForward,
   Square,
   Trash2,
@@ -223,7 +224,7 @@ export function QuranMuqriBar({
               color: 'var(--qs-ink)',
             }}
           >
-            <SkipForward size={16} />
+            {isArabic ? <SkipBack size={16} /> : <SkipForward size={16} />}
             <span>{isArabic ? 'تخطي' : 'Skip'}</span>
           </button>
         </div>

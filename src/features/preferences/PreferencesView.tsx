@@ -325,7 +325,7 @@ export function PreferencesView({
 
   return (
     <div className="pref-page" dir={isArabic ? 'rtl' : 'ltr'}>
-      <header className="pref-header sticky top-0 z-40 bg-[#131C31]/95 backdrop-blur-md pt-safe border-b border-slate-400/15">
+      <header className="pref-header sticky top-0 z-40 backdrop-blur-md pt-safe">
         <button
           onClick={onBack}
           className="pref-header__back-btn min-h-[52px] px-4 font-black text-sm flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
@@ -419,7 +419,7 @@ export function PreferencesView({
         {onOpenLaunchGate && (
           <section className="p-4 rounded-3xl bg-surface border border-border shadow-md flex items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#FBBF24] block">
+              <span className="text-[10px] font-black uppercase tracking-wider block" style={{ color: 'var(--gold)' }}>
                 {isArabic ? 'بوابة البداية السريعة' : '2-Icon Launch Gate'}
               </span>
               <h3 className="text-sm font-black text-text mt-0.5">
@@ -494,22 +494,24 @@ export function PreferencesView({
                 <button
                   type="button"
                   onClick={() => handleThemeChange('midnight-navy')}
-                  className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={
                     themeId === 'midnight-navy'
-                      ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
-                      : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
-                  }`}
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                  }
                 >
                   🌌 {isArabic ? 'كحلي منتصف الليل' : 'Midnight Navy'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleThemeChange('amoled-obsidian')}
-                  className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={
                     themeId === 'amoled-obsidian'
-                      ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
-                      : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
-                  }`}
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                  }
                 >
                   🌑 {isArabic ? 'أوبسيديان OLED' : 'AMOLED Obsidian'}
                 </button>
@@ -616,11 +618,12 @@ export function PreferencesView({
                       aria-checked={selectedArabicVoice === 'female'}
                       data-testid="arabic-voice-female"
                       onClick={() => handleSelectArabicVoice('female')}
-                      className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      style={
                         selectedArabicVoice === 'female'
-                          ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
-                          : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
-                      }`}
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                          : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                      }
                     >
                       <span>{isArabic ? 'سلمى (مصري — افتراضي)' : 'Salma (Egyptian — Default)'}</span>
                     </button>
@@ -630,11 +633,12 @@ export function PreferencesView({
                       aria-checked={selectedArabicVoice === 'male'}
                       data-testid="arabic-voice-male"
                       onClick={() => handleSelectArabicVoice('male')}
-                      className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      style={
                         selectedArabicVoice === 'male'
-                          ? 'bg-[#10B981] text-[#0B1120] shadow-sm'
-                          : 'bg-[#1B2742] text-[#CBD5E1] hover:text-white'
-                      }`}
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                          : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                      }
                     >
                       <span>{isArabic ? 'شاكر (مصري)' : 'Shakir (Egyptian)'}</span>
                     </button>
@@ -783,7 +787,7 @@ export function PreferencesView({
                   type="button"
                   onClick={onOpenReview}
                   className="pref-vault-btn"
-                  style={{ borderColor: 'rgba(251, 191, 36, 0.45)', color: '#fbbf24' }}
+                  style={{ borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   aria-label={isArabic ? 'تقييم التطبيق واكسب ١٠٠ نقطة' : 'Review app & earn 100 XP'}
                 >
                   <span>⭐ {isArabic ? 'قيّم واكسب 100 XP 🎁' : 'Review & Earn 100 XP 🎁'}</span>
@@ -853,7 +857,8 @@ export function PreferencesView({
               <button
                 type="button"
                 onClick={onOpenHome}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-600/50 bg-[#0B1120] text-[#22D3EE] text-xs font-black cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-black cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 {isArabic ? '🏠 الصفحة الرئيسية / حول التطبيق' : '🏠 About / Home Screen'}
               </button>

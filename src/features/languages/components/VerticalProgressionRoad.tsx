@@ -13,6 +13,7 @@ import type {
   CognitivePathState,
   CognitiveStageKey,
 } from '../engine/types';
+import { RELEASE_FLAGS } from '../../../config/releaseFlags';
 
 export interface VerticalProgressionRoadProps {
   lang: string;
@@ -31,11 +32,16 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
   isArabic,
   onLaunchLevel,
 }) => {
+  const visibleCurriculum = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
+    ? curriculum
+    : curriculum.filter((lvl) => lvl.status !== 'under_construction');
+  const totalLevels = visibleCurriculum.length || 1;
+
   return (
-    <div data-testid="vertical-progression-road" className="relative space-y-4">
+    <div data-testid="vertical-progression-road" className="relative space-y-5">
       {/* 5-Second Clarity Hero Beacon */}
       <div
-        className="tb-card-elevated rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+        className="tb-card-elevated rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3.5"
         style={{
           borderColor: 'var(--accent)',
           background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))',
@@ -50,11 +56,11 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
-              <span>📍 {isArabic ? `أنت هنا الآن (المستوى ${activeLevelNumber} من 10)` : `You are here (Level ${activeLevelNumber} of 10)`}</span>
+              <span>📍 {isArabic ? `أنت هنا الآن (المستوى ${activeLevelNumber} من ${totalLevels})` : `You are here (Level ${activeLevelNumber} of ${totalLevels})`}</span>
             </div>
             <h2 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
               {(() => {
-                const activeLvl = curriculum.find((l) => l.levelNumber === activeLevelNumber) || curriculum[0];
+                const activeLvl = visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
                 return activeLvl ? (isArabic ? activeLvl.titleAr : activeLvl.titleEn) : '';
               })()}
             </h2>
@@ -65,7 +71,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           type="button"
           data-testid="beacon-launch-active-level"
           onClick={() => {
-            const activeLvl = curriculum.find((l) => l.levelNumber === activeLevelNumber) || curriculum[0];
+            const activeLvl = visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
             if (!activeLvl || activeLvl.status === 'under_construction') return;
             const rec = getLevelRecord(pathState, lang, activeLvl.id);
             const nextStage =
@@ -80,7 +86,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       </div>
 
       {/* Fluid Vertical Progression Road (Pre-A0 -> C1+) */}
-      <div className="relative flex flex-col gap-4 ps-3 sm:ps-5">
+      <div className="relative flex flex-col gap-5 ps-3 sm:ps-5">
         {/* Vertical Spine Line (Zero clipping on nodes) */}
         <div
           aria-hidden="true"
@@ -88,7 +94,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           style={{ backgroundColor: 'var(--border)' }}
         />
 
-        {curriculum.map((lvl) => {
+        {visibleCurriculum.map((lvl) => {
           const rec = getLevelRecord(pathState, lang, lvl.id);
           const unlocked = isLevelUnlocked(pathState, lang, lvl, curriculum);
           const isCompleted = rec.stars >= 1;
@@ -171,7 +177,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 data-testid={`road-level-card-${lvl.id}`}
                 disabled={!unlocked || isUnderConstruction}
                 onClick={() => unlocked && !isUnderConstruction && onLaunchLevel(lvl, nextStage)}
-                className={`flex-1 min-w-0 tb-card-elevated rounded-3xl p-4 text-start space-y-2.5 tb-pressable ${
+                className={`flex-1 min-w-0 tb-card-elevated rounded-3xl p-5 text-start space-y-3 tb-pressable ${
                   unlocked && !isUnderConstruction ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'
                 }`}
                 style={{

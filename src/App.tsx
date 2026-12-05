@@ -65,14 +65,19 @@ import { preloadB2C1FlagshipModules } from './progression/cefrHierarchy';
 
 import type { CommsMission } from './features/commsTimeline/types';
 
-// Single entry (module picker / launcher / + الأقسام sheet) — tiny, no module code.
+// Focused workspace entry & switcher — tiny, zero module code pulled upfront.
 import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
 import { useAppNavigation, moduleForView } from './app/useAppNavigation';
-import { ModuleLauncher, ModulePicker, ModulesSheet } from './app/ModuleEntry';
-import { legacyPreferredModule } from './app/modules';
+import { ModuleLauncher } from './app/ModuleEntry';
+import { FocusPickerModal } from './app/FocusPickerModal';
+import {
+  moduleIdToWorkspace,
+  useWorkspaceStore,
+  workspaceToModuleId,
+  type WorkspaceId,
+} from './app/workspaceStore';
 import { V14OnboardingFlow } from './components/Onboarding/V14OnboardingFlow';
 import { AcademicSyllabusModal } from './components/academic/AcademicSyllabusModal';
-import { hasSeenV14Intro, loadAgeProfile } from './utils/ageProfile';
 
 // Languages workspace: lazy so Quran/Hadith/Nahw/Literacy-only learners never download it.
 // Sibling tabs are prefetched once the workspace mounts → no loading flash on tab switches.
@@ -130,7 +135,6 @@ export default function App() {
     selectedModules,
     chooseModules,
     openModule,
-    removeModule,
     openPicker,
     backFromModule,
     goHome,
@@ -142,6 +146,8 @@ export default function App() {
     openLanding,
     modals,
   } = useAppNavigation();
+
+  const { activeWorkspace, hasPickedWorkspace, pickWorkspace } = useWorkspaceStore();
 
   const {
     clickCount,
@@ -185,8 +191,14 @@ export default function App() {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
     return detectInAppBrowser().isInApp && !isInAppBannerDismissed();
   });
-  const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(() => !hasSeenV14Intro() && !loadAgeProfile());
+  const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(false);
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
+
+  const handleSelectWorkspace = (workspace: WorkspaceId) => {
+    pickWorkspace(workspace);
+    modals.setLaunchGateOpen(false);
+    chooseModules([workspaceToModuleId(workspace)]);
+  };
 
   const stageFlashcardDecks =
     profile?.dialect === 'egyptian'
@@ -222,17 +234,21 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 3000);
   };
 
-  // Boot-time initialization (Auto-Lite perf, theme, streak coins, auto bug detector)
+  // Boot-time initialization (Auto-Lite perf, theme, streak coins only for returning learners with real progress, auto bug detector)
   useEffect(() => {
     const uninstallErrorHandlers = installAutoBugDetector();
     initDevicePerf();
     initTheme();
-    if (hasSavedProgression()) {
+    if (
+      hasSavedProgression() &&
+      ((progression.xp || 0) > 0 || (progression.completedLessonIds?.length || 0) > 0)
+    ) {
       awardDailyStreakCoins(true);
     }
     syncUiModeClass();
     syncLearnerModeClass();
     return () => uninstallErrorHandlers();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Dynamically preload B2/C1 flagship dataset only when learner enters B2 or C1
@@ -552,11 +568,9 @@ export default function App() {
       )}
 
       {view.name === 'picker' && (
-        <ModulePicker
-          isArabic={isArabic}
-          initialSelection={selectedModules.length > 0 ? selectedModules : [legacyPreferredModule()].filter((m) => m !== null)}
-          onConfirm={chooseModules}
-          onQuickStartLanguages={() => openModule('languages')}
+        <div
+          className="min-h-[100dvh] w-full"
+          style={{ backgroundColor: 'var(--bg)' }}
         />
       )}
 
@@ -585,11 +599,13 @@ export default function App() {
             targetLang={targetLang}
             progression={progression}
             guideBadge={guideBadge}
+            activeWorkspace={activeWorkspace}
             onBack={backFromModule}
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
             onOpenScoreboard={() => setActiveTab('arcade')}
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
             onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
+            onOpenWorkspaceSwitcher={() => modals.setLaunchGateOpen(true)}
             onOpenRescue={() => modals.setRescueOpen(true)}
             onOpenShop={() => modals.setShopOpen(true)}
             onOpenSettings={() => setView({ name: 'preferences' })}
@@ -834,14 +850,13 @@ export default function App() {
         </Suspense>
       )}
 
-      <ModulesSheet
-        isOpen={modals.launchGateOpen}
+      <FocusPickerModal
+        isOpen={!hasPickedWorkspace || view.name === 'picker' || modals.launchGateOpen}
         isArabic={isArabic}
-        selected={selectedModules}
-        current={moduleForView(view)}
+        activeWorkspace={moduleIdToWorkspace(moduleForView(view)) || activeWorkspace}
+        dismissible={hasPickedWorkspace && view.name !== 'picker'}
+        onSelectWorkspace={handleSelectWorkspace}
         onClose={() => modals.setLaunchGateOpen(false)}
-        onOpenModule={openModule}
-        onRemoveModule={removeModule}
         onOpenSettings={() => {
           modals.setLaunchGateOpen(false);
           setView({ name: 'preferences' });

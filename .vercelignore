@@ -49,6 +49,8 @@ artifacts/
 zip_extracted/
 _archive/
 test-results/
+playwright-report/
+.playwright/
 www/
 _trial_*
 android-auto-debug.mjs

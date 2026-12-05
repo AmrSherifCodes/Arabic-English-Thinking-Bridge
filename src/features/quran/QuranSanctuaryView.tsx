@@ -31,6 +31,7 @@ import {
   Repeat,
   Search,
   Settings,
+  SkipBack,
   SkipForward,
   Sparkles,
   Sun,
@@ -2683,7 +2684,7 @@ export function QuranSanctuaryView({
                   color: 'var(--qs-ink)',
                 }}
               >
-                <SkipForward size={18} />
+                {isArabic ? <SkipBack size={18} /> : <SkipForward size={18} />}
               </button>
             </div>
           </div>

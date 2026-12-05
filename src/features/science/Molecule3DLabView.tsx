@@ -770,9 +770,21 @@ export const Molecule3DLabView: React.FC<Molecule3DLabViewProps> = ({ isArabic, 
             >
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-black truncate">
-                  {isArabic
-                    ? `مكتبة الجزيئات (${MOLECULES_3D.length})`
-                    : `Molecule Library (${MOLECULES_3D.length})`}
+                  {isArabic ? (
+                    <>
+                      مكتبة الجزيئات{' '}
+                      <span dir="ltr" style={LTR_ISOLATE} className="inline-block tabular-nums">
+                        ({MOLECULES_3D.length})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Molecule Library{' '}
+                      <span dir="ltr" style={LTR_ISOLATE} className="inline-block tabular-nums">
+                        ({MOLECULES_3D.length})
+                      </span>
+                    </>
+                  )}
                 </h3>
               </div>
               <button
