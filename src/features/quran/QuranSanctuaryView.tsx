@@ -1069,8 +1069,11 @@ export function QuranSanctuaryView({
       }
 
       if (!audioRef.current) {
-        audioRef.current = new Audio();
-        audioRef.current.preload = 'auto';
+        const el = new Audio();
+        el.preload = 'auto';
+        el.setAttribute('playsinline', 'true');
+        (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+        audioRef.current = el;
       }
       const audio = audioRef.current;
       let urlIdx = 0;

@@ -52,9 +52,11 @@ function renderModuleLabel(id: ModuleId, isArabic: boolean) {
 function HomeHeroBlock({
   isArabic,
   onStartLanguages,
+  onOpenQuran,
 }: {
   isArabic: boolean;
   onStartLanguages: () => void;
+  onOpenQuran?: () => void;
 }) {
   return (
     <section
@@ -80,7 +82,7 @@ function HomeHeroBlock({
           ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، بدون إنترنت'
           : 'Learn languages from zero, memorize Quran & understand Science — 100% free, ad-free & offline'}
       </p>
-      <div className="pt-0.5">
+      <div className="pt-0.5 flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
           data-testid="home-hero-cta"
@@ -98,6 +100,25 @@ function HomeHeroBlock({
           <Sparkles size={17} className="shrink-0" style={{ color: '#FDE68A' }} />
           <span>{isArabic ? 'ابدأ أول دقيقتين دلوقتي' : 'Start your first 2 minutes now'}</span>
         </button>
+        {onOpenQuran && (
+          <button
+            type="button"
+            data-testid="home-hero-quran-cta"
+            onClick={() => {
+              haptics.tap();
+              onOpenQuran();
+            }}
+            className="min-h-[48px] px-4 py-2.5 rounded-2xl border-2 text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--accent)',
+              color: 'var(--ink)',
+            }}
+          >
+            <BookOpen size={17} className="shrink-0" style={{ color: 'var(--accent)' }} />
+            <span>{isArabic ? 'افتح المصحف الآن' : 'Open Quran Now'}</span>
+          </button>
+        )}
       </div>
     </section>
   );
@@ -197,6 +218,7 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
             if (onQuickStartLanguages) onQuickStartLanguages();
             else onConfirm(['languages']);
           }}
+          onOpenQuran={() => onConfirm(['quran'])}
         />
 
         <p className="text-center text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
@@ -266,8 +288,21 @@ export function ModuleLauncher({
 }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
   const { isDark, toggleLightDark } = useThemeStore();
-  const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
+  const { isInstallable, isStandalone, showIosHint, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(!navigator.onLine);
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
 
   useEffect(() => {
     if (hasInteracted) return;
@@ -281,6 +316,7 @@ export function ModuleLauncher({
   }, [hasInteracted]);
 
   const showHomeInstallPill = hasInteracted && isInstallable && !isStandalone && !pwaDismissed;
+  const showHomeIosPill = hasInteracted && showIosHint && !isStandalone && !pwaDismissed;
 
   return (
     <div
@@ -335,12 +371,32 @@ export function ModuleLauncher({
         <HomeHeroBlock
           isArabic={isArabic}
           onStartLanguages={() => onOpenModule('languages')}
+          onOpenQuran={() => onOpenModule('quran')}
         />
 
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <h2 className="text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
-            {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
-          </h2>
+        <div className="flex items-center justify-between gap-2 px-0.5 flex-wrap">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
+              {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
+            </h2>
+            <span
+              data-testid="home-offline-status-pill"
+              className="px-2 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0"
+              style={
+                isOffline
+                  ? { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.45)', color: '#F59E0B' }
+                  : { backgroundColor: 'rgba(16, 185, 129, 0.12)', borderColor: 'rgba(16, 185, 129, 0.35)', color: '#10B981' }
+              }
+            >
+              {isOffline
+                ? isArabic
+                  ? 'بدون نت · شغّال محلياً'
+                  : 'Offline · Local Mode'
+                : isArabic
+                  ? 'يعمل بدون نت ✓'
+                  : 'Offline Ready ✓'}
+            </span>
+          </div>
           {hasRealProgress && onResumeLast && (
             <button
               type="button"
@@ -405,6 +461,36 @@ export function ModuleLauncher({
                   : 'Install app on your phone — works offline'}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                dismissInstallPill();
+              }}
+              aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
+              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {showHomeIosPill && !showHomeInstallPill && (
+          <div
+            data-testid="home-ios-install-pill"
+            className="w-full rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 shadow-sm"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--accent)',
+              color: 'var(--ink)',
+            }}
+          >
+            <div className="flex-1 text-start text-xs font-bold leading-snug">
+              {isArabic
+                ? '📱 على الآيفون: اضغط مشاركة ➔ إضافة إلى الشاشة الرئيسية لحفظ تقدمك بدون إنترنت'
+                : '📱 On iPhone: Tap Share ➔ Add to Home Screen to keep your progress safe offline'}
+            </div>
             <button
               type="button"
               onClick={() => {

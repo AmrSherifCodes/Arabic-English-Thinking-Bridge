@@ -84,6 +84,8 @@ export default defineConfig(async ({ command, mode }) => {
                 'pwa-64x64.png',
                 'pwa-192x192.png',
                 'maskable-icon-512x512.png',
+                'fonts/amiri-quran-arabic-400.woff2',
+                'fonts/amiri-quran-latin-400.woff2',
               ]);
               const coreAssetRe = /^assets\/(index|react-vendor|rolldown-runtime|icons-vendor)-.*\.(js|css)$/;
               const manifest = entries.filter((entry) => {
@@ -139,6 +141,36 @@ export default defineConfig(async ({ command, mode }) => {
               options: {
                 cacheName: 'dictionary-runtime-cache',
                 expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/data\/quran\/.*\.json$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'quran-surahs-cache',
+                expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/audio\/.*\.(mp3|ogg|wav)$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'neural-audio-cache',
+                expiration: { maxEntries: 950, maxAgeSeconds: 60 * 60 * 24 * 90 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/fonts\/.*\.woff2$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'local-fonts-cache',
+                expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
                 cacheableResponse: { statuses: [0, 200] },
               },
             },

@@ -22,32 +22,32 @@ const STEPS = [
   {
     id: 1,
     icon: Sparkles,
-    titleAr: '١. فكّر بالإنجليزي، مش تترجم حرفياً',
-    titleEn: '1. Think in Structure, Not Literal Translation',
+    titleAr: '١. اتعلّم لغة بسهولة — خطوة بخطوة',
+    titleEn: '1. Learn Languages Naturally — Step by Step',
     bodyAr:
-      'مسار لغوي من ١٠ مستويات في ٤ مراحل واضحة (سر التفكير · البطاقات والنمط · السياق الحي · تحدي النجوم)، مع مدرب معرفي يكتشف أخطاء الترتيب العربي فوراً.',
+      'دروس قصيرة وممتعة بتخليك تفكّر بالإنجليزي (أو غيره) مباشرة من غير تعقيد ولا ترجمة حرفية، وبصوت مصري وإنجليزي واضح.',
     bodyEn:
-      '10 structured levels across 4 stages (Mental Model, Micro-Pattern, Living Context, Boss Recall) with instant L1-aware coaching.',
+      'Short, friendly lessons that help you think naturally in a new language—with clear audio and gentle daily practice.',
   },
   {
     id: 2,
     icon: BookOpen,
-    titleAr: '٢. مصحف المدينة ٦٠٤ صفحة وعلوم+ ومحو الأمية',
-    titleEn: '2. 604-Page Madani Mushaf, Science+ & Literacy',
+    titleAr: '٢. مصحف المدينة الكامل للحفظ والمراجعة',
+    titleEn: '2. Full 604-Page Madani Mushaf for Reading & Hifz',
     bodyAr:
-      'خريطة حفظ ملونة مباشرة على صفحات المصحف، ورفيق كلية العلوم للكيمياء العضوية والبيئية، وركن مستقل لمحو الأمية وكي جي.',
+      'اقرأ واحفظ بسهولة مع تلوين الآيات على صفحات المصحف وتلاوة بصوت قرّاء مميزين — كل ده في مكان واحد للعيلة كلها.',
     bodyEn:
-      'Color-coded on-page Hifz highlights synced to Madani pages 1–604, Chemistry Buddy, and dignified Adult Literacy & KG.',
+      'Read, listen, and memorize with color-coded progress directly on the Madani Mushaf pages—built for the whole family.',
   },
   {
     id: 3,
     icon: Shield,
-    titleAr: '٣. مجاني ١٠٠٪ · بدون إنترنت · خصوصية كاملة',
-    titleEn: '3. 100% Free · Offline-First · Zero Tracking',
+    titleAr: '٣. مجاني ١٠٠٪ · بدون إنترنت · تقدمك محفوظ على جهازك',
+    titleEn: '3. 100% Free · Works Offline · Saved on Your Device',
     bodyAr:
-      'كل بياناتك وتقدمك محفوظة على جهازك فقط. لا إعلانات، لا تتبع، ولا أذونات كاميرا أو موقع جغرافي.',
+      'كل تقدمك ومصحفك محفوظ على موبايلك بس — لا إعلانات، لا حسابات إجبارية، ولا سيرفرات بتجمع بياناتك.',
     bodyEn:
-      'All progress stays locally on your device. Zero ads, zero tracking SDKs, and zero invasive permissions.',
+      'Everything stays privately on your phone. Zero ads, zero sign-up walls, and zero tracking.',
   },
 ];
 
