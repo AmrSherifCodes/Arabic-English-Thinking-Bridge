@@ -7,6 +7,8 @@
 
 import React from 'react';
 import { Youtube } from 'lucide-react';
+import { ParentGateLink } from '../../../components/ParentGateLink';
+import { IS_PLAY_STORE_BUILD } from '../../../utils/distribution';
 
 interface SupportCardProps {
   onEnableSupporterMode: () => void;
@@ -30,17 +32,20 @@ export const SupportCard: React.FC<SupportCardProps> = ({
       {/* Body text */}
       <p className="text-sm text-stone-300 leading-relaxed">
         مفيش حساب، مفيش اشتراك إجباري، مفيش تتبع.
-        <br />
-        بس لو حاب تدعم القناة، اشترك في{' '}
-        <a
-          href="https://www.youtube.com/@SciAmrSherif"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-red-400 underline hover:text-red-300 font-bold"
-        >
-          <Youtube className="w-4 h-4 inline" /> @SciAmrSherif
-        </a>{' '}
-        على يوتيوب.
+        {!IS_PLAY_STORE_BUILD && (
+          <>
+            <br />
+            بس لو حاب تدعم القناة، اشترك في{' '}
+            <ParentGateLink
+              href="https://www.youtube.com/@SciAmrSherif"
+              isArabic={true}
+              className="inline-flex items-center gap-1 text-red-400 underline hover:text-red-300 font-bold"
+            >
+              <Youtube className="w-4 h-4 inline" /> @SciAmrSherif
+            </ParentGateLink>{' '}
+            على يوتيوب.
+          </>
+        )}
         <br />
         واللي يشترك — هياخد Supporter Mode: شكل أحلى، كارت مذهّب، كونفيتي، ولمسة القاهرة في النتيجة. المحتوى نفسه واحد للكل.
       </p>

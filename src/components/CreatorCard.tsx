@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { CVModal } from './CVModal';
+import { ParentGateLink } from './ParentGateLink';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 import { Github, Linkedin, Youtube, Mail, MapPin, FileText, Sparkles } from 'lucide-react';
 
 export function CreatorCard({ isArabic = true }: { isArabic?: boolean }) {
@@ -72,44 +74,46 @@ export function CreatorCard({ isArabic = true }: { isArabic?: boolean }) {
                   <FileText size={14} />
                   <span>{isArabic ? 'السيرة الذاتية (CV) 📄' : 'Resume / CV 📄'}</span>
                 </button>
-                <a
-                  href="https://github.com/AmrSherifCodes"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub - AmrSherifCodes"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
-                >
-                  <Github size={14} className="text-cyan-400" />
-                  <span>GitHub</span>
-                </a>
-                <a
-                  href="https://linkedin.com/in/sciamrsherif-abdelaal"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn - Amr Sherif Abdelaal"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
-                >
-                  <Linkedin size={14} className="text-blue-400" />
-                  <span>LinkedIn</span>
-                </a>
-                <a
-                  href="https://youtube.com/@SciAmrSherif"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="YouTube - @SciAmrSherif"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
-                >
-                  <Youtube size={14} className="text-rose-400" />
-                  <span>YouTube</span>
-                </a>
-                <a
-                  href="mailto:amrsherifwork@gmail.com"
-                  aria-label={isArabic ? 'البريد الإلكتروني' : 'Email'}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
-                >
-                  <Mail size={14} className="text-amber-400" />
-                  <span>Email</span>
-                </a>
+                {!IS_PLAY_STORE_BUILD && (
+                  <>
+                    <ParentGateLink
+                      href="https://github.com/AmrSherifCodes"
+                      isArabic={isArabic}
+                      aria-label="GitHub - AmrSherifCodes"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
+                    >
+                      <Github size={14} className="text-cyan-400" />
+                      <span>GitHub</span>
+                    </ParentGateLink>
+                    <ParentGateLink
+                      href="https://linkedin.com/in/sciamrsherif-abdelaal"
+                      isArabic={isArabic}
+                      aria-label="LinkedIn - Amr Sherif Abdelaal"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
+                    >
+                      <Linkedin size={14} className="text-blue-400" />
+                      <span>LinkedIn</span>
+                    </ParentGateLink>
+                    <ParentGateLink
+                      href="https://youtube.com/@SciAmrSherif"
+                      isArabic={isArabic}
+                      aria-label="YouTube - @SciAmrSherif"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
+                    >
+                      <Youtube size={14} className="text-rose-400" />
+                      <span>YouTube</span>
+                    </ParentGateLink>
+                    <ParentGateLink
+                      href="mailto:amrsherifwork@gmail.com"
+                      isArabic={isArabic}
+                      aria-label={isArabic ? 'البريد الإلكتروني' : 'Email'}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#061224] border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition"
+                    >
+                      <Mail size={14} className="text-amber-400" />
+                      <span>Email</span>
+                    </ParentGateLink>
+                  </>
+                )}
               </div>
             </div>
           </div>

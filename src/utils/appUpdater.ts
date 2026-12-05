@@ -3,6 +3,7 @@
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
+import { IS_PLAY_STORE_BUILD } from './distribution';
 
 export const APP_VERSION_CODE = 14000;
 export const APP_VERSION_NAME = '14.1.0';
@@ -182,13 +183,7 @@ export interface CheckForUpdateOptions {
   manifestUrl?: string;
 }
 
-const isPlayChannel = (): boolean => {
-  try {
-    return (import.meta as { env?: Record<string, unknown> })?.env?.VITE_DIST_CHANNEL === 'play';
-  } catch {
-    return false;
-  }
-};
+const isPlayChannel = (): boolean => IS_PLAY_STORE_BUILD;
 
 /**
  * Checks for a newer app release from tb-eg.vercel.app/version.json.

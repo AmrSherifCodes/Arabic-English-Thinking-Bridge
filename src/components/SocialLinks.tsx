@@ -1,4 +1,6 @@
 import { Github, Linkedin, Youtube, Heart, Twitter, Mail, MessageCircle } from 'lucide-react';
+import { ParentGateLink } from './ParentGateLink';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 
 const SOCIAL_LINKS = [
   {
@@ -46,6 +48,10 @@ const SOCIAL_LINKS = [
 ] as const;
 
 export function SocialLinks() {
+  if (IS_PLAY_STORE_BUILD) {
+    return null;
+  }
+
   return (
     <section
       aria-labelledby="social-links-heading"
@@ -59,17 +65,16 @@ export function SocialLinks() {
       </h3>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {SOCIAL_LINKS.map(({ label, href, Icon, className }) => (
-          <a
+          <ParentGateLink
             key={label}
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+            isArabic={false}
             aria-label={`Visit the creator on ${label} (opens in a new tab)`}
             className={`inline-flex min-h-9 items-center gap-2 rounded-xl border border-stone-800 bg-stone-900/90 px-3 py-1.5 text-xs font-semibold text-stone-300 hover:text-white hover:border-teal-500/50 hover:bg-stone-800 transition-all ${className}`}
           >
             <Icon size={16} aria-hidden="true" />
             <span>{label}</span>
-          </a>
+          </ParentGateLink>
         ))}
       </div>
     </section>

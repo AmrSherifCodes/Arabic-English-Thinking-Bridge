@@ -9,6 +9,7 @@ import {
   dismissUpdateVersion,
   type RemoteVersionManifest,
 } from '../utils/appUpdater';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 
 export interface UpdateAvailableBannerProps {
   isArabic?: boolean;
@@ -49,7 +50,7 @@ export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
     };
   }, [manifestOverride]);
 
-  if ((import.meta as { env?: Record<string, unknown> })?.env?.VITE_DIST_CHANNEL === 'play') {
+  if (IS_PLAY_STORE_BUILD) {
     return null;
   }
 

@@ -11,6 +11,7 @@ import {
   GamificationStore,
 } from './achievements';
 import { ProgressionState } from '../../progression/types';
+import { ParentGateLink } from '../../components/ParentGateLink';
 
 interface TrophyCabinetProps {
   state: ProgressionState;
@@ -187,15 +188,14 @@ export function TrophyCabinet({
         </div>
 
         <div className="flex items-center gap-2">
-          <a
+          <ParentGateLink
             href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            isArabic={isArabic}
             className="min-h-[40px] px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold inline-flex items-center gap-1.5 transition"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{isArabic ? 'مشاركة واتساب' : 'WhatsApp Card'}</span>
-          </a>
+          </ParentGateLink>
           <button
             type="button"
             onClick={handleCopyTrophyCard}

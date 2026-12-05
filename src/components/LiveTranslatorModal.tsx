@@ -32,6 +32,7 @@ import {
 import { listenOnceForSpeech, stopActiveSpeechListening } from '../native/travelSpeech';
 import { speakUnified } from '../utils/offlineTts';
 import { unlockWordInBank, playPentatonicChime } from '../utils/wordBank';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 
 interface LiveTranslatorModalProps {
   isOpen: boolean;
@@ -489,7 +490,7 @@ export const LiveTranslatorModal: React.FC<LiveTranslatorModalProps> = ({
                   </span>
                 </button>
               )
-            ) : (
+            ) : !IS_PLAY_STORE_BUILD ? (
               <span
                 data-testid="translator-web-apk-badge"
                 className="px-2.5 py-1 rounded-xl bg-[#131C31] border border-[#22D3EE]/35 text-[#CBD5E1] text-[10px] font-bold truncate max-w-[230px] sm:max-w-[280px]"
@@ -497,7 +498,7 @@ export const LiveTranslatorModal: React.FC<LiveTranslatorModalProps> = ({
               >
                 {isArabic ? WEB_OFFLINE_APK_BADGE_AR : WEB_OFFLINE_APK_BADGE_EN}
               </span>
-            )}
+            ) : null}
           </div>
 
           {/* 180° Flip + Clear Controls */}

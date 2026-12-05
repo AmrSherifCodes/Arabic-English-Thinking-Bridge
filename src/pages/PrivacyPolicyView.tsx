@@ -68,7 +68,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             <li>• {isArabic ? 'تخزين محلي ١٠٠٪: تقدم الدروس، خريطة حفظ القرآن الكريم، تقدم علوم+، وأهدافك اليومية تُحفظ محلياً في IndexedDB و localStorage على جهازك فقط.' : '100% Local Storage: Lesson stars, Mushaf highlights, Science+ progress, and daily goals remain strictly in local IndexedDB/localStorage.'}</li>
             <li>• {isArabic ? 'صفر كاميرا أو موقع جغرافي أو تسجيل صوتي سحابي: لا يطلب التطبيق أذونات الكاميرا أو الموقع أو رفع التسجيلات الصوتية لأي خادم.' : 'Zero Camera, Location, or Mic Uploads: No camera, location, or microphone recording permissions are required or uploaded.'}</li>
             <li>• {isArabic ? 'صفر حزم إعلانية أو تتبع: لا يحتوي التطبيق على Google Analytics أو Facebook SDK أو أي شبكات إعلانية.' : 'Zero Third-Party Ad/Tracking SDKs: No advertising identifiers, analytics trackers, or tracking pixels.'}</li>
-            <li>• {isArabic ? 'الامتثال لسياسة العائلات للأطفال (Families Policy): عند اختيار ملف طفل (كي جي / تحت ١٣ سنة)، يتم إخفاء محتوى القصص غير المناسب للأطفال ولوحات الصدارة تلقائياً.' : 'Google Play Families Policy Compliance: Selecting the child/KG profile automatically disables leaderboard sync and age-gates mature story scenarios.'}</li>
+            <li>• {isArabic ? 'الامتثال لسياسة العائلات للأطفال (Families Policy): عند اختيار ملف طفل (كي جي / تحت ١٣ سنة)، يتم إخفاء محتوى القصص غير المناسب للأطفال ولوحات الصدارة تلقائياً، وحماية الروابط الخارجية ببوابة ولي أمر.' : 'Google Play Families Policy Compliance: Selecting the child/KG profile automatically disables leaderboard sync, age-gates mature story scenarios, and guards external links behind a parent check.'}</li>
           </ul>
         </section>
 

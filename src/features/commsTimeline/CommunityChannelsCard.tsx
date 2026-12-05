@@ -3,6 +3,8 @@
 
 import React from 'react';
 import { ExternalLink, MessageCircle, Youtube } from 'lucide-react';
+import { ParentGateLink } from '../../components/ParentGateLink';
+import { IS_PLAY_STORE_BUILD } from '../../utils/distribution';
 import {
   WHATSAPP_CHANNEL_URL,
   YOUTUBE_CHANNEL_HANDLE,
@@ -18,6 +20,10 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
   isArabic,
   compact = false,
 }) => {
+  if (IS_PLAY_STORE_BUILD) {
+    return null;
+  }
+
   return (
     <section
       data-testid="community-channels-card"
@@ -42,10 +48,9 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
       </div>
 
       <div className={`grid gap-2 ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
-        <a
+        <ParentGateLink
           href={YOUTUBE_CHANNEL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          isArabic={isArabic}
           data-testid="promo-youtube-channel"
           className="min-h-[46px] px-3.5 py-2.5 rounded-2xl border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-100 font-black text-xs flex items-center justify-between gap-2 transition active:scale-[0.98]"
         >
@@ -58,12 +63,11 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
             </span>
           </span>
           <ExternalLink size={14} className="text-rose-300 shrink-0" />
-        </a>
+        </ParentGateLink>
 
-        <a
+        <ParentGateLink
           href={WHATSAPP_CHANNEL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          isArabic={isArabic}
           data-testid="promo-whatsapp-channel"
           className="min-h-[46px] px-3.5 py-2.5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 font-black text-xs flex items-center justify-between gap-2 transition active:scale-[0.98]"
         >
@@ -74,7 +78,7 @@ export const CommunityChannelsCard: React.FC<CommunityChannelsCardProps> = ({
             </span>
           </span>
           <ExternalLink size={14} className="text-emerald-300 shrink-0" />
-        </a>
+        </ParentGateLink>
       </div>
     </section>
   );

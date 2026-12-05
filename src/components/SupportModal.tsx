@@ -23,6 +23,7 @@ import {
   getSafePaypalLink,
 } from '../config/support';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -66,7 +67,7 @@ export function SupportModal({ isOpen, onClose, isArabic = true }: SupportModalP
     };
   }, []);
 
-  if (!isOpen) return null;
+  if (!isOpen || IS_PLAY_STORE_BUILD) return null;
 
   const handleCopy = async () => {
     if (resetTimer.current) {

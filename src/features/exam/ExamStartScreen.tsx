@@ -10,6 +10,7 @@ import { germanQuestions } from './data/germanQuestions';
 import { hebrewQuestions } from './data/hebrewQuestions';
 import { pickDailyQuestion } from './engine/gamification';
 import { Sparkles, Calendar, Heart, ArrowLeft } from 'lucide-react';
+import { ParentGateLink } from '../../components/ParentGateLink';
 
 interface ExamStartScreenProps {
   onStartSession: (lang: TargetLang, isPlacement: boolean) => void;
@@ -209,14 +210,13 @@ export const ExamStartScreen: React.FC<ExamStartScreenProps> = ({
       {/* Attribution & Open Source Footer */}
       <div className="text-center text-xs text-stone-400 mt-2 border-t border-stone-800/80 pt-4 w-full flex flex-col items-center gap-1">
         <p>مفيش حساب، مفيش تتبع، مفيش كلام كبير. بياناتك على جهازك.</p>
-        <a
+        <ParentGateLink
           href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge"
-          target="_blank"
-          rel="noopener noreferrer"
+          isArabic={true}
           className="text-amber-400 hover:underline font-bold"
         >
           الكود مفتوح المصدر · Open Source Repository ↗
-        </a>
+        </ParentGateLink>
         <p className="mt-1 font-sans text-[11px] text-stone-400">
           Pedagogy inspired by Mihalis Eleftheriou & Language Transfer. Built in Alexandria. CC0.
         </p>

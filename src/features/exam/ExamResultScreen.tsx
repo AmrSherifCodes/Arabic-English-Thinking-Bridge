@@ -9,6 +9,7 @@ import { CAN_DO } from './data/cefrCanDo';
 import { BADGES } from './data/badges';
 import { ShareCard } from './components/ShareCard';
 import { RotateCcw, AlertCircle, Award } from 'lucide-react';
+import { ParentGateLink } from '../../components/ParentGateLink';
 
 interface ExamResultScreenProps {
   result: ExamSessionResult;
@@ -151,15 +152,14 @@ export const ExamResultScreen: React.FC<ExamResultScreenProps> = ({
       </div>
 
       {/* GitHub Issue Correction Link */}
-      <a
+      <ParentGateLink
         href={githubIssueUrl}
-        target="_blank"
-        rel="noopener noreferrer"
+        isArabic={true}
         className="text-xs text-stone-300 hover:text-amber-300 flex items-center gap-1.5 underline mt-2"
       >
         <AlertCircle className="w-3.5 h-3.5" />
         <span>لقيت غلطة في سؤال؟ قول لنا هنا · Report Question Issue</span>
-      </a>
+      </ParentGateLink>
 
       {/* Attribution */}
       <div className="text-center text-xs text-stone-400 mt-2 font-sans">

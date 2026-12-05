@@ -12,6 +12,7 @@ import { consumeDailyApiQuota } from '../../utils/apiQuota';
 import { getUserGeminiKey, setUserGeminiKey } from '../../services/geminiLexicon';
 import { AgeTrackSlider } from '../../components/AgeTrack';
 import { SupportModal } from '../../components/SupportModal';
+import { ParentGateLink } from '../../components/ParentGateLink';
 import { useThemeStore } from '../gamification/themeStore';
 import { usePwaInstall } from '../../hooks/usePWAInstall';
 import { haptics, setHapticsEnabled } from '../../utils/haptics';
@@ -835,10 +836,9 @@ export function PreferencesView({
               : 'Designed to help every Arabic speaker bridge the cognitive gap into natural English thinking, 100% free and ad-free.'}
           </p>
           <div className="pref-creator-card__socials flex flex-wrap gap-2">
-            <a
+            <ParentGateLink
               href="https://youtube.com/@sciamrsherif"
-              target="_blank"
-              rel="noopener noreferrer"
+              isArabic={isArabic}
               data-testid="preferences-youtube-link"
               className="pref-creator-card__link pref-creator-card__link--yt"
             >
@@ -848,7 +848,7 @@ export function PreferencesView({
                   ? 'شاهد الشروحات على يوتيوب (@sciamrsherif)'
                   : 'Watch Tutorials on YouTube (@sciamrsherif)'}
               </span>
-            </a>
+            </ParentGateLink>
             {onOpenHome && (
               <button
                 type="button"

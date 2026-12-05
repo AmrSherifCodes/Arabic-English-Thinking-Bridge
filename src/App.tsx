@@ -23,6 +23,8 @@ import {
   awardLevelCompletion,
 } from './features/gamification/economy';
 import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
+import { IS_PLAY_STORE_BUILD } from './utils/distribution';
+import { isChildProfile } from './utils/ageProfile';
 import { recordFeatureVisit, type DiscoveryFeatureId } from './utils/userPreferences';
 import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
 import { useUserProfile } from './hooks/useUserProfile';
@@ -288,7 +290,7 @@ export default function App() {
     try {
       const isAndroid = /android/i.test(navigator.userAgent || navigator.vendor || (window as any).opera);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
-      if (isAndroid && !isStandalone && !Capacitor.isNativePlatform() && localStorage.getItem('hide_download_banner') !== 'true') {
+      if (!IS_PLAY_STORE_BUILD && !isChildProfile() && isAndroid && !isStandalone && !Capacitor.isNativePlatform() && localStorage.getItem('hide_download_banner') !== 'true') {
         const t = window.setTimeout(() => setShowApkBanner(true), 3000);
         return () => window.clearTimeout(t);
       }
@@ -958,7 +960,7 @@ export default function App() {
         </div>
       )}
 
-      {showApkBanner && view.name === 'shell' && !Capacitor.isNativePlatform() && (progression.completedLessonIds?.length || 0) >= 1 && (
+      {!IS_PLAY_STORE_BUILD && !isChildProfile() && showApkBanner && view.name === 'shell' && !Capacitor.isNativePlatform() && (progression.completedLessonIds?.length || 0) >= 1 && (
         <div
           className="fixed bottom-0 left-0 right-0 z-[48] p-3.5 pb-safe border-t shadow-2xl flex flex-wrap items-center justify-between gap-3"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}

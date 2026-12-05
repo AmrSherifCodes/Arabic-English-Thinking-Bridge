@@ -3,6 +3,8 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
+import { isChildProfile } from '../utils/ageProfile';
 import {
   BookOpen,
   Check,
@@ -653,7 +655,7 @@ export function ModulesSheet({
             <Settings size={20} className="shrink-0 opacity-80" />
             <span>{isArabic ? 'الإعدادات' : 'Settings'}</span>
           </button>
-          {!Capacitor.isNativePlatform() && (
+          {!IS_PLAY_STORE_BUILD && !Capacitor.isNativePlatform() && !isChildProfile() && (
             <a
               href="/download"
               data-testid="modules-sheet-apk"

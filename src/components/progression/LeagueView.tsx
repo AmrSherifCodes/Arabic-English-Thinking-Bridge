@@ -20,6 +20,7 @@ import {
   Check,
 } from 'lucide-react';
 import { sanitizeDisplayText } from '../../utils/sanitize';
+import { ParentGateLink } from '../ParentGateLink';
 import {
   FLEX_TITLES,
   FLEX_STATS_EVENT,
@@ -772,10 +773,9 @@ export function LeagueView({ state, onToggleOptOut, onUpdateAlias, isArabic = tr
       )}
 
       {/* Tasteful @sciamrsherif YouTube Discovery Card */}
-      <a
+      <ParentGateLink
         href="https://youtube.com/@sciamrsherif"
-        target="_blank"
-        rel="noopener noreferrer"
+        isArabic={isArabic}
         data-testid="scoreboard-youtube-card"
         className="block p-4 rounded-3xl border transition hover:border-rose-400/70"
         style={{ backgroundColor: '#131C31', borderColor: 'rgba(244, 63, 94, 0.35)' }}
@@ -798,7 +798,7 @@ export function LeagueView({ state, onToggleOptOut, onUpdateAlias, isArabic = tr
             @sciamrsherif
           </span>
         </div>
-      </a>
+      </ParentGateLink>
     </div>
   );
 }
