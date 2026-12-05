@@ -1,11 +1,15 @@
 node_modules/
 build/
 dist/
+www/
 .idea/
+.aistudio/
 coverage/
 .DS_Store
 *.log
 .cache/
+auth
+auth-*
 public/models/
 android/app/src/main/assets/models/
 !android/app/src/main/assets/models/README.md
@@ -73,10 +77,4 @@ dist/*.aab
 # Python cache
 __pycache__/
 *.pyc
-
-# Agent run artifacts — must be tracked for crash recovery
-!MIRACLE_PROGRESS.log
-!MIRACLE_PLAN.md
-!DECISIONS.md
-!MIRACLE_REPORT.md
 
