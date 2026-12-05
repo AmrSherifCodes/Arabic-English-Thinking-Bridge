@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Atom,
   BookOpen,
+  Box,
   Calculator,
   CheckCircle2,
   Droplets,
@@ -18,6 +19,11 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+
+const LazyMolecule3DLabView = lazyWithRetry(() =>
+  import('./Molecule3DLabView').then((m) => ({ default: m.Molecule3DLabView }))
+);
 import { ORGANIC_FAMILIES, type OrganicFamilyDef } from './data/organicChemistryData';
 import { OrganicStructureSvg } from './components/OrganicStructureSvg';
 import { ENVIRONMENTAL_TOPICS } from './data/environmentalChemistryData';
@@ -161,7 +167,7 @@ export interface SciencePlusViewProps {
   onToast?: (ar: string, en: string) => void;
 }
 
-type ScienceTab = 'organic' | 'environmental' | 'roots' | 'calculators';
+type ScienceTab = 'organic' | 'lab3d' | 'environmental' | 'roots' | 'calculators';
 
 export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
   isArabic,
@@ -331,25 +337,28 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Mode Tabs */}
+          {/* 5 Mode Tabs */}
           <div
-            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl border"
+            className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-2xl border"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             {(
               [
                 { id: 'organic', ar: 'كيمياء عضوية', en: 'Organic Chem', Icon: Atom },
+                { id: 'lab3d', ar: 'مختبر 3D', en: '3D Lab', Icon: Box },
                 { id: 'environmental', ar: 'كيمياء بيئية', en: 'Env Chem', Icon: Droplets },
                 { id: 'roots', ar: 'فكّ المصطلحات', en: 'Root Decoder', Icon: BookOpen },
                 { id: 'calculators', ar: 'حاسبات المعمل', en: 'Lab Calcs', Icon: Calculator },
               ] as const
-            ).map(({ id, ar, en, Icon }) => (
+            ).map(({ id, ar, en, Icon }, idx) => (
               <button
                 key={id}
                 type="button"
                 data-testid={`science-tab-${id}`}
                 onClick={() => setTab(id)}
-                className="min-h-[44px] px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className={`min-h-[48px] px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                }`}
                 style={
                   tab === id
                     ? { backgroundColor: isDark ? '#065F46' : '#047857', color: '#FFFFFF' }
@@ -511,6 +520,24 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
               </div>
             </div>
           </div>
+        )}
+
+        {/* =============================================================== */}
+        {/* TAB 2: INTERACTIVE 3D MOLECULAR LAB (LAZY-LOADED)               */}
+        {/* =============================================================== */}
+        {tab === 'lab3d' && (
+          <Suspense
+            fallback={
+              <div
+                className="tb-card-elevated rounded-3xl p-8 text-center text-sm font-black"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                {isArabic ? 'جارٍ تحميل المختبر ثلاثي الأبعاد...' : 'Loading 3D Molecular Lab...'}
+              </div>
+            }
+          >
+            <LazyMolecule3DLabView isArabic={isArabic} isDark={isDark} />
+          </Suspense>
         )}
 
         {/* =============================================================== */}

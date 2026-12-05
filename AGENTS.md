@@ -1,6 +1,6 @@
 # AGENTS.md — Thinking Bridge ("اقرأ — جسر التفكير", `tb-eg.vercel.app`)
 
-> **Engineering Operating Manual (v14.1.0):** Read this file first instead of scanning the repo. All active app code lives under `src/`, `public/`, `android/`, and `api/`.
+> **Engineering Operating Manual (v15.0.0 — The Science Pro Release):** Read this file first instead of scanning the repo. All active app code lives under `src/`, `public/`, `android/`, and `api/`.
 
 ---
 
@@ -49,7 +49,7 @@ Pure storage-only file (zero React/UI imports so it never pulls module code upfr
 - **Android Hardware Back:** Dispatches cancelable `tb:hardware-back` `CustomEvent` first, then unwinds `activeLessonNode` → `launchGateOpen` → sub-view (`goHome`) → multi-module entry (`goEntry`) → `CapApp.exitApp()`.
 
 ### Lazy-Loading Contract
-- **New Features:** Place under `src/features/<featureName>/` and lazy-load via `lazyWithRetry()` (`src/utils/lazyWithRetry.ts`). Never import feature modules eagerly into `src/App.tsx` or `src/app/modules.ts`.
+- **New Features:** Place under `src/features/<featureName>/` and lazy-load via `lazyWithRetry()` (`src/utils/lazyWithRetry.ts`). Never import feature modules eagerly into `src/App.tsx` or `src/app/modules.ts`. This includes the lazy-loaded 3D Molecular Lab (`Molecule3DLabView` / `Molecule3DCanvas` under `src/features/science/`).
 - **Shell Isolation:** The Languages workspace (`PathView`, `PracticeHubView`, `ProfileView`, `ShellChrome`, `TopScoreboardBar`, `LevelSwitcherSheet`, `DialectModePopover`, `ThemeShopModal`, `CommsMissionRunner`) is lazy-loaded so Quran/Hadith/Nahw/Literacy-only learners never download it. Sibling tabs (`PracticeHubView`, `ProfileView`) prefetch via `requestIdleCallback` once `'shell'` mounts. Standalone pages (`AndroidLandingPage`, `AdminConsoleView`, `CertificateVerifyView`) and `src/app/LazyRouteOverlays.tsx` are also lazy-loaded.
 - **Manual Chunks (`vite.config.ts`):** `react-vendor`, `gemini-sdk`, `capacitor-vendor`, `icons-vendor`, and per-language `dict-*` chunks (`dict-arabic-core`, `dict-arabic-dialects`, `dict-german`, `dict-japanese`, `dict-spanish`, `dict-french`, `dict-chinese`, `dict-hindi`, `dict-greek`, `dict-russian`, `dict-italian`, `dict-portuguese`, `dict-other`).
 
