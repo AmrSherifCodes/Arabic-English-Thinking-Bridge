@@ -1,7 +1,8 @@
 import React, { Suspense, useState } from 'react';
 import { ProgressionState } from '../../progression/types';
 import { UserProfile } from '../../types';
-import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench } from 'lucide-react';
+import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench, Share2 } from 'lucide-react';
+import { buildLanguageFamilySharePayload, triggerFamilyShare } from '../../utils/familyShare';
 import { buildDiagnosticPayload, loadErrorLog, sendApprovedErrorReport } from '../../utils/errorLogger';
 import { GlobalTutorBrain } from '../../utils/OnlineLearningEngine';
 import { useUiMode, useUiPreset, type UiPreset } from '../../utils/uiMode';
@@ -1281,6 +1282,34 @@ export function ProfileView({
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            data-testid="profile-family-share-btn"
+            onClick={async () => {
+              const outcome = await triggerFamilyShare(
+                buildLanguageFamilySharePayload({
+                  streakDays: state.streak,
+                  isArabic,
+                })
+              );
+              if (outcome === 'copied') {
+                onToast?.(
+                  isArabic
+                    ? '✅ تم نسخ رابط التطبيق — ابعته للعائلة على واتساب!'
+                    : '✅ Link copied — ready to share with family!'
+                );
+              }
+            }}
+            className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
+            style={{
+              backgroundColor: 'var(--accent)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
+          >
+            <Share2 size={15} />
+            <span>{isArabic ? 'شارك التطبيق مع العائلة' : 'Share with Family'}</span>
+          </button>
         </div>
       </div>
 

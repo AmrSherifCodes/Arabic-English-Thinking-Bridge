@@ -31,6 +31,7 @@ import {
   Repeat,
   Search,
   Settings,
+  Share2,
   SkipBack,
   SkipForward,
   Sparkles,
@@ -40,6 +41,7 @@ import {
   X,
 } from 'lucide-react';
 import { API_BASE_URL } from '../../utils/api';
+import { buildQuranSharePayload, triggerFamilyShare } from '../../utils/familyShare';
 import {
   NativeQuranPlaybackSnapshot,
   addNativeQuranStateListener,
@@ -2264,6 +2266,29 @@ export function QuranSanctuaryView({
               قلى
             </span>
             <span>{isArabic ? 'علامات الوقف' : 'Pause Marks'}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="quran-share-surah-btn"
+            onClick={() => {
+              void triggerFamilyShare(
+                buildQuranSharePayload({
+                  surahNameAr: currentSurahMeta?.nameAr,
+                  surahNameEn: currentSurahMeta?.nameEn,
+                  isArabic,
+                })
+              );
+            }}
+            aria-label={isArabic ? 'شارك السورة مع العائلة' : 'Share Surah with family'}
+            className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+            style={{
+              backgroundColor: 'var(--qs-surface-alt)',
+              borderColor: 'var(--qs-border)',
+              color: 'var(--qs-ink)',
+            }}
+          >
+            <Share2 size={14} style={{ color: 'var(--qs-accent)' }} />
+            <span>{isArabic ? 'شارك السورة' : 'Share Surah'}</span>
           </button>
         </div>
 

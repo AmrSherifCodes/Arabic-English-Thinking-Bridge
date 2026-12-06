@@ -5,12 +5,48 @@
     <loc>https://tb-eg.vercel.app/</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://tb-eg.vercel.app/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://tb-eg.vercel.app/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tb-eg.vercel.app/" />
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tb-eg.vercel.app/app</loc>
+    <loc>https://tb-eg.vercel.app/quran</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/languages</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/android</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/hadith</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/nahw</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/literacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/science</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tb-eg.vercel.app/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>
