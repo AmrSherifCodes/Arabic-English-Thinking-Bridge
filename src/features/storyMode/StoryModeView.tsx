@@ -70,7 +70,6 @@ import { PassportHubHeader } from './components/PassportHubHeader';
 import { PassportStampFinale } from './components/PassportStampFinale';
 import { PocketJournalDrawer } from './components/PocketJournalDrawer';
 import { ShadowingControls } from './components/ShadowingControls';
-import { isChildProfile } from '../../utils/ageProfile';
 
 export interface StoryModeViewProps {
   targetLang: string;
@@ -79,7 +78,6 @@ export interface StoryModeViewProps {
   onBack: () => void;
   onXpEarned?: (xp: number) => void;
   onToast?: (ar: string, en: string) => void;
-  onOpenZombieStory?: () => void;
 }
 
 interface PopoverWordState {
@@ -111,7 +109,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
   onBack,
   onXpEarned,
   onToast,
-  onOpenZombieStory,
 }) => {
   const initialLang = useMemo(() => resolveStoryLanguage(targetLang), [targetLang]);
   const [selectedLang, setSelectedLang] = useState<StoryLanguage>(initialLang);
@@ -1004,28 +1001,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
             </span>
           </div>
         </div>
-
-        {onOpenZombieStory && !isChildProfile() && (
-          <button
-            type="button"
-            data-testid="story-open-zombie-btn"
-            onClick={onOpenZombieStory}
-            className="w-full min-h-[60px] p-4 rounded-3xl border border-amber-400/50 bg-gradient-to-l from-[#241414] via-[#171822] to-[#111924] text-start flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition shadow-lg"
-          >
-            <div className="min-w-0 space-y-0.5">
-              <span className="inline-block px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-black">
-                ☣️ إصدار خاص · ٥ لغات
-              </span>
-              <span className="block text-sm sm:text-base font-black text-amber-200">
-                العبور الأخير — نسخة الزومبي التفاعلية
-              </span>
-              <span className="block text-xs font-bold text-slate-300">
-                مؤقت حقيقي · تفتيش أوراق نقطة ٠٤ · ٤ نهايات مختلفة
-              </span>
-            </div>
-            <ChevronLeft size={20} className="text-amber-300 shrink-0" />
-          </button>
-        )}
 
         {/* 5-City Language Switcher */}
         <div

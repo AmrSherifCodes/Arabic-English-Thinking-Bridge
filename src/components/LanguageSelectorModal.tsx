@@ -16,7 +16,7 @@ interface LanguageSelectorModalProps {
   isArabic?: boolean;
 }
 
-const CANONICAL_SOURCE_OPTIONS: SourceLanguage[] = ['arz', 'en'];
+const CANONICAL_SOURCE_OPTIONS: SourceLanguage[] = ['ar', 'en'];
 
 // Top 5 Global Flagship Languages pinned first (complete Pre-A0 -> C1 + 21-Day Travel Sprint)
 const TOP5_GLOBAL_FLAGSHIP: TargetLanguage[] = ['en', 'de', 'es', 'it', 'fr'];
@@ -113,14 +113,14 @@ export function LanguageSelectorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 pt-safe pb-safe bg-black/80 backdrop-blur-sm"
+      className="tb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 pt-safe pb-safe bg-black/80 backdrop-blur-sm"
       dir={isArabic ? 'rtl' : 'ltr'}
       role="dialog"
       aria-modal="true"
       aria-labelledby="lang-modal-title"
     >
       <div
-        className="relative flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border shadow-2xl md:max-w-2xl lg:max-w-3xl"
+        className="tb-android-sheet relative flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border shadow-2xl md:max-w-2xl lg:max-w-3xl"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
       >
         {/* Header */}
@@ -165,13 +165,13 @@ export function LanguageSelectorModal({
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 sm:p-5 pb-safe space-y-4">
           {step === 1 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
               {CANONICAL_SOURCE_OPTIONS.map((langKey) => {
                 const meta = SOURCE_LANGUAGES[langKey];
                 if (!meta) return null;
-                const isSelected = langKey === 'arz' ? isSourceArabic : selectedSource === langKey;
+                const isSelected = langKey === 'ar' ? isSourceArabic : selectedSource === langKey;
                 return (
                   <button
                     key={langKey}
@@ -182,7 +182,7 @@ export function LanguageSelectorModal({
                       setSelectedTarget(nextDefault);
                       setStep(2);
                     }}
-                    className="flex flex-col items-start p-4 rounded-2xl border text-start transition-all cursor-pointer"
+                    className="flex flex-col items-start p-4 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
                     style={{
                       backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg)',
                       borderColor: isSelected ? '#10B981' : 'var(--border)',
@@ -193,10 +193,10 @@ export function LanguageSelectorModal({
                       {isSelected && <Check className="w-5 h-5 text-[#10B981] shrink-0" />}
                     </div>
                     <span className="font-black text-base block" style={{ color: 'var(--ink)' }}>
-                      {langKey === 'arz' ? (isArabic ? 'العربية' : 'Arabic') : 'English'}
+                      {langKey === 'ar' ? (isArabic ? 'العربية' : 'Arabic') : 'English'}
                     </span>
                     <span className="text-xs font-medium block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-                      {langKey === 'arz'
+                      {langKey === 'ar'
                         ? isArabic ? 'العربية (اللغة الأم)' : 'Arabic (Native)'
                         : isArabic ? 'الإنجليزية (English)' : 'English (Native)'}
                     </span>
@@ -225,7 +225,7 @@ export function LanguageSelectorModal({
                     type="button"
                     data-testid={`lang-target-${code}`}
                     onClick={() => setSelectedTarget(code)}
-                    className="flex flex-col items-start p-3 rounded-2xl border text-start transition-all cursor-pointer"
+                    className="flex flex-col items-start p-3 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
                     style={{
                       backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
                       borderColor: isSelected ? '#10B981' : isTop5 ? 'rgba(245, 158, 11, 0.45)' : 'var(--border)',

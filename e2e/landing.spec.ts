@@ -71,7 +71,6 @@ test.describe('Zero-scroll 100dvh mobile hub & All Features modal', () => {
         const doc = document.documentElement;
         const cta = document.querySelector('[data-testid="landing-continue-returning-btn"], [data-testid="landing-start-learning-btn"]')?.getBoundingClientRect();
         const menuBtn = document.querySelector('[data-testid="landing-all-features-btn"]')?.getBoundingClientRect();
-        const zombieBtn = document.querySelector('[data-testid="landing-zombie-story-btn"]')?.getBoundingClientRect();
         return {
           scrollHeight: doc.scrollHeight,
           innerHeight: window.innerHeight,
@@ -81,7 +80,6 @@ test.describe('Zero-scroll 100dvh mobile hub & All Features modal', () => {
           ctaHeight: cta?.height ?? 0,
           menuBottom: menuBtn?.bottom ?? 9999,
           menuHeight: menuBtn?.height ?? 0,
-          zombieHeight: zombieBtn?.height ?? 0,
         };
       });
 
@@ -91,7 +89,6 @@ test.describe('Zero-scroll 100dvh mobile hub & All Features modal', () => {
       expect(metrics.menuBottom).toBeLessThanOrEqual(metrics.innerHeight);
       expect(metrics.ctaHeight).toBeGreaterThanOrEqual(48);
       expect(metrics.menuHeight).toBeGreaterThanOrEqual(48);
-      expect(metrics.zombieHeight).toBeGreaterThanOrEqual(48);
       expect(consoleErrs).toEqual([]);
       expect(pageErrs).toEqual([]);
     });
@@ -181,7 +178,6 @@ test.describe('Zero-scroll 100dvh mobile hub & All Features modal', () => {
       { testId: 'menu-link-languages', expectUrl: /\/app/ },
       { testId: 'menu-link-lang-switcher', expectUrl: /\/app/, expectSelector: '#lang-modal-title' },
       { testId: 'menu-link-story', expectUrl: /\/story/ },
-      { testId: 'menu-link-zombie-story', expectUrl: /\/zombie-story/ },
       { testId: 'menu-link-quran', expectUrl: /\/quran/ },
       { testId: 'menu-link-hadith', expectUrl: /\/hadith/ },
       { testId: 'menu-link-nahw', expectUrl: /\/nahw/ },

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { SourceLanguage, TargetLanguage, LanguagePair } from '../types';
 import { getPairConfig, isValidPair, SOURCE_LANGUAGES, SUPPORTED_PAIRS, TARGET_LANGUAGES } from '../data/languages';
-import i18n from '../i18n';
+import { RELEASE_FLAGS } from '../config/releaseFlags';
 
 const SOURCE_STORAGE_KEY = 'tb.sourceLang';
 const TARGET_STORAGE_KEY = 'tb.targetLang';
@@ -20,7 +20,7 @@ function isArabicSource(code: string): boolean {
 }
 
 function getInitialPair(): LanguagePair {
-  let source: SourceLanguage = 'arz';
+  let source: SourceLanguage = 'ar';
   let target: TargetLanguage = 'en';
 
   if (typeof window !== 'undefined') {
@@ -76,6 +76,9 @@ function getInitialPair(): LanguagePair {
       }
       if (!isValidPair(source, target)) {
         target = SUPPORTED_PAIRS.find((pair) => pair.source === source)?.target || 'en';
+      }
+      if (!RELEASE_FLAGS.SHOW_WIP_LANGUAGES) {
+        target = isArabicSource(source) ? 'en' : 'ar';
       }
     } catch {
       // Non-browser fallback

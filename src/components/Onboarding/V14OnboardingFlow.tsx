@@ -97,7 +97,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       }}
     >
       <div
-        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-5 shadow-2xl"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-5 shadow-2xl"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >

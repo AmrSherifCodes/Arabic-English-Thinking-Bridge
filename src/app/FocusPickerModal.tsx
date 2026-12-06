@@ -81,14 +81,14 @@ export function FocusPickerModal({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/65 backdrop-blur-sm"
+        className="tb-modal-backdrop absolute inset-0 bg-black/65 backdrop-blur-sm"
         onClick={() => {
           if (dismissible && onClose) onClose();
         }}
       />
 
       <div
-        className="relative w-full sm:max-w-xl max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-7 shadow-2xl space-y-5"
+        className="tb-android-sheet relative w-full sm:max-w-xl max-h-[90dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-7 shadow-2xl space-y-5"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border)',
@@ -124,7 +124,7 @@ export function FocusPickerModal({
               data-testid="focus-picker-close"
               onClick={onClose}
               aria-label={isArabic ? 'إغلاق' : 'Close'}
-              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -152,7 +152,7 @@ export function FocusPickerModal({
                   haptics.tap();
                   onSelectWorkspace(id);
                 }}
-                className="relative min-h-[104px] p-5 rounded-3xl border-2 text-start flex flex-col justify-between gap-3 cursor-pointer transition active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                className="relative min-h-[104px] p-5 rounded-3xl border-2 text-start flex flex-col justify-between gap-3 cursor-pointer tb-pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 style={{
                   backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--surface)',
                   borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
@@ -202,7 +202,7 @@ export function FocusPickerModal({
                 onClose?.();
                 onOpenSettings();
               }}
-              className="w-full min-h-[48px] px-4 rounded-2xl border flex items-center justify-center gap-2 text-sm font-bold cursor-pointer transition active:scale-[0.99]"
+              className="w-full min-h-[48px] px-4 rounded-2xl border flex items-center justify-center gap-2 text-sm font-bold cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',

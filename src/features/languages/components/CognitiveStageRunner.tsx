@@ -85,6 +85,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [hintsUsed, setHintsUsed] = useState(0);
   const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
   const xpTimerRef = useRef<number | null>(null);
+  const matchTimerRef = useRef<number | null>(null);
+  const wrongTimerRef = useRef<number | null>(null);
 
   const triggerXpBurst = (amount = 10) => {
     if (xpTimerRef.current !== null) {
@@ -99,9 +101,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   useEffect(() => {
     return () => {
-      if (xpTimerRef.current !== null) {
-        window.clearTimeout(xpTimerRef.current);
-      }
+      if (xpTimerRef.current !== null) window.clearTimeout(xpTimerRef.current);
+      if (matchTimerRef.current !== null) window.clearTimeout(matchTimerRef.current);
+      if (wrongTimerRef.current !== null) window.clearTimeout(wrongTimerRef.current);
     };
   }, []);
 
@@ -113,6 +115,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [placedChipIndices, setPlacedChipIndices] = useState<number[]>([]);
   const [coachHint, setCoachHint] = useState<string | null>(null);
   const [drillCorrect, setDrillCorrect] = useState(false);
+  const [trayShakeKey, setTrayShakeKey] = useState(0);
 
   // Stage 3 state: Living Context dialogue
   const [turnIdx, setTurnIdx] = useState(0);
@@ -123,6 +126,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [bossStep, setBossStep] = useState<'match' | 'recall' | 'summary'>('match');
   const [selectedTargetPairId, setSelectedTargetPairId] = useState<string | null>(null);
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
+  const [wrongPairId, setWrongPairId] = useState<string | null>(null);
   const [matchMistakes, setMatchMistakes] = useState(0);
 
   const [recallIdx, setRecallIdx] = useState(0);
@@ -169,7 +173,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handlePickChip = (chipIndex: number) => {
     if (!currentDrill || drillCorrect) return;
     if (placedChipIndices.includes(chipIndex)) return;
-    haptics.tap();
     const nextIndices = [...placedChipIndices, chipIndex];
     setPlacedChipIndices(nextIndices);
 
@@ -182,18 +185,23 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     );
     if (slip) {
       setCoachHint(slip);
+      setTrayShakeKey((k) => k + 1);
       soundFX.playError();
       haptics.gentleNudge();
+      return;
+    }
+
+    setCoachHint(null);
+    const assembled = placedWords.join(' ').replace(/\s+([.,!?;:])/g, '$1');
+    if (normalizeTextForRecall(assembled) === normalizeTextForRecall(currentDrill.targetSentence)) {
+      setDrillCorrect(true);
+      soundFX.playCorrect();
+      haptics.success();
+      triggerXpBurst(15);
+      speakTarget(currentDrill.targetSentence);
     } else {
-      setCoachHint(null);
-      const assembled = placedWords.join(' ').replace(/\s+([.,!?;:])/g, '$1');
-      if (normalizeTextForRecall(assembled) === normalizeTextForRecall(currentDrill.targetSentence)) {
-        setDrillCorrect(true);
-        soundFX.playCorrect();
-        haptics.success();
-        triggerXpBurst(15);
-        speakTarget(currentDrill.targetSentence);
-      }
+      haptics.tap();
+      soundFX.playChipSelect();
     }
   };
 
@@ -253,17 +261,22 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       const nextMatched = [...matchedPairIds, pairId];
       setMatchedPairIds(nextMatched);
       setSelectedTargetPairId(null);
+      setWrongPairId(null);
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(10);
       if (nextMatched.length >= level.stage4.lightningPairs.length) {
-        setTimeout(() => setBossStep('recall'), 450);
+        if (matchTimerRef.current !== null) window.clearTimeout(matchTimerRef.current);
+        matchTimerRef.current = window.setTimeout(() => setBossStep('recall'), 420);
       }
     } else {
       setMatchMistakes((m) => m + 1);
       setSelectedTargetPairId(null);
+      setWrongPairId(pairId);
       soundFX.playError();
       haptics.gentleNudge();
+      if (wrongTimerRef.current !== null) window.clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = window.setTimeout(() => setWrongPairId(null), 320);
     }
   };
 
@@ -395,9 +408,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   type="button"
                   onClick={() => {
                     haptics.tap();
+                    soundFX.playChipSelect();
                     setStage(sKey);
                   }}
-                  className="min-h-[40px] px-1.5 py-1 rounded-xl border text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer transition truncate"
+                  className="min-h-[48px] px-1.5 py-1 rounded-xl border text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer tb-pressable truncate"
                   style={
                     isCurrent
                       ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
@@ -421,7 +435,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {/* STAGE 1: MENTAL MODEL CONTRAST                                  */}
         {/* =============================================================== */}
         {stage === 'mental_model' && (
-          <div className="space-y-4 tb-pop-bounce">
+          <div key="mental_model" className="space-y-4 tb-tab-panel">
             <div className="tb-card-elevated rounded-3xl p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
                 <Brain size={18} />
@@ -480,15 +494,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {/* STAGE 2: MICRO-PATTERN DRILL (3D FLASHCARDS + SENTENCE BUILDER) */}
         {/* =============================================================== */}
         {stage === 'micro_pattern' && (
-          <div className="space-y-4 tb-pop-bounce">
+          <div key="micro_pattern" className="space-y-4 tb-tab-panel">
             <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl border" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
               <button
                 type="button"
                 onClick={() => {
                   haptics.tap();
+                  soundFX.playChipSelect();
                   setDrillMode('cards');
                 }}
-                className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+                className="min-h-[48px] rounded-xl text-xs sm:text-sm font-black cursor-pointer tb-pressable"
                 style={
                   drillMode === 'cards'
                     ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
@@ -501,9 +516,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 type="button"
                 onClick={() => {
                   haptics.tap();
+                  soundFX.playChipSelect();
                   setDrillMode('builder');
                 }}
-                className="min-h-[44px] rounded-xl text-xs sm:text-sm font-black cursor-pointer transition"
+                className="min-h-[48px] rounded-xl text-xs sm:text-sm font-black cursor-pointer tb-pressable"
                 style={
                   drillMode === 'builder'
                     ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
@@ -517,47 +533,63 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             {drillMode === 'cards' && level.stage2.flashcards[cardIdx] && (() => {
               const card = level.stage2.flashcards[cardIdx];
               return (
-                <div className="space-y-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      setCardFlipped((f) => !f);
-                      if (!cardFlipped) speakTarget(card.frontTarget);
-                    }}
-                    className="w-full min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform duration-300 tb-card-elevated tb-tactile-btn"
-                    style={{
-                      borderColor: cardFlipped ? 'var(--accent)' : 'var(--border)',
-                    }}
-                  >
-                    <span className="text-[11px] font-black px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                      {cardFlipped ? (isArabic ? 'المعنى والمثال' : 'Meaning & Example') : (isArabic ? 'اضغط لقلب البطاقة' : 'Tap to flip card')}
-                    </span>
-
-                    <div dir="ltr" className="text-2xl sm:text-3xl font-black" style={{ color: 'var(--ink)' }}>
-                      {card.frontTarget}
-                    </div>
-
-                    {card.frontPhonetic && !cardFlipped && (
-                      <div className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
-                        ({card.frontPhonetic})
+                <div className="space-y-4 tb-tab-panel" key={card.id}>
+                  <div className="tb-flip-scene">
+                    <button
+                      type="button"
+                      aria-pressed={cardFlipped}
+                      data-flipped={cardFlipped ? 'true' : 'false'}
+                      onClick={() => {
+                        haptics.tap();
+                        soundFX.playChipSelect();
+                        setCardFlipped((f) => !f);
+                        if (!cardFlipped) speakTarget(card.frontTarget);
+                      }}
+                      className="tb-flip-card w-full cursor-pointer text-center rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                    >
+                      {/* Front face */}
+                      <div
+                        className="tb-flip-face min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-3 tb-card-elevated"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
+                        <span className="text-[11px] font-black px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                          {isArabic ? 'اضغط لقلب البطاقة' : 'Tap to flip card'}
+                        </span>
+                        <div dir="ltr" className="text-2xl sm:text-3xl font-black" style={{ color: 'var(--ink)', unicodeBidi: 'isolate' }}>
+                          {card.frontTarget}
+                        </div>
+                        {card.frontPhonetic && (
+                          <div className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
+                            ({card.frontPhonetic})
+                          </div>
+                        )}
                       </div>
-                    )}
 
-                    {cardFlipped && (
-                      <div className="space-y-2 pt-2 border-t w-full" style={{ borderColor: 'var(--border)' }}>
-                        <p className="text-lg font-black" style={{ color: 'var(--accent)' }}>
+                      {/* Back face */}
+                      <div
+                        className="tb-flip-face tb-flip-face-back min-h-[240px] rounded-3xl border-2 p-6 flex flex-col items-center justify-center gap-2.5 tb-card-elevated"
+                        style={{ borderColor: 'var(--accent)' }}
+                      >
+                        <span className="text-[11px] font-black px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                          {isArabic ? 'المعنى والمثال' : 'Meaning & Example'}
+                        </span>
+                        <div dir="ltr" className="text-lg font-black opacity-85" style={{ color: 'var(--ink)', unicodeBidi: 'isolate' }}>
+                          {card.frontTarget}
+                        </div>
+                        <p className="text-xl font-black" style={{ color: 'var(--accent)' }}>
                           {isArabic ? card.backAr : card.backEn}
                         </p>
-                        <p dir="ltr" className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
-                          “{card.exampleTarget}”
-                        </p>
-                        <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
-                          {card.exampleAr}
-                        </p>
+                        <div className="space-y-1 pt-2 border-t w-full" style={{ borderColor: 'var(--border)' }}>
+                          <p dir="ltr" className="text-sm font-bold" style={{ color: 'var(--ink)', unicodeBidi: 'isolate' }}>
+                            “{card.exampleTarget}”
+                          </p>
+                          <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+                            {card.exampleAr}
+                          </p>
+                        </div>
                       </div>
-                    )}
-                  </button>
+                    </button>
+                  </div>
 
                   <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
                 </div>
@@ -565,7 +597,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             })()}
 
             {drillMode === 'builder' && currentDrill && (
-              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+              <div key={currentDrill.id} className="tb-card-elevated tb-tab-panel rounded-3xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black" style={{ color: 'var(--accent)' }}>
                     {isArabic ? 'رتّب الكلمات بالنمط الصحيح' : 'Build the Native Pattern'}
@@ -574,7 +606,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     type="button"
                     onClick={handleUseBuilderHint}
                     disabled={drillCorrect}
-                    className="min-h-[40px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                    className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable disabled:opacity-40"
                     style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   >
                     <Lightbulb size={14} />
@@ -588,15 +620,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
                 {/* Drop tray */}
                 <div
+                  key={`tray-${trayShakeKey}`}
                   dir="ltr"
-                  className="min-h-[76px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2"
+                  className={`min-h-[76px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${trayShakeKey > 0 && coachHint ? 'tb-boss-hit' : ''}`}
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: drillCorrect ? 'var(--accent)' : coachHint ? '#F43F5E' : 'var(--border)',
                   }}
                 >
                   {placedChipIndices.length === 0 && (
-                    <span className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
+                    <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic ? 'اضغط على الكلمات بالأسفل بالترتيب الصحيح...' : 'Tap words below in order...'}
                     </span>
                   )}
@@ -607,10 +640,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       disabled={drillCorrect}
                       onClick={() => {
                         haptics.tap();
+                        soundFX.playChipSelect();
                         setPlacedChipIndices((prev) => prev.filter((_, i) => i !== pos));
                         setCoachHint(null);
                       }}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-tactile-btn"
+                      className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile tb-tile-in"
                       style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                     >
                       {shuffledChips[chipIdx]}
@@ -622,7 +656,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {coachHint && (
                   <div
                     role="status"
-                    className="p-3.5 rounded-2xl border border-rose-500/45 bg-rose-500/12 flex items-start gap-2.5 text-start"
+                    className="p-3.5 rounded-2xl border border-rose-500/45 bg-rose-500/12 flex items-start gap-2.5 text-start tb-tab-panel"
                   >
                     <Sparkles size={18} className="text-rose-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 text-xs font-bold" style={{ color: 'var(--ink)' }}>
@@ -636,7 +670,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
                 {drillCorrect && (
                   <div
-                    className="p-3.5 rounded-2xl border flex items-center justify-between gap-2"
+                    className="p-3.5 rounded-2xl border flex items-center justify-between gap-2 tb-tab-panel"
                     style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                   >
                     <div className="flex items-center gap-2 font-black text-sm">
@@ -646,16 +680,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     <button
                       type="button"
                       onClick={() => speakTarget(currentDrill.targetSentence)}
-                      className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer"
+                      className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer tb-pressable"
                       style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
                       aria-label={isArabic ? 'اسمع' : 'Listen'}
                     >
-                      <Volume2 size={16} />
+                      <Volume2 size={18} />
                     </button>
                   </div>
                 )}
 
-                {/* Word chips pool */}
+                {/* Word chips pool — used slots stay in place as quiet ghosts for zero layout shift */}
                 <div dir="ltr" className="flex flex-wrap gap-2 justify-center pt-1">
                   {shuffledChips.map((word, idx) => {
                     const used = placedChipIndices.includes(idx);
@@ -665,8 +699,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         type="button"
                         disabled={used || drillCorrect}
                         onClick={() => handlePickChip(idx)}
-                        className="min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm cursor-pointer tb-tactile-btn disabled:opacity-30"
-                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                        className={`min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm tb-word-tile ${
+                          used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
+                        }`}
+                        style={{
+                          backgroundColor: 'var(--surface-2)',
+                          borderColor: 'var(--border)',
+                          borderStyle: used ? 'dashed' : 'solid',
+                          color: used ? 'transparent' : 'var(--ink)',
+                        }}
                       >
                         {word}
                       </button>
@@ -682,7 +723,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {/* STAGE 3: LIVING CONTEXT MINI-DIALOGUE                           */}
         {/* =============================================================== */}
         {stage === 'living_context' && (
-          <div className="space-y-4 tb-pop-bounce">
+          <div key="living_context" className="space-y-4 tb-tab-panel">
             <div className="tb-card-elevated rounded-3xl p-5 space-y-2">
               <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
                 <MessageCircle size={17} />
@@ -713,12 +754,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={() => speakTarget(turn.targetText)}
-                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+                        onClick={() => {
+                          haptics.tap();
+                          speakTarget(turn.targetText);
+                        }}
+                        className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer tb-pressable"
                         style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
                         aria-label={isArabic ? 'استمع' : 'Listen'}
                       >
-                        <Volume2 size={16} />
+                        <Volume2 size={18} />
                       </button>
                     </div>
 
@@ -776,7 +820,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {/* STAGE 4: BOSS RECALL & STAR GRADING                             */}
         {/* =============================================================== */}
         {stage === 'boss_recall' && (
-          <div className="space-y-4 tb-pop-bounce">
+          <div key="boss_recall" className="space-y-4 tb-tab-panel">
             {bossStep === 'match' && (
               <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -806,6 +850,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           disabled={done}
                           onClick={() => {
                             haptics.tap();
+                            soundFX.playChipSelect();
                             setSelectedTargetPairId(pair.id);
                           }}
                           className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-tactile-btn disabled:opacity-35"
@@ -824,14 +869,21 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <div className="space-y-2">
                     {shuffledArabicPairs.map((pair) => {
                       const done = matchedPairIds.includes(pair.id);
+                      const isWrong = wrongPairId === pair.id;
                       return (
                         <button
                           key={pair.id}
                           type="button"
                           disabled={done || !selectedTargetPairId}
                           onClick={() => handleMatchArabicTap(pair.id)}
-                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-tactile-btn disabled:opacity-35"
-                          style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }}
+                          className={`w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-tactile-btn disabled:opacity-35 ${
+                            isWrong ? 'tb-boss-hit' : ''
+                          }`}
+                          style={
+                            isWrong
+                              ? { backgroundColor: 'rgba(244, 63, 94, 0.16)', color: 'var(--ink)', borderColor: '#F43F5E' }
+                              : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                          }
                         >
                           {pair.arabic}
                         </button>
@@ -843,7 +895,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             )}
 
             {bossStep === 'recall' && currentRecall && (
-              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+              <div className="tb-card-elevated tb-tab-panel rounded-3xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                     {isArabic
@@ -853,6 +905,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      haptics.tap();
                       if (!showRecallHint) {
                         if (economy.hintTokens <= 0) return;
                         const consumed = consumeHintToken();
@@ -861,7 +914,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       }
                       setShowRecallHint(true);
                     }}
-                    className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer"
+                    className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
                     style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   >
                     <Lightbulb size={14} />
@@ -886,6 +939,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   onChange={(e) => {
                     setRecallInput(e.target.value);
                     if (recallChecked !== 'idle') setRecallChecked('idle');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    if (recallChecked === 'correct') {
+                      handleAdvanceRecallOrFinish();
+                    } else if (recallInput.trim()) {
+                      handleCheckRecall();
+                    }
                   }}
                   placeholder={isArabic ? 'اكتب الجملة باللغة المستهدفة...' : 'Type your answer...'}
                   className="w-full min-h-[54px] px-4 rounded-2xl border text-base font-bold outline-none focus:ring-2"
@@ -1223,6 +1285,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   haptics.tap();
                   setBossStep('match');
                   setMatchedPairIds([]);
+                  setSelectedTargetPairId(null);
+                  setWrongPairId(null);
                   setMatchMistakes(0);
                   setRecallIdx(0);
                   setRecallInput('');

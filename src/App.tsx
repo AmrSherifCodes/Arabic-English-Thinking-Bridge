@@ -147,7 +147,7 @@ export default function App() {
     modals,
   } = useAppNavigation();
 
-  const { activeWorkspace, hasPickedWorkspace, pickWorkspace } = useWorkspaceStore();
+  const { activeWorkspace, pickWorkspace } = useWorkspaceStore();
 
   const {
     clickCount,
@@ -168,11 +168,14 @@ export default function App() {
     const hasExistingProgression = hasSavedProgression();
     const migrated = migrateLegacyStorageToProgression();
     const startingStage = getProfileStartingStage();
-    return updateStreakAndShields(
+    const initial =
       startingStage && !hasExistingProgression
         ? { ...migrated, currentStage: startingStage, currentUnitId: `${startingStage.toLowerCase()}-unit-1` }
-        : migrated
-    );
+        : migrated;
+    const hasRealActivity =
+      hasExistingProgression &&
+      ((initial.xp || 0) > 0 || (initial.completedLessonIds?.length || 0) > 0);
+    return hasRealActivity ? updateStreakAndShields(initial) : initial;
   });
 
   const { entitlement } = useEntitlement();
@@ -619,7 +622,7 @@ export default function App() {
             onOpenSettings={() => setView({ name: 'preferences' })}
           />
 
-          <main className={`flex-1 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
+          <main className={`flex-1 min-h-0 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               <DesktopSidebar
                 isArabic={isArabic}
@@ -632,6 +635,7 @@ export default function App() {
               />
 
               <div className="lg:col-span-8 min-w-0">
+                <div key={activeTab} className="tb-tab-panel">
                 {activeTab === 'path' && (
                   <PathView
                     state={progression}
@@ -757,6 +761,7 @@ export default function App() {
                     isArabic={isArabic}
                   />
                 )}
+                </div>
               </div>
             </div>
           </main>
@@ -860,12 +865,15 @@ export default function App() {
       )}
 
       <FocusPickerModal
-        isOpen={!hasPickedWorkspace || view.name === 'picker' || modals.launchGateOpen}
+        isOpen={view.name === 'picker' || modals.launchGateOpen}
         isArabic={isArabic}
         activeWorkspace={moduleIdToWorkspace(moduleForView(view)) || activeWorkspace}
-        dismissible={hasPickedWorkspace && view.name !== 'picker'}
+        dismissible={true}
         onSelectWorkspace={handleSelectWorkspace}
-        onClose={() => modals.setLaunchGateOpen(false)}
+        onClose={() => {
+          modals.setLaunchGateOpen(false);
+          if (view.name === 'picker') openModule('languages');
+        }}
         onOpenSettings={() => {
           modals.setLaunchGateOpen(false);
           setView({ name: 'preferences' });
@@ -1001,7 +1009,7 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk" download="ThinkingBridge-v14.1.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v16.0.0/ThinkingBridge-v16.0.0.apk" download="ThinkingBridge-v16.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button

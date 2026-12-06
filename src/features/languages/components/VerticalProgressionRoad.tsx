@@ -2,7 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React from 'react';
-import { Check, Lock, MapPin, Play, Sparkles, Star, Wrench } from 'lucide-react';
+import { Check, Lock, MapPin, Play, Sparkles, Star } from 'lucide-react';
 import {
   STAGE_ORDER,
   getLevelRecord,
@@ -14,6 +14,8 @@ import type {
   CognitiveStageKey,
 } from '../engine/types';
 import { RELEASE_FLAGS } from '../../../config/releaseFlags';
+import { haptics } from '../../../utils/haptics';
+import { soundFX } from '../../../utils/soundFX';
 
 export interface VerticalProgressionRoadProps {
   lang: string;
@@ -34,8 +36,16 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
 }) => {
   const visibleCurriculum = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
     ? curriculum
-    : curriculum.filter((lvl) => lvl.status !== 'under_construction');
+    : curriculum.filter((lvl) => lvl.status === 'ready');
   const totalLevels = visibleCurriculum.length || 1;
+  const activeLvl =
+    visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
+
+  const handleLaunch = (lvl: CognitiveLevelDefinition, nextStage: CognitiveStageKey) => {
+    haptics.tap();
+    soundFX.playChipSelect();
+    onLaunchLevel(lvl, nextStage);
+  };
 
   return (
     <div data-testid="vertical-progression-road" className="relative space-y-5">
@@ -54,15 +64,17 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           >
             <MapPin size={24} />
           </div>
-          <div className="min-w-0">
-            <div className="text-xs font-black flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
-              <span>📍 {isArabic ? `أنت هنا الآن (المستوى ${activeLevelNumber} من ${totalLevels})` : `You are here (Level ${activeLevelNumber} of ${totalLevels})`}</span>
+          <div className="min-w-0 text-start">
+            <div className="text-xs font-black flex items-center gap-1.5 tabular-nums" style={{ color: 'var(--accent)' }}>
+              <span>
+                📍{' '}
+                {isArabic
+                  ? `أنت هنا الآن (المستوى ${activeLevelNumber} من ${totalLevels})`
+                  : `You are here (Level ${activeLevelNumber} of ${totalLevels})`}
+              </span>
             </div>
             <h2 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
-              {(() => {
-                const activeLvl = visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
-                return activeLvl ? (isArabic ? activeLvl.titleAr : activeLvl.titleEn) : '';
-              })()}
+              {activeLvl ? (isArabic ? activeLvl.titleAr : activeLvl.titleEn) : ''}
             </h2>
           </div>
         </div>
@@ -71,12 +83,11 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           type="button"
           data-testid="beacon-launch-active-level"
           onClick={() => {
-            const activeLvl = visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
             if (!activeLvl || activeLvl.status === 'under_construction') return;
             const rec = getLevelRecord(pathState, lang, activeLvl.id);
             const nextStage =
               STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
-            onLaunchLevel(activeLvl, nextStage);
+            handleLaunch(activeLvl, nextStage);
           }}
           className="min-h-[48px] px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald shrink-0"
         >
@@ -85,9 +96,8 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         </button>
       </div>
 
-      {/* Fluid Vertical Progression Road (Pre-A0 -> C1+) */}
+      {/* Fluid Vertical Progression Road */}
       <div className="relative flex flex-col gap-5 ps-3 sm:ps-5">
-        {/* Vertical Spine Line (Zero clipping on nodes) */}
         <div
           aria-hidden="true"
           className="absolute top-6 bottom-6 start-[27px] sm:start-[35px] w-1 rounded-full"
@@ -96,26 +106,25 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
 
         {visibleCurriculum.map((lvl) => {
           const rec = getLevelRecord(pathState, lang, lvl.id);
-          const unlocked = isLevelUnlocked(pathState, lang, lvl, curriculum);
+          const unlocked = isLevelUnlocked(pathState, lang, lvl, visibleCurriculum);
           const isCompleted = rec.stars >= 1;
           const isCurrent = lvl.levelNumber === activeLevelNumber && lvl.status === 'ready';
-          const isUnderConstruction = lvl.status === 'under_construction';
+          const canLaunch = unlocked && lvl.status === 'ready';
           const nextStage =
             STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
 
           return (
             <div key={lvl.id} className="relative flex items-stretch gap-3 sm:gap-4">
-              {/* Circular Node Wrapper — NEVER overflow: hidden so glow renders cleanly */}
               <div className="relative z-10 flex flex-col items-center pt-4 shrink-0">
                 <button
                   type="button"
-                  disabled={!unlocked || isUnderConstruction}
-                  onClick={() => unlocked && !isUnderConstruction && onLaunchLevel(lvl, nextStage)}
+                  disabled={!canLaunch}
+                  onClick={() => canLaunch && handleLaunch(lvl, nextStage)}
                   aria-label={isArabic ? `المستوى ${lvl.levelNumber}: ${lvl.titleAr}` : `Level ${lvl.levelNumber}: ${lvl.titleEn}`}
-                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 flex items-center justify-center font-black text-base transition tb-pressable ${
+                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 flex items-center justify-center font-black text-base tb-pressable ${
                     isCurrent
                       ? 'animate-anticipate cursor-pointer'
-                      : unlocked && !isUnderConstruction
+                      : canLaunch
                         ? 'cursor-pointer'
                         : 'cursor-not-allowed opacity-75'
                   }`}
@@ -143,16 +152,13 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 >
                   {isCompleted ? (
                     <Check size={22} strokeWidth={3} />
-                  ) : isUnderConstruction ? (
-                    <Wrench size={18} />
                   ) : unlocked ? (
-                    <span>{lvl.levelNumber}</span>
+                    <span className="tabular-nums">{lvl.levelNumber}</span>
                   ) : (
                     <Lock size={18} />
                   )}
                 </button>
 
-                {/* Stars directly on every completed node */}
                 {isCompleted && (
                   <div
                     className="flex items-center gap-0.5 mt-1.5 px-1.5 py-0.5 rounded-full border"
@@ -171,14 +177,13 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 )}
               </div>
 
-              {/* Titled Level Card (Never blank grey circles!) */}
               <button
                 type="button"
                 data-testid={`road-level-card-${lvl.id}`}
-                disabled={!unlocked || isUnderConstruction}
-                onClick={() => unlocked && !isUnderConstruction && onLaunchLevel(lvl, nextStage)}
+                disabled={!canLaunch}
+                onClick={() => canLaunch && handleLaunch(lvl, nextStage)}
                 className={`flex-1 min-w-0 tb-card-elevated rounded-3xl p-5 text-start space-y-3 tb-pressable ${
-                  unlocked && !isUnderConstruction ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'
+                  canLaunch ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'
                 }`}
                 style={{
                   borderColor: isCurrent
@@ -199,7 +204,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                     >
                       {lvl.cefr}
                     </span>
-                    <span className="text-[11px] font-black" style={{ color: 'var(--ink-muted)' }}>
+                    <span className="text-[11px] font-black tabular-nums" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic ? `المستوى ${lvl.levelNumber}` : `Level ${lvl.levelNumber}`}
                     </span>
                     {isCurrent && (
@@ -209,14 +214,6 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                       >
                         <Sparkles size={11} />
                         {isArabic ? 'محطتك الحالية' : 'Active'}
-                      </span>
-                    )}
-                    {isUnderConstruction && (
-                      <span
-                        className="px-2 py-0.5 rounded-full text-[10px] font-black"
-                        style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
-                      >
-                        {isArabic ? 'قيد التوسيع' : 'Under Expansion'}
                       </span>
                     )}
                   </div>
@@ -237,30 +234,27 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                   </p>
                 </div>
 
-                {/* 4-Stage Progress Indicators */}
-                {!isUnderConstruction && (
-                  <div className="grid grid-cols-4 gap-1.5 pt-1">
-                    {STAGE_ORDER.map((sKey, sIdx) => {
-                      const done = rec.completedStages.includes(sKey);
-                      const labelsAr = ['١ تفكير', '٢ نمط', '٣ سياق', '٤ تحدي'];
-                      const labelsEn = ['1 Model', '2 Drill', '3 Context', '4 Boss'];
-                      return (
-                        <div
-                          key={sKey}
-                          className="px-1.5 py-1 rounded-lg text-[10px] font-black text-center truncate border"
-                          style={
-                            done
-                              ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
-                              : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
-                          }
-                        >
-                          {done ? '✓ ' : ''}
-                          {isArabic ? labelsAr[sIdx] : labelsEn[sIdx]}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                <div className="grid grid-cols-4 gap-1.5 pt-1">
+                  {STAGE_ORDER.map((sKey, sIdx) => {
+                    const done = rec.completedStages.includes(sKey);
+                    const labelsAr = ['١ تفكير', '٢ نمط', '٣ سياق', '٤ تحدي'];
+                    const labelsEn = ['1 Model', '2 Drill', '3 Context', '4 Boss'];
+                    return (
+                      <div
+                        key={sKey}
+                        className="px-1.5 py-1 rounded-lg text-[10px] font-black text-center truncate border"
+                        style={
+                          done
+                            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                            : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                        }
+                      >
+                        {done ? '✓ ' : ''}
+                        {isArabic ? labelsAr[sIdx] : labelsEn[sIdx]}
+                      </div>
+                    );
+                  })}
+                </div>
               </button>
             </div>
           );

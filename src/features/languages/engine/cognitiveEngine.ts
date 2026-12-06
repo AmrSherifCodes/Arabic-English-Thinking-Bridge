@@ -49,6 +49,10 @@ export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefi
   }
 }
 
+export function getReadyLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
+  return getLanguageCurriculum(lang).filter((lvl) => lvl.status === 'ready');
+}
+
 export function createDefaultCognitivePathState(): CognitivePathState {
   return {
     version: 1,
@@ -325,6 +329,7 @@ export function useCognitivePath(lang: string) {
   }, []);
 
   const curriculum = getLanguageCurriculum(lang);
+  const readyCurriculum = getReadyLanguageCurriculum(lang);
   const activeLevelNumber = getActiveLevelNumber(pathState, lang, curriculum);
 
   const completeStage = useCallback(
@@ -348,6 +353,7 @@ export function useCognitivePath(lang: string) {
   return {
     pathState,
     curriculum,
+    readyCurriculum,
     activeLevelNumber,
     completeStage,
     submitBossGate,

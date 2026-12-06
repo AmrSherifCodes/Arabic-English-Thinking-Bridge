@@ -760,10 +760,10 @@ export function LessonRunner({
     return (
       <div className="fixed inset-0 z-50 bg-bg/90 backdrop-blur-xl flex items-center justify-center p-2 pt-safe pb-safe sm:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
         <div
-          className={`w-full h-full sm:h-auto sm:max-h-[88dvh] sm:max-w-[520px] md:max-w-xl sm:rounded-3xl bg-bg border shadow-2xl flex flex-col items-center justify-center p-6 text-center ${isBossGate ? 'border-[#F59E0B]/70 tb-fever-gold' : 'border-border'
+          className={`w-full h-full max-h-[100dvh] sm:h-auto sm:max-h-[88dvh] sm:max-w-[520px] md:max-w-xl sm:rounded-3xl bg-bg border shadow-2xl flex flex-col items-center justify-start overflow-y-auto overscroll-y-contain tb-touch-scroll p-6 pb-safe text-center ${isBossGate ? 'border-[#F59E0B]/70 tb-fever-gold' : 'border-border'
             }`}
         >
-          <div className="space-y-5 w-full max-w-sm">
+          <div className="space-y-5 w-full max-w-sm my-auto">
             <div className="flex justify-center">
               <AmrGuide mood={isBossGate ? 'cheer' : 'proud'} isArabic={isArabic} size={112} />
             </div>
@@ -870,7 +870,7 @@ export function LessonRunner({
     <div className="fixed inset-0 z-50 bg-bg/90 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 md:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
       <div
         ref={runnerFrameRef}
-        className={`w-full h-full flex flex-col sm:h-auto sm:max-h-[88dvh] sm:max-w-xl md:max-w-2xl lg:max-w-4xl sm:rounded-3xl bg-bg border-2 shadow-2xl overflow-hidden relative transition-all duration-300 ${isGoldFever
+        className={`w-full h-full max-h-[100dvh] flex flex-col sm:h-auto sm:max-h-[88dvh] sm:max-w-xl md:max-w-2xl lg:max-w-4xl sm:rounded-3xl bg-bg border-2 shadow-2xl overflow-hidden relative transition-all duration-300 ${isGoldFever
           ? 'tb-fever-gold'
           : isFever
             ? 'tb-fever-cyan'
@@ -1134,7 +1134,7 @@ export function LessonRunner({
               : { scale: 1, boxShadow: '0 0 0 rgba(16, 185, 129, 0)' }
           }
           transition={{ duration: 0.4 }}
-          className={`flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto space-y-3.5 relative transition-all duration-300 ${pendingNewWord && !isAnswered ? 'flex flex-col justify-center' : ''
+          className={`flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto overscroll-y-contain tb-touch-scroll space-y-3.5 relative transition-all duration-300 ${pendingNewWord && !isAnswered ? 'flex flex-col justify-start' : ''
             } ${isAnswered && isCorrect ? 'ring-4 ring-success/50 rounded-2xl' : ''}`}
         >
           {isAnswered && isCorrect && !isArcadeJuicy && (

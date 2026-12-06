@@ -81,7 +81,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border flex flex-col overflow-hidden shadow-2xl"
+        className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-3xl border flex flex-col overflow-hidden shadow-2xl"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -116,7 +116,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
         </div>
 
         {/* Fixed Anchor 2: Center Stage */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 pb-safe space-y-2.5">
           {words.length === 0 ? (
             <div className="py-10 flex flex-col items-center text-center gap-3">
               <AmrGuide mood="study" isArabic={isArabic} size={96} />

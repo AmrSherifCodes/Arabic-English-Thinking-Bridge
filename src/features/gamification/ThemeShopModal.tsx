@@ -177,7 +177,7 @@ export function ThemeShopModal({
       onClick={onClose}
     >
       <div
-        className="tb-android-sheet w-full max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-4 border-t sm:border shadow-2xl"
+        className="tb-android-sheet w-full max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl p-5 pb-safe space-y-4 border-t sm:border shadow-2xl"
         style={{
           backgroundColor: 'var(--surface)',
           color: 'var(--ink)',

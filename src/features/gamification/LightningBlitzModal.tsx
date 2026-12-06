@@ -398,7 +398,7 @@ export function LightningBlitzModal({
       <div
         ref={frameRef}
         data-testid="lightning-blitz-modal"
-        className={`w-full h-full sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-3xl bg-[#0B1120] border-2 flex flex-col overflow-hidden relative shadow-2xl ${
+        className={`w-full h-full max-h-[100dvh] sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-3xl bg-[#0B1120] border-2 flex flex-col overflow-hidden relative shadow-2xl ${
           isGoldFever ? 'tb-fever-gold' : isFever ? 'tb-fever-cyan' : 'border-[#22D3EE]/40'
         }`}
       >
@@ -482,7 +482,7 @@ export function LightningBlitzModal({
 
         {/* Body */}
         {!finished ? (
-          <div className="flex-1 flex flex-col justify-between p-4 pb-safe gap-4 overflow-y-auto">
+          <div className="flex-1 min-h-0 flex flex-col justify-between p-4 pb-safe gap-4 overflow-y-auto overscroll-y-contain tb-touch-scroll">
             {/* Live Score + Multiplier Strip */}
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-2.5 rounded-2xl bg-[#131C31] border border-slate-700/50">
@@ -546,7 +546,7 @@ export function LightningBlitzModal({
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 pb-safe text-center space-y-5 overflow-y-auto">
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-start sm:justify-center p-6 pb-safe text-center space-y-5 overflow-y-auto overscroll-y-contain tb-touch-scroll">
             <AmrGuide mood={isNewBest ? 'cheer' : 'proud'} isArabic={isArabic} size={104} />
 
             {isNewBest && (

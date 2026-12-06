@@ -152,7 +152,7 @@ export const TravelSprintModal: React.FC<TravelSprintModalProps> = ({
         </div>
 
         {/* Days List */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2.5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 pb-safe space-y-2.5">
           {weekDays.map((d) => {
             const done = completedDays.includes(d.day);
             const isNext = d.day === nextDayNum;

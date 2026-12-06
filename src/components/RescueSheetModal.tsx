@@ -84,7 +84,7 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >

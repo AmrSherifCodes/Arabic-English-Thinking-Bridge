@@ -12,7 +12,6 @@ import {
   saveSelectedModules,
   type ModuleId,
 } from './modules';
-import { isChildProfile } from '../utils/ageProfile';
 
 export type AppTab = 'path' | 'arcade' | 'practice' | 'profile';
 
@@ -35,7 +34,6 @@ export type AppView =
   | { name: 'studio' }
   | { name: 'language-game' }
   | { name: 'story'; chapterId?: string }
-  | { name: 'zombie-story' }
   | { name: 'hacker-terminal' }
   | { name: 'exam' }
   | { name: 'dictionary' }
@@ -72,9 +70,9 @@ function pathForMainView(view: MainView): string {
   return id ? MODULE_META[id].path : '/';
 }
 
-/** Single entry rule: no saved modules → picker, 1 → straight into it, 2+ → minimal launcher. */
+/** Single entry rule: 0 or 1 module → straight into languages/selected module, 2+ → minimal launcher. */
 export function resolveEntryView(selected: readonly ModuleId[]): MainView {
-  if (selected.length === 0) return { name: 'picker' };
+  if (selected.length === 0) return { name: 'shell' };
   if (selected.length === 1) return viewForModule(selected[0]);
   return { name: 'launcher' };
 }
@@ -88,9 +86,6 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       const moduleId = moduleFromPath(path);
       if (moduleId) return viewForModule(moduleId);
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
-      if (path === '/zombie-story' || path === '/zombiestory' || path === '/last-crossing') {
-        return isChildProfile() ? { name: 'story' } : { name: 'zombie-story' };
-      }
       if (path === '/exam') return { name: 'exam' };
       if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
@@ -309,18 +304,6 @@ export function useAppNavigation() {
     setView({ name: 'story' });
   }, []);
 
-  const openZombieStory = useCallback(() => {
-    if (isChildProfile()) {
-      pushPath('/story');
-      setLaunchGateOpen(false);
-      setView({ name: 'story' });
-      return;
-    }
-    pushPath('/zombie-story');
-    setLaunchGateOpen(false);
-    setView({ name: 'zombie-story' });
-  }, []);
-
   const openExam = useCallback(() => {
     pushPath('/exam');
     setLaunchGateOpen(false);
@@ -350,7 +333,6 @@ export function useAppNavigation() {
     openScience,
     openPrivacyPage,
     openStory,
-    openZombieStory,
     openExam,
     /** Legacy alias: the old marketing landing is gone; "home" is the single entry. */
     openLanding: goEntry,

@@ -253,7 +253,7 @@ export function PlacementTestModal({
   return (
     <div
       data-testid="placement-test-modal"
-      className="fixed inset-0 z-[210] bg-[#0B1120] flex flex-col h-[100dvh] w-full overflow-hidden"
+      className="fixed inset-0 z-[210] bg-[#0B1120] flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-x-clip"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       {/* Fixed Anchor 1: Large High-Contrast Back Button + Clean Progress */}
@@ -305,9 +305,9 @@ export function PlacementTestModal({
       </header>
 
       {/* Fixed Anchor 2: Center Stage Focus Card */}
-      <main className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col justify-center">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain tb-touch-scroll px-4 py-4 flex flex-col justify-start">
         {!result && currentItem ? (
-          <div className="w-full max-w-lg mx-auto space-y-4">
+          <div className="w-full max-w-lg mx-auto my-auto space-y-4">
             {/* Single Clean Prompt Card + Giant Audio Button */}
             <div
               className="p-5 rounded-3xl border space-y-4 shadow-xl text-start"
@@ -384,7 +384,7 @@ export function PlacementTestModal({
           /* Transparent 1-Screen Placement Result Card */
           <div
             data-testid="placement-result-card"
-            className="w-full max-w-lg mx-auto p-5 sm:p-6 rounded-3xl border-2 border-[#10B981]/60 bg-[#131C31] shadow-2xl space-y-5 text-center tb-pop-bounce"
+            className="w-full max-w-lg mx-auto my-auto p-5 sm:p-6 rounded-3xl border-2 border-[#10B981]/60 bg-[#131C31] shadow-2xl space-y-5 text-center tb-pop-bounce"
           >
             <div className="flex justify-center">
               <AmrGuide mood="celebrate" isArabic={isArabic} size={110} />
@@ -412,8 +412,12 @@ export function PlacementTestModal({
             >
               <div className="flex items-center justify-between text-xs font-black text-[#CBD5E1]">
                 <span>{isArabic ? 'تحليل مهاراتك' : 'Your Skill Breakdown'}</span>
-                <span dir="ltr" className="text-[11px] font-bold text-[#10B981] tabular-nums">
-                  θ = {result.theta.toFixed(2)} · SE = {result.standardError.toFixed(2)}
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981]">
+                  {result.standardError <= 0.45
+                    ? (isArabic ? 'دقة التقييم: عالية' : 'Accuracy: High')
+                    : result.standardError <= 0.65
+                      ? (isArabic ? 'دقة التقييم: جيدة' : 'Accuracy: Good')
+                      : (isArabic ? 'دقة التقييم: مبدئية' : 'Accuracy: Initial')}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -481,7 +485,11 @@ export function PlacementTestModal({
       {/* Fixed Anchor 3: Single Giant Glowing Emerald 3D Thumb-Zone Primary Button */}
       <footer
         className="w-full border-t px-4 pt-3 pb-safe shrink-0"
-        style={{ backgroundColor: '#131C31', borderColor: 'rgba(148, 163, 184, 0.16)' }}
+        style={{
+          backgroundColor: '#131C31',
+          borderColor: 'rgba(148, 163, 184, 0.16)',
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+        }}
       >
         <div className="max-w-lg mx-auto">
           {!result ? (

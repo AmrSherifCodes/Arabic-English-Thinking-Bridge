@@ -125,12 +125,12 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
   return (
     <div
       data-testid="level-switcher-sheet"
-      className="fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="tb-modal-backdrop fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -140,21 +140,21 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
               {isArabic ? 'سُلّم الإتقان الكامل (من الصفر للاحتراف)' : '7-Tier Mastery Ladder (Pre-A0 → C1)'}
             </h2>
             <p className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? 'كل المستويات مفتوحة 100% مجاناً وبدون إنترنت' : 'All 7 CEFR tiers unlocked — 100% free & offline'}
+              {isArabic ? 'كل المستويات مفتوحة 100% مجاناً وبدون إنترنت' : 'All 7 levels unlocked — 100% free & offline'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0"
+            className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 pb-safe space-y-2">
           {CEFR_7_TIERS.map((lvl) => {
             const active =
               effectiveActive === lvl.stage ||
@@ -170,7 +170,7 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
                   onSelectLevel(lvl.id, lvl.stage, lvl.phaseId);
                   onClose();
                 }}
-                className="w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-start cursor-pointer transition active:scale-[0.99]"
+                className="w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-start cursor-pointer tb-pressable"
                 style={{
                   backgroundColor: active ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg)',
                   borderColor: active ? '#10B981' : lvl.accent ? `${lvl.accent}55` : 'var(--border)',

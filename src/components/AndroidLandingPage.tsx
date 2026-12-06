@@ -20,7 +20,7 @@ import './android-landing-page.css';
 
 const WEB_APP_URL = '/app';
 const GITHUB_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge';
-const APK_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk';
+const APK_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v16.0.0/ThinkingBridge-v16.0.0.apk';
 const X_URL = 'https://x.com/SciAmrSherif';
 
 const FEATURES = [
@@ -143,11 +143,11 @@ export function AndroidLandingPage() {
             <a
               className="android-btn android-btn-secondary"
               href={APK_URL}
-              download="ThinkingBridge-v14.1.0.apk"
+              download="ThinkingBridge-v16.0.0.apk"
               aria-label="تحميل تطبيق الأندرويد المباشر APK"
             >
               <Download size={18} aria-hidden="true" />
-              <span>تحميل تطبيق APK (v14.1.0 · Offline)</span>
+              <span>تحميل تطبيق APK (v16.0.0 · Offline)</span>
             </a>
           </div>
 

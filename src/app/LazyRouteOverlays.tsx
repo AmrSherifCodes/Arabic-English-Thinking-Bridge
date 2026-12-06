@@ -28,7 +28,6 @@ const ClarifyingCoachView = lazyWithRetry(() => import('../features/clarifying/C
 const LanguageGame = lazyWithRetry(() => import('../pages/LanguageGame').then((m) => ({ default: m.LanguageGame })));
 const HackerTerminal = lazyWithRetry(() => import('../components/story/HackerTerminal').then((m) => ({ default: m.HackerTerminal })));
 const StoryModeView = lazyWithRetry(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
-const ZombieStoryView = lazyWithRetry(() => import('../features/zombieStory/ZombieStoryView').then((m) => ({ default: m.ZombieStoryView })));
 const TeacherView = lazyWithRetry(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
 const ExamPage = lazyWithRetry(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
 const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
@@ -42,7 +41,6 @@ const BukhariExplorerView = lazyWithRetry(() => import('../features/hadith/Bukha
 const LiteracyHubView = lazyWithRetry(() => import('../features/literacy/LiteracyHubView').then((m) => ({ default: m.LiteracyHubView })));
 const SciencePlusView = lazyWithRetry(() => import('../features/science/SciencePlusView').then((m) => ({ default: m.SciencePlusView })));
 const PrivacyPolicyView = lazyWithRetry(() => import('../pages/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })));
-import { isChildProfile } from '../utils/ageProfile';
 
 /** Lightweight theme-aware inline skeleton — zero flash on lazy route transitions */
 export function InlineFallback() {
@@ -281,39 +279,6 @@ export function LazyRouteOverlays({
       )}
 
       {view.name === 'story' && (
-        <StoryModeView
-          targetLang={targetLang}
-          userCefrLevel={progression.currentLevelId || progression.currentStage || 'A0'}
-          isArabic={isArabic}
-          onBack={goHome}
-          onXpEarned={onScenarioXpEarned}
-          onToast={onToast}
-          onOpenZombieStory={() => {
-            if (progression.isUnder13 || isChildProfile()) {
-              setView({ name: 'story' });
-              return;
-            }
-            try {
-              if (typeof window !== 'undefined' && window.history) {
-                window.history.pushState({}, '', '/zombie-story');
-              }
-            } catch {}
-            setView({ name: 'zombie-story' });
-          }}
-        />
-      )}
-
-      {view.name === 'zombie-story' && !progression.isUnder13 && !isChildProfile() && (
-        <ZombieStoryView
-          targetLang={targetLang}
-          userCefrLevel={progression.currentLevelId || progression.currentStage || 'A1'}
-          isArabic={isArabic}
-          onBack={goHome}
-          onXpEarned={onScenarioXpEarned}
-        />
-      )}
-
-      {view.name === 'zombie-story' && (progression.isUnder13 || isChildProfile()) && (
         <StoryModeView
           targetLang={targetLang}
           userCefrLevel={progression.currentLevelId || progression.currentStage || 'A0'}

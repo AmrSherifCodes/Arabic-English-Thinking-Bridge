@@ -812,10 +812,10 @@ export function PathView({
       style={isShowingTimeline || isShowingCognitive ? undefined : { maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {/* Persistent Sub-Navigation Bar across Cognitive Path, A-Z Timeline, and CEFR Classic */}
+      {/* Persistent Sub-Navigation Bar across Cognitive Path, A-Z Timeline, and Classic Path */}
       <div
         data-testid="path-subnav-bar"
-        className="tb-card-elevated rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2"
+        className="tb-card-elevated rounded-3xl p-2.5 flex flex-wrap items-center justify-between gap-2"
       >
         <div className="flex items-center gap-1.5 flex-wrap">
           {isSupportedCognitiveLang(targetLang) && (
@@ -823,14 +823,14 @@ export function PathView({
               type="button"
               data-testid="subnav-cognitive-btn"
               onClick={() => setPathViewMode('cognitive')}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+              className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
               style={
                 isShowingCognitive
                   ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
                   : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
               }
             >
-              {isArabic ? 'المسار المعرفي (١–١٠)' : 'Cognitive Path (1-10)'}
+              {isArabic ? 'المسار المعرفي' : 'Cognitive Path'}
             </button>
           )}
           {onSelectCommsMission && (
@@ -838,7 +838,7 @@ export function PathView({
               type="button"
               data-testid="subnav-timeline-btn"
               onClick={() => setPathViewMode('timeline')}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+              className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
               style={
                 isShowingTimeline
                   ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
@@ -852,14 +852,14 @@ export function PathView({
             type="button"
             data-testid="subnav-classic-btn"
             onClick={() => setPathViewMode('classic')}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+            className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
             style={
               !isShowingCognitive && !isShowingTimeline
                 ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
                 : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
             }
           >
-            {isArabic ? 'خريطة CEFR' : 'CEFR Classic'}
+            {isArabic ? 'المسار المتدرج' : 'Classic Path'}
           </button>
         </div>
 
@@ -867,7 +867,7 @@ export function PathView({
           <button
             type="button"
             onClick={() => setPlacementOpen(true)}
-            className="min-h-[38px] px-3 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+            className="min-h-[48px] px-3 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
           >
             🎯 {isArabic ? 'تحديد المستوى' : 'Level Exam'}
@@ -875,7 +875,7 @@ export function PathView({
           <button
             type="button"
             onClick={() => setToolsDrawerOpen(true)}
-            className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
+            className="min-h-[48px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <Wrench size={14} />
@@ -884,18 +884,19 @@ export function PathView({
         </div>
       </div>
 
+      <div key={pathViewMode} className="tb-tab-panel">
       {isShowingCognitive ? (
         <div className="space-y-4">
-          <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
-
           <VerticalProgressionRoad
             lang={targetLang}
-            curriculum={cognitive.curriculum}
+            curriculum={cognitive.readyCurriculum}
             pathState={cognitive.pathState}
             activeLevelNumber={cognitive.activeLevelNumber}
             isArabic={isArabic}
             onLaunchLevel={(level, stage) => setActiveCognitiveLaunch({ level, stage })}
           />
+
+          <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
         </div>
       ) : isShowingTimeline && onSelectCommsMission ? (
         <CommsTimelineView
@@ -1459,6 +1460,7 @@ export function PathView({
       </section>
       </>
       )}
+      </div>
 
       {/* Practice & Tools Bottom Drawer — houses secondary modes without cluttering Home */}
       {toolsDrawerOpen && (
@@ -1467,11 +1469,11 @@ export function PathView({
           role="dialog"
           aria-modal="true"
           aria-label={isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
-          className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
+          className="tb-modal-backdrop fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
           onClick={() => setToolsDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
+            className="tb-android-sheet w-full max-w-md rounded-3xl border p-5 pb-safe space-y-3.5 shadow-2xl text-start"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1486,7 +1488,7 @@ export function PathView({
                 type="button"
                 onClick={() => setToolsDrawerOpen(false)}
                 aria-label={isArabic ? 'إغلاق' : 'Close'}
-                className="h-11 w-11 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-[0.98] transition"
+                className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer tb-pressable"
                 style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <X size={20} />

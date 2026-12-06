@@ -107,7 +107,7 @@ export function UserSetupModal({
       dir={isAr ? 'rtl' : 'ltr'}
     >
       <div
-        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-safe border shadow-2xl space-y-5 tb-pop-bounce"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-safe border shadow-2xl space-y-5 tb-pop-bounce"
         style={{
           backgroundColor: 'var(--surface)',
           color: 'var(--ink)',

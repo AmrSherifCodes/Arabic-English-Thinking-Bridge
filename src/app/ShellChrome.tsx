@@ -94,7 +94,7 @@ export function DesktopSidebar({
       <button
         type="button"
         onClick={onOpenWordBank}
-        className="p-4 rounded-3xl border flex items-center justify-between gap-3 text-start cursor-pointer transition hover:border-[#F59E0B]/60"
+        className="p-4 rounded-3xl border flex items-center justify-between gap-3 text-start cursor-pointer tb-pressable hover:border-[#F59E0B]/60"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -130,7 +130,7 @@ export function DesktopSidebar({
                 haptics.tap();
                 onSelectTab(id);
               }}
-              className="min-h-[48px] px-3 py-2 rounded-2xl flex items-center justify-center gap-2 text-xs font-black cursor-pointer transition"
+              className="min-h-[48px] px-3 py-2 rounded-2xl flex items-center justify-center gap-2 text-xs font-black cursor-pointer tb-pressable"
               style={
                 isSelected
                   ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
@@ -156,6 +156,8 @@ export function BottomTabDock({
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
 }) {
+  const activeIndex = Math.max(0, NAV_TABS.findIndex((t) => t.id === activeTab));
+
   return (
     <nav
       aria-label={isArabic ? 'التنقل الرئيسي' : 'Main Navigation'}
@@ -166,7 +168,21 @@ export function BottomTabDock({
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      <div className="max-w-[720px] mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
+      <div className="relative max-w-[720px] mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none rounded-2xl"
+          style={{
+            position: 'absolute',
+            top: '6px',
+            bottom: '6px',
+            insetInlineStart: '8px',
+            width: 'calc((100% - 28px) / 4)',
+            backgroundColor: 'var(--accent-soft)',
+            transform: `translate3d(calc(${(isArabic ? -1 : 1) * activeIndex} * (100% + 4px)), 0, 0)`,
+            transition: 'transform 200ms var(--ease-out)',
+          }}
+        />
         {NAV_TABS.map(({ id, ar, en, Icon }) => {
           const isSelected = activeTab === id;
           return (
@@ -178,12 +194,8 @@ export function BottomTabDock({
                 onSelectTab(id);
               }}
               aria-current={isSelected ? 'page' : undefined}
-              className="min-h-[48px] px-1 py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-black leading-tight text-center cursor-pointer transition"
-              style={
-                isSelected
-                  ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }
-                  : { color: 'var(--ink-muted)' }
-              }
+              className="relative z-10 min-h-[48px] px-1 py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-black leading-tight text-center cursor-pointer transition-[color,transform] duration-150 tb-pressable active:scale-[0.96]"
+              style={{ color: isSelected ? 'var(--accent)' : 'var(--ink-muted)' }}
             >
               <Icon size={18} className="shrink-0" />
               <span className="break-words">{isArabic ? ar : en}</span>
@@ -256,7 +268,7 @@ export function ArcadeTabView({
           <button
             type="button"
             onClick={onOpenPractice}
-            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer transition active:scale-95"
+            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
           >
             <span className="text-base block">⚔️</span>
@@ -265,7 +277,7 @@ export function ArcadeTabView({
           <button
             type="button"
             onClick={() => onSetView({ name: 'exam' })}
-            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer transition active:scale-95"
+            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span className="text-base block">🧭</span>
@@ -274,7 +286,7 @@ export function ArcadeTabView({
           <button
             type="button"
             onClick={() => onSetView({ name: 'story', chapterId: 'chapter-1-cairo-airport' })}
-            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer transition active:scale-95"
+            className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span className="text-base block">✈️</span>
@@ -283,7 +295,7 @@ export function ArcadeTabView({
           <button
             type="button"
             onClick={() => onSetView({ name: 'language-game' })}
-            className="min-h-[56px] p-3.5 rounded-2xl border text-start cursor-pointer transition active:scale-95"
+            className="min-h-[56px] p-3.5 rounded-2xl border text-start cursor-pointer tb-pressable"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <span className="text-base block">🕹️</span>

@@ -298,7 +298,7 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
         )}
 
         {/* BODY */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 pb-safe">
           {/* 1. Scenario List View (8 Famous Real-World Scenarios) */}
           {!activeScenario && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="travel-scenarios-grid">

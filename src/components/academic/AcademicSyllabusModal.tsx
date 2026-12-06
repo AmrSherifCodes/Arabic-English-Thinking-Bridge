@@ -29,7 +29,7 @@ export const AcademicSyllabusModal: React.FC<AcademicSyllabusModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="tb-android-sheet w-full sm:max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-4 shadow-2xl"
+        className="tb-android-sheet w-full sm:max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-4 shadow-2xl"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -38,7 +38,7 @@ export const AcademicSyllabusModal: React.FC<AcademicSyllabusModalProps> = ({
           <div className="flex items-center gap-2">
             <Award size={20} style={{ color: 'var(--gold)' }} />
             <h2 className="text-base sm:text-lg font-black">
-              {isArabic ? 'المنهج والاعتماد الأكاديمي — Thinking Bridge v14' : 'Academic Syllabus & Cognitive Methodology'}
+              {isArabic ? 'المنهج والاعتماد الأكاديمي — Thinking Bridge v16.0.0' : 'Academic Syllabus & Cognitive Methodology'}
             </h2>
           </div>
           <button

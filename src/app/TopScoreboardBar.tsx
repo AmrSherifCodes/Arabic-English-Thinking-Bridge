@@ -75,7 +75,7 @@ export function TopScoreboardBar({
               data-testid="workspace-switcher-pill"
               onClick={handleSwitchMode}
               aria-label={isArabic ? 'تغيير وضع التعلّم' : 'Switch Mode'}
-              className="min-h-[48px] h-12 px-3 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[48px] h-12 px-3 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -83,7 +83,7 @@ export function TopScoreboardBar({
               }}
             >
               <LayoutGrid size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
-              <span>{isArabic ? 'تغيير الوضع' : 'Switch Mode'}</span>
+              <span className="hidden min-[390px]:inline">{isArabic ? 'تغيير الوضع' : 'Switch Mode'}</span>
               <span
                 className="hidden sm:inline text-[11px] font-bold opacity-75"
                 style={{ color: 'var(--ink-muted)' }}
@@ -98,7 +98,7 @@ export function TopScoreboardBar({
             data-testid="hud-level-pill"
             onClick={onOpenLevelSwitcher}
             aria-label={isArabic ? 'تبديل اللغة والمستوى' : 'Switch Language & Level'}
-            className="min-h-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               color: 'var(--ink)',
@@ -119,7 +119,7 @@ export function TopScoreboardBar({
             data-testid="hud-coins-pill"
             onClick={onOpenShop}
             aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-            className="min-h-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -136,7 +136,7 @@ export function TopScoreboardBar({
             onClick={toggleLightDark}
             aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
             title={isArabic ? (isDark ? 'نهاري دافئ' : 'ليلي فاخر') : (isDark ? 'Warm Daylight' : 'Luxury Night')}
-            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -152,7 +152,7 @@ export function TopScoreboardBar({
             onClick={onOpenSettings ?? onOpenModePopover}
             aria-label={isArabic ? 'الإعدادات' : 'Settings'}
             title={isArabic ? 'الإعدادات' : 'Settings'}
-            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition active:scale-[0.98]"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',

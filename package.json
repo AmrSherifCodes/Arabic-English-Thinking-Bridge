@@ -2,7 +2,7 @@
   "name": "arabic-english-thinking-bridge",
   "private": true,
   "license": "MIT",
-  "version": "15.0.0",
+  "version": "16.0.0",
   "type": "module",
   "trustedDependencies": [
     "esbuild",
@@ -32,7 +32,7 @@
     "build:dictionary": "node build-dictionary-from-sources.js",
     "clean:dictionary": "node clean-dictionary.js",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "lint": "oxlint .",
     "e2e": "playwright test",
     "social:dry": "node scripts/social-autoposter.mjs --dry-run",
     "social:post": "node scripts/social-autoposter.mjs --live",
@@ -83,6 +83,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@playwright/test": "^1.64.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -97,7 +98,9 @@
     "dotenv": "^18.0.9",
     "drizzle-kit": "^0.31.11",
     "jsdom": "^31.0.0",
+    "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.3",
+    "tsrs": "^7.1.0-rc.1",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "vite-plugin-pwa": "^1.1.0",
