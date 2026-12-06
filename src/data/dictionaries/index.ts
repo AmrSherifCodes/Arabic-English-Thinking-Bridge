@@ -595,11 +595,48 @@ function entryMatchesSearch(entry: any, clean: string, sourceLang: string): bool
   );
 }
 
+const OBSCURE_GLOSS_RE =
+  /\b(?:oxymel|to meow|male given name|female given name|given name from|plural of|verbal noun of|active participle of|passive participle of|alternative form of|obsolete form of|archaic|syn\.\s+[A-Z])\b/i;
+
+function hasUnrenderableOrCorruptGlyphs(text: string): boolean {
+  if (!text) return false;
+  // Replacement char, C0/C1 control chars, Private Use Area, or lone surrogates
+  if (/[\uFFFD\u0000-\u001F\u007F-\u009F\uE000-\uF8FF]/.test(text)) return true;
+  return false;
+}
+
+function isAllowedEnArScript(text: string): boolean {
+  if (!text) return true;
+  // Allow Basic Latin, Latin-1/Extended-A/B, Arabic blocks, whitespace, common punctuation & digits
+  return /^[\u0020-\u024F\u0600-\u06FF\u0750-\u077F\u2000-\u206F\uFB50-\uFDFF\uFE70-\uFEFF\s]+$/.test(
+    text
+  );
+}
+
+function isCleanDictionaryEntry(entry: any, targetLang?: string): boolean {
+  const word = extractEntryWord(entry);
+  const translation = String(entry?.translation || entry?.englishTranslation || entry?.arabicTranslation || entry?.arabicWord || '').trim();
+  if (!word || !translation) return false;
+  if (hasUnrenderableOrCorruptGlyphs(word) || hasUnrenderableOrCorruptGlyphs(translation)) {
+    return false;
+  }
+  if (targetLang === 'en' || targetLang === 'ar' || targetLang === 'arz') {
+    if (!isAllowedEnArScript(word) || !isAllowedEnArScript(translation)) {
+      return false;
+    }
+    if (!entry?.isCore && OBSCURE_GLOSS_RE.test(translation)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function runScoredDictionarySearch(
   dict: DictWordEntry[],
   query: string,
   sourceLang: SourceLanguage,
-  limit?: number
+  limit?: number,
+  targetLang?: TargetLanguage
 ): DictWordEntry[] {
   if (!query || !query.trim() || !dict || dict.length === 0) return [];
   const clean = query.trim().toLowerCase();
@@ -608,6 +645,7 @@ function runScoredDictionarySearch(
   const scored: Array<{ entry: DictWordEntry; score: number }> = [];
   for (let i = 0; i < dict.length; i++) {
     const entry = dict[i];
+    if (!isCleanDictionaryEntry(entry, targetLang)) continue;
     if (!entryMatchesSearch(entry, clean, sourceLang)) continue;
     const score = scoreDictionaryMatch(
       extractEntryWord(entry),
@@ -615,6 +653,7 @@ function runScoredDictionarySearch(
       clean,
       entry
     );
+    if (score <= 0) continue;
     scored.push({ entry, score });
   }
 
@@ -630,7 +669,7 @@ export async function searchTargetDictionaryAsync(
   limit?: number
 ): Promise<DictWordEntry[]> {
   const dict = await getTargetDictionaryAsync(targetLang);
-  return runScoredDictionarySearch(dict, query, sourceLang, limit);
+  return runScoredDictionarySearch(dict, query, sourceLang, limit, targetLang);
 }
 
 export function searchTargetDictionary(
@@ -641,7 +680,7 @@ export function searchTargetDictionary(
 ): DictWordEntry[] {
   if (!query || !query.trim()) return [];
   const dict = getTargetDictionary(targetLang);
-  return runScoredDictionarySearch(dict, query, sourceLang, limit);
+  return runScoredDictionarySearch(dict, query, sourceLang, limit, targetLang);
 }
 
 export function lookupTargetTerm(

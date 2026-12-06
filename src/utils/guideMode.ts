@@ -173,6 +173,25 @@ export function setGuideMode(mode: GuideMode): GuidePreferences {
 }
 
 export function setLearnerTrack(track: LearnerTrack): GuidePreferences {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem('tb.preferences.v1');
+      const prefs = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      if (track === 'school_igcse') {
+        prefs.learnerTrack = 'thanawiya_igcse';
+        prefs.ageBand = '15-18';
+      } else if (track === 'uni_career') {
+        prefs.learnerTrack = 'uni_career';
+        prefs.ageBand = '18-30';
+      } else if (track === 'starter') {
+        prefs.learnerTrack = 'street_starter';
+        prefs.ageBand = '';
+      }
+      window.localStorage.setItem('tb.preferences.v1', JSON.stringify(prefs));
+    }
+  } catch {
+    // Ignore preference sync errors
+  }
   return saveGuidePreferences({ learnerTrack: track });
 }
 

@@ -133,7 +133,7 @@ export function LanguageSelectorModal({
               <Globe className="w-5 h-5" />
             </span>
             <div className="text-start min-w-0">
-              <h2 id="lang-modal-title" className="text-base sm:text-lg font-black text-[#F8FAFC]">
+              <h2 id="lang-modal-title" className="text-base sm:text-lg font-black" style={{ color: 'var(--ink)' }}>
                 {step === 1
                   ? isArabic
                     ? '١. اختر لغتك الأم'
@@ -142,7 +142,7 @@ export function LanguageSelectorModal({
                     ? '٢. اختر اللغة التي تريد تعلمها'
                     : '2. Choose the language you want to learn'}
               </h2>
-              <p className="text-xs text-[#CBD5E1] font-medium mt-0.5">
+              <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                 {step === 1
                   ? isArabic
                     ? 'ما هي لغتك الحالية التي تفكر بها تلقائياً؟'
@@ -171,7 +171,7 @@ export function LanguageSelectorModal({
               {CANONICAL_SOURCE_OPTIONS.map((langKey) => {
                 const meta = SOURCE_LANGUAGES[langKey];
                 if (!meta) return null;
-                const isSelected = selectedSource === langKey;
+                const isSelected = langKey === 'arz' ? isSourceArabic : selectedSource === langKey;
                 return (
                   <button
                     key={langKey}
@@ -192,10 +192,10 @@ export function LanguageSelectorModal({
                       <LanguageFlag code={langKey} size={28} />
                       {isSelected && <Check className="w-5 h-5 text-[#10B981] shrink-0" />}
                     </div>
-                    <span className="font-black text-[#F8FAFC] text-base block">
+                    <span className="font-black text-base block" style={{ color: 'var(--ink)' }}>
                       {langKey === 'arz' ? (isArabic ? 'العربية' : 'Arabic') : 'English'}
                     </span>
-                    <span className="text-xs text-[#CBD5E1] font-medium block mt-0.5">
+                    <span className="text-xs font-medium block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                       {langKey === 'arz'
                         ? isArabic ? 'العربية (اللغة الأم)' : 'Arabic (Native)'
                         : isArabic ? 'الإنجليزية (English)' : 'English (Native)'}
@@ -235,10 +235,10 @@ export function LanguageSelectorModal({
                       <LanguageFlag code={code} size={22} />
                       {isSelected && <Check className="w-4 h-4 text-[#10B981] shrink-0" />}
                     </div>
-                    <span className="font-black text-[#F8FAFC] text-xs sm:text-sm block w-full break-words">
+                    <span className="font-black text-xs sm:text-sm block w-full break-words" style={{ color: 'var(--ink)' }}>
                       {primaryLabel}
                     </span>
-                    <span className="text-[10px] text-[#CBD5E1] font-medium block w-full mt-0.5 break-words">
+                    <span className="text-[10px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
                       {secondaryLabel}
                     </span>
                     <span
@@ -274,12 +274,20 @@ export function LanguageSelectorModal({
               className="p-3 rounded-2xl border flex items-center justify-between gap-2 flex-wrap"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
             >
-              <div className="flex items-center gap-2 flex-wrap text-xs font-black text-[#F8FAFC]">
+              <div className="flex items-center gap-2 flex-wrap text-xs font-black" style={{ color: 'var(--ink)' }}>
                 <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                <span className="text-[#CBD5E1]">{isArabic ? 'المسار المحدد:' : 'Selected:'}</span>
-                <span>{selectedSource === 'arz' ? (isArabic ? 'العربية' : 'Arabic') : 'English'}</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'المسار المحدد:' : 'Selected:'}</span>
+                <span>
+                  {isSourceArabic
+                    ? isArabic
+                      ? 'العربية'
+                      : 'Arabic'
+                    : isArabic
+                      ? 'الإنجليزية'
+                      : 'English'}
+                </span>
                 <ArrowRight size={14} className={`text-[#F59E0B] shrink-0 ${isArabic ? 'rotate-180' : ''}`} />
-                <span className="text-[#10B981]">
+                <span style={{ color: 'var(--accent)' }}>
                   {isArabic ? TARGET_LANGUAGE_META[selectedTarget]?.nameAr : TARGET_LANGUAGE_META[selectedTarget]?.nameEn}
                 </span>
               </div>
@@ -291,7 +299,7 @@ export function LanguageSelectorModal({
                 <Share2 className="w-3.5 h-3.5" />
                 <span>{isArabic ? 'مشاركة' : 'Share'}</span>
               </button>
-              <p className="w-full text-[11px] text-[#CBD5E1] leading-snug">
+              <p className="w-full text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? activePairConfig.bridgeConceptAr : activePairConfig.bridgeConceptEn}
               </p>
             </div>
@@ -302,8 +310,8 @@ export function LanguageSelectorModal({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border text-[#F8FAFC] flex items-center justify-center gap-1.5 min-h-[46px] cursor-pointer shrink-0 whitespace-nowrap"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 min-h-[46px] cursor-pointer shrink-0 whitespace-nowrap"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <ArrowRight size={14} className={isArabic ? '' : 'rotate-180'} />
                 <span>{isArabic ? 'العودة للخطوة ١' : 'Back to Step 1'}</span>

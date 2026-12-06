@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import { DualSpeedAudio } from '../components/DualSpeedAudio';
 import { ArabicPhraseAssist } from '../components/ArabicPhraseAssist';
@@ -123,7 +124,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
           >
             {isArabic ? '→ رجوع' : '← Back'}
           </button>
-          <h2 className="text-base font-black text-[#F8FAFC] leading-snug break-words">
+          <h2 className="text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
             {isArabic ? '📖 القاموس الناطق' : 'Talking Dictionary'}
           </h2>
         </div>
@@ -135,7 +136,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
           className="p-4 rounded-3xl border space-y-3 shadow-xl"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <label className="text-xs font-bold text-[#CBD5E1] block">
+          <label className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>
             {isArabic
               ? `ابحث عن أي كلمة (${TARGET_LANGUAGE_META[targetLang as keyof typeof TARGET_LANGUAGE_META]?.nameAr || targetLang} أو عربي) بدون إنترنت:`
               : 'Search offline dictionary (instant, zero internet):'}
@@ -146,17 +147,18 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isArabic ? 'اكتب كلمة للبحث (مثل: hello, water, سلام)...' : 'Type to search...'}
-              className="w-full px-4 py-3 rounded-2xl border text-[#F8FAFC] placeholder:text-[#CBD5E1]/60 text-sm focus:outline-none focus:ring-2 focus:ring-[#22D3EE]"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+              className="w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#22D3EE]"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
-                className="absolute end-1 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center text-[#CBD5E1] hover:text-white text-sm cursor-pointer"
+                className="absolute end-1 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center cursor-pointer"
+                style={{ color: 'var(--ink-muted)' }}
               >
-                ✕
+                <X size={18} />
               </button>
             )}
           </div>
@@ -172,8 +174,11 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
             <div className="grid grid-cols-1 gap-3">
               {results.map((entry, idx) => {
                 const rawWord = (entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
-                const arMeaning = (entry.arabicWord || entry.translationAr || entry.translation || entry.englishTranslation || '').trim();
+                const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
                 const enMeaning = (entry.englishTranslation || entry.translation || entry.arabicWord || '').trim();
+                const arMeaning = isWordArabic
+                  ? (entry.arabicWord || entry.arabicTranslation || rawWord).trim()
+                  : (entry.arabicTranslation || entry.arabicWord || entry.translationAr || entry.translation || '').trim();
                 const translation = isArabic ? arMeaning : enMeaning;
                 const rawPhonetic = (entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
                 const wLower = rawWord.toLowerCase();
@@ -186,10 +191,19 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                   pLower !== `([${wLower}])`
                     ? rawPhonetic
                     : '';
-                const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
+                const queryLower = query.trim().toLowerCase();
+                const enSenses = enMeaning
+                  .split(/[;,]/)
+                  .map((s: string) => s.replace(/\([^)]*\)/g, '').replace(/^to\s+/i, '').trim())
+                  .filter(Boolean);
+                const matchingEnSense =
+                  enSenses.find((s: string) => s.toLowerCase() === queryLower) ||
+                  enSenses.find((s: string) => s.toLowerCase().includes(queryLower)) ||
+                  enSenses[0] ||
+                  rawWord;
                 const audioText =
                   targetLang === 'en' && isWordArabic && enMeaning
-                    ? enMeaning.split(/[;,()]/)[0].replace(/^to\s+/i, '').trim() || rawWord
+                    ? matchingEnSense
                     : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
                 const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
 
@@ -201,12 +215,12 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                   >
                     <div className="space-y-1 text-start min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-base text-[#22D3EE] font-sans" dir="ltr">
+                        <span className="font-black text-base font-sans" style={{ color: 'var(--fever)' }} dir="ltr">
                           {displayWord}
                         </span>
-                        {phonetic && <span className="text-xs text-[#FBBF24] font-medium">({phonetic})</span>}
+                        {phonetic && <span className="text-xs font-medium" style={{ color: 'var(--gold)' }}>({phonetic})</span>}
                       </div>
-                      <p className="text-sm text-[#F8FAFC] font-bold leading-relaxed">{translation}</p>
+                      <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>{translation}</p>
                       {!isArabic && translation && <ArabicPhraseAssist phrase={translation} compact />}
                     </div>
                     <div className="shrink-0">
@@ -235,7 +249,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                 className="p-4 rounded-3xl border space-y-3 text-start"
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
               >
-                <h3 className="text-xs font-black text-[#CBD5E1]">
+                <h3 className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
                   {isArabic ? '✨ تصنيفات سريعة للبدء' : '✨ Starter Categories'}
                 </h3>
                 <div className="flex flex-wrap gap-2">
@@ -244,8 +258,8 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                       key={cat.id}
                       type="button"
                       onClick={() => setQuery(cat.query)}
-                      className="min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs font-black text-[#F8FAFC] cursor-pointer transition active:scale-95 hover:border-[#10B981]"
-                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                      className="min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs font-black cursor-pointer transition active:scale-95 hover:border-[#10B981]"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                     >
                       {isArabic ? cat.ar : cat.en}
                     </button>
@@ -259,7 +273,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                   className="p-4 rounded-3xl border space-y-3 text-start"
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                 >
-                  <h3 className="text-xs font-black text-[#CBD5E1]">
+                  <h3 className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? '🕒 كلمات بحثت عنها مؤخراً' : '🕒 Recent Words'}
                   </h3>
                   <div className="flex flex-wrap gap-2">

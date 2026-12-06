@@ -73,6 +73,10 @@
     }
   </script>
 
+  <!-- Preload self-hosted Arabic UI fonts so root / renders with zero tofu boxes -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-arabic-arabic-400-5.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-arabic-arabic-700-11.woff2" crossorigin />
+
   <!-- Google Fonts for Arabic & English Typography (preloaded with display=swap to prevent FOIT) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -98,7 +102,7 @@
       -webkit-tap-highlight-color: transparent;
       background-color: #0B1120;
       color: #F8FAFC;
-      font-family: 'Readex Pro', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', 'Tahoma', 'Arial', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
   </style>
 </head>

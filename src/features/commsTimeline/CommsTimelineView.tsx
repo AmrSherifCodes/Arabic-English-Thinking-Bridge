@@ -158,7 +158,11 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 border border-emerald-400/40 text-emerald-300" dir="ltr">
                 A-Z
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 tabular-nums">
+              <span
+                dir="ltr"
+                style={{ unicodeBidi: 'isolate' }}
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 tabular-nums"
+              >
                 {summary.completedCount} / {summary.totalCount}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-800/80 border border-slate-500/30 text-slate-300">
@@ -352,7 +356,7 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
         aria-label={isArabic ? 'شريط التنقل A إلى Z' : 'A to Z Mission Jump Bar'}
         className="rounded-2xl p-2.5 bg-[#131C31] border border-slate-400/20"
       >
-        <div className="flex flex-wrap justify-center items-center gap-1.5">
+        <div dir="ltr" className="flex flex-wrap justify-center items-center gap-1.5">
           {COMMS_MISSIONS.map((mission) => {
             const status = getMissionStatus(mission, timeline, economy);
             const isCurrent = status === 'current';

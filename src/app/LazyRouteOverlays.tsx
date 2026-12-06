@@ -477,11 +477,13 @@ export function LazyRouteOverlays({
       )}
 
       {modals.wordBankOpen && (
-        <WordBankModal
-          isOpen={modals.wordBankOpen}
-          onClose={() => modals.setWordBankOpen(false)}
-          isArabic={isArabic}
-        />
+        <Suspense fallback={null}>
+          <WordBankModal
+            isOpen={modals.wordBankOpen}
+            onClose={() => modals.setWordBankOpen(false)}
+            isArabic={isArabic}
+          />
+        </Suspense>
       )}
 
       {modals.privacyOpen && (

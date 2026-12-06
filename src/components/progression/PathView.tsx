@@ -54,9 +54,12 @@ import {
   mapLessonsToCurriculumNodes,
 } from '../../engine/orAdaptiveEngine';
 import {
+  getLevelRecord,
   isSupportedCognitiveLang,
   useCognitivePath,
 } from '../../features/languages/engine/cognitiveEngine';
+import { recordGoalActivity } from '../../features/gamification/goalsEngine';
+import { calculatePlayerLevel, updateStreakAndShields } from '../../progression/engine';
 import type {
   CognitiveLevelDefinition,
   CognitiveStageKey,
@@ -116,6 +119,7 @@ interface PathViewProps {
   onToast?: (msg: string) => void;
   onOpenShop?: () => void;
   onSelectCommsMission?: (mission: CommsMission) => void;
+  resetSignal?: number;
 }
 
 type MapItem =
@@ -205,6 +209,7 @@ export function PathView({
   onToast,
   onOpenShop,
   onSelectCommsMission,
+  resetSignal = 0,
 }: PathViewProps) {
   const trackMeta = getLearnerTrackMeta(learnerTrack);
   const trackLabel = isArabic
@@ -221,6 +226,13 @@ export function PathView({
   useEffect(() => {
     setPathViewMode(isSupportedCognitiveLang(targetLang) ? 'cognitive' : 'classic');
   }, [targetLang]);
+  useEffect(() => {
+    if (resetSignal > 0) {
+      setPathViewMode(isSupportedCognitiveLang(targetLang) ? 'cognitive' : 'classic');
+      setToolsDrawerOpen(false);
+      setPlacementOpen(false);
+    }
+  }, [resetSignal, targetLang]);
   const cognitive = useCognitivePath(targetLang);
   const [activeCognitiveLaunch, setActiveCognitiveLaunch] = useState<{
     level: CognitiveLevelDefinition;
@@ -800,60 +812,80 @@ export function PathView({
       style={isShowingTimeline || isShowingCognitive ? undefined : { maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
+      {/* Persistent Sub-Navigation Bar across Cognitive Path, A-Z Timeline, and CEFR Classic */}
+      <div
+        data-testid="path-subnav-bar"
+        className="tb-card-elevated rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {isSupportedCognitiveLang(targetLang) && (
+            <button
+              type="button"
+              data-testid="subnav-cognitive-btn"
+              onClick={() => setPathViewMode('cognitive')}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+              style={
+                isShowingCognitive
+                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+              }
+            >
+              {isArabic ? 'المسار المعرفي (١–١٠)' : 'Cognitive Path (1-10)'}
+            </button>
+          )}
+          {onSelectCommsMission && (
+            <button
+              type="button"
+              data-testid="subnav-timeline-btn"
+              onClick={() => setPathViewMode('timeline')}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+              style={
+                isShowingTimeline
+                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+              }
+            >
+              {isArabic ? 'مسار A–Z' : 'A–Z Missions'}
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="subnav-classic-btn"
+            onClick={() => setPathViewMode('classic')}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+            style={
+              !isShowingCognitive && !isShowingTimeline
+                ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+            }
+          >
+            {isArabic ? 'خريطة CEFR' : 'CEFR Classic'}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPlacementOpen(true)}
+            className="min-h-[38px] px-3 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+          >
+            🎯 {isArabic ? 'تحديد المستوى' : 'Level Exam'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setToolsDrawerOpen(true)}
+            className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+          >
+            <Wrench size={14} />
+            <span>{isArabic ? 'الأدوات' : 'Tools'}</span>
+          </button>
+        </div>
+      </div>
+
       {isShowingCognitive ? (
         <div className="space-y-4">
-          {/* Quick Mode Switcher + Language/Tools Bar */}
-          <div
-            className="tb-card-elevated rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2"
-          >
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span
-                className="px-3 py-1.5 rounded-xl text-xs font-black"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-              >
-                {isArabic ? 'المسار المعرفي (١–١٠)' : 'Cognitive Path (1-10)'}
-              </span>
-              {onSelectCommsMission && (
-                <button
-                  type="button"
-                  onClick={() => setPathViewMode('timeline')}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  {isArabic ? 'مسار A–Z' : 'A–Z Missions'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setPathViewMode('classic')}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                {isArabic ? 'خريطة CEFR' : 'CEFR Classic'}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPlacementOpen(true)}
-                className="min-h-[38px] px-3 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-                style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
-              >
-                🎯 {isArabic ? 'تحديد المستوى' : 'Level Exam'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setToolsDrawerOpen(true)}
-                className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                <Wrench size={14} />
-                <span>{isArabic ? 'الأدوات' : 'Tools'}</span>
-              </button>
-            </div>
-          </div>
-
           <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
 
           <VerticalProgressionRoad
@@ -878,39 +910,6 @@ export function PathView({
         />
       ) : (
       <>
-      {(onSelectCommsMission || isSupportedCognitiveLang(targetLang)) && (
-        <div
-          className="rounded-2xl p-3 border flex flex-wrap items-center justify-between gap-2"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)' }}
-        >
-          <span className="text-xs font-bold" style={{ color: 'var(--ink)' }}>
-            {isArabic ? 'مسار الدروس الكلاسيكي (CEFR)' : 'Classic CEFR Lessons Path'}
-          </span>
-          <div className="flex items-center gap-1.5">
-            {isSupportedCognitiveLang(targetLang) && (
-              <button
-                type="button"
-                onClick={() => setPathViewMode('cognitive')}
-                className="px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-              >
-                {isArabic ? '← المسار المعرفي ١–١٠' : '← Cognitive Path'}
-              </button>
-            )}
-            {onSelectCommsMission && (
-              <button
-                type="button"
-                data-testid="back-to-timeline-btn"
-                onClick={() => setPathViewMode('timeline')}
-                className="px-3 py-1.5 rounded-xl border font-black text-xs cursor-pointer"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                {isArabic ? 'مسار A–Z' : 'A–Z Timeline'}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       {/* Unified Story World District Mission Card (Standard/Pro — Simple Mode stays calm above) */}
       <section
         data-testid="story-world-mission-card"
@@ -1685,18 +1684,48 @@ export function PathView({
           }
           isArabic={isArabic}
           onStageCompleted={(stageKey) => {
+            const prevRec = getLevelRecord(cognitive.pathState, targetLang, activeCognitiveLaunch.level.id);
+            const isReplayStage = prevRec.completedStages.includes(stageKey);
             cognitive.completeStage(activeCognitiveLaunch.level.id, stageKey);
+            const stageXp = isReplayStage ? 5 : 15;
+            recordGoalActivity('language', 1, { pointsPerUnit: isReplayStage ? 5 : 10 });
+            onUpdateState?.((prev) => {
+              const withStreak = updateStreakAndShields(prev);
+              const nextXp = (withStreak.xp || 0) + stageXp;
+              return {
+                ...withStreak,
+                xp: nextXp,
+                weeklyXp: (withStreak.weeklyXp || 0) + stageXp,
+                overallLevel: Math.max(withStreak.overallLevel || 1, calculatePlayerLevel(nextXp)),
+                streak: Math.max(1, withStreak.streak || 0),
+              };
+            });
           }}
           onLevelPassed={({ starsEarned, xpEarned, coinsEarned }) => {
-            onUpdateState?.((prev) => ({
-              ...prev,
-              xp: (prev.xp || 0) + xpEarned,
-              weeklyXp: (prev.weeklyXp || 0) + xpEarned,
-            }));
+            const prevRec = getLevelRecord(cognitive.pathState, targetLang, activeCognitiveLaunch.level.id);
+            const isReplayLevel = prevRec.stars >= 1;
+            const completedLevelId = activeCognitiveLaunch.level.id;
+            const nextUnlockedLevel = Math.min(10, activeCognitiveLaunch.level.levelNumber + 1);
+            onUpdateState?.((prev) => {
+              const withStreak = updateStreakAndShields(prev);
+              const nextXp = (withStreak.xp || 0) + xpEarned;
+              return {
+                ...withStreak,
+                xp: nextXp,
+                weeklyXp: (withStreak.weeklyXp || 0) + xpEarned,
+                overallLevel: Math.max(withStreak.overallLevel || 1, calculatePlayerLevel(nextXp), nextUnlockedLevel),
+                streak: Math.max(1, withStreak.streak || 0),
+                completedLessonIds: Array.from(new Set([...(withStreak.completedLessonIds || []), completedLevelId])),
+              };
+            });
             onToast?.(
-              isArabic
-                ? `⭐ ${'★'.repeat(starsEarned)} · +${xpEarned} نقطة · +${coinsEarned} 🪙`
-                : `⭐ ${starsEarned} Stars · +${xpEarned} XP · +${coinsEarned} 🪙`
+              isReplayLevel
+                ? isArabic
+                  ? `🔁 مراجعة ممتعة! ⭐ ${'★'.repeat(starsEarned)} · +${xpEarned} نقطة`
+                  : `🔁 Practice replay! ⭐ ${starsEarned} Stars · +${xpEarned} XP`
+                : isArabic
+                  ? `⭐ ${'★'.repeat(starsEarned)} · +${xpEarned} نقطة · +${coinsEarned} 🪙`
+                  : `⭐ ${starsEarned} Stars · +${xpEarned} XP · +${coinsEarned} 🪙`
             );
           }}
           onAdvanceNextLevel={() => {

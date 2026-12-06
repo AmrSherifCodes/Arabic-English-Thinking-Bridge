@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2 } from 'lucide-react';
+import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2, X } from 'lucide-react';
 import { TabTutorialModal } from '../../components/TabTutorialModal';
 import { CATEGORY_LABELS, CATEGORY_LABELS_AR, PreferenceCategory } from './settingsSchema';
 import { usePreferences } from './usePreferences';
@@ -24,6 +24,7 @@ import {
   type ArabicVoiceId,
 } from '../../utils/speechEngine';
 import { unlockAudio } from '../../utils/audio';
+import { useGuidePreferences, type LearnerTrack as GuideLearnerTrack } from '../../utils/guideMode';
 import type { HighSchoolTrack } from './usePreferences';
 import './preferences.css';
 
@@ -62,7 +63,42 @@ export function PreferencesView({
   const [supportOpen, setSupportOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { values, set, schema } = usePreferences();
+  const { learnerTrack: guideLearnerTrack, setLearnerTrack: setGuideLearnerTrack } = useGuidePreferences();
   const isArabic = propIsArabic ?? (profile?.language !== 'english');
+
+  const isSourceArabic = sourceLang === 'ar' || sourceLang === 'arz';
+  const sourceFlag = SOURCE_LANGUAGES[sourceLang]?.flag || (isSourceArabic ? '🇪🇬' : '🇬🇧');
+  const sourceLabel = isSourceArabic
+    ? isArabic
+      ? 'العربية'
+      : 'Arabic'
+    : isArabic
+      ? 'الإنجليزية'
+      : 'English';
+  const targetMeta = TARGET_LANGUAGE_META[targetLang];
+  const targetFlag = targetMeta?.flag || '🇬🇧';
+  const targetLabel = targetMeta
+    ? isArabic
+      ? targetMeta.nameAr
+      : targetMeta.nameEn
+    : targetLang.toUpperCase();
+
+  // Map guideMode learnerTrack to AgeTrackSlider defaults when user hasn't set an explicit ageBand
+  const syncedSliderTrack =
+    values.ageBand
+      ? ((values.learnerTrack as any) || 'street_starter')
+      : guideLearnerTrack === 'school_igcse'
+        ? 'thanawiya_igcse'
+        : guideLearnerTrack === 'uni_career'
+          ? 'uni_career'
+          : 'street_starter';
+  const syncedAgeBand =
+    (values.ageBand as any) ||
+    (guideLearnerTrack === 'school_igcse'
+      ? '15-18'
+      : guideLearnerTrack === 'uni_career'
+        ? '18-30'
+        : null);
 
   const { themeId, selectTheme } = useThemeStore();
   const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
@@ -348,15 +384,11 @@ export function PreferencesView({
         <div className="pref-header__title-group">
           <h1 className="pref-header__title">{isArabic ? 'إعدادات التجربة والتفكير' : 'Preferences'}</h1>
           <span className="pref-header__badge inline-flex items-center gap-1.5">
-            <span>{(SOURCE_LANGUAGES[sourceLang]?.flag || (sourceLang.startsWith('ar') ? '🇪🇬' : '🇬🇧'))}</span>
+            <span>{sourceFlag} {sourceLabel}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={isArabic ? 'rotate-180 shrink-0' : 'shrink-0'}>
               <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
             </svg>
-            <span>
-              {TARGET_LANGUAGE_META[targetLang]
-                ? `${TARGET_LANGUAGE_META[targetLang].flag} ${TARGET_LANGUAGE_META[targetLang].nameNative}`
-                : targetLang.toUpperCase()}
-            </span>
+            <span>{targetFlag} {targetLabel}</span>
           </span>
         </div>
 
@@ -410,7 +442,7 @@ export function PreferencesView({
               className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
               style={{ color: 'var(--ink-muted)' }}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
         )}
@@ -444,12 +476,12 @@ export function PreferencesView({
               <span className="text-[10px] font-black uppercase tracking-wider text-success block">
                 {isArabic ? 'مسار التفكير النشط' : 'Active Thinking Bridge'}
               </span>
-              <h3 className="text-sm font-black text-text mt-0.5 inline-flex items-center gap-1.5" dir="ltr">
-                <span>{sourceLang.toUpperCase()}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+              <h3 className="text-sm font-black text-text mt-0.5 inline-flex items-center gap-1.5">
+                <span>{sourceFlag} {sourceLabel}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={isArabic ? 'rotate-180 shrink-0' : 'shrink-0'}>
                   <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
                 </svg>
-                <span>{targetLang.toUpperCase()}</span>
+                <span>{targetFlag} {targetLabel}</span>
               </h3>
             </div>
             <button
@@ -469,11 +501,18 @@ export function PreferencesView({
           </h2>
           <div className="pref-section__fields">
             <AgeTrackSlider
-              value={(values.learnerTrack as any) || 'street_starter'}
-              ageBand={(values.ageBand as any) || null}
+              value={syncedSliderTrack}
+              ageBand={syncedAgeBand}
               onChange={(track, band) => {
                 set('learnerTrack', track);
-                if (band) set('ageBand', band);
+                set('ageBand', band ?? '');
+                const mappedGuideTrack: GuideLearnerTrack =
+                  track === 'thanawiya_igcse' || track === 'prep_stage'
+                    ? 'school_igcse'
+                    : track === 'uni_career'
+                      ? 'uni_career'
+                      : 'starter';
+                setGuideLearnerTrack(mappedGuideTrack);
               }}
               isArabic={isArabic}
             />

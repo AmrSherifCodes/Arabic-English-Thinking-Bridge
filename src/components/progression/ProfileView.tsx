@@ -806,7 +806,7 @@ export function ProfileView({
                     }
                   : {
                       backgroundColor: 'var(--bg)',
-                      color: '#F8FAFC',
+                      color: 'var(--ink)',
                       borderColor: 'var(--border)',
                     }
               }
@@ -820,7 +820,7 @@ export function ProfileView({
 
       {/* Consolidated Single UI Complexity Mode Selector (بسيط / عادي / متقدم) */}
       <div className="space-y-1.5 pt-1">
-        <span className="text-[11px] font-bold block text-[#CBD5E1]">
+        <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
           {isArabic ? 'وضع الواجهة (بسيط / عادي / متقدم):' : 'UI Complexity Mode:'}
         </span>
         <div className="grid grid-cols-3 gap-2">
@@ -843,8 +843,8 @@ export function ProfileView({
                 className="h-11 px-2 rounded-xl text-xs font-black border cursor-pointer transition whitespace-nowrap"
                 style={
                   active
-                    ? { backgroundColor: '#22D3EE', color: '#0B1120', borderColor: '#22D3EE' }
-                    : { backgroundColor: 'var(--bg)', color: '#F8FAFC', borderColor: 'var(--border)' }
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                    : { backgroundColor: 'var(--bg)', color: 'var(--ink)', borderColor: 'var(--border)' }
                 }
               >
                 {isArabic ? modeOpt.ar : modeOpt.en}
@@ -1023,20 +1023,23 @@ export function ProfileView({
           )}
         </div>
 
-        {/* 100% Free V10 Status Strip (Zero Paywalls) */}
+        {/* 100% Free Forever Status Strip (Zero Paywalls) */}
         <div
           className="p-3.5 rounded-2xl border flex items-center justify-between gap-3 flex-wrap"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'rgba(16, 185, 129, 0.35)' }}
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl border shrink-0 bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40">
+            <div
+              className="p-2 rounded-xl border shrink-0"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }}
+            >
               <Crown size={16} />
             </div>
             <div className="min-w-0">
-              <span className="text-xs font-black text-[#F8FAFC] block">
-                {isArabic ? 'جسر التفكير V10 · مجاني 100% للأبد' : 'Thinking Bridge V10 · 100% Free Forever'}
+              <span className="text-xs font-black block" style={{ color: 'var(--ink)' }}>
+                {isArabic ? 'جسر التفكير · مجاني 100% للأبد' : 'Thinking Bridge · 100% Free Forever'}
               </span>
-              <p className="text-xs leading-snug text-[#CBD5E1]">
+              <p className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? 'كل الدروس، الأركيد، وبنك الكلمات مفتوحة بالكامل بدون اشتراكات أو إعلانات.'
                   : 'All lessons, arcade modes, and Word Bank unlocked with zero ads or paywalls.'}

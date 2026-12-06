@@ -67,7 +67,7 @@ import type { CommsMission } from './features/commsTimeline/types';
 
 // Focused workspace entry & switcher — tiny, zero module code pulled upfront.
 import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
-import { useAppNavigation, moduleForView } from './app/useAppNavigation';
+import { useAppNavigation, moduleForView, type AppTab } from './app/useAppNavigation';
 import { ModuleLauncher } from './app/ModuleEntry';
 import { FocusPickerModal } from './app/FocusPickerModal';
 import {
@@ -193,6 +193,14 @@ export default function App() {
   });
   const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(false);
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
+  const [pathResetSignal, setPathResetSignal] = useState(0);
+
+  const handleSelectTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    if (tab === 'path') {
+      setPathResetSignal((n) => n + 1);
+    }
+  };
 
   const handleSelectWorkspace = (workspace: WorkspaceId) => {
     pickWorkspace(workspace);
@@ -618,7 +626,7 @@ export default function App() {
                 progression={progression}
                 wordBankCount={wordBankCount}
                 activeTab={activeTab}
-                onSelectTab={setActiveTab}
+                onSelectTab={handleSelectTab}
                 onOpenWordBank={() => modals.setWordBankOpen(true)}
                 onOpenShop={() => modals.setShopOpen(true)}
               />
@@ -630,6 +638,7 @@ export default function App() {
                     targetLang={targetLang}
                     learnerTrack={learnerTrack}
                     guideMode={guideMode}
+                    resetSignal={pathResetSignal}
                     onSelectLesson={setActiveLessonNode}
                     onSelectUnitCheckpoint={() => { }}
                     onUpdateState={updateProgression}
@@ -752,7 +761,7 @@ export default function App() {
             </div>
           </main>
 
-          {!isSimpleMode && <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={setActiveTab} />}
+          {!isSimpleMode && <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={handleSelectTab} />}
         </div>
         </Suspense>
       )}
@@ -1004,7 +1013,7 @@ export default function App() {
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
               aria-label={isArabic ? 'إغلاق' : 'Close'}
             >
-              ✕
+              <X size={18} />
             </button>
           </div>
         </div>

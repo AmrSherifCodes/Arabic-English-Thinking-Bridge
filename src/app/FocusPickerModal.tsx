@@ -74,9 +74,10 @@ export function FocusPickerModal({
       aria-modal="true"
       aria-labelledby="focus-picker-title"
       data-testid="focus-picker-modal"
-      className="fixed inset-0 z-[180] flex items-end sm:items-center justify-center sm:p-5"
+      className={`fixed inset-0 z-[180] flex items-end sm:items-center justify-center sm:p-5 ${isArabic ? 'font-arabic' : ''}`}
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
+      style={{ fontFamily: 'var(--font)' }}
     >
       <div
         aria-hidden="true"

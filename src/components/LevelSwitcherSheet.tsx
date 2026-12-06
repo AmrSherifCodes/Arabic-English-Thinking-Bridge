@@ -125,21 +125,21 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
   return (
     <div
       data-testid="level-switcher-sheet"
-      className="fixed inset-0 z-[75] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
       onClick={onClose}
     >
       <div
         className="w-full sm:max-w-md max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
           <div>
-            <h2 className="text-base font-black text-[#F8FAFC]">
+            <h2 className="text-base font-black" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'سُلّم الإتقان الكامل (من الصفر للاحتراف)' : '7-Tier Mastery Ladder (Pre-A0 → C1)'}
             </h2>
-            <p className="text-[11px] font-bold text-[#CBD5E1]">
+            <p className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'كل المستويات مفتوحة 100% مجاناً وبدون إنترنت' : 'All 7 CEFR tiers unlocked — 100% free & offline'}
             </p>
           </div>
@@ -147,8 +147,8 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center text-[#CBD5E1] cursor-pointer shrink-0"
-            style={{ backgroundColor: 'var(--surface-2)' }}
+            className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }}
           >
             <X size={20} />
           </button>
@@ -178,7 +178,7 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-black text-[#F8FAFC]">
+                    <span className="text-sm font-black" style={{ color: 'var(--ink)' }}>
                       {isArabic ? lvl.titleAr : lvl.titleEn}
                     </span>
                     {lvl.isBoss ? (
@@ -193,7 +193,7 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <div className="text-xs text-[#CBD5E1] leading-snug">
+                  <div className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? lvl.descAr : lvl.descEn}
                   </div>
                 </div>
@@ -221,8 +221,8 @@ export const LevelSwitcherSheet: React.FC<LevelSwitcherSheetProps> = ({
               onClose();
               onOpenLanguageSelector();
             }}
-            className="min-h-[48px] px-3.5 py-2.5 rounded-2xl border font-black text-xs text-[#F8FAFC] flex items-center justify-center gap-2 cursor-pointer"
-            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            className="min-h-[48px] px-3.5 py-2.5 rounded-2xl border font-black text-xs flex items-center justify-center gap-2 cursor-pointer"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <Globe size={16} className="text-[#22D3EE]" />
             <span>{isArabic ? 'تغيير اللغة' : 'Change Language'}</span>

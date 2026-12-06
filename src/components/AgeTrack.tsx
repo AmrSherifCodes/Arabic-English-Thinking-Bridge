@@ -97,7 +97,17 @@ const STOPS = [
 ];
 
 export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrack }: AgeTrackSliderProps) {
-  const currentIndex = STOPS.find(s => s.ageBand === ageBand)?.index || 3;
+  const indexFromTrack =
+    value === 'kg_primary'
+      ? 1
+      : value === 'prep_stage'
+        ? 2
+        : value === 'thanawiya_igcse'
+          ? 3
+          : value === 'uni_career'
+            ? 4
+            : 1;
+  const currentIndex = STOPS.find(s => s.ageBand === ageBand)?.index || indexFromTrack;
   const [sliderValue, setSliderValue] = useState<number>(currentIndex);
   const [subTrack, setSubTrack] = useState<'thanawiya_amma' | 'igcse_gcse' | 'american_diploma' | undefined>(examSubTrack || undefined);
 
@@ -108,8 +118,10 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
         setSliderValue(stop.index);
         applyAgePreset(stop.presetKey);
       }
+    } else {
+      setSliderValue(indexFromTrack);
     }
-  }, [ageBand]);
+  }, [ageBand, indexFromTrack]);
 
   const selectedStop = STOPS[Math.max(0, Math.min(STOPS.length - 1, (sliderValue || 3) - 1))] || STOPS[2];
 

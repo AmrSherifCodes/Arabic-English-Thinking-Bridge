@@ -9,6 +9,7 @@ import { FeatureUnlockModal } from './FeatureUnlockModal';
 import { TargetLanguage } from '../../types';
 import { useUiMode } from '../../utils/uiMode';
 import { useEntitlement } from '../../hooks/useEntitlement';
+import { isSupportedCognitiveLang, useCognitivePath } from '../../features/languages/engine/cognitiveEngine';
 
 const LazyProArcadeView = lazy(() =>
   import('../../features/gamification/ProArcadeView').then((m) => ({ default: m.ProArcadeView }))
@@ -70,6 +71,7 @@ export function PracticeHubView({
   const [selectedLockedFeature, setSelectedLockedFeature] = useState<FeatureUnlockDefinition | null>(null);
   const [proArcadeOpen, setProArcadeOpen] = useState(false);
   const [uiMode, setUiMode] = useUiMode();
+  const cognitive = useCognitivePath(targetLang);
 
   if (proArcadeOpen) {
     return (
@@ -181,7 +183,9 @@ export function PracticeHubView({
 
   const courseStructure = buildCourseStructure(targetLang);
   const currentStageIndex = courseStructure.findIndex((s) => s.stage === state.currentStage);
-  const currentLevelNumber = Math.min(10, Math.max(1, state?.overallLevel ?? ((currentStageIndex >= 0 ? currentStageIndex : 0) + 1)));
+  const currentLevelNumber = isSupportedCognitiveLang(targetLang)
+    ? Math.min(10, Math.max(1, cognitive.activeLevelNumber))
+    : Math.min(10, Math.max(1, state?.overallLevel ?? ((currentStageIndex >= 0 ? currentStageIndex : 0) + 1)));
   const currentStageNode = courseStructure[currentStageIndex >= 0 ? currentStageIndex : 0];
 
   const handleFeatureClick = (_featureId: string, openCallback?: () => void) => {
@@ -392,38 +396,21 @@ export function PracticeHubView({
         <span className="text-3xl shrink-0 group-hover:scale-110 transition-transform">🎮</span>
       </button>
 
-      {/* Story Engine & Hacker Terminal Quick Launch */}
+      {/* Story Engine Quick Launch */}
       <div className="flex gap-4">
         {/* Story Engine */}
         <button
           type="button"
           onClick={() => handleFeatureClick('story', onOpenStory)}
-          className="flex-1 rounded-3xl p-4 flex flex-col items-center justify-center gap-2 transition-all shadow-md relative bg-gradient-to-br from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/30 active:scale-95 cursor-pointer"
+          className="w-full rounded-3xl p-4 flex items-center justify-center gap-3 transition-all shadow-md relative bg-gradient-to-br from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/30 active:scale-95 cursor-pointer"
         >
           <span className="text-3xl filter drop-shadow-md">📖</span>
-          <div className="text-center">
+          <div className="text-start">
             <span className="font-bold text-sm block" style={{ color: 'var(--gold)' }}>
               {isArabic ? 'القصة التفاعلية' : 'Story Engine'}
             </span>
             <span className="text-[10px] font-semibold block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? 'مفتوح 100%' : '100% Unlocked'}
-            </span>
-          </div>
-        </button>
-
-        {/* Hacker Terminal */}
-        <button
-          type="button"
-          onClick={() => handleFeatureClick('hacker_terminal', onOpenHackerTerminal)}
-          className="flex-1 rounded-3xl p-4 flex flex-col items-center justify-center gap-2 transition-all shadow-md relative bg-gradient-to-br from-green-500/20 to-emerald-500/20 hover:from-green-500/30 hover:to-emerald-500/30 border border-green-500/30 active:scale-95 cursor-pointer"
-        >
-          <span className="text-3xl filter drop-shadow-md">💻</span>
-          <div className="text-center">
-            <span className="font-bold text-sm block" style={{ color: 'var(--accent)' }}>
-              {isArabic ? 'الطرفية (Pyodide)' : 'Hacker Terminal'}
-            </span>
-            <span className="text-[10px] font-semibold block mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? 'مفتوح 100%' : '100% Unlocked'}
+              {isArabic ? 'مفتوح 100% · مغامرات تفاعلية بالإنجليزية' : '100% Unlocked · Interactive English Story'}
             </span>
           </div>
         </button>

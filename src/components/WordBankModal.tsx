@@ -75,13 +75,14 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      data-testid="word-bank-modal"
+      className="fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
       onClick={onClose}
     >
       <div
         className="w-full sm:max-w-lg max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border flex flex-col overflow-hidden shadow-2xl"
-        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Fixed Anchor 1: Large High-Contrast Back Button */}
@@ -93,7 +94,8 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'رجوع' : 'Back'}
-            className="min-h-[52px] px-4 rounded-2xl border-2 border-slate-500/40 bg-[#1B2742] text-[#F8FAFC] font-black text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+            className="min-h-[52px] px-4 rounded-2xl border-2 font-black text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             {isArabic ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
             <span>{isArabic ? 'رجوع' : 'Back'}</span>
@@ -101,10 +103,10 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <BookmarkCheck size={20} className="text-[#F59E0B] shrink-0" />
             <div className="min-w-0 text-start">
-              <h2 className="text-base font-black text-[#F8FAFC] truncate">
+              <h2 className="text-base font-black truncate" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'بنك الكلمات' : 'Word Bank'}
               </h2>
-              <p className="text-xs font-medium text-[#CBD5E1]">
+              <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? `${words.length} كلمة محفوظة · اضغط للاستماع`
                   : `${words.length} collected words · tap to hear`}
@@ -118,10 +120,10 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
           {words.length === 0 ? (
             <div className="py-10 flex flex-col items-center text-center gap-3">
               <AmrGuide mood="study" isArabic={isArabic} size={96} />
-              <p className="text-sm font-black text-[#F8FAFC]">
+              <p className="text-sm font-black" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'بنك الكلمات لسه فاضي!' : 'Your Word Bank is empty!'}
               </p>
-              <p className="text-xs text-[#CBD5E1] max-w-xs">
+              <p className="text-xs max-w-xs" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
                   ? 'ابدأ أول درس وكل كلمة جديدة هتتضاف هنا تلقائياً بصوتها العادي والبطيء.'
                   : 'Start your first lesson and every new word you unlock will appear here automatically.'}
@@ -139,7 +141,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                 >
                   <div className="min-w-0 text-start">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span dir="ltr" className="text-base font-black text-[#F8FAFC]">
+                      <span dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
                         {item.word}
                       </span>
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#10B981]">

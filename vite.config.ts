@@ -86,6 +86,8 @@ export default defineConfig(async ({ command, mode }) => {
                 'maskable-icon-512x512.png',
                 'fonts/amiri-quran-arabic-400.woff2',
                 'fonts/amiri-quran-latin-400.woff2',
+                'fonts/ibm-plex-sans-arabic-arabic-400-5.woff2',
+                'fonts/ibm-plex-sans-arabic-arabic-700-11.woff2',
               ]);
               const coreAssetRe = /^assets\/(index|react-vendor|rolldown-runtime|icons-vendor)-.*\.(js|css)$/;
               const manifest = entries.filter((entry) => {
