@@ -644,7 +644,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         setPlacedChipIndices((prev) => prev.filter((_, i) => i !== pos));
                         setCoachHint(null);
                       }}
-                      className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile tb-tile-in"
+                      className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile tb-tile-snap"
                       style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                     >
                       {shuffledChips[chipIdx]}
@@ -979,8 +979,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             )}
 
             {bossStep === 'summary' && bossResult && (
-              <div className="tb-card-elevated rounded-3xl p-6 text-center space-y-5">
-                <div className="flex items-center justify-center gap-2 py-2">
+              <div className="relative tb-card-elevated tb-celebrate-pop rounded-3xl p-6 text-center space-y-5 overflow-hidden">
+                {bossResult.passed && (
+                  <span
+                    aria-hidden="true"
+                    className="tb-celebrate-ring pointer-events-none absolute inset-4 rounded-3xl border-2"
+                    style={{ borderColor: 'var(--gold)' }}
+                  />
+                )}
+                <div className="relative flex items-center justify-center gap-2 py-2">
                   {[1, 2, 3].map((slot) => {
                     const earned = bossResult.starsEarned >= slot;
                     return (

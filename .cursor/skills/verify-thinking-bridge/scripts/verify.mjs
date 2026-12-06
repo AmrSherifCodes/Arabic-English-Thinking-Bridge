@@ -381,6 +381,40 @@ async function runViewportChecks(browser, baseUrl, outDir, viewportSpec, ignoreH
       screenshot: langShot,
     });
 
+    // 2c. Unified Duolingo-style timeline (lessons + practice + boss + preset sizing + beacon)
+    const timelineEl = page.locator('[data-testid="unified-timeline"]');
+    const timelineVisible = await timelineEl.isVisible();
+    const timelinePreset = await timelineEl.getAttribute('data-ui-preset');
+    const beaconVisible = await page.locator('[data-testid="you-are-here-beacon"]').isVisible();
+    const practiceNodeCount = await page.locator('[data-testid^="timeline-node-practice-"]').count();
+    const bossNodeCount = await page.locator('[data-testid^="timeline-node-boss-"]').count();
+    const practiceVisible = practiceNodeCount > 0
+      ? await page.locator('[data-testid^="timeline-node-practice-"]').first().isVisible()
+      : false;
+    const bossVisible = bossNodeCount > 0
+      ? await page.locator('[data-testid^="timeline-node-boss-"]').first().isVisible()
+      : false;
+
+    record(
+      'unified_timeline_and_motion',
+      timelineVisible &&
+        timelinePreset === 'beginner_big' &&
+        beaconVisible &&
+        practiceVisible &&
+        bossVisible &&
+        scrollPassed,
+      {
+        timelineVisible,
+        timelinePreset,
+        beaconVisible,
+        practiceNodeCount,
+        bossNodeCount,
+        practiceVisible,
+        bossVisible,
+        scrollPassed,
+      }
+    );
+
     // 3. Placement Test result screen + zero clipped bottom button
     await page.locator('[data-testid="hud-level-pill"]').click();
     const levelSheet = page.locator('[data-testid="level-switcher-sheet"]');

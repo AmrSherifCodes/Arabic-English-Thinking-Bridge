@@ -871,7 +871,7 @@ export function ProfileView({
                 data-testid={`profile-preset-${presetOpt.id}`}
                 onClick={() => {
                   setUiPreset(presetOpt.id);
-                  setUiMode(presetOpt.id === 'beginner_big' ? 'simple' : presetOpt.id === 'pro_compact' ? 'pro' : 'standard');
+                  setUiMode(presetOpt.id === 'pro_compact' ? 'pro' : 'standard');
                   onToast?.(isArabic ? `✅ تم تفعيل: ${presetOpt.ar}` : `✅ Preset: ${presetOpt.en}`);
                 }}
                 className="min-h-[48px] px-2 rounded-xl text-xs font-black border cursor-pointer transition whitespace-nowrap"

@@ -33,7 +33,7 @@ const PlacementTestModal = lazy(() =>
 import { CapstoneRunnerModal } from './CapstoneRunnerModal';
 import { NameForge } from '../NameForge';
 import { AmrGuide } from '../AmrGuide';
-import { useUiMode } from '../../utils/uiMode';
+import { useUiMode, useUiPreset } from '../../utils/uiMode';
 import { GuideMode, LearnerTrack, getLearnerTrackMeta } from '../../utils/guideMode';
 import { ChestTier, StarRating, useEconomy } from '../../features/gamification/economy';
 import { ChestModal } from '../../features/gamification/ChestModal';
@@ -190,8 +190,12 @@ export function PathView({
   targetLang,
   onSelectLesson,
   onUpdateState,
+  onOpenVoice,
+  onOpenFlashcards,
+  onOpenPronunciation,
   onOpenStory,
   onOpenTeacherMode,
+  onOpenExam,
   onOpenWordBank,
   onOpenModeSettings,
   onOpenPreferences,
@@ -218,6 +222,8 @@ export function PathView({
       : trackMeta.labelEg
     : trackMeta.labelEn;
   const [uiMode, setUiMode] = useUiMode();
+  const [uiPreset] = useUiPreset();
+  const classicNodePx = uiPreset === 'beginner_big' ? 76 : uiPreset === 'pro_compact' ? 58 : 66;
   const { economy } = useEconomy();
   const { timeline } = useCommsTimeline();
   const [pathViewMode, setPathViewMode] = useState<'cognitive' | 'timeline' | 'classic'>(() =>
@@ -823,6 +829,15 @@ export function PathView({
             activeLevelNumber={cognitive.activeLevelNumber}
             isArabic={isArabic}
             onLaunchLevel={(level, stage) => setActiveCognitiveLaunch({ level, stage })}
+            onOpenFlashcards={onOpenFlashcards ? () => onOpenFlashcards() : undefined}
+            onOpenWordBank={onOpenWordBank}
+            onOpenPronunciation={onOpenPronunciation}
+            onOpenVoice={onOpenVoice}
+            onOpenStory={onOpenStory}
+            onOpenLightningBlitz={onOpenLightningBlitz}
+            onOpenTravelSprint={onOpenTravelSprint}
+            onOpenExam={onOpenExam}
+            onToast={onToast}
           />
 
           <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
@@ -1323,15 +1338,19 @@ export function PathView({
                 {/* 0-3 Star Arc */}
                 <StarArc stars={displayStars} />
 
-                {/* Circular Level Node Button (min 64x64 touch target, overflow: visible) */}
+                {/* Circular Level Node Button (min 48px touch target, preset-aware, overflow: visible) */}
                 <button
                   type="button"
                   onClick={() => onSelectLesson({ ...item.lesson, isBossGate: item.isBoss })}
                   aria-label={`${isArabic ? 'المرحلة' : 'Level'} ${item.index}: ${isArabic ? item.lesson.titleAr : item.lesson.titleEn
                     }`}
-                  className={`relative min-h-[64px] min-w-[64px] w-[66px] h-[66px] rounded-full border-[3px] flex flex-col items-center justify-center font-black cursor-pointer transition active:scale-95 ${isActive ? 'tb-active-node-glow animate-anticipate' : ''
+                  className={`relative rounded-full border-[3px] flex flex-col items-center justify-center font-black cursor-pointer tb-node-press ${isActive ? 'tb-active-node-glow animate-anticipate' : ''
                     }`}
                   style={{
+                    width: `${classicNodePx}px`,
+                    height: `${classicNodePx}px`,
+                    minWidth: '48px',
+                    minHeight: '48px',
                     overflow: 'visible',
                     backgroundColor: isActive
                       ? 'var(--accent)'
@@ -1357,7 +1376,7 @@ export function PathView({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="tb-active-node-pulse absolute -inset-2 rounded-full border-2 pointer-events-none"
+                      className="tb-beacon-ring absolute -inset-2 rounded-full border-2 pointer-events-none"
                       style={{ borderColor: 'var(--accent)' }}
                     />
                   )}

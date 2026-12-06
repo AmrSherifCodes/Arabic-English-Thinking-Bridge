@@ -259,13 +259,12 @@ body::before {
 .tb-btn-3d {
   border-bottom-width: 4px;
   box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.24);
-  transition: transform 130ms var(--ease-out), box-shadow 130ms var(--ease-out), filter 140ms ease;
+  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
   will-change: transform;
 }
 
 .tb-btn-3d:active:not(:disabled) {
-  transform: translateY(2px) scale(0.97);
-  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.2);
+  transform: translate3d(0, 2px, 0) scale(0.97);
 }
 
 /* Tactile 3D Button Physics (compositor-only, zero layout shift) */
@@ -273,13 +272,12 @@ body::before {
   border-bottom-width: 4px;
   border-bottom-style: solid;
   box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.24);
-  transition: transform 130ms var(--ease-out), box-shadow 130ms var(--ease-out), filter 140ms ease;
+  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
   will-change: transform;
 }
 
 .tb-tactile-btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.97);
-  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.2);
+  transform: translate3d(0, 2px, 0) scale(0.97);
 }
 
 .tb-tactile-btn:disabled {
@@ -371,19 +369,26 @@ body::before {
   .tb-tactile-btn,
   .tb-btn-3d,
   .tb-pressable,
+  .tb-node-press,
   .tb-word-tile {
     transition: none !important;
   }
   .tb-tactile-btn:active:not(:disabled),
   .tb-btn-3d:active:not(:disabled),
   .tb-pressable:active:not(:disabled),
-  .tb-word-tile:active:not(:disabled) {
+  .tb-node-press:active:not(:disabled),
+  .tb-word-tile:active:not(:disabled),
+  .tb-flip-card:active:not(:disabled) {
     transform: none !important;
   }
   .tb-xp-float,
   .tb-android-sheet,
   .tb-tab-panel,
-  .tb-tile-in,
+  .tb-tile-snap,
+  .tb-beacon-ring,
+  .tb-beacon-float,
+  .tb-celebrate-pop,
+  .tb-celebrate-ring,
   .tb-modal-backdrop {
     animation: none !important;
   }
@@ -421,12 +426,12 @@ body::before {
   color: var(--ink);
 }
 
-/* Handcrafted V16 Micro-Interactions & Card Polish */
+/* Handcrafted V16/V17 GPU-Composited Micro-Interactions & Card Polish */
 .tb-card-elevated {
   background-color: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.35);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
 }
 
 html.light .tb-card-elevated {
@@ -434,17 +439,120 @@ html.light .tb-card-elevated {
 }
 
 .tb-pressable {
-  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
 }
 
 .tb-pressable:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tb-pressable:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: translate3d(0, -1px, 0);
   }
+}
+
+.tb-node-press {
+  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+  will-change: transform;
+}
+
+.tb-node-press:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0) scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tb-node-press:hover:not(:disabled) {
+    transform: translate3d(0, -2px, 0) scale(1.03);
+  }
+}
+
+.tb-timeline-scroll {
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+
+@keyframes tb-beacon-ring-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.tb-beacon-ring {
+  animation: tb-beacon-ring-pulse 2.2s var(--ease-out) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes tb-beacon-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.tb-beacon-float {
+  animation: tb-beacon-float 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes tb-tile-snap {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translate3d(0, 4px, 0);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translate3d(0, -1px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.tb-tile-snap {
+  animation: tb-tile-snap 170ms var(--ease-out) both;
+}
+
+@keyframes tb-celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translate3d(0, 8px, 0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02) translate3d(0, -2px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.tb-celebrate-pop {
+  animation: tb-celebrate-pop 260ms var(--ease-out) both;
+}
+
+@keyframes tb-celebrate-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+.tb-celebrate-ring {
+  animation: tb-celebrate-ring 520ms var(--ease-out) both;
 }
 
 /* Tab & stage panel cross-entry (compositor-only, zero layout shift) */
@@ -471,12 +579,20 @@ html.light .tb-card-elevated {
 .tb-flip-card {
   display: grid;
   transform-style: preserve-3d;
-  transition: transform 280ms var(--ease-out);
+  transition: transform 260ms var(--ease-out);
   will-change: transform;
+}
+
+.tb-flip-card[data-flipped="false"]:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .tb-flip-card[data-flipped="true"] {
   transform: rotateY(180deg);
+}
+
+.tb-flip-card[data-flipped="true"]:active:not(:disabled) {
+  transform: rotateY(180deg) scale(0.985);
 }
 
 .tb-flip-face {
@@ -491,7 +607,7 @@ html.light .tb-card-elevated {
 
 /* Word Tile Tap & Placement Physics */
 .tb-word-tile {
-  transition: transform 130ms var(--ease-out), background-color 130ms ease, border-color 130ms ease, opacity 130ms ease;
+  transition: transform 130ms var(--ease-out), opacity 130ms var(--ease-out);
   will-change: transform;
 }
 
@@ -501,23 +617,8 @@ html.light .tb-card-elevated {
 
 @media (hover: hover) and (pointer: fine) {
   .tb-word-tile:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: translate3d(0, -1px, 0);
   }
-}
-
-@keyframes tb-tile-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92) translate3d(0, 4px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-}
-
-.tb-tile-in {
-  animation: tb-tile-in 160ms var(--ease-out) both;
 }
 
 @keyframes tb-star-pop {
@@ -574,29 +675,35 @@ html.light .tb-card-elevated {
 
 @keyframes tb-fever-cyan-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.72), 0 0 26px rgba(34, 211, 238, 0.32);
+    opacity: 0.92;
+    transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.95), 0 0 38px rgba(34, 211, 238, 0.55);
+    opacity: 1;
+    transform: scale(1.015);
   }
 }
 
 @keyframes tb-fever-gold-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.8), 0 0 28px rgba(245, 158, 11, 0.36);
+    opacity: 0.92;
+    transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(251, 191, 36, 1), 0 0 42px rgba(245, 158, 11, 0.62);
+    opacity: 1;
+    transform: scale(1.015);
   }
 }
 
 .tb-fever-cyan {
   border-color: rgba(34, 211, 238, 0.85) !important;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.55);
   animation: tb-fever-cyan-pulse 1.8s ease-in-out infinite;
 }
 
 .tb-fever-gold {
   border-color: rgba(251, 191, 36, 0.92) !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.65);
   animation: tb-fever-gold-pulse 1.5s ease-in-out infinite;
 }
 
@@ -681,11 +788,6 @@ html[dir='rtl'] body { line-height: 1.8; }
   100% { transform: scale(1); }
 }
 
-@keyframes tb-node-ring {
-  0%, 100% { transform: scale(1); opacity: 0.75; }
-  50% { transform: scale(1.16); opacity: 0.25; }
-}
-
 .tb-chest-shaking {
   animation: tb-chest-shake 0.42s ease-in-out;
 }
@@ -698,22 +800,19 @@ html[dir='rtl'] body { line-height: 1.8; }
   box-shadow: 0 0 0 6px var(--accent-soft), 0 8px 24px rgba(16, 185, 129, 0.34);
 }
 
-.tb-active-node-pulse {
-  animation: tb-node-ring 2.2s ease-in-out infinite;
-}
-
-/* Anticipatory Breathing Pulse (Kids & Elderly Zero-Guessing Guide) */
+/* Anticipatory Breathing Pulse (GPU-composited opacity only so button hit-target stays 100% stable) */
 @keyframes anticipatePulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.58), 0 0 20px rgba(16, 185, 129, 0.28);
+    opacity: 0.9;
   }
   50% {
-    box-shadow: 0 0 0 11px rgba(16, 185, 129, 0), 0 0 30px rgba(16, 185, 129, 0.52);
+    opacity: 1;
   }
 }
 
 .animate-anticipate {
   animation: anticipatePulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

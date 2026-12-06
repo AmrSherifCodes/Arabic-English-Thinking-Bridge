@@ -922,7 +922,7 @@ export default function App() {
           setPair(res.sourceLang, res.targetLang);
           setGuideMode(res.guideMode);
           setUiPreset(res.uiPreset);
-          setUiMode(res.uiPreset === 'beginner_big' ? 'simple' : res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
+          setUiMode(res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
           saveProfile({
             goal: profile?.goal ?? 'general',
             language: res.guideMode === 'english_guided' ? 'english' : 'arabic',
