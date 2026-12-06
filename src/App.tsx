@@ -978,7 +978,10 @@ export default function App() {
           />
         </Suspense>
       )}
-      <UpdateAvailableBanner isArabic={isArabic} />
+      <UpdateAvailableBanner
+        isArabic={isArabic}
+        suppressed={view.name === 'picker' || modals.launchGateOpen}
+      />
       <AchievementToast isArabic={isArabic} />
 
       {toastMsg && (

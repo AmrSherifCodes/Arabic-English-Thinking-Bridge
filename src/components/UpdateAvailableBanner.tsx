@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Download, Sparkles, X } from 'lucide-react';
 import {
   applyAppUpdate,
@@ -9,27 +10,37 @@ import {
   dismissUpdateVersion,
   type RemoteVersionManifest,
 } from '../utils/appUpdater';
-import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
+import { DISTRIBUTION_CHANNEL } from '../utils/distribution';
 
 export interface UpdateAvailableBannerProps {
   isArabic?: boolean;
+  suppressed?: boolean;
   manifestOverride?: RemoteVersionManifest | null;
 }
 
 /**
  * Calm, non-intrusive Arabic-first update banner.
- * Checks tb-eg.vercel.app/version.json once every 6 hours silently on launch.
+ * Checks tb-eg.vercel.app/version.json once every 6 hours silently on launch
+ * for native Capacitor direct APK builds only.
  */
 export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
   isArabic = true,
+  suppressed = false,
   manifestOverride,
 }) => {
+  const isNativeDirectApk =
+    DISTRIBUTION_CHANNEL === 'direct' &&
+    Capacitor.isNativePlatform() &&
+    Capacitor.getPlatform() === 'android';
+
   const [manifest, setManifest] = useState<RemoteVersionManifest | null>(
     manifestOverride ?? null
   );
   const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
+    if (!isNativeDirectApk) return;
+
     if (manifestOverride !== undefined) {
       setManifest(manifestOverride);
       return;
@@ -48,13 +59,11 @@ export const UpdateAvailableBanner: React.FC<UpdateAvailableBannerProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [manifestOverride]);
+  }, [isNativeDirectApk, manifestOverride]);
 
-  if (IS_PLAY_STORE_BUILD) {
+  if (!isNativeDirectApk || suppressed || !manifest) {
     return null;
   }
-
-  if (!manifest) return null;
 
   const handleDismiss = () => {
     dismissUpdateVersion(manifest.versionCode);
