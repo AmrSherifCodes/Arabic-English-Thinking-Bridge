@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { ProgressionState } from '../../progression/types';
 import { UserProfile } from '../../types';
-import { Shield, Download, Upload, Trash2, Settings, Brain, KeyRound, Crown, Gauge, Palette, Cloud, RefreshCw, Copy, Check, Bug, Send, Globe } from 'lucide-react';
+import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench } from 'lucide-react';
 import { buildDiagnosticPayload, loadErrorLog, sendApprovedErrorReport } from '../../utils/errorLogger';
 import { GlobalTutorBrain } from '../../utils/OnlineLearningEngine';
-import { useUiMode } from '../../utils/uiMode';
+import { useUiMode, useUiPreset, type UiPreset } from '../../utils/uiMode';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import type { CommsMission } from '../../features/commsTimeline/types';
 import {
   GuideMode,
   LearnerTrack,
@@ -19,6 +21,10 @@ import { AVATAR_FRAME_MAP, EconomyState, loadEconomyState, saveEconomyState, use
 import { loadUserProgress, saveUserProgress } from '../../utils/storage';
 import { AcademicSyllabusModal } from '../academic/AcademicSyllabusModal';
 import { StudentProgressReportModal } from '../academic/StudentProgressReportModal';
+
+const CommsTimelineView = lazyWithRetry(() =>
+  import('../../features/commsTimeline/CommsTimelineView').then((m) => ({ default: m.CommsTimelineView }))
+);
 
 const categoryLabelsAr: Record<string, string> = {
   copula: 'الرابط الخفي (is / am / are)',
@@ -193,6 +199,18 @@ interface ProfileViewProps {
   onOpenPreferences?: () => void;
   onResetProgress?: () => void;
   onOpenPrivacy?: () => void;
+  onOpenLightningBlitz?: () => void;
+  onOpenStory?: () => void;
+  onOpenExam?: () => void;
+  onOpenLanguageGame?: () => void;
+  onOpenWordBank?: () => void;
+  onOpenDictionary?: () => void;
+  onOpenLiveTranslator?: () => void;
+  onOpenTravelSprint?: () => void;
+  onOpenVoice?: () => void;
+  onOpenFlashcards?: () => void;
+  onOpenPlacementTest?: () => void;
+  onSelectCommsMission?: (mission: CommsMission) => void;
   onToast?: (message: string) => void;
   isArabic?: boolean;
 }
@@ -208,10 +226,24 @@ export function ProfileView({
   onExportData,
   onDeleteData,
   onOpenPrivacyPolicy,
+  onOpenLightningBlitz,
+  onOpenStory,
+  onOpenExam,
+  onOpenLanguageGame,
+  onOpenWordBank,
+  onOpenDictionary,
+  onOpenLiveTranslator,
+  onOpenTravelSprint,
+  onOpenVoice,
+  onOpenFlashcards,
+  onOpenPlacementTest,
+  onSelectCommsMission,
   onToast,
   isArabic = true,
 }: ProfileViewProps) {
   const [uiMode, setUiMode] = useUiMode();
+  const [uiPreset, setUiPreset] = useUiPreset();
+  const [extraHubTab, setExtraHubTab] = useState<'challenges' | 'az' | 'tools'>('challenges');
   const {
     guideMode,
     learnerTrack,
@@ -818,36 +850,38 @@ export function ProfileView({
         })}
       </div>
 
-      {/* Consolidated Single UI Complexity Mode Selector (بسيط / عادي / متقدم) */}
+      {/* Tailored UI Preset Selector (beginner_big / standard / pro_compact) */}
       <div className="space-y-1.5 pt-1">
         <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic ? 'وضع الواجهة (بسيط / عادي / متقدم):' : 'UI Complexity Mode:'}
+          {isArabic ? 'حجم وكثافة الشاشة:' : 'Screen Layout Preset:'}
         </span>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
-              { id: 'simple', ar: 'بسيط', en: 'Easy' },
-              { id: 'standard', ar: 'عادي', en: 'Standard' },
-              { id: 'pro', ar: 'متقدم', en: 'Pro' },
+              { id: 'beginner_big' as UiPreset, ar: 'كبير وواضح', en: 'Big & Clear' },
+              { id: 'standard' as UiPreset, ar: 'متوازن', en: 'Standard' },
+              { id: 'pro_compact' as UiPreset, ar: 'مضغوط سريع', en: 'Pro Compact' },
             ] as const
-          ).map((modeOpt) => {
-            const active = uiMode === modeOpt.id;
+          ).map((presetOpt) => {
+            const active = uiPreset === presetOpt.id;
             return (
               <button
-                key={modeOpt.id}
+                key={presetOpt.id}
                 type="button"
+                data-testid={`profile-preset-${presetOpt.id}`}
                 onClick={() => {
-                  setUiMode(modeOpt.id);
-                  onToast?.(isArabic ? `✅ تم تفعيل الوضع: ${modeOpt.ar}` : `✅ UI Mode: ${modeOpt.en}`);
+                  setUiPreset(presetOpt.id);
+                  setUiMode(presetOpt.id === 'beginner_big' ? 'simple' : presetOpt.id === 'pro_compact' ? 'pro' : 'standard');
+                  onToast?.(isArabic ? `✅ تم تفعيل: ${presetOpt.ar}` : `✅ Preset: ${presetOpt.en}`);
                 }}
-                className="h-11 px-2 rounded-xl text-xs font-black border cursor-pointer transition whitespace-nowrap"
+                className="min-h-[48px] px-2 rounded-xl text-xs font-black border cursor-pointer transition whitespace-nowrap"
                 style={
                   active
                     ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
                     : { backgroundColor: 'var(--bg)', color: 'var(--ink)', borderColor: 'var(--border)' }
                 }
               >
-                {isArabic ? modeOpt.ar : modeOpt.en}
+                {isArabic ? presetOpt.ar : presetOpt.en}
               </button>
             );
           })}
@@ -909,6 +943,205 @@ export function ProfileView({
     </div>
   );
 
+  const extraHubCard = (
+    <section
+      data-testid="profile-extra-hub"
+      className="tb-card-surface p-4 sm:p-5 rounded-3xl border space-y-3.5 text-start"
+      style={{
+        backgroundColor: 'var(--surface)',
+        borderColor: 'var(--border)',
+        color: 'var(--ink)',
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+            {isArabic ? 'التحديات والمسارات والأدوات' : 'Challenges, A–Z & Tools'}
+          </h4>
+          <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+            {isArabic ? 'كل الميزات الإضافية مرتبة في مكان واحد بدون زحام.' : 'All extra practice modes neatly tucked in one place.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5">
+        {(
+          [
+            { id: 'challenges' as const, ar: 'التحديات', en: 'Challenges', Icon: Gamepad2 },
+            { id: 'az' as const, ar: 'مسار A–Z', en: 'A–Z Path', Icon: Compass },
+            { id: 'tools' as const, ar: 'الأدوات', en: 'Tools', Icon: Wrench },
+          ] as const
+        ).map(({ id, ar, en, Icon }) => {
+          const active = extraHubTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              data-testid={`profile-hub-tab-${id}`}
+              onClick={() => setExtraHubTab(id)}
+              className="min-h-[48px] px-2 py-2 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+              style={
+                active
+                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                  : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
+              }
+            >
+              <Icon size={14} className="shrink-0" />
+              <span className="truncate">{isArabic ? ar : en}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {extraHubTab === 'challenges' && (
+        <div data-testid="profile-section-challenges" className="grid grid-cols-2 gap-2.5">
+          {onOpenLightningBlitz && (
+            <button
+              type="button"
+              onClick={onOpenLightningBlitz}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">⚡</span>
+              <span className="text-xs font-black block">{isArabic ? 'تحدي الـ 60 ثانية' : '60s Blitz'}</span>
+            </button>
+          )}
+          {(onOpenPlacementTest || onOpenExam) && (
+            <button
+              type="button"
+              onClick={() => (onOpenPlacementTest ? onOpenPlacementTest() : onOpenExam?.())}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🎯</span>
+              <span className="text-xs font-black block">{isArabic ? 'تحديد المستوى' : 'Level Check'}</span>
+            </button>
+          )}
+          {onOpenStory && (
+            <button
+              type="button"
+              onClick={onOpenStory}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">✈️</span>
+              <span className="text-xs font-black block">{isArabic ? 'القصة التفاعلية' : 'Interactive Story'}</span>
+            </button>
+          )}
+          {onOpenLanguageGame && (
+            <button
+              type="button"
+              onClick={onOpenLanguageGame}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🕹️</span>
+              <span className="text-xs font-black block">{isArabic ? 'لعبة الجسر السريعة' : 'Bridge Speed Game'}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {extraHubTab === 'az' && (
+        <div data-testid="profile-section-az" className="space-y-3">
+          {onSelectCommsMission ? (
+            <Suspense
+              fallback={
+                <div className="p-4 text-xs font-bold text-center" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? 'جاري تحميل مسار A–Z...' : 'Loading A–Z Path...'}
+                </div>
+              }
+            >
+              <CommsTimelineView
+                isArabic={isArabic}
+                progression={state}
+                onStartMission={onSelectCommsMission}
+                onOpenShop={() => onOpenShop?.()}
+                onOpenStory={onOpenStory}
+                onToast={onToast}
+              />
+            </Suspense>
+          ) : (
+            <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? 'افتح مهام A–Z من المسار.' : 'A–Z missions are ready.'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {extraHubTab === 'tools' && (
+        <div data-testid="profile-section-tools" className="grid grid-cols-2 gap-2.5">
+          {onOpenWordBank && (
+            <button
+              type="button"
+              onClick={onOpenWordBank}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🔖</span>
+              <span className="text-xs font-black block">{isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
+            </button>
+          )}
+          {onOpenDictionary && (
+            <button
+              type="button"
+              onClick={onOpenDictionary}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">📖</span>
+              <span className="text-xs font-black block">{isArabic ? 'القاموس الناطق' : 'Dictionary'}</span>
+            </button>
+          )}
+          {onOpenLiveTranslator && (
+            <button
+              type="button"
+              onClick={onOpenLiveTranslator}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🎙️</span>
+              <span className="text-xs font-black block">{isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
+            </button>
+          )}
+          {onOpenTravelSprint && (
+            <button
+              type="button"
+              onClick={onOpenTravelSprint}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🧳</span>
+              <span className="text-xs font-black block">{isArabic ? 'تحدي السفر' : 'Travel Sprint'}</span>
+            </button>
+          )}
+          {onOpenVoice && (
+            <button
+              type="button"
+              onClick={onOpenVoice}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🗣️</span>
+              <span className="text-xs font-black block">{isArabic ? 'تدريب النطق' : 'Voice Practice'}</span>
+            </button>
+          )}
+          {onOpenFlashcards && (
+            <button
+              type="button"
+              onClick={onOpenFlashcards}
+              className="min-h-[56px] p-3 rounded-2xl border text-start cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <span className="text-base block">🃏</span>
+              <span className="text-xs font-black block">{isArabic ? 'البطاقات الذكية' : 'Flashcards'}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
   if (uiMode === 'simple') {
     return (
       <div className="flex flex-col gap-4 max-w-md mx-auto w-full pb-12 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
@@ -948,6 +1181,8 @@ export function ProfileView({
         </section>
 
         {guidePreferenceCard}
+
+        {extraHubCard}
 
         {/* Consolidated Backup & Sync Card */}
         <section
@@ -1050,6 +1285,8 @@ export function ProfileView({
       </div>
 
       {guidePreferenceCard}
+
+      {extraHubCard}
 
       {/* Academic Adoption & Student Report Card */}
       <div

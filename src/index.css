@@ -71,6 +71,43 @@ html.ui-mode-pro {
   --font-scale: 0.96;
 }
 
+/* Tailored UI Presets (v17): beginner_big / standard / pro_compact */
+html[data-ui-preset="beginner_big"] {
+  --tb-hint-scale: 1.15;
+  --tb-touch-min: 56px;
+  --tb-card-pad: 1.25rem;
+  --tb-motion-ms: 220ms;
+}
+
+html[data-ui-preset="beginner_big"] .tb-card-surface,
+html[data-ui-preset="beginner_big"] .tb-card-elevated {
+  padding: var(--tb-card-pad);
+}
+
+html[data-ui-preset="beginner_big"] .tb-pressable {
+  min-height: var(--tb-touch-min);
+}
+
+html[data-ui-preset="standard"] {
+  --tb-hint-scale: 1;
+  --tb-touch-min: 48px;
+  --tb-card-pad: 1rem;
+  --tb-motion-ms: 180ms;
+}
+
+html[data-ui-preset="pro_compact"] {
+  --font-scale: 0.96;
+  --tb-hint-scale: 0.95;
+  --tb-touch-min: 48px;
+  --tb-card-pad: 0.85rem;
+  --tb-motion-ms: 120ms;
+}
+
+html[data-ui-preset="pro_compact"] .tb-card-surface,
+html[data-ui-preset="pro_compact"] .tb-card-elevated {
+  padding: var(--tb-card-pad);
+}
+
 *,
 *::before,
 *::after {

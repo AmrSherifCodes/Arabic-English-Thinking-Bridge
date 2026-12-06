@@ -121,6 +121,8 @@ export type LearningGoal = 'academic' | 'travel' | 'business' | 'work' | 'genera
 export type LearningStyle = 'visual' | 'audio' | 'text';
 export type FocusArea = 'chemistry' | 'daily-speech' | 'business' | 'general' | string;
 
+export type UiPreset = 'beginner_big' | 'standard' | 'pro_compact';
+
 export interface UserProfile {
   name?: string;
   goal: LearningGoal;
@@ -128,6 +130,7 @@ export interface UserProfile {
   focusArea?: FocusArea;
   language: 'english' | 'arabic';
   dialect: 'egyptian' | 'msa';
+  uiPreset?: UiPreset;
   level:
     | 'beginner'
     | 'intermediate'

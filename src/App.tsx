@@ -41,7 +41,7 @@ import { AchievementToast } from './features/gamification/AchievementToast';
 import { useEntitlement } from './hooks/useEntitlement';
 import { clearLocalLearningDataPreservingEntitlement } from './services/entitlementService';
 import { useAmrClickEasterEgg } from './utils/easterEgg';
-import { syncUiModeClass, useUiMode } from './utils/uiMode';
+import { setUiMode, setUiPreset, syncUiModeClass, syncUiPresetClass, useUiMode } from './utils/uiMode';
 import { syncLearnerModeClass } from './utils/learnerMode';
 import { RescueSheetModal } from './components/RescueSheetModal';
 import { AmrGuideDock } from './components/AmrGuide';
@@ -91,7 +91,6 @@ const ProfileView = lazyWithRetry(() => loadProfileView().then((m) => ({ default
 const TopScoreboardBar = lazyWithRetry(() => import('./app/TopScoreboardBar').then((m) => ({ default: m.TopScoreboardBar })));
 const DesktopSidebar = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.DesktopSidebar })));
 const BottomTabDock = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.BottomTabDock })));
-const ArcadeTabView = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.ArcadeTabView })));
 const CommsMissionRunner = lazyWithRetry(() => import('./features/commsTimeline/CommsMissionRunner').then((m) => ({ default: m.CommsMissionRunner })));
 const LevelSwitcherSheet = lazyWithRetry(() => import('./components/LevelSwitcherSheet').then((m) => ({ default: m.LevelSwitcherSheet })));
 const DialectModePopover = lazyWithRetry(() => import('./components/DialectModePopover').then((m) => ({ default: m.DialectModePopover })));
@@ -194,7 +193,14 @@ export default function App() {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
     return detectInAppBrowser().isInApp && !isInAppBannerDismissed();
   });
-  const [v14WalkthroughOpen, setV14WalkthroughOpen] = useState<boolean>(false);
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      return localStorage.getItem('tb.onboardingComplete') !== 'true' && !hasSavedProgression();
+    } catch {
+      return false;
+    }
+  });
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
   const [pathResetSignal, setPathResetSignal] = useState(0);
 
@@ -257,6 +263,7 @@ export default function App() {
       awardDailyStreakCoins(true);
     }
     syncUiModeClass();
+    syncUiPresetClass();
     syncLearnerModeClass();
     return () => uninstallErrorHandlers();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -593,7 +600,7 @@ export default function App() {
           onResumeLast={() => openModule(selectedModules[0] || 'languages')}
           onOpenModule={openModule}
           onOpenModules={() => modals.setLaunchGateOpen(true)}
-          onOpenHelp={() => setV14WalkthroughOpen(true)}
+          onOpenHelp={() => setOnboardingOpen(true)}
           onOpenSettings={() => setView({ name: 'preferences' })}
         />
       )}
@@ -613,7 +620,8 @@ export default function App() {
             activeWorkspace={activeWorkspace}
             onBack={backFromModule}
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
-            onOpenScoreboard={() => setActiveTab('arcade')}
+            onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
+            onOpenScoreboard={() => setActiveTab('profile')}
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
             onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
             onOpenWorkspaceSwitcher={() => modals.setLaunchGateOpen(true)}
@@ -622,7 +630,7 @@ export default function App() {
             onOpenSettings={() => setView({ name: 'preferences' })}
           />
 
-          <main className={`flex-1 min-h-0 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 ${isSimpleMode ? 'pb-safe' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12'} overflow-x-clip`}>
+          <main className="flex-1 min-h-0 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12 overflow-x-clip">
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               <DesktopSidebar
                 isArabic={isArabic}
@@ -666,7 +674,7 @@ export default function App() {
                     onOpenTravelSprint={() => modals.setTravelSprintOpen(true)}
                     onOpenLiveTranslator={() => modals.setLiveTranslatorOpen(true)}
                     onOpenLightningBlitz={() => modals.setLightningBlitzOpen(true)}
-                    onOpenLeaderboard={() => setActiveTab('arcade')}
+                    onOpenLeaderboard={() => setActiveTab('profile')}
                     onOpenDictionary={() => setView({ name: 'dictionary' })}
                     travelReadinessPct={travelReadinessPct}
                     wordBankCount={wordBankCount}
@@ -677,18 +685,7 @@ export default function App() {
                   />
                 )}
 
-                {activeTab === 'arcade' && (
-                  <ArcadeTabView
-                    isArabic={isArabic}
-                    progression={progression}
-                    onOpenLightningBlitz={() => modals.setLightningBlitzOpen(true)}
-                    onOpenPractice={() => setActiveTab('practice')}
-                    onSetView={setView}
-                    onUpdateProgression={updateProgression}
-                  />
-                )}
-
-                {activeTab === 'practice' && (
+                {(activeTab === 'arcade' || activeTab === 'practice') && (
                   <PracticeHubView
                     state={progression}
                     onOpenVoice={() => setView({ name: 'voice' })}
@@ -757,6 +754,18 @@ export default function App() {
                       window.location.reload();
                     }}
                     onOpenPrivacyPolicy={() => modals.setPrivacyOpen(true)}
+                    onOpenLightningBlitz={() => modals.setLightningBlitzOpen(true)}
+                    onOpenStory={openStory}
+                    onOpenExam={() => setView({ name: 'exam' })}
+                    onOpenLanguageGame={() => setView({ name: 'language-game' })}
+                    onOpenWordBank={() => modals.setWordBankOpen(true)}
+                    onOpenDictionary={() => setView({ name: 'dictionary' })}
+                    onOpenLiveTranslator={() => modals.setLiveTranslatorOpen(true)}
+                    onOpenTravelSprint={() => modals.setTravelSprintOpen(true)}
+                    onOpenVoice={() => setView({ name: 'voice' })}
+                    onOpenFlashcards={() => setView({ name: 'flashcards' })}
+                    onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
+                    onSelectCommsMission={setActiveCommsMission}
                     onToast={(msg: string) => showToast(T(msg, msg))}
                     isArabic={isArabic}
                   />
@@ -766,7 +775,7 @@ export default function App() {
             </div>
           </main>
 
-          {!isSimpleMode && <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={handleSelectTab} />}
+          <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={handleSelectTab} />
         </div>
         </Suspense>
       )}
@@ -894,23 +903,49 @@ export default function App() {
           modals.setRescueOpen(false);
           openPicker();
         }}
-        onOpenV14Walkthrough={() => setV14WalkthroughOpen(true)}
+        onOpenV14Walkthrough={() => setOnboardingOpen(true)}
         onOpenAcademicSyllabus={() => setSyllabusModalOpen(true)}
         onLaunchDiscoveryFeature={handleLaunchDiscoveryFeature}
       />
 
       <V14OnboardingFlow
-        isOpen={v14WalkthroughOpen}
+        isOpen={onboardingOpen}
         isArabic={isArabic}
-        onComplete={(ageBand) => {
+        guideMode={guideMode}
+        sourceLang={sourceLang}
+        targetLang={targetLang}
+        onChangeGuideMode={setGuideMode}
+        onComplete={(res) => {
+          try {
+            localStorage.setItem('tb.onboardingComplete', 'true');
+          } catch { }
+          setPair(res.sourceLang, res.targetLang);
+          setGuideMode(res.guideMode);
+          setUiPreset(res.uiPreset);
+          setUiMode(res.uiPreset === 'beginner_big' ? 'simple' : res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
+          saveProfile({
+            goal: profile?.goal ?? 'general',
+            language: res.guideMode === 'english_guided' ? 'english' : 'arabic',
+            dialect: res.guideMode === 'standard_ar' ? 'msa' : 'egyptian',
+            level: res.uiPreset === 'beginner_big' ? 'beginner' : res.uiPreset === 'pro_compact' ? 'advanced' : 'intermediate',
+            sourceLanguage: res.sourceLang,
+            targetLanguage: res.targetLang,
+            uiPreset: res.uiPreset,
+          });
           updateProgression((prev) => ({
             ...prev,
-            isUnder13: ageBand === 'child',
-            leagueOptOut: ageBand === 'child' ? true : prev.leagueOptOut,
+            currentLevelId: res.startingLevel,
+            currentStage: res.startingStage,
+            currentUnitId: `${res.startingStage.toLowerCase()}-unit-1`,
           }));
-          setV14WalkthroughOpen(false);
+          setOnboardingOpen(false);
         }}
-        onClose={() => setV14WalkthroughOpen(false)}
+        onSkip={() => {
+          try {
+            localStorage.setItem('tb.onboardingComplete', 'true');
+          } catch { }
+          setOnboardingOpen(false);
+        }}
       />
 
       <AcademicSyllabusModal
@@ -980,7 +1015,7 @@ export default function App() {
       )}
       <UpdateAvailableBanner
         isArabic={isArabic}
-        suppressed={view.name === 'picker' || modals.launchGateOpen}
+        suppressed={view.name === 'picker' || modals.launchGateOpen || onboardingOpen}
       />
       <AchievementToast isArabic={isArabic} />
 

@@ -78,7 +78,10 @@ function getInitialPair(): LanguagePair {
         target = SUPPORTED_PAIRS.find((pair) => pair.source === source)?.target || 'en';
       }
       if (!RELEASE_FLAGS.SHOW_WIP_LANGUAGES) {
-        target = isArabicSource(source) ? 'en' : 'ar';
+        const allowedTargets: TargetLanguage[] = isArabicSource(source) ? ['en', 'de'] : ['ar', 'de'];
+        if (!allowedTargets.includes(target)) {
+          target = isArabicSource(source) ? 'en' : 'ar';
+        }
       }
     } catch {
       // Non-browser fallback

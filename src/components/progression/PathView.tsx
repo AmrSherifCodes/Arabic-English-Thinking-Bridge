@@ -14,7 +14,7 @@ import {
   calculateLevelSkillNodes,
 } from '../../progression/courseData';
 import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictionaries';
-import { Map, CheckCircle, Play, Sparkles, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench } from 'lucide-react';
+import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench } from 'lucide-react';
 import { TargetLanguage, UserProgress } from '../../types';
 import { TARGET_LANGUAGE_META } from '../../data/languages';
 import { getStoryWorldChapter } from '../../features/gamification/storyWorld';
@@ -812,78 +812,7 @@ export function PathView({
       style={isShowingTimeline || isShowingCognitive ? undefined : { maxWidth: 'min(480px, 100vw)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {/* Persistent Sub-Navigation Bar across Cognitive Path, A-Z Timeline, and Classic Path */}
-      <div
-        data-testid="path-subnav-bar"
-        className="tb-card-elevated rounded-3xl p-2.5 flex flex-wrap items-center justify-between gap-2"
-      >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {isSupportedCognitiveLang(targetLang) && (
-            <button
-              type="button"
-              data-testid="subnav-cognitive-btn"
-              onClick={() => setPathViewMode('cognitive')}
-              className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-              style={
-                isShowingCognitive
-                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
-                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
-              }
-            >
-              {isArabic ? 'المسار المعرفي' : 'Cognitive Path'}
-            </button>
-          )}
-          {onSelectCommsMission && (
-            <button
-              type="button"
-              data-testid="subnav-timeline-btn"
-              onClick={() => setPathViewMode('timeline')}
-              className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-              style={
-                isShowingTimeline
-                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
-                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
-              }
-            >
-              {isArabic ? 'مسار A–Z' : 'A–Z Missions'}
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="subnav-classic-btn"
-            onClick={() => setPathViewMode('classic')}
-            className="min-h-[48px] px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-            style={
-              !isShowingCognitive && !isShowingTimeline
-                ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
-                : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
-            }
-          >
-            {isArabic ? 'المسار المتدرج' : 'Classic Path'}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPlacementOpen(true)}
-            className="min-h-[48px] px-3 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
-            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
-          >
-            🎯 {isArabic ? 'تحديد المستوى' : 'Level Exam'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setToolsDrawerOpen(true)}
-            className="min-h-[48px] px-3 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-          >
-            <Wrench size={14} />
-            <span>{isArabic ? 'الأدوات' : 'Tools'}</span>
-          </button>
-        </div>
-      </div>
-
+      {/* Unified Timeline Surface (Cognitive Path for supported languages, Classic Path otherwise) */}
       <div key={pathViewMode} className="tb-tab-panel">
       {isShowingCognitive ? (
         <div className="space-y-4">

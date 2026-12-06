@@ -159,6 +159,45 @@ async function runViewportChecks(browser, baseUrl, outDir, viewportSpec, ignoreH
   try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 
+    // 0. Linear 3-Step Tailored Onboarding on fresh boot
+    const onboardingModal = page.locator('[data-testid="v17-onboarding-modal"]');
+    await onboardingModal.waitFor({ state: 'visible', timeout: 15000 });
+
+    await page.locator('[data-testid="onboarding-native-en"]').click();
+    const enDir = await page.evaluate(() => document.documentElement.dir);
+    await page.locator('[data-testid="onboarding-native-ar-eg"]').click();
+    const arDir = await page.evaluate(() => document.documentElement.dir);
+    await page.locator('[data-testid="onboarding-next-btn"]').click();
+
+    await page.locator('[data-testid="onboarding-step-b"]').waitFor({ state: 'visible', timeout: 5000 });
+    const hasEnTarget = await page.locator('[data-testid="onboarding-target-en"]').isVisible();
+    const hasDeTarget = await page.locator('[data-testid="onboarding-target-de"]').isVisible();
+    await page.locator('[data-testid="onboarding-target-en"]').click();
+    await page.locator('[data-testid="onboarding-next-btn"]').click();
+
+    await page.locator('[data-testid="onboarding-step-c"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('[data-testid="onboarding-track-beginner"]').click();
+    await page.locator('[data-testid="onboarding-finish-btn"]').click();
+    await onboardingModal.waitFor({ state: 'hidden', timeout: 10000 });
+
+    const persistedOnboarding = await page.evaluate(() => ({
+      complete: localStorage.getItem('tb.onboardingComplete'),
+      preset: localStorage.getItem('tb.ui_preset'),
+      dataPreset: document.documentElement.dataset.uiPreset,
+    }));
+
+    record(
+      'v17_tailored_onboarding',
+      enDir === 'ltr' &&
+        arDir === 'rtl' &&
+        hasEnTarget &&
+        hasDeTarget &&
+        persistedOnboarding.complete === 'true' &&
+        persistedOnboarding.preset === 'beginner_big' &&
+        persistedOnboarding.dataPreset === 'beginner_big',
+      { enDir, arDir, hasEnTarget, hasDeTarget, persistedOnboarding }
+    );
+
     // 1. Open FocusPickerModal via workspace switcher pill & assert no web APK update banner
     const switcherPill = page.locator('[data-testid="workspace-switcher-pill"]');
     await switcherPill.waitFor({ state: 'visible', timeout: 15000 });
@@ -213,6 +252,97 @@ async function runViewportChecks(browser, baseUrl, outDir, viewportSpec, ignoreH
       timeout: 15000,
     });
     await page.waitForTimeout(700);
+
+    // 2a. Header proportions & zero overlap check (Change Language larger than Level badge)
+    const headerAudit = await page.evaluate(() => {
+      const header = document.querySelector('[data-testid="top-scoreboard-hud"]');
+      const langBtn = document.querySelector('[data-testid="hud-language-btn"]');
+      const levelBtn = document.querySelector('[data-testid="hud-level-pill"]');
+      if (!header || !langBtn || !levelBtn) {
+        return { found: false, overlaps: [], langWidth: 0, levelWidth: 0, scrollWidth: 9999, innerWidth: 0 };
+      }
+      const buttons = Array.from(header.querySelectorAll('button')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      const overlaps = [];
+      for (let i = 0; i < buttons.length; i += 1) {
+        const a = buttons[i].getBoundingClientRect();
+        for (let j = i + 1; j < buttons.length; j += 1) {
+          const b = buttons[j].getBoundingClientRect();
+          const xOverlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const yOverlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (xOverlap > 0.5 && yOverlap > 0.5) {
+            overlaps.push({
+              a: buttons[i].getAttribute('data-testid') || i,
+              b: buttons[j].getAttribute('data-testid') || j,
+              xOverlap,
+              yOverlap,
+            });
+          }
+        }
+      }
+      const langRect = langBtn.getBoundingClientRect();
+      const levelVisual = levelBtn.querySelector('span') || levelBtn;
+      const levelRect = levelVisual.getBoundingClientRect();
+      return {
+        found: true,
+        overlaps,
+        langWidth: langRect.width,
+        levelWidth: levelRect.width,
+        langHeight: langRect.height,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    });
+
+    record(
+      'header_proportions_and_no_overlap',
+      headerAudit.found &&
+        headerAudit.overlaps.length === 0 &&
+        headerAudit.langWidth > headerAudit.levelWidth &&
+        headerAudit.langHeight >= 48 &&
+        headerAudit.scrollWidth <= headerAudit.innerWidth + 1,
+      headerAudit
+    );
+
+    // 2b. 2-tab shell, zero 5-button sub-header clutter, and tucked Profile sections
+    const subnavCount = await page.locator('[data-testid="path-subnav-bar"]').count();
+    const bottomTabCount = await page.locator('[data-testid^="bottom-tab-"]').count();
+    if (viewportSpec.isMobile) {
+      await page.locator('[data-testid="bottom-tab-profile"]').click();
+    } else {
+      await page.locator('aside nav button:has-text("ملفي"), aside nav button:has-text("Profile")').first().click();
+    }
+    const extraHub = page.locator('[data-testid="profile-extra-hub"]');
+    await extraHub.waitFor({ state: 'visible', timeout: 10000 });
+    const hasChallenges = await page.locator('[data-testid="profile-section-challenges"]').isVisible();
+    await page.locator('[data-testid="profile-hub-tab-az"]').click();
+    const hasAz = await page.locator('[data-testid="profile-section-az"]').isVisible();
+    await page.locator('[data-testid="profile-hub-tab-tools"]').click();
+    const hasTools = await page.locator('[data-testid="profile-section-tools"]').isVisible();
+    const profileOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+
+    if (viewportSpec.isMobile) {
+      await page.locator('[data-testid="bottom-tab-path"]').click();
+    } else {
+      await page.locator('aside nav button:has-text("المسار"), aside nav button:has-text("Path")').first().click();
+    }
+    await page.waitForTimeout(350);
+
+    record(
+      'two_tab_shell_and_profile_hub',
+      subnavCount === 0 &&
+        (!viewportSpec.isMobile || bottomTabCount === 2) &&
+        hasChallenges &&
+        hasAz &&
+        hasTools &&
+        profileOverflow.scrollWidth <= profileOverflow.innerWidth + 1,
+      { subnavCount, bottomTabCount, hasChallenges, hasAz, hasTools, profileOverflow }
+    );
 
     const scrollResult = await page.evaluate(() => {
       const candidates = [
@@ -379,6 +509,7 @@ async function main() {
     await waitForReady(targetUrl, 30000);
 
     const viewports = [
+      { name: 'narrow_mobile', width: 360, height: 800, hasTouch: true, isMobile: true },
       { name: 'mobile', width: 390, height: 844, hasTouch: true, isMobile: true },
       { name: 'desktop', width: 1440, height: 900, hasTouch: false, isMobile: false },
     ];

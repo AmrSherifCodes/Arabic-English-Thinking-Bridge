@@ -1,259 +1,503 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Shield, Sparkles, X } from 'lucide-react';
-import {
-  type AgeBand,
-  loadAgeProfile,
-  markV14IntroSeen,
-  saveAgeProfile,
-} from '../../utils/ageProfile';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Globe, Sparkles, X } from 'lucide-react';
+import type { CefrLevelId, CefrStage } from '../../progression/types';
+import type { SourceLanguage, TargetLanguage } from '../../types';
+import type { GuideMode } from '../../utils/guideMode';
+import type { UiPreset } from '../../utils/uiMode';
+
+export interface OnboardingCompletionResult {
+  sourceLang: SourceLanguage;
+  targetLang: TargetLanguage;
+  guideMode: GuideMode;
+  uiPreset: UiPreset;
+  startingLevel: CefrLevelId;
+  startingStage: CefrStage;
+}
 
 export interface V14OnboardingFlowProps {
   isOpen: boolean;
   isArabic: boolean;
-  forceStartAtWalkthrough?: boolean;
-  onComplete: (ageBand: AgeBand) => void;
-  onClose: () => void;
+  guideMode: GuideMode;
+  sourceLang: SourceLanguage;
+  targetLang: TargetLanguage;
+  onChangeGuideMode: (mode: GuideMode) => void;
+  onComplete: (result: OnboardingCompletionResult) => void;
+  onSkip: () => void;
 }
 
-const STEPS = [
+type OnboardingStep = 'native' | 'target' | 'assessment';
+
+interface AssessmentOption {
+  id: 'beginner' | 'basics' | 'pro';
+  emoji: string;
+  preset: UiPreset;
+  levelId: CefrLevelId;
+  stage: CefrStage;
+  titleAr: string;
+  titleEn: string;
+  descAr: string;
+  descEn: string;
+}
+
+const ASSESSMENT_OPTIONS: readonly AssessmentOption[] = [
   {
-    id: 1,
-    icon: Sparkles,
-    titleAr: '١. اتعلّم لغة بسهولة — خطوة بخطوة',
-    titleEn: '1. Learn Languages Naturally — Step by Step',
-    bodyAr:
-      'دروس قصيرة وممتعة بتخليك تفكّر بالإنجليزي (أو غيره) مباشرة من غير تعقيد ولا ترجمة حرفية، وبصوت مصري وإنجليزي واضح.',
-    bodyEn:
-      'Short, friendly lessons that help you think naturally in a new language—with clear audio and gentle daily practice.',
+    id: 'beginner',
+    emoji: '🌱',
+    preset: 'beginner_big',
+    levelId: 'A1',
+    stage: 'Pre-A0',
+    titleAr: 'بداية من الصفر',
+    titleEn: 'Complete Beginner',
+    descAr: 'أزرار أكبر، تلميحات عربية أوضح، ونطق تلقائي مريح.',
+    descEn: 'Oversized buttons, bigger hints, and gentle auto-audio.',
   },
   {
-    id: 2,
-    icon: BookOpen,
-    titleAr: '٢. مصحف المدينة الكامل للحفظ والمراجعة',
-    titleEn: '2. Full 604-Page Madani Mushaf for Reading & Hifz',
-    bodyAr:
-      'اقرأ واحفظ بسهولة مع تلوين الآيات على صفحات المصحف وتلاوة بصوت قرّاء مميزين — كل ده في مكان واحد للعيلة كلها.',
-    bodyEn:
-      'Read, listen, and memorize with color-coded progress directly on the Madani Mushaf pages—built for the whole family.',
+    id: 'basics',
+    emoji: '🧭',
+    preset: 'standard',
+    levelId: 'A1',
+    stage: 'A1',
+    titleAr: 'عندي أساس بسيط',
+    titleEn: 'Know the Basics',
+    descAr: 'تصميم متوازن وسلس للاستخدام اليومي على الموبايل.',
+    descEn: 'Balanced, comfortable mobile layout for daily practice.',
   },
   {
-    id: 3,
-    icon: Shield,
-    titleAr: '٣. مجاني ١٠٠٪ · بدون إنترنت · تقدمك محفوظ على جهازك',
-    titleEn: '3. 100% Free · Works Offline · Saved on Your Device',
-    bodyAr:
-      'كل تقدمك ومصحفك محفوظ على موبايلك بس — لا إعلانات، لا حسابات إجبارية، ولا سيرفرات بتجمع بياناتك.',
-    bodyEn:
-      'Everything stays privately on your phone. Zero ads, zero sign-up walls, and zero tracking.',
+    id: 'pro',
+    emoji: '🚀',
+    preset: 'pro_compact',
+    levelId: 'B1',
+    stage: 'B1',
+    titleAr: 'متوسط أو متقدم',
+    titleEn: 'Intermediate & Pro',
+    descAr: 'بطاقات مضغوطة، محتوى أكثر في الشاشة، وانتقالات أسرع.',
+    descEn: 'Denser cards, more content per screen, and faster transitions.',
   },
+];
+
+const PRESET_CHIPS: ReadonlyArray<{
+  id: UiPreset;
+  emoji: string;
+  labelAr: string;
+  labelEn: string;
+}> = [
+  { id: 'beginner_big', emoji: '🔎', labelAr: 'كبير وواضح', labelEn: 'Big & Clear' },
+  { id: 'standard', emoji: '⚖️', labelAr: 'متوازن', labelEn: 'Standard' },
+  { id: 'pro_compact', emoji: '⚡', labelAr: 'مضغوط سريع', labelEn: 'Pro Compact' },
 ];
 
 export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
   isOpen,
   isArabic,
-  forceStartAtWalkthrough = false,
+  guideMode,
+  sourceLang,
+  targetLang,
+  onChangeGuideMode,
   onComplete,
-  onClose,
+  onSkip,
 }) => {
-  const existingAge = loadAgeProfile()?.ageBand ?? null;
-  const [step, setStep] = useState<'age' | 'walkthrough'>(() =>
-    forceStartAtWalkthrough || existingAge ? 'walkthrough' : 'age'
+  const [step, setStep] = useState<OnboardingStep>('native');
+  const [selectedGuide, setSelectedGuide] = useState<GuideMode>(guideMode);
+  const [selectedSource, setSelectedSource] = useState<SourceLanguage>(
+    sourceLang.startsWith('ar') ? 'ar' : 'en'
   );
-  const [selectedAge, setSelectedAge] = useState<AgeBand>(existingAge ?? 'youth');
-  const [cardIdx, setCardIdx] = useState(0);
+  const [selectedTarget, setSelectedTarget] = useState<TargetLanguage>(
+    targetLang === 'de' || targetLang === 'en' || targetLang === 'ar' ? targetLang : 'en'
+  );
+  const [selectedTrack, setSelectedTrack] = useState<AssessmentOption>(ASSESSMENT_OPTIONS[1]);
+  const [selectedPreset, setSelectedPreset] = useState<UiPreset>('standard');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep('native');
+    setSelectedGuide(guideMode);
+    const normalizedSource: SourceLanguage = guideMode === 'english_guided' ? 'en' : 'ar';
+    setSelectedSource(normalizedSource);
+    const defaultTarget: TargetLanguage =
+      normalizedSource === 'en'
+        ? targetLang === 'de'
+          ? 'de'
+          : 'ar'
+        : targetLang === 'de'
+          ? 'de'
+          : 'en';
+    setSelectedTarget(defaultTarget);
+  }, [isOpen, guideMode, targetLang]);
 
   if (!isOpen) return null;
 
-  const finishOnboarding = (band: AgeBand = selectedAge) => {
-    saveAgeProfile(band);
-    markV14IntroSeen();
-    onComplete(band);
+  const liveIsArabic = selectedGuide !== 'english_guided';
+  const stepNumber = step === 'native' ? 1 : step === 'target' ? 2 : 3;
+
+  const handleChooseNative = (mode: GuideMode) => {
+    setSelectedGuide(mode);
+    onChangeGuideMode(mode);
+    const nextSource: SourceLanguage = mode === 'english_guided' ? 'en' : 'ar';
+    setSelectedSource(nextSource);
+    if (nextSource === 'en' && selectedTarget === 'en') {
+      setSelectedTarget('ar');
+    } else if (nextSource === 'ar' && selectedTarget === 'ar') {
+      setSelectedTarget('en');
+    }
   };
 
-  const handleSelectAge = (band: AgeBand) => {
-    setSelectedAge(band);
-    saveAgeProfile(band);
-    setStep('walkthrough');
-  };
+  const targetChoices: Array<{
+    code: TargetLanguage;
+    flag: string;
+    titleAr: string;
+    titleEn: string;
+    subAr: string;
+    subEn: string;
+  }> =
+    selectedSource === 'en'
+      ? [
+          {
+            code: 'ar',
+            flag: '🇪🇬',
+            titleAr: 'العربية',
+            titleEn: 'Arabic (MSA & Egyptian)',
+            subAr: 'مسار كامل من الصفر حتى الطلاقة بدون إنترنت',
+            subEn: 'Full offline path from first sounds to natural conversation',
+          },
+          {
+            code: 'de',
+            flag: '🇩🇪',
+            titleAr: 'الألمانية',
+            titleEn: 'German (Deutsch)',
+            subAr: 'دروس منظمة ومفردات أساسية ومحادثات يومية',
+            subEn: 'Structured lessons, everyday phrases, and clear audio',
+          },
+        ]
+      : [
+          {
+            code: 'en',
+            flag: '🇬🇧',
+            titleAr: 'الإنجليزية',
+            titleEn: 'English',
+            subAr: 'المسار الرئيسي — صوت مصري وإنجليزي واضح بدون إنترنت',
+            subEn: 'Flagship offline track with clear dual-language audio',
+          },
+          {
+            code: 'de',
+            flag: '🇩🇪',
+            titleAr: 'الألمانية',
+            titleEn: 'German (Deutsch)',
+            subAr: 'ابدأ الألمانية بخطوات سهلة وقاموس متكامل بدون إنترنت',
+            subEn: 'Learn German step by step with offline dictionary support',
+          },
+        ];
 
-  const currentCard = STEPS[cardIdx];
-  const CardIcon = currentCard.icon;
+  const handleFinish = () => {
+    onComplete({
+      sourceLang: selectedSource,
+      targetLang: selectedTarget,
+      guideMode: selectedGuide,
+      uiPreset: selectedPreset,
+      startingLevel: selectedTrack.levelId,
+      startingStage: selectedTrack.stage,
+    });
+  };
 
   return (
     <div
-      data-testid="v14-onboarding-modal"
-      dir={isArabic ? 'rtl' : 'ltr'}
-      lang={isArabic ? 'ar' : 'en'}
+      data-testid="v17-onboarding-modal"
+      dir={liveIsArabic ? 'rtl' : 'ltr'}
+      lang={liveIsArabic ? 'ar' : 'en'}
       role="dialog"
       aria-modal="true"
-      aria-label={isArabic ? 'دليل جسر التفكير السريع' : 'Thinking Bridge Quick Guide'}
+      aria-label={liveIsArabic ? 'إعداد تجربة جسر التفكير' : 'Thinking Bridge Quick Setup'}
       className="fixed inset-0 z-[240] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4 sm:pt-safe sm:pb-safe"
-      onClick={() => {
-        markV14IntroSeen();
-        onClose();
-      }}
+      onClick={onSkip}
     >
       <div
-        className="tb-android-sheet w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 sm:p-6 pb-safe space-y-5 shadow-2xl"
+        className="tb-android-sheet w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border-t sm:border shadow-2xl overflow-hidden"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
-            <Sparkles size={16} />
-            <span>{isArabic ? 'مرحباً بك في اقرأ — جسر التفكير' : 'Welcome to Iqra — Thinking Bridge'}</span>
-          </div>
-          <button
-            type="button"
-            data-testid="onboarding-skip-btn"
-            onClick={() => {
-              markV14IntroSeen();
-              onClose();
-            }}
-            className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-          >
-            <span>{isArabic ? 'تخطي' : 'Skip'}</span>
-            <X size={14} />
-          </button>
-        </div>
-
-        {step === 'age' ? (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
-                {isArabic ? 'اختر الفئة العمرية لتخصيص التجربة' : 'Select Your Age Group'}
-              </h2>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic
-                  ? 'نحفظ هذا الاختيار محلياً فقط على جهازك لحماية الأطفال وضبط الواجهة المناسبة (بدون أي تتبع).'
-                  : 'Saved locally on device only to tailor content and protect younger learners (zero tracking).'}
-              </p>
+        <div className="shrink-0 px-5 pt-4 pb-3 border-b space-y-3" style={{ borderColor: 'var(--border)' }}>
+          <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-black min-w-0" style={{ color: 'var(--accent)' }}>
+              <Sparkles size={16} className="shrink-0" />
+              <span className="truncate">
+                {liveIsArabic ? 'مرحباً بك في جسر التفكير' : 'Welcome to Thinking Bridge'}
+              </span>
             </div>
 
-            <div className="space-y-2.5">
-              {(
-                [
-                  {
-                    id: 'child' as const,
-                    emoji: '🌟',
-                    ar: 'طفل / كي جي (٤ – ١٢ سنة)',
-                    en: 'Child / KG (Ages 4–12)',
-                    subAr: 'يفتح وضع كي جي الهادئ ويخفي قصص الرعب ولوحات المنافسة',
-                    subEn: 'Child-safe mode: enables KG studio & hides mature story modes',
-                  },
-                  {
-                    id: 'youth' as const,
-                    emoji: '🎓',
-                    ar: 'طالب / شاب (١٣ – ٢٤ سنة)',
-                    en: 'Student / Youth (13–24)',
-                    subAr: 'المسار الكامل للغات، المصحف التفاعلي، وعلوم+ الجامعي',
-                    subEn: 'Full Languages, Madani Mushaf, and Faculty of Science+ tools',
-                  },
-                  {
-                    id: 'adult' as const,
-                    emoji: '📚',
-                    ar: 'بالغ / باحث / معلم (+٢٥ سنة)',
-                    en: 'Adult / Educator (25+)',
-                    subAr: 'يشمل محو الأمية للكبار، النحو، والتقارير الأكاديمية',
-                    subEn: 'Includes Adult Literacy, Grammar, and Academic Progress Reports',
-                  },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`age-select-${opt.id}`}
-                  onClick={() => handleSelectAge(opt.id)}
-                  className="w-full min-h-[64px] p-3.5 rounded-2xl border text-start flex items-center gap-3 cursor-pointer tb-pressable"
-                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  <span className="text-2xl shrink-0">{opt.emoji}</span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-black">{isArabic ? opt.ar : opt.en}</div>
-                    <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                      {isArabic ? opt.subAr : opt.subEn}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            <div className="flex items-center justify-center gap-2">
-              {STEPS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setCardIdx(idx)}
-                  aria-label={`Step ${idx + 1}`}
-                  className="h-2.5 rounded-full transition-all cursor-pointer"
-                  style={{
-                    width: cardIdx === idx ? '2rem' : '0.65rem',
-                    backgroundColor: cardIdx === idx ? 'var(--accent)' : 'var(--ink-muted)',
-                    opacity: cardIdx === idx ? 1 : 0.35,
-                  }}
-                />
-              ))}
-            </div>
-
-            <div
-              className="p-5 rounded-3xl border text-center space-y-3"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-            >
-              <div
-                className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-black tabular-nums border"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
               >
-                <CardIcon size={28} />
-              </div>
-              <h2 className="text-lg font-black leading-snug font-arabic" style={{ color: 'var(--ink)' }}>
-                {isArabic ? currentCard.titleAr : currentCard.titleEn}
-              </h2>
-              <p className="text-xs sm:text-sm font-semibold leading-relaxed font-arabic opacity-90" style={{ color: 'var(--ink)' }}>
-                {isArabic ? currentCard.bodyAr : currentCard.bodyEn}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {cardIdx > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCardIdx((i) => i - 1)}
-                  className="min-h-[50px] px-4 rounded-2xl border font-black text-sm cursor-pointer"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  {isArabic ? 'السابق' : 'Back'}
-                </button>
-              )}
-
+                {stepNumber}/3
+              </span>
               <button
                 type="button"
-                data-testid="onboarding-next-btn"
-                onClick={() => {
-                  if (cardIdx + 1 < STEPS.length) {
-                    setCardIdx((i) => i + 1);
-                  } else {
-                    finishOnboarding(selectedAge);
-                  }
-                }}
-                className="flex-1 min-h-[50px] px-5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
+                data-testid="onboarding-skip-btn"
+                onClick={onSkip}
+                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer tb-pressable"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <span>
-                  {cardIdx + 1 < STEPS.length
-                    ? (isArabic ? 'التالي' : 'Next')
-                    : (isArabic ? 'ابدأ التعلم الآن' : 'Start Learning')}
-                </span>
-                {isArabic ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                <span>{liveIsArabic ? 'تخطي' : 'Skip'}</span>
+                <X size={14} />
               </button>
             </div>
           </div>
-        )}
+
+          <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-1.5 rounded-full transition-colors duration-200"
+                style={{
+                  backgroundColor: idx <= stepNumber ? 'var(--accent)' : 'var(--border)',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-5 space-y-4">
+          {step === 'native' && (
+            <div data-testid="onboarding-step-a" className="space-y-4">
+              <div className="space-y-1 text-start">
+                <h2 className="text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                  {liveIsArabic ? '١. اختار لغتك الأم' : '1. Choose Your Home Language'}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                  {liveIsArabic
+                    ? 'الشرح والاتجاه بيتغيّروا فوراً حسب اختيارك.'
+                    : 'Instructions and screen direction update immediately.'}
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                {(
+                  [
+                    {
+                      mode: 'egyptian_ar' as const,
+                      testId: 'onboarding-native-ar-eg',
+                      emoji: '🇪🇬',
+                      title: 'العربية (مصري بسيط)',
+                      sub: 'شرح ودي قريب من كلامنا اليومي',
+                    },
+                    {
+                      mode: 'standard_ar' as const,
+                      testId: 'onboarding-native-ar-msa',
+                      emoji: '📖',
+                      title: 'العربية (فصحى)',
+                      sub: 'شرح واضح بالعربية الفصحى الميسّرة',
+                    },
+                    {
+                      mode: 'english_guided' as const,
+                      testId: 'onboarding-native-en',
+                      emoji: '🇬🇧',
+                      title: 'English',
+                      sub: 'Full English interface & guided explanations',
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = selectedGuide === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      data-testid={opt.testId}
+                      onClick={() => handleChooseNative(opt.mode)}
+                      className="w-full min-h-[60px] p-3.5 rounded-2xl border-2 text-start flex items-center justify-between gap-3 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-2xl shrink-0">{opt.emoji}</span>
+                        <div className="min-w-0">
+                          <div className="text-sm font-black">{opt.title}</div>
+                          <div className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+                            {opt.sub}
+                          </div>
+                        </div>
+                      </div>
+                      {selected && <Check size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 'target' && (
+            <div data-testid="onboarding-step-b" className="space-y-4">
+              <div className="space-y-1 text-start">
+                <div className="inline-flex items-center gap-1.5 text-xs font-black" style={{ color: 'var(--accent)' }}>
+                  <Globe size={14} />
+                  <span>{liveIsArabic ? 'مجاني ١٠٠٪ بدون إنترنت' : '100% Free & Offline'}</span>
+                </div>
+                <h2 className="text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                  {liveIsArabic ? '٢. عايز تتعلم لغة إيه؟' : '2. Confirm Language to Learn'}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                  {liveIsArabic
+                    ? 'تقدر تبدّل بين اللغات في أي وقت من الشريط العلوي.'
+                    : 'You can switch target languages anytime from the top bar.'}
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                {targetChoices.map((choice) => {
+                  const selected = selectedTarget === choice.code;
+                  return (
+                    <button
+                      key={choice.code}
+                      type="button"
+                      data-testid={`onboarding-target-${choice.code}`}
+                      onClick={() => setSelectedTarget(choice.code)}
+                      className="w-full min-h-[68px] p-4 rounded-2xl border-2 text-start flex items-center justify-between gap-3 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-3xl shrink-0">{choice.flag}</span>
+                        <div className="min-w-0">
+                          <div className="text-base font-black">
+                            {liveIsArabic ? choice.titleAr : choice.titleEn}
+                          </div>
+                          <div className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                            {liveIsArabic ? choice.subAr : choice.subEn}
+                          </div>
+                        </div>
+                      </div>
+                      {selected && <Check size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 'assessment' && (
+            <div data-testid="onboarding-step-c" className="space-y-4">
+              <div className="space-y-1 text-start">
+                <h2 className="text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                  {liveIsArabic ? '٣. مستواك وراحة الشاشة' : '3. Your Level & Screen Comfort'}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                  {liveIsArabic
+                    ? 'بنضبط لك نقطة البداية وحجم الأزرار تلقائياً — وتقدر تعدّلهم براحتك.'
+                    : 'Sets your starting point and layout comfort automatically.'}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {ASSESSMENT_OPTIONS.map((opt) => {
+                  const selected = selectedTrack.id === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`onboarding-track-${opt.id}`}
+                      onClick={() => {
+                        setSelectedTrack(opt);
+                        setSelectedPreset(opt.preset);
+                      }}
+                      className="w-full min-h-[60px] p-3.5 rounded-2xl border-2 text-start flex items-center justify-between gap-3 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg)',
+                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-2xl shrink-0">{opt.emoji}</span>
+                        <div className="min-w-0">
+                          <div className="text-sm font-black">
+                            {liveIsArabic ? opt.titleAr : opt.titleEn}
+                          </div>
+                          <div className="text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                            {liveIsArabic ? opt.descAr : opt.descEn}
+                          </div>
+                        </div>
+                      </div>
+                      {selected && <Check size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 pt-1 text-start">
+                <span className="text-[11px] font-black block" style={{ color: 'var(--ink-muted)' }}>
+                  {liveIsArabic ? 'شكل وحجم الواجهة:' : 'UI Layout Preset:'}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PRESET_CHIPS.map((chip) => {
+                    const active = selectedPreset === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        data-testid={`onboarding-preset-${chip.id}`}
+                        onClick={() => setSelectedPreset(chip.id)}
+                        className="min-h-[48px] px-2 py-1.5 rounded-xl border text-[11px] font-black flex flex-col items-center justify-center gap-0.5 cursor-pointer tb-pressable"
+                        style={
+                          active
+                            ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                            : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                        }
+                      >
+                        <span>{chip.emoji}</span>
+                        <span className="leading-tight text-center">{liveIsArabic ? chip.labelAr : chip.labelEn}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="shrink-0 px-5 py-4 border-t pb-safe flex items-center gap-2" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}>
+          {step !== 'native' && (
+            <button
+              type="button"
+              data-testid="onboarding-back-btn"
+              onClick={() => setStep(step === 'assessment' ? 'target' : 'native')}
+              className="min-h-[50px] px-4 rounded-2xl border font-black text-sm cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              {liveIsArabic ? 'السابق' : 'Back'}
+            </button>
+          )}
+
+          {step !== 'assessment' ? (
+            <button
+              type="button"
+              data-testid="onboarding-next-btn"
+              onClick={() => setStep(step === 'native' ? 'target' : 'assessment')}
+              className="flex-1 min-h-[50px] px-5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
+            >
+              <span>{liveIsArabic ? 'التالي' : 'Next'}</span>
+              {liveIsArabic ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="onboarding-finish-btn"
+              onClick={handleFinish}
+              className="flex-1 min-h-[50px] px-5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald"
+            >
+              <span>{liveIsArabic ? 'ابدأ رحلتك الآن' : 'Start Learning'}</span>
+              {liveIsArabic ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

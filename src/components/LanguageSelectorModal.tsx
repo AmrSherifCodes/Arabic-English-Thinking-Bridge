@@ -67,12 +67,12 @@ export function LanguageSelectorModal({
   const isSourceArabic = selectedSource === 'arz' || selectedSource === 'ar';
 
   // Auto-exclude Step 1 native language (including ar when arz is selected) from Step 2 targets
-  // Hide unfinished/WIP languages whenever RELEASE_FLAGS.SHOW_WIP_LANGUAGES is false (keep ar -> en & en -> ar active).
+  // Hide unfinished/WIP languages whenever RELEASE_FLAGS.SHOW_WIP_LANGUAGES is false (keep ar -> en/de & en -> ar/de active).
   const candidateTargets: TargetLanguage[] = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
     ? [...TOP5_GLOBAL_FLAGSHIP, ...SECONDARY_OFFLINE_TARGETS, ...UNIVERSAL_TARGETS]
     : isSourceArabic
-      ? ['en']
-      : ['ar'];
+      ? ['en', 'de']
+      : ['ar', 'de'];
 
   const filteredTargets = candidateTargets
     .filter((code, idx, arr) => arr.indexOf(code) === idx)
