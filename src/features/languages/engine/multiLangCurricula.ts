@@ -21,7 +21,7 @@ const UPPER_BLUEPRINTS: UpperBlueprint[] = [
   { levelNumber: 10, cefr: 'C1+', titleAr: 'بلاغة وإتقان القمة', titleEn: 'C1 Rhetoric & Precision', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
 ];
 
-function makeUnderConstructionLevels(lang: Exclude<SupportedCognitiveLang, 'en'>): CognitiveLevelDefinition[] {
+function makeUnderConstructionLevels(lang: Exclude<SupportedCognitiveLang, 'en' | 'ar'>): CognitiveLevelDefinition[] {
   return UPPER_BLUEPRINTS.map((bp) => ({
     id: `${lang}-lvl-${bp.levelNumber}`,
     levelNumber: bp.levelNumber,
@@ -52,7 +52,7 @@ function makeUnderConstructionLevels(lang: Exclude<SupportedCognitiveLang, 'en'>
 }
 
 function buildStarterLevels(
-  lang: Exclude<SupportedCognitiveLang, 'en'>,
+  lang: Exclude<SupportedCognitiveLang, 'en' | 'ar'>,
   levels: Omit<CognitiveLevelDefinition, 'status' | 'lang'>[]
 ): CognitiveLevelDefinition[] {
   return [
@@ -61,10 +61,17 @@ function buildStarterLevels(
   ];
 }
 
+function buildFullLevels(
+  lang: Exclude<SupportedCognitiveLang, 'en' | 'ar'>,
+  levels: Omit<CognitiveLevelDefinition, 'status' | 'lang'>[]
+): CognitiveLevelDefinition[] {
+  return levels.map((lvl) => ({ ...lvl, lang, status: 'ready' as const }));
+}
+
 // =========================================================================
-// GERMAN (de)
+// GERMAN (de) — Complete 10-Level Pre-A0 -> C1+ Curriculum
 // =========================================================================
-export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = buildStarterLevels('de', [
+export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = buildFullLevels('de', [
   {
     id: 'de-lvl-1',
     levelNumber: 1,
@@ -100,10 +107,10 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
     },
     stage2: {
       flashcards: [
-        { id: 'de1-f1', frontTarget: 'Ich heiße', backAr: 'اسمي هو', backEn: 'My name is', exampleTarget: 'Ich heiße Sara.', exampleAr: 'اسمي سارة.' },
-        { id: 'de1-f2', frontTarget: 'Guten Morgen', backAr: 'صباح الخير', backEn: 'Good morning', exampleTarget: 'Guten Morgen, mein Freund.', exampleAr: 'صباح الخير يا صديقي.' },
-        { id: 'de1-f3', frontTarget: 'Ich komme aus Ägypten', backAr: 'أنا من مصر', backEn: 'I am from Egypt', exampleTarget: 'Ich komme aus Ägypten.', exampleAr: 'أنا من مصر.' },
-        { id: 'de1-f4', frontTarget: 'Danke schön', backAr: 'شكراً جزيلاً', backEn: 'Thank you very much', exampleTarget: 'Danke schön für deine Hilfe.', exampleAr: 'شكراً جزيلاً على مساعدتك.' },
+        { id: 'de1-f1', frontTarget: 'Ich heiße', frontPhonetic: 'إيش هايسه', backAr: 'اسمي هو', backEn: 'My name is', exampleTarget: 'Ich heiße Sara.', exampleAr: 'اسمي سارة.' },
+        { id: 'de1-f2', frontTarget: 'Guten Morgen', frontPhonetic: 'جوتن مورجن', backAr: 'صباح الخير', backEn: 'Good morning', exampleTarget: 'Guten Morgen, mein Freund.', exampleAr: 'صباح الخير يا صديقي.' },
+        { id: 'de1-f3', frontTarget: 'Ich komme aus Ägypten', frontPhonetic: 'إيش كومه آوس إيجيبتن', backAr: 'أنا من مصر', backEn: 'I am from Egypt', exampleTarget: 'Ich komme aus Ägypten.', exampleAr: 'أنا من مصر.' },
+        { id: 'de1-f4', frontTarget: 'Danke schön', frontPhonetic: 'دانكه شون', backAr: 'شكراً جزيلاً', backEn: 'Thank you very much', exampleTarget: 'Danke schön für deine Hilfe.', exampleAr: 'شكراً جزيلاً على مساعدتك.' },
       ],
       sentenceDrills: [
         {
@@ -181,10 +188,10 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
     },
     stage2: {
       flashcards: [
-        { id: 'de2-f1', frontTarget: 'der Kaffee', backAr: 'القهوة (مذكر)', backEn: 'the coffee (m)', exampleTarget: 'Der Kaffee ist heiß.', exampleAr: 'القهوة ساخنة.' },
-        { id: 'de2-f2', frontTarget: 'das Wasser', backAr: 'الماء (محايد)', backEn: 'the water (n)', exampleTarget: 'Ich trinke das Wasser.', exampleAr: 'أشرب الماء.' },
-        { id: 'de2-f3', frontTarget: 'die Tasse', backAr: 'الفنجان (مؤنث)', backEn: 'the cup (f)', exampleTarget: 'Die Tasse ist neu.', exampleAr: 'الفنجان جديد.' },
-        { id: 'de2-f4', frontTarget: 'ein Tee, bitte', backAr: 'شاي من فضلك', backEn: 'a tea, please', exampleTarget: 'Ich möchte einen Tee, bitte.', exampleAr: 'أريد شاياً من فضلك.' },
+        { id: 'de2-f1', frontTarget: 'der Kaffee', frontPhonetic: 'دير كافيه', backAr: 'القهوة (مذكر)', backEn: 'the coffee (m)', exampleTarget: 'Der Kaffee ist heiß.', exampleAr: 'القهوة ساخنة.' },
+        { id: 'de2-f2', frontTarget: 'das Wasser', frontPhonetic: 'داس ڤاسر', backAr: 'الماء (محايد)', backEn: 'the water (n)', exampleTarget: 'Ich trinke das Wasser.', exampleAr: 'أشرب الماء.' },
+        { id: 'de2-f3', frontTarget: 'die Tasse', frontPhonetic: 'دي تاسه', backAr: 'الفنجان (مؤنث)', backEn: 'the cup (f)', exampleTarget: 'Die Tasse ist neu.', exampleAr: 'الفنجان جديد.' },
+        { id: 'de2-f4', frontTarget: 'ein Tee, bitte', frontPhonetic: 'آين تيه، بيته', backAr: 'شاي من فضلك', backEn: 'a tea, please', exampleTarget: 'Ich möchte einen Tee, bitte.', exampleAr: 'أريد شاياً من فضلك.' },
       ],
       sentenceDrills: [
         { id: 'de2-d1', promptAr: 'القهوة ساخنة.', promptEn: 'The coffee is hot.', targetSentence: 'Der Kaffee ist heiß', chips: ['Der', 'Kaffee', 'ist', 'heiß'], l1TrapPrefix: ['Der', 'Kaffee', 'heiß'], cognitiveCoachHintAr: 'حط فعل الربط ist في المركز التاني بين الفاعل والصفة!', cognitiveCoachHintEn: 'Insert "ist" in position 2.' },
@@ -245,10 +252,10 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
     },
     stage2: {
       flashcards: [
-        { id: 'de3-f1', frontTarget: 'Heute lerne ich', backAr: 'اليوم أتعلم', backEn: 'Today I learn', exampleTarget: 'Heute lerne ich Deutsch.', exampleAr: 'اليوم أتعلم الألمانية.' },
-        { id: 'de3-f2', frontTarget: 'Morgen fahre ich', backAr: 'غداً أسافر', backEn: 'Tomorrow I travel', exampleTarget: 'Morgen fahre ich nach München.', exampleAr: 'غداً أسافر إلى ميونخ.' },
-        { id: 'de3-f3', frontTarget: 'Ich habe Zeit', backAr: 'عندي وقت', backEn: 'I have time', exampleTarget: 'Heute habe ich Zeit.', exampleAr: 'اليوم عندي وقت.' },
-        { id: 'de3-f4', frontTarget: 'Am Montag', backAr: 'يوم الإثنين', backEn: 'On Monday', exampleTarget: 'Am Montag arbeite ich.', exampleAr: 'يوم الإثنين أعمل.' },
+        { id: 'de3-f1', frontTarget: 'Heute lerne ich', frontPhonetic: 'هويته ليرنه إيش', backAr: 'اليوم أتعلم', backEn: 'Today I learn', exampleTarget: 'Heute lerne ich Deutsch.', exampleAr: 'اليوم أتعلم الألمانية.' },
+        { id: 'de3-f2', frontTarget: 'Morgen fahre ich', frontPhonetic: 'مورجن فاره إيش', backAr: 'غداً أسافر', backEn: 'Tomorrow I travel', exampleTarget: 'Morgen fahre ich nach München.', exampleAr: 'غداً أسافر إلى ميونخ.' },
+        { id: 'de3-f3', frontTarget: 'Ich habe Zeit', frontPhonetic: 'إيش هابه تسايت', backAr: 'عندي وقت', backEn: 'I have time', exampleTarget: 'Heute habe ich Zeit.', exampleAr: 'اليوم عندي وقت.' },
+        { id: 'de3-f4', frontTarget: 'Am Montag', frontPhonetic: 'آم مونتاج', backAr: 'يوم الإثنين', backEn: 'On Monday', exampleTarget: 'Am Montag arbeite ich.', exampleAr: 'يوم الإثنين أعمل.' },
       ],
       sentenceDrills: [
         { id: 'de3-d1', promptAr: 'اليوم أتعلم الألمانية.', promptEn: 'Today I learn German.', targetSentence: 'Heute lerne ich Deutsch', chips: ['Heute', 'lerne', 'ich', 'Deutsch'], l1TrapPrefix: ['Heute', 'ich'], cognitiveCoachHintAr: 'تذكّر قاعدة V2: بعد Heute لازم الفعل lerne ييجي قبل ich!', cognitiveCoachHintEn: 'V2 Rule: put "lerne" before "ich" after "Heute".' },
@@ -309,10 +316,10 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
     },
     stage2: {
       flashcards: [
-        { id: 'de4-f1', frontTarget: 'den Mann', backAr: 'الرجلَ (مفعول به مذكر)', backEn: 'the man (acc)', exampleTarget: 'Ich sehe den Mann.', exampleAr: 'أنا أرى الرجل.' },
-        { id: 'de4-f2', frontTarget: 'einen Apfel', backAr: 'تفاحةً (نكرة مذكر)', backEn: 'an apple (acc)', exampleTarget: 'Er isst einen Apfel.', exampleAr: 'هو يأكل تفاحة.' },
-        { id: 'de4-f3', frontTarget: 'Ich kaufe', backAr: 'أنا أشتري', backEn: 'I buy', exampleTarget: 'Ich kaufe einen Stift.', exampleAr: 'أشتري قلماً.' },
-        { id: 'de4-f4', frontTarget: 'Ich brauche', backAr: 'أنا أحتاج', backEn: 'I need', exampleTarget: 'Ich brauche den Schlüssel.', exampleAr: 'أحتاج المفتاح.' },
+        { id: 'de4-f1', frontTarget: 'den Mann', frontPhonetic: 'دين مان', backAr: 'الرجلَ (مفعول به مذكر)', backEn: 'the man (acc)', exampleTarget: 'Ich sehe den Mann.', exampleAr: 'أنا أرى الرجل.' },
+        { id: 'de4-f2', frontTarget: 'einen Apfel', frontPhonetic: 'آينن آبفل', backAr: 'تفاحةً (نكرة مذكر)', backEn: 'an apple (acc)', exampleTarget: 'Er isst einen Apfel.', exampleAr: 'هو يأكل تفاحة.' },
+        { id: 'de4-f3', frontTarget: 'Ich kaufe', frontPhonetic: 'إيش كاوفه', backAr: 'أنا أشتري', backEn: 'I buy', exampleTarget: 'Ich kaufe einen Stift.', exampleAr: 'أشتري قلماً.' },
+        { id: 'de4-f4', frontTarget: 'Ich brauche', frontPhonetic: 'إيش براوخه', backAr: 'أنا أحتاج', backEn: 'I need', exampleTarget: 'Ich brauche den Schlüssel.', exampleAr: 'أحتاج المفتاح.' },
       ],
       sentenceDrills: [
         { id: 'de4-d1', promptAr: 'أنا أرى الرجل.', promptEn: 'I see the man.', targetSentence: 'Ich sehe den Mann', chips: ['Ich', 'sehe', 'den', 'Mann'], l1TrapPrefix: ['Ich', 'sehe', 'der'], cognitiveCoachHintAr: 'Mann مذكر ومفعول به — غيّر der إلى den!', cognitiveCoachHintEn: 'Change "der" to "den" for direct object.' },
@@ -349,6 +356,396 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
       recallPrompts: [
         { id: 'de4-r1', promptAr: 'اكتب: «أنا أرى الرجل»', promptEn: 'Write: "Ich sehe den Mann"', targetAnswer: 'Ich sehe den Mann', hintAr: 'استخدم den مش der', hintEn: 'Use "den Mann"' },
         { id: 'de4-r2', promptAr: 'اكتب: «أحتاج تفاحة»', promptEn: 'Write: "Ich brauche einen Apfel"', targetAnswer: 'Ich brauche einen Apfel', hintAr: 'einen Apfel', hintEn: 'Use "einen Apfel"' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-5',
+    levelNumber: 5,
+    cefr: 'A2',
+    titleAr: 'الماضي القريب (Perfekt) وحالة الجر (Dativ)',
+    titleEn: 'Conversational Past (Perfekt) & Dative',
+    subtitleAr: 'احكِ ما حدث أمس باستخدام haben/sein + التصريف الثالث في آخر الجملة',
+    subtitleEn: 'Narrate past events with Perfekt verb brackets and Dative prepositions',
+    stage1: {
+      titleAr: 'سر التفكير: في الماضي الألماني، الفعل المساعد في ٢ والتصريف الثالث في الآخر!',
+      titleEn: 'Mental Model: The German Verb Bracket (Satzklammer)',
+      explanationAr:
+        'عند حكي الماضي بالمحادثة اليومية، نضع haben (أو sein مع أفعال الحركة) في المركز الثاني، ونرمي الفعل الرئيسي بصيغة ge- في نهاية الجملة: Ich habe ein Buch gekauft.',
+      explanationEn:
+        'Spoken German past (Perfekt) puts haben/sein in slot 2 and the past participle (ge-...) at the very end.',
+      contrastCards: [
+        { id: 'de5-c1', arabicThought: 'أمس اشتريت كتاباً', literalTrap: 'Gestern ich gekauft ein Buch', nativeTarget: 'Gestern habe ich ein Buch gekauft.', noteAr: 'habe في المركز ٢ و gekauft في آخر الجملة.', noteEn: 'Auxiliary "habe" in slot 2, participle "gekauft" at the end.' },
+        { id: 'de5-c2', arabicThought: 'ذهبت بالقطار إلى برلين', literalTrap: 'Ich habe nach Berlin gefahren', nativeTarget: 'Ich bin mit dem Zug nach Berlin gefahren.', noteAr: 'أفعال الحركة تأخذ sein، وحرف الجر mit يجر der إلى dem.', noteEn: 'Motion verbs take "sein"; "mit" triggers Dative (dem Zug).' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de5-f1', frontTarget: 'Ich habe gekauft', frontPhonetic: 'إيش هابه جيكاوفْت', backAr: 'اشتريتُ', backEn: 'I bought', exampleTarget: 'Ich habe frisches Brot gekauft.', exampleAr: 'اشتريت خبزاً طازجاً.' },
+        { id: 'de5-f2', frontTarget: 'Ich bin gefahren', frontPhonetic: 'إيش بين جيفارن', backAr: 'سافرتُ / ذهبتُ بالمركبة', backEn: 'I traveled / drove', exampleTarget: 'Ich bin nach Hamburg gefahren.', exampleAr: 'سافرت إلى هامبورغ.' },
+        { id: 'de5-f3', frontTarget: 'mit dem Zug', frontPhonetic: 'ميت ديم تسوج', backAr: 'بالقطار (Dativ)', backEn: 'by train (dative)', exampleTarget: 'Wir fahren mit dem Zug.', exampleAr: 'نسافر بالقطار.' },
+        { id: 'de5-f4', frontTarget: 'gestern Abend', frontPhonetic: 'جسترن آبند', backAr: 'مساء أمس', backEn: 'yesterday evening', exampleTarget: 'Gestern Abend habe ich gelernt.', exampleAr: 'مساء أمس ذاكرت.' },
+      ],
+      sentenceDrills: [
+        { id: 'de5-d1', promptAr: 'أمس اشتريت كتاباً.', promptEn: 'Yesterday I bought a book.', targetSentence: 'Gestern habe ich ein Buch gekauft', chips: ['Gestern', 'habe', 'ich', 'ein', 'Buch', 'gekauft'], l1TrapPrefix: ['Gestern', 'ich'], cognitiveCoachHintAr: 'تذكر قوس الجملة: habe في المركز ٢ و gekauft في النهاية!', cognitiveCoachHintEn: 'Place "habe" second and "gekauft" at the end.' },
+        { id: 'de5-d2', promptAr: 'أنا سافرت بالقطار.', promptEn: 'I traveled by train.', targetSentence: 'Ich bin mit dem Zug gefahren', chips: ['Ich', 'bin', 'mit', 'dem', 'Zug', 'gefahren'], l1TrapPrefix: ['Ich', 'habe'], cognitiveCoachHintAr: 'فعل الحركة gefahren يأخذ bin وليس habe.', cognitiveCoachHintEn: 'Motion verb "gefahren" pairs with "bin".' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'حكاية رحلة أمس',
+      sceneTitleEn: 'Yesterday’s Trip',
+      sceneSettingAr: 'تحكي لصديقك عن رحلتك بالأمس.',
+      sceneSettingEn: 'Telling a friend about yesterday’s trip.',
+      turns: [
+        { id: 'de5-t1', speaker: 'guide', speakerNameAr: 'آنا', speakerNameEn: 'Anna', targetText: 'Was hast du gestern gemacht?', arabicMeaning: 'ماذا فعلت أمس؟' },
+        {
+          id: 'de5-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Ich bin mit dem Zug in die Stadt gefahren und habe ein Buch gekauft.',
+          arabicMeaning: 'ذهبت بالقطار إلى المدينة واشتريت كتاباً.',
+          options: ['Ich bin mit dem Zug in die Stadt gefahren und habe ein Buch gekauft.', 'Ich habe mit der Zug gefahren.', 'Gestern ich gekauft Buch.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'ممتاز! ضبطت bin للحركة و mit dem للجر و gekauft في النهاية.',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de5-p1', target: 'Ich habe gekauft', arabic: 'اشتريتُ' },
+        { id: 'de5-p2', target: 'Ich bin gefahren', arabic: 'سافرتُ' },
+        { id: 'de5-p3', target: 'mit dem Zug', arabic: 'بالقطار' },
+        { id: 'de5-p4', target: 'gestern Abend', arabic: 'مساء أمس' },
+      ],
+      recallPrompts: [
+        { id: 'de5-r1', promptAr: 'اكتب بالألمانية: «بالقطار» (حالة Dativ)', promptEn: 'Write: "mit dem Zug"', targetAnswer: 'mit dem Zug', hintAr: 'mit + dem + Zug', hintEn: 'Use Dative "dem Zug"' },
+        { id: 'de5-r2', promptAr: 'اكتب: «اشتريتُ كتاباً»', promptEn: 'Write: "Ich habe ein Buch gekauft"', targetAnswer: 'Ich habe ein Buch gekauft', hintAr: 'Ich habe ... gekauft', hintEn: 'Verb bracket: habe ... gekauft' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-6',
+    levelNumber: 6,
+    cefr: 'B1',
+    titleAr: 'الجمل الفرعية (weil / dass) والأفعال الناقصة',
+    titleEn: 'Subordinate Clauses (weil/dass) & Modals',
+    subtitleAr: 'اكتشف قاعدة إرسال الفعل المصرف لآخر الجملة بعد weil و dass',
+    subtitleEn: 'Send the conjugated verb to the end after weil and dass',
+    stage1: {
+      titleAr: 'سر التفكير: أدوات الربط weil و dass ترسل الفعل لآخر الجملة!',
+      titleEn: 'Mental Model: Verb-Final Order After weil & dass',
+      explanationAr:
+        'في الجملة الرئيسية الفعل في المركز ٢، لكن بمجرد ظهور weil (لأن) أو dass (أنّ)، ينتقل الفعل المصرف إلى آخر الجملة الفرعية: Ich lerne Deutsch, weil ich in Berlin arbeiten möchte.',
+      explanationEn:
+        'Subordinating conjunctions (weil, dass, wenn) kick the conjugated verb all the way to the end of the clause.',
+      contrastCards: [
+        { id: 'de6-c1', arabicThought: 'أتعلم الألمانية لأنني أعمل هنا', literalTrap: 'Ich lerne Deutsch, weil ich arbeite hier', nativeTarget: 'Ich lerne Deutsch, weil ich hier arbeite.', noteAr: 'بعد weil ينتقل الفعل arbeite إلى آخر الجملة.', noteEn: 'After "weil", conjugated "arbeite" moves to the end.' },
+        { id: 'de6-c2', arabicThought: 'أعتقد أن اللغة سهلة', literalTrap: 'Ich glaube, dass die Sprache ist leicht', nativeTarget: 'Ich glaube, dass die Sprache leicht ist.', noteAr: 'بعد dass يذهب ist إلى نهاية الجملة.', noteEn: 'After "dass", "ist" goes to the very end.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de6-f1', frontTarget: 'weil ich Zeit habe', frontPhonetic: 'ڤايل إيش تسايت هابه', backAr: 'لأن عندي وقت', backEn: 'because I have time', exampleTarget: 'Ich komme, weil ich Zeit habe.', exampleAr: 'سآتي لأن عندي وقت.' },
+        { id: 'de6-f2', frontTarget: 'dass es wichtig ist', frontPhonetic: 'داس إس ڤيشتيج إيست', backAr: 'أن هذا مهم', backEn: 'that it is important', exampleTarget: 'Ich weiß, dass es wichtig ist.', exampleAr: 'أعرف أن هذا مهم.' },
+        { id: 'de6-f3', frontTarget: 'Ich möchte arbeiten', frontPhonetic: 'إيش موشته آربايتن', backAr: 'أود أن أعمل', backEn: 'I would like to work', exampleTarget: 'Ich möchte in Deutschland arbeiten.', exampleAr: 'أود أن أعمل في ألمانيا.' },
+        { id: 'de6-f4', frontTarget: 'Ich muss lernen', frontPhonetic: 'إيش موس ليرنن', backAr: 'يجب أن أتعلم', backEn: 'I must learn', exampleTarget: 'Heute muss ich für die Prüfung lernen.', exampleAr: 'اليوم يجب أن أذاكر للامتحان.' },
+      ],
+      sentenceDrills: [
+        { id: 'de6-d1', promptAr: 'أتعلم الألمانية لأنني أعمل هنا.', promptEn: 'I learn German because I work here.', targetSentence: 'Ich lerne Deutsch weil ich hier arbeite', chips: ['Ich', 'lerne', 'Deutsch', 'weil', 'ich', 'hier', 'arbeite'], l1TrapPrefix: ['weil', 'ich', 'arbeite'], cognitiveCoachHintAr: 'بعد weil لازم الفعل arbeite يكون آخر كلمة!', cognitiveCoachHintEn: 'Move "arbeite" to the end after "weil".' },
+        { id: 'de6-d2', promptAr: 'أعرف أن هذا مهم.', promptEn: 'I know that it is important.', targetSentence: 'Ich weiß dass es wichtig ist', chips: ['Ich', 'weiß', 'dass', 'es', 'wichtig', 'ist'], l1TrapPrefix: ['dass', 'es', 'ist'], cognitiveCoachHintAr: 'بعد dass نضع الصفة wichtig ثم ist في النهاية.', cognitiveCoachHintEn: 'After "dass", place "ist" last.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'مقابلة تعريفية',
+      sceneTitleEn: 'Introductory Interview',
+      sceneSettingAr: 'توضح سبب تعلمك للألمانية وخطتك.',
+      sceneSettingEn: 'Explaining your motivation for learning German.',
+      turns: [
+        { id: 'de6-t1', speaker: 'guide', speakerNameAr: 'فراو فيبر', speakerNameEn: 'Frau Weber', targetText: 'Warum lernen Sie Deutsch?', arabicMeaning: 'لماذا تتعلم الألمانية؟' },
+        {
+          id: 'de6-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Ich lerne Deutsch, weil ich hier studieren und arbeiten möchte.',
+          arabicMeaning: 'أتعلم الألمانية لأنني أود أن أدرس وأعمل هنا.',
+          options: ['Ich lerne Deutsch, weil ich hier studieren und arbeiten möchte.', 'Ich lerne Deutsch, weil möchte ich arbeiten.', 'Weil ich arbeite hier Deutsch.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'إتقان كامل لجملة weil وترتيب الفعل الناقص في النهاية!',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de6-p1', target: 'weil ich Zeit habe', arabic: 'لأن عندي وقت' },
+        { id: 'de6-p2', target: 'dass es wichtig ist', arabic: 'أن هذا مهم' },
+        { id: 'de6-p3', target: 'Ich möchte arbeiten', arabic: 'أود أن أعمل' },
+        { id: 'de6-p4', target: 'Ich muss lernen', arabic: 'يجب أن أتعلم' },
+      ],
+      recallPrompts: [
+        { id: 'de6-r1', promptAr: 'اكتب: «لأن عندي وقت»', promptEn: 'Write: "weil ich Zeit habe"', targetAnswer: 'weil ich Zeit habe', hintAr: 'weil + ich + Zeit + habe', hintEn: 'Verb "habe" at the end' },
+        { id: 'de6-r2', promptAr: 'اكتب: «أعرف أن هذا مهم»', promptEn: 'Write: "Ich weiß, dass es wichtig ist"', targetAnswer: 'Ich weiß, dass es wichtig ist', acceptableAnswers: ['ich weiss dass es wichtig ist', 'ich weiß dass es wichtig ist'], hintAr: 'Ich weiß, dass ... ist', hintEn: 'End with "ist"' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-7',
+    levelNumber: 7,
+    cefr: 'B1+',
+    titleAr: 'الروابط المتقدمة (obwohl / deshalb) والجمل الموصولة',
+    titleEn: 'Advanced Connectors (obwohl/deshalb) & Relative Clauses',
+    subtitleAr: 'اربط أفكارك بالاستدراك والنتيجة وحافظ على ترتيب الفعل الصحيح',
+    subtitleEn: 'Contrast ideas with obwohl and express results with deshalb',
+    stage1: {
+      titleAr: 'سر التفكير: الفرق بين obwohl (فعل في الآخر) و deshalb (فعل في ٢)',
+      titleEn: 'Mental Model: obwohl (Verb-Final) vs deshalb (Verb-Second)',
+      explanationAr:
+        'أداة obwohl (بالرغم من أن) ترسل الفعل لآخر الجملة، بينما deshalb (لذلك) ظرف يحتل المركز الأول فيأتي الفعل بعدها مباشرة في المركز الثاني!',
+      explanationEn:
+        '"obwohl" is a subordinator (verb goes to the end), while "deshalb" is an adverb in slot 1 (verb comes immediately in slot 2).',
+      contrastCards: [
+        { id: 'de7-c1', arabicThought: 'بالرغم من أن الجو بارد، نخرج للتنزه', literalTrap: 'Obwohl das Wetter ist kalt, wir gehen raus', nativeTarget: 'Obwohl das Wetter kalt ist, gehen wir spazieren.', noteAr: 'ist في آخر شق obwohl، ثم gehen فوراً بعد الفاصلة.', noteEn: 'Verb-final in the obwohl clause, then verb-first in the main clause.' },
+        { id: 'de7-c2', arabicThought: 'الوقت متأخر، لذلك أذهب إلى البيت', literalTrap: 'Es ist spät, deshalb ich gehe nach Hause', nativeTarget: 'Es ist spät, deshalb gehe ich nach Hause.', noteAr: 'بعد deshalb يأتي الفعل gehe مباشرة قبل الفاعل ich.', noteEn: '"deshalb" triggers V2 inversion: deshalb + gehe + ich.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de7-f1', frontTarget: 'obwohl', frontPhonetic: 'أوبڤول', backAr: 'بالرغم من أن', backEn: 'although', exampleTarget: 'Er arbeitet weiter, obwohl er müde ist.', exampleAr: 'يواصل العمل بالرغم من أنه متعب.' },
+        { id: 'de7-f2', frontTarget: 'deshalb', frontPhonetic: 'ديسهالب', backAr: 'لذلك / ولهذا', backEn: 'therefore', exampleTarget: 'Es regnet, deshalb bleibe ich zu Hause.', exampleAr: 'إنها تمطر، لذلك أبقى في البيت.' },
+        { id: 'de7-f3', frontTarget: 'trotzdem', frontPhonetic: 'تروتزديم', backAr: 'مع ذلك', backEn: 'nevertheless', exampleTarget: 'Es ist schwer, trotzdem versuche ich es.', exampleAr: 'الأمر صعب، مع ذلك سأحاول.' },
+        { id: 'de7-f4', frontTarget: 'das Buch, das ich lese', frontPhonetic: 'داس بوخ، داس إيش ليزه', backAr: 'الكتاب الذي أقرأه', backEn: 'the book that I read', exampleTarget: 'Das Buch, das ich lese, ist spannend.', exampleAr: 'الكتاب الذي أقرأه مشوق.' },
+      ],
+      sentenceDrills: [
+        { id: 'de7-d1', promptAr: 'الوقت متأخر، لذلك أذهب إلى البيت.', promptEn: 'It is late, therefore I go home.', targetSentence: 'Es ist spät deshalb gehe ich nach Hause', chips: ['Es', 'ist', 'spät', 'deshalb', 'gehe', 'ich', 'nach', 'Hause'], l1TrapPrefix: ['deshalb', 'ich'], cognitiveCoachHintAr: 'بعد deshalb يأتي الفعل gehe في المركز ٢ قبل ich!', cognitiveCoachHintEn: 'Invert after "deshalb": gehe ich.' },
+        { id: 'de7-d2', promptAr: 'الأمر صعب، مع ذلك سأحاول.', promptEn: 'It is hard, nevertheless I try it.', targetSentence: 'Es ist schwer trotzdem versuche ich es', chips: ['Es', 'ist', 'schwer', 'trotzdem', 'versuche', 'ich', 'es'], l1TrapPrefix: ['trotzdem', 'ich'], cognitiveCoachHintAr: 'بعد trotzdem نطبق قاعدة V2: versuche ich.', cognitiveCoachHintEn: 'After "trotzdem", put verb "versuche" before "ich".' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'تجاوز تحدٍ في المشروع',
+      sceneTitleEn: 'Overcoming a Project Challenge',
+      sceneSettingAr: 'شرح قرار عملي باستخدام الروابط.',
+      sceneSettingEn: 'Explaining a decision using connectors.',
+      turns: [
+        { id: 'de7-t1', speaker: 'guide', speakerNameAr: 'ماركوس', speakerNameEn: 'Markus', targetText: 'Schaffen wir den Termin diese Woche?', arabicMeaning: 'هل سنلحق بالموعد النهائي هذا الأسبوع؟' },
+        {
+          id: 'de7-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Obwohl die Aufgabe komplex ist, schaffen wir sie; deshalb beginnen wir sofort.',
+          arabicMeaning: 'بالرغم من أن المهمة معقدة، سننجزها؛ لذلك نبدأ فوراً.',
+          options: ['Obwohl die Aufgabe komplex ist, schaffen wir sie; deshalb beginnen wir sofort.', 'Obwohl ist die Aufgabe komplex, wir beginnen.', 'Deshalb wir beginnen obwohl.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'تحكم مذهل في الفرق بين obwohl و deshalb!',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de7-p1', target: 'obwohl', arabic: 'بالرغم من أن' },
+        { id: 'de7-p2', target: 'deshalb', arabic: 'لذلك' },
+        { id: 'de7-p3', target: 'trotzdem', arabic: 'مع ذلك' },
+        { id: 'de7-p4', target: 'das Buch, das ich lese', arabic: 'الكتاب الذي أقرأه' },
+      ],
+      recallPrompts: [
+        { id: 'de7-r1', promptAr: 'اكتب: «لذلك أبقى في البيت»', promptEn: 'Write: "deshalb bleibe ich zu Hause"', targetAnswer: 'deshalb bleibe ich zu Hause', hintAr: 'deshalb + bleibe + ich...', hintEn: 'V2 after deshalb' },
+        { id: 'de7-r2', promptAr: 'اكتب بالألمانية: «بالرغم من أن»', promptEn: 'Write: "obwohl"', targetAnswer: 'obwohl', hintAr: 'o-b-w-o-h-l', hintEn: 'Subordinator for although' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-8',
+    levelNumber: 8,
+    cefr: 'B2',
+    titleAr: 'التفكير الشرطي (Konjunktiv II) والمبني للمجهول',
+    titleEn: 'Conditionals (Konjunktiv II) & Passive Voice',
+    subtitleAr: 'عبّر عن الافتراض والأدب الرفيع بـ würde / hätte / wäre',
+    subtitleEn: 'Express hypotheticals and polite requests with Konjunktiv II',
+    stage1: {
+      titleAr: 'سر التفكير: صيغة Konjunktiv II مفتاح الأدب والافتراض في ألمانيا',
+      titleEn: 'Mental Model: Konjunktiv II for Politeness & Hypotheticals',
+      explanationAr:
+        'للحديث عن «لو كان عندي» نستخدم hätte، و«لو كنتُ» نستخدم wäre، وللأفعال الأخرى نستخدم würde + المصدر في النهاية: Wenn ich mehr Zeit hätte, würde ich mehr lesen.',
+      explanationEn:
+        'Use hätte (would have), wäre (would be), and würde + infinitive for polite requests and hypothetical "if" scenarios.',
+      contrastCards: [
+        { id: 'de8-c1', arabicThought: 'لو كان عندي وقت أكثر، لسافرت', literalTrap: 'Wenn ich habe Zeit, ich reise', nativeTarget: 'Wenn ich mehr Zeit hätte, würde ich reisen.', noteAr: 'hätte في آخر شق wenn، ثم würde فوراً في الشق الثاني.', noteEn: 'Subjunctive "hätte" + "würde ... reisen".' },
+        { id: 'de8-c2', arabicThought: 'هل يمكنك مساعدتي من فضلك؟ (بأدب)', literalTrap: 'Kannst du mir helfen?', nativeTarget: 'Könnten Sie mir bitte helfen?', noteAr: 'Könnten أرقى وأكثر تهذيباً في المواقف الرسمية.', noteEn: '"Könnten Sie..." is the gold-standard polite German request.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de8-f1', frontTarget: 'Ich hätte gern', frontPhonetic: 'إيش هِتّه جيرن', backAr: 'أودّ لو أحصل على (مهذب)', backEn: 'I would like', exampleTarget: 'Ich hätte gern einen Kaffee.', exampleAr: 'أود الحصول على قهوة.' },
+        { id: 'de8-f2', frontTarget: 'Wenn ich Zeit hätte', frontPhonetic: 'ڤين إيش تسايت هِتّه', backAr: 'لو كان عندي وقت', backEn: 'if I had time', exampleTarget: 'Wenn ich Zeit hätte, würde ich reisen.', exampleAr: 'لو كان عندي وقت لسافرت.' },
+        { id: 'de8-f3', frontTarget: 'Das wäre wunderbar', frontPhonetic: 'داس ڤيره ڤونداربار', backAr: 'سيكون ذلك رائعاً', backEn: 'that would be wonderful', exampleTarget: 'Ein Treffen morgen wäre wunderbar.', exampleAr: 'لقاء غداً سيكون رائعاً.' },
+        { id: 'de8-f4', frontTarget: 'Es wird gebaut', frontPhonetic: 'إس ڤيرت جيباوت', backAr: 'يتم بناؤه (مبني للمجهول)', backEn: 'it is being built (passive)', exampleTarget: 'Hier wird eine neue Schule gebaut.', exampleAr: 'يُبنى هنا مدرسة جديدة.' },
+      ],
+      sentenceDrills: [
+        { id: 'de8-d1', promptAr: 'لو كان عندي وقت، لسافرت.', promptEn: 'If I had time, I would travel.', targetSentence: 'Wenn ich Zeit hätte würde ich reisen', chips: ['Wenn', 'ich', 'Zeit', 'hätte', 'würde', 'ich', 'reisen'], l1TrapPrefix: ['Wenn', 'ich', 'hätte'], cognitiveCoachHintAr: 'hätte في نهاية الشق الأول، و würde فوراً بعده قبل ich.', cognitiveCoachHintEn: 'End the wenn-clause with "hätte", then invert "würde ich".' },
+        { id: 'de8-d2', promptAr: 'سيكون ذلك رائعاً.', promptEn: 'That would be wonderful.', targetSentence: 'Das wäre wunderbar', chips: ['Das', 'wäre', 'wunderbar'], l1TrapPrefix: ['wunderbar'], cognitiveCoachHintAr: 'Das + wäre + wunderbar.', cognitiveCoachHintEn: 'Subject Das + wäre + wunderbar.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'نقاش مهذب في العمل',
+      sceneTitleEn: 'Polite Workplace Discussion',
+      sceneSettingAr: 'تقديم اقتراح مهذب باستخدام Konjunktiv II.',
+      sceneSettingEn: 'Making a tactful suggestion.',
+      turns: [
+        { id: 'de8-t1', speaker: 'guide', speakerNameAr: 'شتيفان', speakerNameEn: 'Stefan', targetText: 'Wie könnten wir das Projekt noch schneller machen?', arabicMeaning: 'كيف يمكننا تسريع المشروع أكثر؟' },
+        {
+          id: 'de8-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Wenn wir die Aufgaben klar teilen würden, wäre das Team doppelt so effizient.',
+          arabicMeaning: 'لو قسّمنا المهام بوضوح، لكان الفريق مضاعف الكفاءة.',
+          options: ['Wenn wir die Aufgaben klar teilen würden, wäre das Team doppelt so effizient.', 'Wenn wir teilen Aufgaben, ist das Team.', 'Wäre das Team wenn wir teilen.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'أسلوب B2 راقٍ ومهني جداً!',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de8-p1', target: 'Ich hätte gern', arabic: 'أودّ (مهذب)' },
+        { id: 'de8-p2', target: 'Wenn ich Zeit hätte', arabic: 'لو كان عندي وقت' },
+        { id: 'de8-p3', target: 'Das wäre wunderbar', arabic: 'سيكون ذلك رائعاً' },
+        { id: 'de8-p4', target: 'Es wird gebaut', arabic: 'يتم بناؤه' },
+      ],
+      recallPrompts: [
+        { id: 'de8-r1', promptAr: 'اكتب: «سيكون ذلك رائعاً»', promptEn: 'Write: "Das wäre wunderbar"', targetAnswer: 'Das wäre wunderbar', acceptableAnswers: ['das waere wunderbar'], hintAr: 'Das wäre ...', hintEn: 'Use wäre' },
+        { id: 'de8-r2', promptAr: 'اكتب: «أودّ (بأدب)»', promptEn: 'Write: "Ich hätte gern"', targetAnswer: 'Ich hätte gern', acceptableAnswers: ['ich haette gern'], hintAr: 'Ich hätte ...', hintEn: 'Polite Konjunktiv II' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-9',
+    levelNumber: 9,
+    cefr: 'C1',
+    titleAr: 'الألمانية المهنية والأكاديمية (Nominalstil)',
+    titleEn: 'Academic & Professional German',
+    subtitleAr: 'الأسماء المركبة والأسلوب الاسمي الدقيق في التقارير والأبحاث',
+    subtitleEn: 'Command nominal style, formal prepositions, and executive phrasing',
+    stage1: {
+      titleAr: 'سر التفكير: الأسلوب الاسمي (Nominalstil) سر التقارير الألمانية',
+      titleEn: 'Mental Model: Nominal Style Condenses Complex Ideas',
+      explanationAr:
+        'في المقالات الأكاديمية والتقارير الألمانية نستخدم حروف جر مع المضاف إليه (Genitiv) مثل aufgrund (بناءً على) و trotz (رغم) متبوعة باسم: Aufgrund der Daten empfehlen wir...',
+      explanationEn:
+        'C1 German compresses clauses into Genitive prepositional phrases: aufgrund (due to), trotz (despite), während (during).',
+      contrastCards: [
+        { id: 'de9-c1', arabicThought: 'بناءً على النتائج نوصي بتطوير النظام', literalTrap: 'Weil die Ergebnisse, wir sagen System besser', nativeTarget: 'Aufgrund der Ergebnisse empfehlen wir eine Optimierung.', noteAr: 'aufgrund يتبعها المضاف إليه (der Ergebnisse) ثم الفعل في المركز ٢.', noteEn: 'Genitive phrase in slot 1 followed by V2 verb "empfehlen".' },
+        { id: 'de9-c2', arabicThought: 'أثناء الاجتماع ناقشنا الخطة', literalTrap: 'In das Meeting wir sprachen Plan', nativeTarget: 'Während der Besprechung diskutierten wir den Plan.', noteAr: 'während تأخذ Genitiv: der Besprechung.', noteEn: '"Während" takes Genitive (der Besprechung).' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de9-f1', frontTarget: 'aufgrund der Ergebnisse', frontPhonetic: 'آوفجرونت دير إرجيبنيسه', backAr: 'بناءً على النتائج', backEn: 'based on the results', exampleTarget: 'Aufgrund der Ergebnisse handeln wir sofort.', exampleAr: 'بناءً على النتائج نتحرك فوراً.' },
+        { id: 'de9-f2', frontTarget: 'wir empfehlen', frontPhonetic: 'ڤير إمبفيلن', backAr: 'نحن نوصي', backEn: 'we recommend', exampleTarget: 'Wir empfehlen eine klare Strategie.', exampleAr: 'نوصي باستراتيجية واضحة.' },
+        { id: 'de9-f3', frontTarget: 'die Lösung', frontPhonetic: 'دي لوزونج', backAr: 'الحلّ', backEn: 'the solution', exampleTarget: 'Diese Lösung spart viel Zeit.', exampleAr: 'هذا الحل يوفر وقتاً كثيراً.' },
+        { id: 'de9-f4', frontTarget: 'trotz der Herausforderungen', frontPhonetic: 'تروتس دير هيراوسفورديرونجن', backAr: 'رغم التحديات', backEn: 'despite the challenges', exampleTarget: 'Trotz der Herausforderungen erreichten wir das Ziel.', exampleAr: 'رغم التحديات حققنا الهدف.' },
+      ],
+      sentenceDrills: [
+        { id: 'de9-d1', promptAr: 'بناءً على النتائج نوصي بالحل.', promptEn: 'Based on the results, we recommend the solution.', targetSentence: 'Aufgrund der Ergebnisse empfehlen wir die Lösung', chips: ['Aufgrund', 'der', 'Ergebnisse', 'empfehlen', 'wir', 'die', 'Lösung'], l1TrapPrefix: ['Aufgrund', 'der', 'Ergebnisse', 'wir'], cognitiveCoachHintAr: 'بعد العبارة الجرّية يأتي الفعل empfehlen مباشرة قبل wir.', cognitiveCoachHintEn: 'Keep V2: empfehlen comes right before wir.' },
+        { id: 'de9-d2', promptAr: 'نوصي باستراتيجية واضحة.', promptEn: 'We recommend a clear strategy.', targetSentence: 'Wir empfehlen eine klare Strategie', chips: ['Wir', 'empfehlen', 'eine', 'klare', 'Strategie'], l1TrapPrefix: ['Strategie'], cognitiveCoachHintAr: 'الفاعل Wir ثم empfehlen ثم المفعول eine klare Strategie.', cognitiveCoachHintEn: 'Subject + verb + feminine accusative object.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'عرض تقرير في شركة ألمانية',
+      sceneTitleEn: 'Executive Briefing in Munich',
+      sceneSettingAr: 'تقديم توصية مبنية على البيانات.',
+      sceneSettingEn: 'Delivering a data-backed recommendation.',
+      turns: [
+        { id: 'de9-t1', speaker: 'guide', speakerNameAr: 'د. هوفمان', speakerNameEn: 'Dr. Hoffmann', targetText: 'Welche Schlussfolgerung ziehen Sie aus der Analyse?', arabicMeaning: 'ما الاستنتاج الذي تخلص إليه من التحليل؟' },
+        {
+          id: 'de9-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Aufgrund der Ergebnisse empfehlen wir eine nachhaltige Lösung für alle Nutzer.',
+          arabicMeaning: 'بناءً على النتائج نوصي بحل مستدام لجميع المستخدمين.',
+          options: ['Aufgrund der Ergebnisse empfehlen wir eine nachhaltige Lösung für alle Nutzer.', 'Weil Ergebnisse wir Lösung empfehlen.', 'Die Lösung aufgrund wir.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'صياغة C1 احترافية بدقة لغوية عالية!',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de9-p1', target: 'aufgrund der Ergebnisse', arabic: 'بناءً على النتائج' },
+        { id: 'de9-p2', target: 'wir empfehlen', arabic: 'نحن نوصي' },
+        { id: 'de9-p3', target: 'die Lösung', arabic: 'الحلّ' },
+        { id: 'de9-p4', target: 'trotz der Herausforderungen', arabic: 'رغم التحديات' },
+      ],
+      recallPrompts: [
+        { id: 'de9-r1', promptAr: 'اكتب بالألمانية: «نحن نوصي»', promptEn: 'Write: "wir empfehlen"', targetAnswer: 'wir empfehlen', hintAr: 'wir + empfehlen', hintEn: 'Formal recommendation verb' },
+        { id: 'de9-r2', promptAr: 'اكتب: «الحلّ» مع أداتها', promptEn: 'Write: "die Lösung"', targetAnswer: 'die Lösung', acceptableAnswers: ['die loesung'], hintAr: 'die + Lösung', hintEn: 'Feminine noun ending in -ung' },
+      ],
+    },
+  },
+  {
+    id: 'de-lvl-10',
+    levelNumber: 10,
+    cefr: 'C1+',
+    titleAr: 'البلاغة والدقة وقمة إتقان الألمانية',
+    titleEn: 'C1+ German Rhetoric, Nuance & Mastery',
+    subtitleAr: 'جزيئات النبرة (doch / mal / eben) والتعابير الأصيلة لطلاقة المتحدثين',
+    subtitleEn: 'Master modal particles, nuanced idioms, and persuasive C1+ German',
+    stage1: {
+      titleAr: 'سر التفكير: جزيئات النبرة والتعابير الثابتة تصنع الطلاقة الأصيلة',
+      titleEn: 'Mental Model: Nuanced Idioms & Rhetoric Elevate German to C1+',
+      explanationAr:
+        'في قمة الإتقان نجمع بين الدقة البنيوية والتعابير الألمانية الأصيلة مثل auf den Punkt bringen (يلخّص جوهر الفكرة) و zweifellos (بلا شك) لنقل المعنى بأناقة وإقناع.',
+      explanationEn:
+        'C1+ German blends rhetorical precision with native idioms like "auf den Punkt bringen" (hit the nail on the head) and "zweifellos" (undoubtedly).',
+      contrastCards: [
+        { id: 'de10-c1', arabicThought: 'أنت لخّصت جوهر الفكرة بدقة', literalTrap: 'Du bringst Punkt', nativeTarget: 'Sie bringen es genau auf den Punkt.', noteAr: 'auf den Punkt bringen تعبير ألماني أصيل للإصابة في صميم الفكرة.', noteEn: 'Idiomatic C1+ German: "etwas auf den Punkt bringen".' },
+        { id: 'de10-c2', arabicThought: 'بلا شك، الاستمرار يصنع الإتقان', literalTrap: 'Ohne Zweifel Übung ist Meister', nativeTarget: 'Zweifellos macht Übung den Meister.', noteAr: 'مثل ألماني شهير مع ظرف التوكيد zweifellos.', noteEn: 'Classic German proverb with emphatic "zweifellos".' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'de10-f1', frontTarget: 'auf den Punkt bringen', frontPhonetic: 'آوف دين بونكت برينجن', backAr: 'يلخّص جوهر الموضوع', backEn: 'to get straight to the point', exampleTarget: 'Er hat das Problem auf den Punkt gebracht.', exampleAr: 'لخّص المشكلة في صميمها.' },
+        { id: 'de10-f2', frontTarget: 'zweifellos', frontPhonetic: 'تسفايفل-لوس', backAr: 'بلا شك', backEn: 'undoubtedly', exampleTarget: 'Das ist zweifellos der richtige Weg.', exampleAr: 'هذا بلا شك الطريق الصحيح.' },
+        { id: 'de10-f3', frontTarget: 'Übung macht den Meister', frontPhonetic: 'أوبونج ماخت دين مايستر', backAr: 'التدريب يصنع المحترف', backEn: 'practice makes perfect', exampleTarget: 'Bleib dran, denn Übung macht den Meister.', exampleAr: 'واصل، فالتدريب يصنع المحترف.' },
+        { id: 'de10-f4', frontTarget: 'im Grunde genommen', frontPhonetic: 'إم جرونده جينومن', backAr: 'في جوهر الأمر / أساساً', backEn: 'basically / fundamentally', exampleTarget: 'Im Grunde genommen sind wir uns einig.', exampleAr: 'في جوهر الأمر نحن متفقون.' },
+      ],
+      sentenceDrills: [
+        { id: 'de10-d1', promptAr: 'هذا بلا شك الطريق الصحيح.', promptEn: 'This is undoubtedly the right way.', targetSentence: 'Das ist zweifellos der richtige Weg', chips: ['Das', 'ist', 'zweifellos', 'der', 'richtige', 'Weg'], l1TrapPrefix: ['Weg'], cognitiveCoachHintAr: 'Das ist + zweifellos + der richtige Weg.', cognitiveCoachHintEn: 'Place "zweifellos" right after "ist".' },
+        { id: 'de10-d2', promptAr: 'التدريب يصنع المحترف.', promptEn: 'Practice makes perfect.', targetSentence: 'Übung macht den Meister', chips: ['Übung', 'macht', 'den', 'Meister'], l1TrapPrefix: ['Meister'], cognitiveCoachHintAr: 'المثل الألماني الشهير: Übung macht den Meister.', cognitiveCoachHintEn: 'Proverb: Übung macht den Meister.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'ختام مؤتمر دولي في برلين',
+      sceneTitleEn: 'International Summit Closing in Berlin',
+      sceneSettingAr: 'كلمة ختامية مقنعة بطلاقة C1+.',
+      sceneSettingEn: 'Delivering a persuasive closing remark.',
+      turns: [
+        { id: 'de10-t1', speaker: 'guide', speakerNameAr: 'المشرفة كلارا', speakerNameEn: 'Moderator Klara', targetText: 'Wie fassen Sie unsere heutige Diskussion zusammen?', arabicMeaning: 'كيف تلخص نقاشنا اليوم؟' },
+        {
+          id: 'de10-t2',
+          speaker: 'learner',
+          speakerNameAr: 'أنت',
+          speakerNameEn: 'You',
+          targetText: 'Im Grunde genommen ist es zweifellos klar: Übung macht den Meister, und genau das bringt unsere Vision auf den Punkt.',
+          arabicMeaning: 'في جوهر الأمر واضح بلا شك: التدريب يصنع المحترف، وهذا بالضبط يلخص رؤيتنا.',
+          options: ['Im Grunde genommen ist es zweifellos klar: Übung macht den Meister, und genau das bringt unsere Vision auf den Punkt.', 'Auf den Punkt Übung zweifellos nicht.', 'Im Grunde wir Meister.'],
+          correctOptionIndex: 0,
+          coachNoteAr: 'إتقان بلاغي مذهل — تهانينا على قمة الألمانية C1+!',
+        },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'de10-p1', target: 'auf den Punkt bringen', arabic: 'يلخّص جوهر الفكرة' },
+        { id: 'de10-p2', target: 'zweifellos', arabic: 'بلا شك' },
+        { id: 'de10-p3', target: 'Übung macht den Meister', arabic: 'التدريب يصنع المحترف' },
+        { id: 'de10-p4', target: 'im Grunde genommen', arabic: 'في جوهر الأمر' },
+      ],
+      recallPrompts: [
+        { id: 'de10-r1', promptAr: 'اكتب بالألمانية: «بلا شك»', promptEn: 'Write: "zweifellos"', targetAnswer: 'zweifellos', hintAr: 'z-w-e-i-f-e-l-l-o-s', hintEn: 'Means undoubtedly' },
+        { id: 'de10-r2', promptAr: 'اكتب المثل: «التدريب يصنع المحترف»', promptEn: 'Write: "Übung macht den Meister"', targetAnswer: 'Übung macht den Meister', acceptableAnswers: ['uebung macht den meister'], hintAr: 'Übung macht ...', hintEn: 'Classic German proverb' },
       ],
     },
   },

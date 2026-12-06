@@ -36,25 +36,30 @@ function createMemoryStorage(): Storage {
 }
 
 describe('Cognitive Rotation Engine v14', () => {
-  it('provides 10 complete ready levels for English across all 4 stages', () => {
-    const enLevels = getLanguageCurriculum('en');
-    assert.equal(enLevels.length, 10);
-    for (let i = 0; i < enLevels.length; i += 1) {
-      const lvl = enLevels[i];
-      assert.equal(lvl.levelNumber, i + 1);
-      assert.equal(lvl.status, 'ready');
-      assert.ok(lvl.stage1.titleAr.length > 0);
-      assert.ok(lvl.stage1.contrastCards.length >= 1);
-      assert.ok(lvl.stage2.flashcards.length >= 2);
-      assert.ok(lvl.stage2.sentenceDrills.length >= 1);
-      assert.ok(lvl.stage3.turns.length >= 2);
-      assert.ok(lvl.stage4.lightningPairs.length >= 2);
-      assert.ok(lvl.stage4.recallPrompts.length >= 1);
+  it('provides 10 complete ready levels for EN, AR, and DE across all 4 stages with phonetics', () => {
+    for (const lang of ['en', 'ar', 'de'] as const) {
+      const levels = getLanguageCurriculum(lang);
+      assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        assert.equal(lvl.levelNumber, i + 1);
+        assert.equal(lvl.status, 'ready', `${lang} level ${lvl.levelNumber} should be ready`);
+        assert.ok(lvl.stage1.titleAr.length > 0);
+        assert.ok(lvl.stage1.contrastCards.length >= 2);
+        assert.ok(lvl.stage2.flashcards.length >= 4);
+        for (const fc of lvl.stage2.flashcards) {
+          assert.ok(fc.frontPhonetic && fc.frontPhonetic.trim().length > 0, `${lang} ${fc.id} missing frontPhonetic`);
+        }
+        assert.ok(lvl.stage2.sentenceDrills.length >= 2);
+        assert.ok(lvl.stage3.turns.length >= 2);
+        assert.ok(lvl.stage4.lightningPairs.length >= 4);
+        assert.ok(lvl.stage4.recallPrompts.length >= 2);
+      }
     }
   });
 
-  it('migrates DE, FR, ES, IT with Levels 1-4 ready and Levels 5-10 honestly marked under_construction', () => {
-    for (const lang of ['de', 'fr', 'es', 'it'] as const) {
+  it('keeps FR, ES, IT with Levels 1-4 ready and Levels 5-10 marked under_construction', () => {
+    for (const lang of ['fr', 'es', 'it'] as const) {
       const levels = getLanguageCurriculum(lang);
       assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
       for (const lvl of levels) {

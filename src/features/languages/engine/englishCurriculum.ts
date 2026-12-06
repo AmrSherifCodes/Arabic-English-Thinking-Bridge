@@ -458,6 +458,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en3-f1',
           frontTarget: 'I am ready',
+          frontPhonetic: 'آي آم ريدي',
           backAr: 'أنا جاهز',
           backEn: 'I am ready',
           exampleTarget: 'I am ready for the lesson.',
@@ -466,6 +467,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en3-f2',
           frontTarget: 'She is a doctor',
+          frontPhonetic: 'شي إز أ دوكتور',
           backAr: 'هي طبيبة',
           backEn: 'She is a doctor',
           exampleTarget: 'She is a doctor in Cairo.',
@@ -474,6 +476,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en3-f3',
           frontTarget: 'They are busy',
+          frontPhonetic: 'ذي آر بيزي',
           backAr: 'هم مشغولون',
           backEn: 'They are busy',
           exampleTarget: 'They are busy right now.',
@@ -482,6 +485,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en3-f4',
           frontTarget: 'Are you tired?',
+          frontPhonetic: 'آر يو تايرد؟',
           backAr: 'هل أنت متعب؟',
           backEn: 'Are you tired?',
           exampleTarget: 'Are you tired after work?',
@@ -651,6 +655,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en4-f1',
           frontTarget: 'every morning',
+          frontPhonetic: 'إيفري مورنينج',
           backAr: 'كل صباح (علامة عادة)',
           backEn: 'every morning',
           exampleTarget: 'I walk every morning.',
@@ -659,6 +664,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en4-f2',
           frontTarget: 'right now',
+          frontPhonetic: 'رايت ناو',
           backAr: 'الآن في هذه اللحظة',
           backEn: 'right now',
           exampleTarget: 'I am reading right now.',
@@ -667,6 +673,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en4-f3',
           frontTarget: 'does not work',
+          frontPhonetic: 'داز نوت وورك',
           backAr: 'لا يعمل (للمفرد)',
           backEn: 'does not work',
           exampleTarget: 'My father does not work on Friday.',
@@ -675,6 +682,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en4-f4',
           frontTarget: 'Do you speak English?',
+          frontPhonetic: 'دو يو سبيك إنجليش؟',
           backAr: 'هل تتحدث الإنجليزية؟',
           backEn: 'Do you speak English?',
           exampleTarget: 'Do you speak English every day?',
@@ -859,6 +867,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en5-f1',
           frontTarget: 'good at',
+          frontPhonetic: 'جود آت',
           backAr: 'ماهر في (المهارات)',
           backEn: 'good at',
           exampleTarget: 'He is good at problem solving.',
@@ -867,6 +876,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en5-f2',
           frontTarget: 'on Monday',
+          frontPhonetic: 'أون مانداي',
           backAr: 'يوم الإثنين (الأيام تأخذ on)',
           backEn: 'on Monday',
           exampleTarget: 'The exam was on Monday.',
@@ -875,6 +885,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en5-f3',
           frontTarget: 'at 8 o’clock',
+          frontPhonetic: 'آت إيت أوكلوك',
           backAr: 'في تمام الثامنة (الساعة تأخذ at)',
           backEn: 'at 8 o’clock',
           exampleTarget: 'We met at 8 o’clock.',
@@ -883,6 +894,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en5-f4',
           frontTarget: 'did not go',
+          frontPhonetic: 'ديد نوت جو',
           backAr: 'لم يذهب (المصدر بعد did not)',
           backEn: 'did not go',
           exampleTarget: 'I did not go out yesterday.',
@@ -1067,6 +1079,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en6-f1',
           frontTarget: 'I have already finished',
+          frontPhonetic: 'آي هاڤ أولريدي فينيشت',
           backAr: 'لقد انتهيت بالفعل (أثبت الجاهزية الآن)',
           backEn: 'I have already finished',
           exampleTarget: 'I have already finished the lab report.',
@@ -1075,6 +1088,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en6-f2',
           frontTarget: 'for three years',
+          frontPhonetic: 'فور ثري ييرز',
           backAr: 'لمدة ثلاث سنوات',
           backEn: 'for three years',
           exampleTarget: 'She has lived here for three years.',
@@ -1083,6 +1097,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en6-f3',
           frontTarget: 'since 2022',
+          frontPhonetic: 'سينس توينتي توينتي تو',
           backAr: 'منذ عام ٢٠٢٢ (نقطة البداية)',
           backEn: 'since 2022',
           exampleTarget: 'We have known each other since 2022.',
@@ -1091,6 +1106,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en6-f4',
           frontTarget: 'Have you ever tried?',
+          frontPhonetic: 'هاڤ يو إيڤر ترايد؟',
           backAr: 'هل سبق أن جربت؟',
           backEn: 'Have you ever tried?',
           exampleTarget: 'Have you ever visited Aswan?',
@@ -1275,6 +1291,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en7-f1',
           frontTarget: 'Although + clause',
+          frontPhonetic: 'أولذو + جملة كاملة',
           backAr: 'على الرغم من أن (يليها فاعل + فعل بدون but)',
           backEn: 'Although + subject + verb',
           exampleTarget: 'Although it was late, we kept studying.',
@@ -1283,6 +1300,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en7-f2',
           frontTarget: 'Despite + noun / -ing',
+          frontPhonetic: 'ديسبايت + اسم',
           backAr: 'بالرغم من (يليها اسم فقط بدون of)',
           backEn: 'Despite + noun/gerund',
           exampleTarget: 'Despite the noise, she stayed focused.',
@@ -1291,6 +1309,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en7-f3',
           frontTarget: 'However,',
+          frontPhonetic: 'هاوإيڤر',
           backAr: 'ومع ذلك، (لبداية جملة مضادة)',
           backEn: 'However,',
           exampleTarget: 'The sample was small; however, the pattern was clear.',
@@ -1299,6 +1318,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en7-f4',
           frontTarget: 'Therefore,',
+          frontPhonetic: 'ذيرفور',
           backAr: 'وبناءً على ذلك / لذلك',
           backEn: 'Therefore,',
           exampleTarget: 'The pH dropped; therefore, we added a buffer.',
@@ -1467,6 +1487,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en8-f1',
           frontTarget: 'If + present, ... will',
+          frontPhonetic: 'إف + مضارع ... ويل',
           backAr: 'شرط واقعي محتمل الحدوث',
           backEn: '1st Conditional (Real)',
           exampleTarget: 'If the solution boils, it will evaporate.',
@@ -1475,6 +1496,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en8-f2',
           frontTarget: 'If + past, ... would',
+          frontPhonetic: 'إف + ماضي ... وود',
           backAr: 'افتراض غير متحقق في الحاضر',
           backEn: '2nd Conditional (Unreal Present)',
           exampleTarget: 'If I knew his number, I would call him.',
@@ -1483,6 +1505,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en8-f3',
           frontTarget: 'If + had + V3, ... would have + V3',
+          frontPhonetic: 'إف هاد ... وود هاڤ',
           backAr: 'تخيل عكس ما حدث في الماضي',
           backEn: '3rd Conditional (Unreal Past)',
           exampleTarget: 'If we had calibrated it, the reading would have matched.',
@@ -1491,6 +1514,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en8-f4',
           frontTarget: 'must have + V3',
+          frontPhonetic: 'ماست هاڤ + تصريف ثالث',
           backAr: 'لا بد أنه قد... (استنتاج قوي في الماضي)',
           backEn: 'Strong past deduction',
           exampleTarget: 'The lights are off; they must have gone home.',
@@ -1660,6 +1684,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en9-f1',
           frontTarget: 'were measured using',
+          frontPhonetic: 'وير ميجرد يوزينج',
           backAr: 'تم قياسها باستخدام (للمجهول العلمي)',
           backEn: 'were measured using',
           exampleTarget: 'Dissolved oxygen levels were measured using a calibrated probe.',
@@ -1668,6 +1693,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en9-f2',
           frontTarget: 'The findings suggest that',
+          frontPhonetic: 'ذا فايندينجز ساجيست ذات',
           backAr: 'تشير النتائج إلى أن (تحفّظ علمي رصين)',
           backEn: 'The findings suggest that',
           exampleTarget: 'The findings suggest that temperature accelerates hydrolysis.',
@@ -1676,6 +1702,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en9-f3',
           frontTarget: 'In light of',
+          frontPhonetic: 'إن لايت أوف',
           backAr: 'في ضوء / بناءً على',
           backEn: 'In light of',
           exampleTarget: 'In light of these data, we revised the protocol.',
@@ -1684,6 +1711,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en9-f4',
           frontTarget: 'subsequently',
+          frontPhonetic: 'سابسيكوينتلي',
           backAr: 'بعد ذلك / لاحقاً (بديل أكاديمي لـ then)',
           backEn: 'subsequently',
           exampleTarget: 'The solution was heated and subsequently cooled.',
@@ -1866,6 +1894,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en10-f1',
           frontTarget: 'Not only did...',
+          frontPhonetic: 'نوت أونلي ديد...',
           backAr: 'لم يقتصر الأمر على... (توكيد بالقلب)',
           backEn: 'Not only did...',
           exampleTarget: 'Not only did the team finish early, they exceeded every target.',
@@ -1874,6 +1903,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en10-f2',
           frontTarget: 'Rarely have we seen',
+          frontPhonetic: 'ريرلي هاڤ وي سين',
           backAr: 'نادراً ما رأينا (بلاغة التندير)',
           backEn: 'Rarely have we seen',
           exampleTarget: 'Rarely have we seen such consistent results.',
@@ -1882,6 +1912,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en10-f3',
           frontTarget: 'What matters most is',
+          frontPhonetic: 'وات ماترز موست إز',
           backAr: 'ما يهم حقاً هو...',
           backEn: 'What matters most is',
           exampleTarget: 'What matters most is daily consistency.',
@@ -1890,6 +1921,7 @@ export const ENGLISH_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
         {
           id: 'en10-f4',
           frontTarget: 'Had it not been for',
+          frontPhonetic: 'هاد إت نوت بين فور',
           backAr: 'لولا... (شرط بلاغي متقدم)',
           backEn: 'Had it not been for',
           exampleTarget: 'Had it not been for clean calibration, the data would have drifted.',

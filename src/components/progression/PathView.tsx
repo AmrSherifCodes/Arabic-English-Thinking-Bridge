@@ -70,6 +70,7 @@ import { DailyGoalsWidget } from '../../features/gamification/DailyGoalsWidget';
 import { isChildProfile } from '../../utils/ageProfile';
 
 const langNamesAr: Record<string, string> = {
+  ar: 'العربية',
   en: 'الإنجليزية',
   de: 'الألمانية',
   es: 'الإسبانية',

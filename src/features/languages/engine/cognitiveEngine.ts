@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ENGLISH_COGNITIVE_CURRICULUM } from './englishCurriculum';
+import { ARABIC_COGNITIVE_CURRICULUM } from './arabicCurriculum';
 import {
   FRENCH_COGNITIVE_CURRICULUM,
   GERMAN_COGNITIVE_CURRICULUM,
@@ -30,11 +31,13 @@ export const STAGE_ORDER: readonly CognitiveStageKey[] = [
 ];
 
 export function isSupportedCognitiveLang(lang: string): lang is SupportedCognitiveLang {
-  return lang === 'en' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'it';
+  return lang === 'en' || lang === 'ar' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'it';
 }
 
 export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
   switch (lang) {
+    case 'ar':
+      return ARABIC_COGNITIVE_CURRICULUM;
     case 'de':
       return GERMAN_COGNITIVE_CURRICULUM;
     case 'fr':
