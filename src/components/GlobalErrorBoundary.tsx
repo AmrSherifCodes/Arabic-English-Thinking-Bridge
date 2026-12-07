@@ -20,7 +20,7 @@ import {
   saveHunterName,
 } from '../utils/autoBugDetector';
 import { awardBugReportRewardCoins } from '../features/gamification/economy';
-import { isChunkLoadError } from '../utils/lazyWithRetry';
+import { attemptChunkReload, isChunkLoadError } from '../utils/lazyWithRetry';
 
 interface ErrorConsentPanelProps {
   entries: SanitizedErrorEntry[];
@@ -312,6 +312,9 @@ export class GlobalErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    if (isChunkLoadError(error) && attemptChunkReload()) {
+      return;
+    }
     recordLocalError({
       source: 'react',
       message: error?.message || 'React render error',

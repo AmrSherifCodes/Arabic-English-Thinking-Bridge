@@ -101,7 +101,7 @@ export default defineConfig(async ({ command, mode }) => {
           globIgnores: ['**/pyodide/**', '**/*.wasm', '**/ort-wasm*', '**/assets/dict-*.js', '**/curriculum-core-*.js', '**/app-data-*.js', 'sw-apk-bypass.js'],
           importScripts: ['sw-apk-bypass.js'],
           navigateFallback: `${BASE}index.html`,
-          navigateFallbackDenylist: [/^\/apk/, /^\/download/, /^\/privacy\.html$/i, /^\/api/, /^\/assets\//, /\.apk(\?.*)?$/i],
+          navigateFallbackDenylist: [/^\/apk/, /^\/download(\.html)?$/i, /^\/privacy(\.html)?$/i, /^\/api(\/|$)/i, /^\/assets\//, /\.apk(\?.*)?$/i],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {

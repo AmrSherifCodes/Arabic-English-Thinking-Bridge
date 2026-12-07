@@ -33,6 +33,10 @@
       "destination": "/download.html"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/((?!api/.*|assets/.*|.*\\..*).*)",
       "destination": "/index.html"
     }
@@ -108,6 +112,15 @@
     },
     {
       "source": "/privacy.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/privacy",
       "headers": [
         {
           "key": "Cache-Control",

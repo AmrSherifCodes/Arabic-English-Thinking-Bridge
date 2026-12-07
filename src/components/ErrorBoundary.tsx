@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { isChunkLoadError } from '../utils/lazyWithRetry';
+import { attemptChunkReload, isChunkLoadError } from '../utils/lazyWithRetry';
 
 interface Props {
   children?: ReactNode;
@@ -22,6 +22,9 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    if (isChunkLoadError(error) && attemptChunkReload()) {
+      return;
+    }
     console.error('[ErrorBoundary] Uncaught error:', error, errorInfo);
   }
 

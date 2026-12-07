@@ -8,6 +8,16 @@ import {
   type SanitizedErrorEntry,
   type StorageLike,
 } from './errorLogger';
+import { isChunkLoadError } from './lazyWithRetry';
+
+function isTransientOnlineChunkError(message: string): boolean {
+  const isOnline =
+    typeof navigator === 'undefined' ||
+    typeof navigator.onLine !== 'boolean' ||
+    navigator.onLine;
+  if (!isOnline) return false;
+  return isChunkLoadError(message);
+}
 
 export const BUG_HUNTERS_LOCAL_KEY = 'tb.bugHunters.local.v1';
 export const BUG_HUNTERS_UPDATED_EVENT = 'tb:bug-hunters-updated';
@@ -253,6 +263,9 @@ export function installAutoBugDetector(): () => void {
         event.error instanceof Error
           ? event.error.message
           : event.message || 'Uncaught window error';
+      if (isTransientOnlineChunkError(message)) {
+        return;
+      }
       const stack =
         event.error instanceof Error && event.error.stack
           ? event.error.stack
@@ -274,9 +287,13 @@ export function installAutoBugDetector(): () => void {
       if (tag === 'script' || tag === 'link' || tag === 'audio' || tag === 'img') {
         const src =
           target.getAttribute('src') || target.getAttribute('href') || 'unknown-asset';
+        const message = `Failed to load <${tag}> resource: ${src}`;
+        if ((tag === 'script' || tag === 'link') && isTransientOnlineChunkError(message)) {
+          return;
+        }
         detectSystemFailure({
           source: 'resource',
-          message: `Failed to load <${tag}> resource: ${src}`,
+          message,
         });
       }
     }
@@ -290,6 +307,9 @@ export function installAutoBugDetector(): () => void {
         : typeof reason === 'string'
           ? reason
           : 'Unhandled promise rejection';
+    if (isTransientOnlineChunkError(message)) {
+      return;
+    }
     const stack = reason instanceof Error ? reason.stack : '';
     detectSystemFailure({
       source: 'unhandledrejection',
@@ -308,7 +328,7 @@ export function installAutoBugDetector(): () => void {
       const joined = args
         .map((a) => (a instanceof Error ? `${a.name}: ${a.message}` : String(a ?? '')))
         .join(' ');
-      if (FATAL_CONSOLE_PATTERNS.some((re) => re.test(joined))) {
+      if (FATAL_CONSOLE_PATTERNS.some((re) => re.test(joined)) && !isTransientOnlineChunkError(joined)) {
         const errObj = args.find((a): a is Error => a instanceof Error);
         detectSystemFailure({
           source: 'console.error',

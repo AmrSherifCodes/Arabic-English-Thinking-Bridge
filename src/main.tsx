@@ -6,10 +6,42 @@ import './i18n';
 import App from './App.tsx';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { attemptChunkReload } from './utils/lazyWithRetry';
+import { attemptChunkReload, isChunkLoadError } from './utils/lazyWithRetry';
 
-window.addEventListener('error', e => console.error('[TB_ERR]', e.message, e.filename, e.lineno));
-window.addEventListener('unhandledrejection', e => console.error('[TB_PROMISE]', e.reason));
+window.addEventListener(
+  'error',
+  (e: Event) => {
+    if (e instanceof ErrorEvent) {
+      if (isChunkLoadError(e.error || e.message) && attemptChunkReload()) {
+        e.preventDefault();
+        return;
+      }
+      console.error('[TB_ERR]', e.message, e.filename, e.lineno);
+      return;
+    }
+
+    const target = e.target as HTMLElement | null;
+    if (target && typeof target.tagName === 'string') {
+      const tag = target.tagName.toLowerCase();
+      if (tag === 'script' || tag === 'link') {
+        const src = target.getAttribute('src') || target.getAttribute('href') || '';
+        if (/\/assets\/.*\.(js|css)/i.test(src) && attemptChunkReload()) {
+          e.preventDefault();
+        }
+      }
+    }
+  },
+  true
+);
+
+window.addEventListener('unhandledrejection', (e) => {
+  if (isChunkLoadError(e.reason) && attemptChunkReload()) {
+    e.preventDefault();
+    return;
+  }
+  console.error('[TB_PROMISE]', e.reason);
+});
+
 window.addEventListener('vite:preloadError', (event) => {
   if (attemptChunkReload()) {
     event.preventDefault();

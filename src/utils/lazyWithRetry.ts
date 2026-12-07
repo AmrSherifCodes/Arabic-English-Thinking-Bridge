@@ -5,6 +5,36 @@ import React, { lazy, type ComponentType, type LazyExoticComponent } from 'react
 
 export const CHUNK_RELOAD_STORAGE_KEY = 'tb.chunk_reload_at';
 export const CHUNK_RELOAD_COOLDOWN_MS = 30_000;
+const SW_CLEANUP_TIMEOUT_MS = 1_500;
+
+/**
+ * Purges stale Service Workers and shell/chunk caches (strictly preserving
+ * offline Quran audio, Surah JSONs, neural audio, local fonts, and dictionaries)
+ * so a post-deploy reload fetches fresh index.html and chunk hashes.
+ */
+async function purgeStaleSwAndShellCaches(): Promise<void> {
+  try {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister().catch(() => false)));
+    }
+  } catch {
+    // Ignore SW unregister failures
+  }
+
+  try {
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith('workbox-precache') || key === 'app-chunks-cache')
+          .map((key) => caches.delete(key).catch(() => false))
+      );
+    }
+  } catch {
+    // Ignore Cache API failures
+  }
+}
 
 /**
  * Detects stale post-deploy dynamic import / chunk load errors across Chromium,
@@ -28,7 +58,8 @@ export function isChunkLoadError(error: unknown): boolean {
     message.includes('ChunkLoadError') ||
     message.includes('Loading chunk') ||
     message.includes('Failed to load module script') ||
-    message.includes('error loading dynamically imported module')
+    message.includes('error loading dynamically imported module') ||
+    /Failed to load <(link|script)> resource: .*\/assets\/.*\.(js|css)/i.test(message)
   );
 }
 
@@ -78,33 +109,34 @@ export function attemptChunkReload(env: ChunkReloadEnv = {}): boolean {
     return false;
   }
 
-  const updateSw =
-    env.updateServiceWorker ??
-    (() => {
-      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-        return navigator.serviceWorker
-          .getRegistration()
-          .then((reg) => reg?.update())
-          .catch(() => undefined);
-      }
-      return undefined;
-    });
-
-  const doReload =
-    env.reload ??
-    (() => {
-      if (typeof window !== 'undefined' && window.location) {
-        window.location.reload();
-      }
-    });
-
-  try {
-    void updateSw();
-  } catch {
-    // Ignore SW update errors before reloading
+  // Test hook path: run synchronously when a custom reload callback is supplied
+  if (env.reload) {
+    try {
+      void env.updateServiceWorker?.();
+    } catch {
+      // Ignore SW update errors before reloading
+    }
+    env.reload();
+    return true;
   }
 
-  doReload();
+  const doBrowserReload = () => {
+    if (typeof window !== 'undefined' && window.location) {
+      window.location.reload();
+    }
+  };
+
+  const cleanup = env.updateServiceWorker
+    ? Promise.resolve(env.updateServiceWorker()).catch(() => undefined)
+    : purgeStaleSwAndShellCaches();
+
+  void Promise.race([
+    cleanup,
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, SW_CLEANUP_TIMEOUT_MS);
+    }),
+  ]).finally(doBrowserReload);
+
   return true;
 }
 
