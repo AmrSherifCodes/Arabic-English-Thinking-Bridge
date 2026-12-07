@@ -181,7 +181,7 @@ export function AndroidLandingPage() {
                 textDecoration: 'underline',
               }}
             >
-              صفحة الإصدار الرسمي والتحقق على GitHub (v9.0.0)
+              صفحة الإصدار الرسمي والتحقق على GitHub (v17.0.0)
             </a>
             <code
               dir="ltr"

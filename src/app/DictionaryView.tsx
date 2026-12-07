@@ -119,13 +119,13 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
           <button
             onClick={onBack}
-            className="px-4 py-2 min-h-[52px] rounded-2xl border text-[#22D3EE] font-black text-sm cursor-pointer shrink-0 whitespace-nowrap"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+            className="px-4 py-2 min-h-[52px] rounded-2xl border font-black text-sm cursor-pointer shrink-0 whitespace-nowrap"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--fever)' }}
           >
             {isArabic ? '→ رجوع' : '← Back'}
           </button>
           <h2 className="text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
-            {isArabic ? '📖 القاموس الناطق' : 'Talking Dictionary'}
+            {isArabic ? 'القاموس الناطق' : 'Talking Dictionary'}
           </h2>
         </div>
       </header>
@@ -147,7 +147,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isArabic ? 'اكتب كلمة للبحث (مثل: hello, water, سلام)...' : 'Type to search...'}
-              className="w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#22D3EE]"
+              className="w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--fever)]"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             />
             {query && (
@@ -167,76 +167,84 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
         {/* Results List or Quick-Tap Starter Categories & Recent Words */}
         <div className="space-y-3">
           {loading ? (
-            <div className="text-center py-8 text-[#22D3EE] font-bold text-sm">
+            <div className="text-center py-8 font-bold text-sm" style={{ color: 'var(--fever)' }}>
               {isArabic ? 'جاري البحث في القاموس المحلي...' : 'Searching offline dictionary...'}
             </div>
           ) : results.length > 0 ? (
             <div className="grid grid-cols-1 gap-3">
-              {results.map((entry, idx) => {
-                const rawWord = (entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
-                const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
-                const enMeaning = (entry.englishTranslation || entry.translation || entry.arabicWord || '').trim();
-                const arMeaning = isWordArabic
-                  ? (entry.arabicWord || entry.arabicTranslation || rawWord).trim()
-                  : (entry.arabicTranslation || entry.arabicWord || entry.translationAr || entry.translation || '').trim();
-                const translation = isArabic ? arMeaning : enMeaning;
-                const rawPhonetic = (entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
-                const wLower = rawWord.toLowerCase();
-                const pLower = rawPhonetic.toLowerCase();
-                const phonetic =
-                  rawPhonetic &&
-                  pLower !== wLower &&
-                  pLower !== `[${wLower}]` &&
-                  pLower !== `(${wLower})` &&
-                  pLower !== `([${wLower}])`
-                    ? rawPhonetic
-                    : '';
-                const queryLower = query.trim().toLowerCase();
-                const enSenses = enMeaning
-                  .split(/[;,]/)
-                  .map((s: string) => s.replace(/\([^)]*\)/g, '').replace(/^to\s+/i, '').trim())
-                  .filter(Boolean);
-                const matchingEnSense =
-                  enSenses.find((s: string) => s.toLowerCase() === queryLower) ||
-                  enSenses.find((s: string) => s.toLowerCase().includes(queryLower)) ||
-                  enSenses[0] ||
-                  rawWord;
-                const audioText =
-                  targetLang === 'en' && isWordArabic && enMeaning
-                    ? matchingEnSense
-                    : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
-                const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
-
-                return (
+              {results
+                .map((entry) => {
+                  const rawWord = String(entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
+                  const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
+                  const enMeaning = String(entry.englishTranslation || (!isWordArabic ? rawWord : entry.translation) || '').trim();
+                  const arMeaning = isWordArabic
+                    ? String(entry.arabicWord || rawWord).trim()
+                    : String(entry.arabicTranslation || entry.arabicWord || entry.translationAr || entry.translation || '').trim();
+                  const translation = isArabic ? arMeaning : enMeaning;
+                  const rawPhonetic = String(entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
+                  const wLower = rawWord.toLowerCase();
+                  const pLower = rawPhonetic.toLowerCase();
+                  const phonetic =
+                    rawPhonetic &&
+                    pLower !== wLower &&
+                    pLower !== `[${wLower}]` &&
+                    pLower !== `(${wLower})` &&
+                    pLower !== `([${wLower}])` &&
+                    !/^\[.*\]$/.test(rawPhonetic)
+                      ? rawPhonetic
+                      : '';
+                  const queryLower = query.trim().toLowerCase();
+                  const enSenses = enMeaning
+                    .split(/[;,]/)
+                    .map((s: string) => s.replace(/\([^)]*\)/g, '').replace(/^to\s+/i, '').trim())
+                    .filter(Boolean);
+                  const matchingEnSense =
+                    enSenses.find((s: string) => s.toLowerCase() === queryLower) ||
+                    enSenses.find((s: string) => s.toLowerCase().includes(queryLower)) ||
+                    enSenses[0] ||
+                    rawWord;
+                  const audioText =
+                    targetLang === 'en' && isWordArabic && enMeaning
+                      ? matchingEnSense
+                      : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
+                  const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
+                  const hasCorruptChars = /[\uFFFD\u0000-\u001F\u007F-\u009F\uE000-\uF8FF]/.test(
+                    `${displayWord}${translation}${phonetic}`
+                  );
+                  if (!displayWord || !translation || hasCorruptChars) return null;
+                  if (displayWord.toLowerCase() === translation.toLowerCase()) return null;
+                  return { displayWord, translation, phonetic, audioText };
+                })
+                .filter((item): item is NonNullable<typeof item> => item !== null)
+                .map((item, idx) => (
                   <div
-                    key={`${displayWord}-${idx}`}
+                    key={`${item.displayWord}-${idx}`}
+                    data-testid="dictionary-result-card"
                     className="p-4 rounded-2xl border shadow-md flex items-center justify-between gap-4"
                     style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                   >
                     <div className="space-y-1 text-start min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-black text-base font-sans" style={{ color: 'var(--fever)' }} dir="ltr">
-                          {displayWord}
+                          {item.displayWord}
                         </span>
-                        {phonetic && <span className="text-xs font-medium" style={{ color: 'var(--gold)' }}>({phonetic})</span>}
+                        {item.phonetic && <span className="text-xs font-medium" style={{ color: 'var(--gold)' }}>({item.phonetic})</span>}
                       </div>
-                      <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>{translation}</p>
-                      {!isArabic && translation && <ArabicPhraseAssist phrase={translation} compact />}
+                      <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>{item.translation}</p>
+                      {!isArabic && item.translation && <ArabicPhraseAssist phrase={item.translation} compact />}
                     </div>
                     <div className="shrink-0">
-                      <DualSpeedAudio text={audioText} showLabels={false} targetLang={targetLang} isArabic={isArabic} />
+                      <DualSpeedAudio text={item.audioText} showLabels={false} targetLang={targetLang} isArabic={isArabic} />
                     </div>
                   </div>
-                );
-              })}
+                ))}
             </div>
           ) : query.trim() ? (
             <div
               className="p-6 rounded-3xl border text-center space-y-2"
-              style={{ backgroundColor: 'var(--surface)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)' }}
             >
-              <span className="text-2xl">🔍</span>
-              <p className="text-sm font-bold text-[#FBBF24]">
+              <p className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
                 {isArabic
                   ? 'مش لاقي الكلمة دي في القاموس المحلي حالياً — جرّب كلمة أبسط أو بدون تشكيل'
                   : 'No local match found — try a simpler root word.'}
@@ -250,7 +258,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
               >
                 <h3 className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
-                  {isArabic ? '✨ تصنيفات سريعة للبدء' : '✨ Starter Categories'}
+                  {isArabic ? 'تصنيفات سريعة للبدء' : 'Starter Categories'}
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {DICTIONARY_STARTER_CATEGORIES.map((cat) => (
@@ -258,7 +266,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                       key={cat.id}
                       type="button"
                       onClick={() => setQuery(cat.query)}
-                      className="min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs font-black cursor-pointer transition active:scale-95 hover:border-[#10B981]"
+                      className="min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs font-black cursor-pointer transition active:scale-95 hover:border-[var(--accent)]"
                       style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                     >
                       {isArabic ? cat.ar : cat.en}
@@ -274,7 +282,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                 >
                   <h3 className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
-                    {isArabic ? '🕒 كلمات بحثت عنها مؤخراً' : '🕒 Recent Words'}
+                    {isArabic ? 'كلمات بحثت عنها مؤخراً' : 'Recent Words'}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {recentQueries.map((w) => (
@@ -282,8 +290,8 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                         key={w}
                         type="button"
                         onClick={() => setQuery(w)}
-                        className="min-h-[48px] px-4 py-2 rounded-xl border text-xs font-bold text-[#22D3EE] cursor-pointer transition active:scale-95"
-                        style={{ backgroundColor: 'var(--bg)', borderColor: 'rgba(34, 211, 238, 0.35)' }}
+                        className="min-h-[48px] px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer transition active:scale-95"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                       >
                         {w}
                       </button>

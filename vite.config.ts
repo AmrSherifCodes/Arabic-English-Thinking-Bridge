@@ -100,7 +100,7 @@ export default defineConfig(async ({ command, mode }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: ['**/pyodide/**', '**/*.wasm', '**/ort-wasm*', '**/assets/dict-*.js', '**/curriculum-core-*.js', '**/app-data-*.js'],
           navigateFallback: `${BASE}index.html`,
-          navigateFallbackDenylist: [/^\/apk/, /^\/download/, /^\/api/],
+          navigateFallbackDenylist: [/^\/apk/, /^\/download/, /^\/api/, /^\/assets\//],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {

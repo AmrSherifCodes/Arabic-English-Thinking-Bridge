@@ -159,26 +159,23 @@ export function derivePhonetic(word: string, lang: string): string {
   if (['ar', 'arz', 'apc', 'afb', 'ary'].includes(lang)) return transliterateString(word, AR_MAP);
   if (lang === 'zh') return `Pinyin: ${word}`;
   if (lang === 'ja') return `Kana: ${word}`;
-  return `[${word}]`;
+  return '';
 }
+
+const WIKTIONARY_META_CLAUSE_RE =
+  /\b(?:verbal noun of|plural of|inflection of|diminutive of|alternative (?:form|spelling) of|apocopic form of|past participle of|present participle of|active participle of|passive participle of|(?:first|second|third)-person singular|(?:feminine|masculine) singular of|act\/noun)\b/i;
 
 export function sanitizeDictionaryTranslation(raw: string): string {
   if (!raw) return '';
-  const cleaned = raw
-    .replace(/\bverbal noun of\b/gi, 'act/noun')
-    .replace(/\bplural of\b/gi, 'multiple')
-    .replace(/\binflection of\b/gi, 'form')
-    .replace(/\bdiminutive of\b/gi, 'small')
-    .replace(/\balternative (?:form|spelling) of\b/gi, 'variant')
-    .replace(/\bapocopic form of\b/gi, 'short form')
-    .replace(/\bpast participle of\b/gi, 'past form')
-    .replace(/\bpresent participle of\b/gi, 'active form')
-    .replace(/\b(?:first|second|third)-person singular\b/gi, 'conjugated')
-    .replace(/\b(?:feminine|masculine) singular of\b/gi, 'singular')
-    .replace(/;\s*;/g, ';')
+  const clauses = raw
+    .split(/[;]+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && !WIKTIONARY_META_CLAUSE_RE.test(part));
+  const cleaned = clauses
+    .join('; ')
     .replace(/^[;,\s]+|[;,\s]+$/g, '')
     .trim();
-  return cleaned || 'meaning';
+  return cleaned;
 }
 
 export function suppressRedundantPhonetic(rawPhonetic: string, word: string): string {
@@ -350,6 +347,20 @@ export function normalizeDictEntry(entry: any, targetLang: string, index: number
     cognitiveHint = generateCognitiveHint(word, translation, phonetic, targetLang);
   }
 
+  const isWordArabic = /[\u0600-\u06FF]/.test(word);
+  const arabicWord =
+    targetLang === 'en'
+      ? isWordArabic
+        ? word
+        : entry.arabicTranslation || entry.arabicWord || translation
+      : entry.arabicWord || translation;
+  const englishTranslation =
+    targetLang === 'en'
+      ? isWordArabic
+        ? translation
+        : entry.englishTranslation || word
+      : entry.englishTranslation || translation;
+
   return {
     ...entry,
     word,
@@ -370,8 +381,8 @@ export function normalizeDictEntry(entry: any, targetLang: string, index: number
     cognitiveHint,
     usageHint: cognitiveHint,
     habitHint: cognitiveHint,
-    arabicWord: targetLang === 'en' ? translation : entry.arabicWord || translation,
-    englishTranslation: targetLang === 'en' ? word : entry.englishTranslation || translation,
+    arabicWord,
+    englishTranslation,
   };
 }
 
@@ -596,7 +607,7 @@ function entryMatchesSearch(entry: any, clean: string, sourceLang: string): bool
 }
 
 const OBSCURE_GLOSS_RE =
-  /\b(?:oxymel|to meow|male given name|female given name|given name from|plural of|verbal noun of|active participle of|passive participle of|alternative form of|obsolete form of|archaic|syn\.\s+[A-Z])\b/i;
+  /\b(?:oxymel|to meow|male given name|female given name|given name from|plural of|verbal noun of|active participle of|passive participle of|alternative form of|obsolete form of|archaic|syn\.\s+[A-Z]|act\/noun|restiform|anseriform|place whither|gathering or signature of)\b/i;
 
 function hasUnrenderableOrCorruptGlyphs(text: string): boolean {
   if (!text) return false;
@@ -613,10 +624,11 @@ function isAllowedEnArScript(text: string): boolean {
   );
 }
 
-function isCleanDictionaryEntry(entry: any, targetLang?: string): boolean {
+export function isCleanDictionaryEntry(entry: any, targetLang?: string): boolean {
   const word = extractEntryWord(entry);
   const translation = String(entry?.translation || entry?.englishTranslation || entry?.arabicTranslation || entry?.arabicWord || '').trim();
   if (!word || !translation) return false;
+  if (word.toLowerCase() === translation.toLowerCase()) return false;
   if (hasUnrenderableOrCorruptGlyphs(word) || hasUnrenderableOrCorruptGlyphs(translation)) {
     return false;
   }
@@ -624,8 +636,12 @@ function isCleanDictionaryEntry(entry: any, targetLang?: string): boolean {
     if (!isAllowedEnArScript(word) || !isAllowedEnArScript(translation)) {
       return false;
     }
-    if (!entry?.isCore && OBSCURE_GLOSS_RE.test(translation)) {
-      return false;
+    if (!entry?.isCore) {
+      if (OBSCURE_GLOSS_RE.test(translation)) return false;
+      // Reject mixed-script Wiktionary fragments like "small كِتَاب : booklet"
+      if (/[A-Za-z]/.test(translation) && /[\u0600-\u06FF]/.test(translation)) {
+        return false;
+      }
     }
   }
   return true;

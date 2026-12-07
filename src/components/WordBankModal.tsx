@@ -35,6 +35,26 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    const onHardwareBack = (e: Event) => {
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('tb:hardware-back', onHardwareBack);
+    };
+  }, [isOpen, onClose]);
+
   const handleSpeakWord = (id: string, word: string, targetLang: string, rate: number, speedTag: 'normal' | 'slow') => {
     const key = `${id}:${speedTag}`;
     unlockAudio();
@@ -92,6 +112,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
         >
           <button
             type="button"
+            data-testid="word-bank-back-btn"
             onClick={onClose}
             aria-label={isArabic ? 'رجوع' : 'Back'}
             className="min-h-[52px] px-4 rounded-2xl border-2 font-black text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
@@ -101,7 +122,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
             <span>{isArabic ? 'رجوع' : 'Back'}</span>
           </button>
           <div className="flex items-center gap-2 min-w-0">
-            <BookmarkCheck size={20} className="text-[#F59E0B] shrink-0" />
+            <BookmarkCheck size={20} style={{ color: 'var(--gold)' }} className="shrink-0" />
             <div className="min-w-0 text-start">
               <h2 className="text-base font-black truncate" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'بنك الكلمات' : 'Word Bank'}
@@ -135,27 +156,35 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${isPriority ? 'border-[#10B981]/50' : ''
-                    }`}
-                  style={{ backgroundColor: 'var(--surface)', borderColor: isPriority ? 'rgba(16,185,129,0.5)' : 'var(--border)' }}
+                  className="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: isPriority ? 'var(--accent)' : 'var(--border)',
+                  }}
                 >
                   <div className="min-w-0 text-start">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
                         {item.word}
                       </span>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#10B981]">
+                      <span
+                        className="text-[10px] font-black px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      >
                         ×{item.masteredCount}
                       </span>
                       {isPriority && !isSimple && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#22D3EE]/15 text-[#22D3EE]">
+                        <span
+                          className="text-[10px] font-black px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'var(--fever-soft)', color: 'var(--fever)' }}
+                        >
                           {isArabic ? 'أولوية مراجعة' : 'Priority'}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-bold text-[#FBBF24]">{item.translationAr}</p>
+                    <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>{item.translationAr}</p>
                     {item.egyptianHook && !isSimple && (
-                      <p className="text-[11px] text-[#CBD5E1] truncate">{item.egyptianHook}</p>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--ink-muted)' }}>{item.egyptianHook}</p>
                     )}
                   </div>
 
@@ -165,18 +194,19 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                       onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, defaultRate, 'normal')}
                       aria-label={`${defaultRate}x`}
                       aria-pressed={speakingKey === `${item.id}:normal`}
-                      className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
-                        speakingKey === `${item.id}:normal` ? 'ring-2 ring-[#10B981] bg-[#10B981]/20' : ''
+                      className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
+                        speakingKey === `${item.id}:normal` ? 'ring-2 ring-[var(--accent)]' : ''
                       }`}
                       style={
                         speakingKey === `${item.id}:normal`
-                          ? { borderColor: '#10B981' }
-                          : { backgroundColor: 'var(--surface-2)', borderColor: 'rgba(16,185,129,0.45)' }
+                          ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                          : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }
                       }
                     >
                       <Volume2
                         size={isSimple ? 22 : 15}
-                        className={`text-[#10B981] ${speakingKey === `${item.id}:normal` ? 'animate-pulse scale-110' : ''}`}
+                        style={{ color: 'var(--accent)' }}
+                        className={speakingKey === `${item.id}:normal` ? 'animate-pulse scale-110' : ''}
                       />
                       <span>{defaultRate}x</span>
                     </button>
@@ -186,16 +216,15 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                         onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, 0.75, 'slow')}
                         aria-label="0.75x"
                         aria-pressed={speakingKey === `${item.id}:slow`}
-                        className={`min-h-[48px] px-2.5 rounded-xl border text-xs font-black text-[#F8FAFC] flex items-center gap-1 cursor-pointer active:scale-95 ${
-                          speakingKey === `${item.id}:slow` ? 'ring-2 ring-[#F59E0B] bg-[#F59E0B]/20' : ''
+                        className={`min-h-[48px] px-2.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer active:scale-95 ${
+                          speakingKey === `${item.id}:slow` ? 'ring-2 ring-[var(--gold)]' : ''
                         }`}
                         style={
                           speakingKey === `${item.id}:slow`
-                            ? { borderColor: '#F59E0B' }
-                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }
+                            ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
                         }
                       >
-                        <span aria-hidden="true" className={speakingKey === `${item.id}:slow` ? 'animate-pulse' : ''}>🐢</span>
                         <span>0.75x</span>
                       </button>
                     )}
@@ -213,6 +242,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
         >
           <button
             type="button"
+            data-testid="word-bank-done-btn"
             onClick={onClose}
             className="w-full min-h-[60px] rounded-2xl font-black text-base tb-btn-3d tb-btn-emerald cursor-pointer"
           >

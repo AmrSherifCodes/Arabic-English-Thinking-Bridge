@@ -3,6 +3,9 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   BookOpen,
   CheckCircle2,
   Compass,
@@ -45,6 +48,7 @@ export interface CommsTimelineViewProps {
   onStartMission: (mission: CommsMission) => void;
   onOpenShop: () => void;
   onSwitchToClassicPath?: () => void;
+  onBackToProfile?: () => void;
   onOpenToolsDrawer?: () => void;
   onOpenStory?: () => void;
   onToast?: (msg: string) => void;
@@ -61,7 +65,10 @@ function MissionStars({ stars }: { stars: StarRating }) {
   return (
     <div className="flex items-center gap-0.5 text-xs" aria-label={`${stars} of 3 stars`}>
       {[1, 2, 3].map((slot) => (
-        <span key={slot} className={stars >= slot ? 'text-amber-400' : 'text-slate-600'}>
+        <span
+          key={slot}
+          style={{ color: stars >= slot ? 'var(--gold)' : 'var(--border)' }}
+        >
           ★
         </span>
       ))}
@@ -75,6 +82,7 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
   onStartMission,
   onOpenShop,
   onSwitchToClassicPath,
+  onBackToProfile,
   onOpenToolsDrawer,
   onOpenStory,
   onToast,
@@ -95,11 +103,11 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
     onToast?.(
       next.allMissionsUnlocked
         ? isArabic
-          ? '🔓 تم فتح كل مهمات A-Z مجاناً! استكشف أي محطة بحرية.'
-          : '🔓 All A-Z missions unlocked free! Jump into any stop.'
+          ? 'تم فتح كل مهمات A-Z مجاناً! استكشف أي محطة بحرية.'
+          : 'All A-Z missions unlocked free! Jump into any stop.'
         : isArabic
-          ? '🧭 تم تفعيل وضع التدرّج خطوة بخطوة.'
-          : '🧭 Step-by-step progression mode restored.'
+          ? 'تم تفعيل وضع التدرّج خطوة بخطوة.'
+          : 'Step-by-step progression mode restored.'
     );
   };
 
@@ -107,8 +115,8 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
     setAllMissionsUnlocked(true);
     onToast?.(
       isArabic
-        ? '🔓 تم فتح جميع الـ 26 مهمة مجاناً بدون عملات!'
-        : '🔓 All 26 missions unlocked free—no coins required!'
+        ? 'تم فتح جميع الـ 26 مهمة مجاناً بدون عملات!'
+        : 'All 26 missions unlocked free—no coins required!'
     );
   };
 
@@ -117,15 +125,15 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
     if (res.ok) {
       onToast?.(
         isArabic
-          ? `⚡ تم فتح المهمة ${mission.letter} عبر عملات المتعة!`
-          : `⚡ Mission ${mission.letter} fast-tracked with fun coins!`
+          ? `تم فتح المهمة ${mission.letter} عبر عملات المتعة!`
+          : `Mission ${mission.letter} fast-tracked with fun coins!`
       );
       return;
     }
     onToast?.(
       isArabic
-        ? `🪙 العملات غير كافية (${mission.fastTrackCost} 🪙) — يمكنك اللعب للمتعة أو الضغط على "افتح كل المهام مجاناً" 🔓`
-        : `🪙 Need ${mission.fastTrackCost} 🪙 — earn more for fun or tap "Unlock All Free" 🔓`
+        ? `العملات غير كافية (${mission.fastTrackCost}) — يمكنك اللعب للمتعة أو الضغط على "افتح كل المهام مجاناً"`
+        : `Need ${mission.fastTrackCost} coins — earn more for fun or tap "Unlock All Free"`
     );
   };
 
@@ -137,42 +145,131 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
     }
   };
 
+  const scrollToTop = () => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const completedSet = useMemo(
     () => new Set(timeline.completedMissionIds),
     [timeline.completedMissionIds]
   );
+
+  const primaryBackHandler = onBackToProfile ?? onSwitchToClassicPath;
+  const BackIcon = isArabic ? ArrowRight : ArrowLeft;
 
   return (
     <div
       className="w-full max-w-[480px] lg:max-w-none mx-auto pb-24 space-y-4 overflow-x-clip"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
+      {/* Sticky Top Exit / Return Bar — ensures zero trapped navigation */}
+      {(primaryBackHandler || onSwitchToClassicPath) && (
+        <div
+          data-testid="comms-timeline-back-bar"
+          className="sticky top-[62px] z-30 rounded-2xl p-2 border backdrop-blur-md flex items-center justify-between gap-2 shadow-sm"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
+        >
+          {primaryBackHandler && (
+            <button
+              type="button"
+              data-testid="comms-timeline-back-btn"
+              onClick={primaryBackHandler}
+              className="min-h-[48px] px-3.5 rounded-xl border font-black text-xs flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+              style={{
+                backgroundColor: 'var(--surface-2)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <BackIcon size={16} />
+              <span>
+                {onBackToProfile
+                  ? isArabic
+                    ? 'رجوع لملفي'
+                    : 'Back to Profile'
+                  : isArabic
+                    ? 'العودة للمسار'
+                    : 'Back to Path'}
+              </span>
+            </button>
+          )}
+
+          {onBackToProfile && onSwitchToClassicPath && (
+            <button
+              type="button"
+              data-testid="comms-timeline-go-path-btn"
+              onClick={onSwitchToClassicPath}
+              className="min-h-[48px] px-3.5 rounded-xl border font-black text-xs flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent)',
+              }}
+            >
+              <Compass size={15} />
+              <span>{isArabic ? 'الذهاب للمسار' : 'Go to Path'}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 1. Timeline Command Hero Card */}
       <section
         data-testid="comms-timeline-hero"
-        className="rounded-3xl p-4 sm:p-5 border border-emerald-400/30 bg-gradient-to-br from-[#131C31] via-[#0F1A2E] to-[#0B1120] space-y-4 shadow-xl text-start"
+        className="rounded-3xl p-4 sm:p-5 border space-y-4 shadow-xl text-start"
+        style={{
+          backgroundColor: 'var(--surface)',
+          borderColor: 'var(--accent)',
+          color: 'var(--ink)',
+        }}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 border border-emerald-400/40 text-emerald-300" dir="ltr">
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-black border"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent)',
+                }}
+                dir="ltr"
+              >
                 A-Z
               </span>
               <span
                 dir="ltr"
-                style={{ unicodeBidi: 'isolate' }}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 tabular-nums"
+                style={{
+                  unicodeBidi: 'isolate',
+                  backgroundColor: 'var(--fever-soft)',
+                  borderColor: 'var(--fever)',
+                  color: 'var(--fever)',
+                }}
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-black border tabular-nums"
               >
                 {summary.completedCount} / {summary.totalCount}
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-800/80 border border-slate-500/30 text-slate-300">
-                ⚡ {progression.xp || 0} XP
+              <span
+                className="px-2 py-0.5 rounded-full text-[10px] font-black border"
+                style={{
+                  backgroundColor: 'var(--surface-2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink-muted)',
+                }}
+              >
+                {progression.xp || 0} XP
               </span>
             </div>
-            <h1 className="text-lg sm:text-xl font-black text-[#F8FAFC] leading-snug">
+            <h1 className="text-lg sm:text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'مسار مهمات التواصل (A-Z)' : 'A-Z Comms Missions Timeline'}
             </h1>
-            <p className="text-xs font-medium text-slate-300">
+            <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
               {isArabic
                 ? '٢٦ محطة تواصل حقيقية من الوصول بالمطار (A) حتى الطلاقة الكاملة (Z).'
                 : '26 real-world communication missions from Airport Arrival (A) to Zenith Mastery (Z).'}
@@ -182,43 +279,80 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
 
         {/* Overall A -> Z Progress Bar */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-black text-slate-300">
+          <div className="flex items-center justify-between text-[11px] font-black" style={{ color: 'var(--ink-muted)' }}>
             <span>{isArabic ? 'التقدم على المسار' : 'Timeline Mastery'}</span>
-            <span className="text-emerald-300 tabular-nums">{summary.percent}%</span>
+            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>{summary.percent}%</span>
           </div>
-          <div className="h-2.5 rounded-full bg-[#0B1120] border border-slate-400/20 overflow-hidden">
+          <div
+            className="h-2.5 rounded-full border overflow-hidden"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
             <div
-              className="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400 transition-all duration-300"
-              style={{ width: `${Math.max(4, summary.percent)}%` }}
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${Math.max(4, summary.percent)}%`,
+                backgroundColor: 'var(--accent)',
+              }}
             />
           </div>
         </div>
 
         {/* Pure-Fun Bridge Coins Wallet + Free Full-Unlock Toggle Side-by-Side */}
-        <div className="rounded-2xl p-3 bg-[#0B1120]/85 border border-slate-400/20 space-y-2.5">
+        <div
+          className="rounded-2xl p-3 border space-y-2.5"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black tabular-nums">
-                🪙 {economy.coins}
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black tabular-nums"
+                style={{
+                  backgroundColor: 'var(--gold-soft)',
+                  borderColor: 'var(--gold)',
+                  color: 'var(--gold)',
+                }}
+              >
+                {economy.coins}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-black tabular-nums">
+              <span
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-xs font-black tabular-nums"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent)',
+                }}
+              >
                 <Shield size={13} />
                 {economy.shields}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-black tabular-nums">
+              <span
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-xs font-black tabular-nums"
+                style={{
+                  backgroundColor: 'var(--fever-soft)',
+                  borderColor: 'var(--fever)',
+                  color: 'var(--fever)',
+                }}
+              >
                 <Lightbulb size={13} />
                 {economy.hintTokens}
               </span>
               {economy.doubleCoinBoosts > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-purple-500/15 border border-purple-400/35 text-purple-200 text-xs font-black tabular-nums">
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-xs font-black tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--surface-2)',
+                    borderColor: 'var(--accent)',
+                    color: 'var(--ink)',
+                  }}
+                >
                   <Zap size={13} />
                   {economy.doubleCoinBoosts}
                 </span>
               )}
             </div>
 
-            <span className="text-[10px] font-bold text-slate-400">
-              {isArabic ? '🎮 العملات للمتعة فقط — لا إجبار' : '🎮 Coins are purely for fun'}
+            <span className="text-[10px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? 'العملات للمتعة فقط — لا إجبار' : 'Coins are purely for fun'}
             </span>
           </div>
 
@@ -227,7 +361,12 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
               type="button"
               data-testid="timeline-open-shop-btn"
               onClick={onOpenShop}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/45 text-amber-200 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98]"
+              style={{
+                backgroundColor: 'var(--gold-soft)',
+                borderColor: 'var(--gold)',
+                color: 'var(--gold)',
+              }}
             >
               <ShoppingBag size={15} />
               <span>{isArabic ? 'متجر العملات (للمتعة)' : 'Bridge Coin Shop (For Fun)'}</span>
@@ -237,11 +376,20 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
               type="button"
               data-testid="timeline-unlock-all-btn"
               onClick={handleToggleFreeAll}
-              className={`min-h-[44px] px-3.5 py-2 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98] ${
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98]"
+              style={
                 isFreeAllMode
-                  ? 'bg-emerald-500 text-[#0B1120] border-emerald-400'
-                  : 'bg-cyan-500/15 hover:bg-cyan-500/25 border-cyan-400/45 text-cyan-200'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--accent)',
+                      borderColor: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                    }
+                  : {
+                      backgroundColor: 'var(--fever-soft)',
+                      borderColor: 'var(--fever)',
+                      color: 'var(--fever)',
+                    }
+              }
             >
               <Unlock size={15} />
               <span>
@@ -250,43 +398,67 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                     ? 'الكل مفتوح مجاناً ✓ (رجوع للتدرّج)'
                     : 'All Unlocked Free ✓ (Guided Mode)'
                   : isArabic
-                    ? 'افتح كل المهام مجاناً 🔓'
-                    : 'Unlock All Missions Free 🔓'}
+                    ? 'افتح كل المهام مجاناً'
+                    : 'Unlock All Missions Free'}
               </span>
             </button>
           </div>
         </div>
 
         {/* Active Mission Spotlight */}
-        <div className="rounded-2xl p-3.5 bg-[#0B1120]/75 border border-emerald-400/30 space-y-3">
+        <div
+          className="rounded-2xl p-3.5 border space-y-3"
+          style={{
+            backgroundColor: 'var(--bg)',
+            borderColor: 'var(--accent)',
+          }}
+        >
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-[#0B1120] font-black text-xl flex items-center justify-center shrink-0 shadow">
+              <div
+                className="w-12 h-12 rounded-2xl font-black text-xl flex items-center justify-center shrink-0 shadow"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--accent-ink)',
+                }}
+              >
                 {summary.currentMission.letter}
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+                  <span
+                    className="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
                     {isArabic ? 'محطتك الحالية' : 'ACTIVE MISSION'}
                   </span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-600">
+                  <span
+                    className="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--surface-2)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--fever)',
+                    }}
+                  >
                     {summary.currentMission.cefr}
                   </span>
-                  <span className="text-[10px] font-black text-amber-300">
-                    +{summary.currentMission.rewardCoins} 🪙 · +{summary.currentMission.rewardXp} XP
+                  <span className="text-[10px] font-black" style={{ color: 'var(--gold)' }}>
+                    +{summary.currentMission.rewardCoins} · +{summary.currentMission.rewardXp} XP
                   </span>
                 </div>
-                <h2 className="text-sm sm:text-base font-black text-[#F8FAFC] mt-0.5 break-words">
-                  {summary.currentMission.emoji}{' '}
+                <h2 className="text-sm sm:text-base font-black mt-0.5 break-words" style={{ color: 'var(--ink)' }}>
                   {isArabic ? summary.currentMission.titleAr : summary.currentMission.titleEn}
                 </h2>
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed">
-            <span className="font-black text-amber-300">
-              {summary.currentMission.npcEmoji}{' '}
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+            <span className="font-black" style={{ color: 'var(--gold)' }}>
               {isArabic
                 ? `${summary.currentMission.npcNameAr}: `
                 : `${summary.currentMission.npcNameEn}: `}
@@ -298,7 +470,11 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
             type="button"
             data-testid="timeline-start-current-mission"
             onClick={() => onStartMission(summary.currentMission)}
-            className="w-full min-h-[52px] px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#0B1120] font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20 transition active:scale-[0.98]"
+            className="w-full min-h-[52px] px-4 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-lg transition active:scale-[0.98]"
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
           >
             <Play size={18} className="fill-current shrink-0" />
             <span>
@@ -310,41 +486,58 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
         </div>
 
         {/* Secondary Actions Row */}
-        <div className="grid grid-cols-3 gap-2">
-          {onOpenToolsDrawer && (
-            <button
-              type="button"
-              data-testid="path-tools-drawer-btn"
-              onClick={onOpenToolsDrawer}
-              className="min-h-[44px] px-2.5 py-2 rounded-xl bg-[#0B1120] border border-slate-400/20 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer hover:border-cyan-400/40"
-            >
-              <Wrench size={14} className="text-cyan-400 shrink-0" />
-              <span className="truncate">{isArabic ? 'الأدوات' : 'Tools'}</span>
-            </button>
-          )}
-          {onOpenStory && (
-            <button
-              type="button"
-              data-testid="path-open-story-btn"
-              onClick={onOpenStory}
-              className="min-h-[44px] px-2.5 py-2 rounded-xl bg-[#0B1120] border border-amber-400/30 text-amber-200 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer hover:border-amber-400/60"
-            >
-              <BookOpen size={14} className="text-amber-300 shrink-0" />
-              <span className="truncate">{isArabic ? 'القصة' : 'Story'}</span>
-            </button>
-          )}
-          {onSwitchToClassicPath && (
-            <button
-              type="button"
-              data-testid="switch-classic-path-btn"
-              onClick={onSwitchToClassicPath}
-              className="min-h-[44px] px-2.5 py-2 rounded-xl bg-[#0B1120] border border-slate-400/20 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer hover:border-emerald-400/40"
-            >
-              <Compass size={14} className="text-emerald-400 shrink-0" />
-              <span className="truncate">{isArabic ? 'الدروس الكلاسيكية' : 'Classic Path'}</span>
-            </button>
-          )}
-        </div>
+        {(onOpenToolsDrawer || onOpenStory || onSwitchToClassicPath) && (
+          <div className="grid grid-cols-3 gap-2">
+            {onOpenToolsDrawer && (
+              <button
+                type="button"
+                data-testid="path-tools-drawer-btn"
+                onClick={onOpenToolsDrawer}
+                className="min-h-[48px] px-2.5 py-2 rounded-xl border font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <Wrench size={14} style={{ color: 'var(--fever)' }} className="shrink-0" />
+                <span className="truncate">{isArabic ? 'الأدوات' : 'Tools'}</span>
+              </button>
+            )}
+            {onOpenStory && (
+              <button
+                type="button"
+                data-testid="path-open-story-btn"
+                onClick={onOpenStory}
+                className="min-h-[48px] px-2.5 py-2 rounded-xl border font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--gold)',
+                  color: 'var(--gold)',
+                }}
+              >
+                <BookOpen size={14} className="shrink-0" />
+                <span className="truncate">{isArabic ? 'القصة' : 'Story'}</span>
+              </button>
+            )}
+            {onSwitchToClassicPath && (
+              <button
+                type="button"
+                data-testid="switch-classic-path-btn"
+                onClick={onSwitchToClassicPath}
+                className="min-h-[48px] px-2.5 py-2 rounded-xl border font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <Compass size={14} className="shrink-0" />
+                <span className="truncate">{isArabic ? 'المسار الرئيسي' : 'Main Path'}</span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* 2. YouTube & WhatsApp Channel Advertisement Card */}
@@ -354,7 +547,8 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
       <nav
         data-testid="comms-az-scrubber"
         aria-label={isArabic ? 'شريط التنقل A إلى Z' : 'A to Z Mission Jump Bar'}
-        className="rounded-2xl p-2.5 bg-[#131C31] border border-slate-400/20"
+        className="rounded-2xl p-2.5 border"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div dir="ltr" className="flex flex-wrap justify-center items-center gap-1.5">
           {COMMS_MISSIONS.map((mission) => {
@@ -369,17 +563,38 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                 type="button"
                 onClick={() => scrollToMission(mission.letter)}
                 aria-label={`${isArabic ? 'الانتقال إلى' : 'Jump to'} ${mission.letter}`}
-                className={`w-8 h-8 rounded-xl text-xs font-black flex items-center justify-center border cursor-pointer transition shrink-0 ${
+                className="w-8 h-8 rounded-xl text-xs font-black flex items-center justify-center border cursor-pointer transition shrink-0"
+                style={
                   isCurrent
-                    ? 'bg-emerald-500 text-[#0B1120] border-emerald-300 ring-2 ring-cyan-400/50'
+                    ? {
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-ink)',
+                        borderColor: 'var(--accent)',
+                      }
                     : isCompleted
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
+                      ? {
+                          backgroundColor: 'var(--accent-soft)',
+                          color: 'var(--accent)',
+                          borderColor: 'var(--accent)',
+                        }
                       : mission.isBoss
-                        ? 'bg-amber-500/15 text-amber-300 border-amber-400/45'
+                        ? {
+                            backgroundColor: 'var(--gold-soft)',
+                            color: 'var(--gold)',
+                            borderColor: 'var(--gold)',
+                          }
                         : isLocked
-                          ? 'bg-[#0B1120] text-slate-500 border-slate-700'
-                          : 'bg-[#1B2742] text-slate-100 border-slate-400/30'
-                }`}
+                          ? {
+                              backgroundColor: 'var(--bg)',
+                              color: 'var(--ink-muted)',
+                              borderColor: 'var(--border)',
+                            }
+                          : {
+                              backgroundColor: 'var(--surface-2)',
+                              color: 'var(--ink)',
+                              borderColor: 'var(--border)',
+                            }
+                }
               >
                 {mission.letter}
               </button>
@@ -401,26 +616,41 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
             <section
               key={era.id}
               data-testid={`comms-era-${era.id}`}
-              className={`rounded-3xl p-4 border border-slate-400/20 bg-gradient-to-br ${era.gradientClass} space-y-3.5 text-start`}
+              className="rounded-3xl p-4 border space-y-3.5 text-start"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
             >
-              {/* Era Banner */}
-              <div className="flex items-start justify-between gap-2 pb-1 border-b border-slate-400/15">
+              {/* Era Banner — theme-aware high contrast in Light & Dark Mode */}
+              <div
+                className="flex items-start justify-between gap-2 pb-2.5 border-b"
+                style={{ borderColor: 'var(--border)' }}
+              >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
-                      className="px-2 py-0.5 rounded-full text-[10px] font-black text-[#0B1120]"
-                      style={{ backgroundColor: era.accentColor }}
+                      className="px-2.5 py-0.5 rounded-full text-[10px] font-black"
+                      style={{
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-ink)',
+                      }}
                     >
                       {era.lettersRange} · {era.cefrRange}
                     </span>
-                    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="text-[11px] font-black text-slate-300 tabular-nums">
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate', color: 'var(--ink-muted)' }}
+                      className="text-[11px] font-black tabular-nums"
+                    >
                       {eraDoneCount} / {eraMissions.length}
                     </span>
                   </div>
-                  <h3 className="text-base font-black text-[#F8FAFC] mt-1">
+                  <h3 className="text-base font-black mt-1" style={{ color: 'var(--ink)' }}>
                     {isArabic ? era.titleAr : era.titleEn}
                   </h3>
-                  <p className="text-[11px] font-medium text-slate-300">
+                  <p className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? era.subtitleAr : era.subtitleEn}
                   </p>
                 </div>
@@ -446,84 +676,137 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                       {/* Spine Column */}
                       <div className="flex flex-col items-center shrink-0 w-12">
                         <div
-                          className={`w-12 h-12 rounded-2xl border-2 flex flex-col items-center justify-center font-black relative z-10 ${
+                          className="w-12 h-12 rounded-2xl border-2 flex flex-col items-center justify-center font-black relative z-10"
+                          style={
                             isCurrent
-                              ? 'bg-emerald-500 text-[#0B1120] border-emerald-300 shadow-lg shadow-emerald-500/30'
+                              ? {
+                                  backgroundColor: 'var(--accent)',
+                                  color: 'var(--accent-ink)',
+                                  borderColor: 'var(--accent)',
+                                }
                               : isCompleted
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400'
+                                ? {
+                                    backgroundColor: 'var(--accent-soft)',
+                                    color: 'var(--accent)',
+                                    borderColor: 'var(--accent)',
+                                  }
                                 : mission.isBoss
-                                  ? 'bg-amber-500/20 text-amber-300 border-amber-400'
+                                  ? {
+                                      backgroundColor: 'var(--gold-soft)',
+                                      color: 'var(--gold)',
+                                      borderColor: 'var(--gold)',
+                                    }
                                   : isLocked
-                                    ? 'bg-[#0B1120] text-slate-500 border-slate-700'
-                                    : 'bg-[#1B2742] text-cyan-200 border-cyan-400/50'
-                          }`}
+                                    ? {
+                                        backgroundColor: 'var(--bg)',
+                                        color: 'var(--ink-muted)',
+                                        borderColor: 'var(--border)',
+                                      }
+                                    : {
+                                        backgroundColor: 'var(--surface-2)',
+                                        color: 'var(--fever)',
+                                        borderColor: 'var(--fever)',
+                                      }
+                          }
                         >
                           <span className="text-base leading-none">{mission.letter}</span>
                           {mission.isBoss && (
-                            <Crown size={11} className="mt-0.5 text-amber-300" aria-hidden="true" />
+                            <Crown size={11} className="mt-0.5" aria-hidden="true" />
                           )}
                         </div>
                         {showConnector && (
                           <div
-                            className={`w-1 flex-1 min-h-[16px] rounded-full mt-1 ${
-                              isCompleted ? 'bg-emerald-400/70' : 'bg-slate-700/80'
-                            }`}
+                            className="w-1 flex-1 min-h-[16px] rounded-full mt-1"
+                            style={{
+                              backgroundColor: isCompleted ? 'var(--accent)' : 'var(--border)',
+                            }}
                           />
                         )}
                       </div>
 
                       {/* Mission Card */}
                       <div
-                        className={`flex-1 min-w-0 rounded-2xl p-3.5 border space-y-2.5 ${
-                          isCurrent
-                            ? 'bg-[#131C31] border-emerald-400/60 shadow-lg'
+                        className="flex-1 min-w-0 rounded-2xl p-3.5 border space-y-2.5"
+                        style={{
+                          backgroundColor: isLocked ? 'var(--bg)' : 'var(--surface-2)',
+                          borderColor: isCurrent
+                            ? 'var(--accent)'
                             : isCompleted
-                              ? 'bg-[#131C31]/90 border-emerald-400/25'
-                              : isLocked
-                                ? 'bg-[#0B1120]/75 border-slate-700/70'
-                                : 'bg-[#131C31] border-cyan-400/35'
-                        }`}
+                              ? 'var(--accent)'
+                              : 'var(--border)',
+                          color: 'var(--ink)',
+                        }}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-600">
+                              <span
+                                className="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                                style={{
+                                  backgroundColor: 'var(--bg)',
+                                  borderColor: 'var(--border)',
+                                  color: 'var(--fever)',
+                                }}
+                              >
                                 {mission.cefr}
                               </span>
                               {mission.isBoss && (
-                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">
-                                  👑 {isArabic ? 'نقطة زعيم' : 'BOSS'}
+                                <span
+                                  className="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                                  style={{
+                                    backgroundColor: 'var(--gold-soft)',
+                                    borderColor: 'var(--gold)',
+                                    color: 'var(--gold)',
+                                  }}
+                                >
+                                  {isArabic ? 'نقطة زعيم' : 'BOSS'}
                                 </span>
                               )}
                               {isCurrent && (
-                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                                  📍 {isArabic ? 'التالي' : 'UP NEXT'}
+                                <span
+                                  className="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                                  style={{
+                                    backgroundColor: 'var(--accent-soft)',
+                                    borderColor: 'var(--accent)',
+                                    color: 'var(--accent)',
+                                  }}
+                                >
+                                  {isArabic ? 'التالي' : 'UP NEXT'}
                                 </span>
                               )}
                               <MissionStars stars={stars} />
                             </div>
-                            <h4 className="text-sm font-black text-[#F8FAFC] mt-1 break-words">
-                              {mission.emoji} {isArabic ? mission.titleAr : mission.titleEn}
+                            <h4 className="text-sm font-black mt-1 break-words" style={{ color: 'var(--ink)' }}>
+                              {isArabic ? mission.titleAr : mission.titleEn}
                             </h4>
-                            <p className="text-[11px] font-medium text-slate-400">
-                              {mission.npcEmoji}{' '}
+                            <p className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
                               {isArabic ? mission.locationAr : mission.locationEn}
                             </p>
                           </div>
 
-                          <span className="px-2 py-1 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[11px] font-black shrink-0 tabular-nums">
-                            +{mission.rewardCoins} 🪙
+                          <span
+                            className="px-2 py-1 rounded-xl border text-[11px] font-black shrink-0 tabular-nums"
+                            style={{
+                              backgroundColor: 'var(--gold-soft)',
+                              borderColor: 'var(--gold)',
+                              color: 'var(--gold)',
+                            }}
+                          >
+                            +{mission.rewardCoins}
                           </span>
                         </div>
 
-                        <p className="text-xs text-slate-300 leading-relaxed">
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                           {isArabic ? mission.briefingAr : mission.briefingEn}
                         </p>
 
                         {/* Action Bar */}
                         {isLocked ? (
                           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400">
+                            <span
+                              className="inline-flex items-center gap-1 text-[11px] font-bold"
+                              style={{ color: 'var(--ink-muted)' }}
+                            >
                               <Lock size={12} />
                               {isArabic ? 'مغلقة بالتدرّج' : 'Sequential lock'}
                             </span>
@@ -531,16 +814,26 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                               type="button"
                               data-testid={`fast-track-btn-${mission.letter}`}
                               onClick={() => handleFastTrack(mission)}
-                              className="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-[11px] font-black cursor-pointer transition"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition"
+                              style={{
+                                backgroundColor: 'var(--gold-soft)',
+                                borderColor: 'var(--gold)',
+                                color: 'var(--gold)',
+                              }}
                             >
-                              ⚡ {isArabic ? `فتح بالعملات (${mission.fastTrackCost} 🪙)` : `Coin Fast-Track (${mission.fastTrackCost} 🪙)`}
+                              {isArabic ? `فتح بالعملات (${mission.fastTrackCost})` : `Coin Fast-Track (${mission.fastTrackCost})`}
                             </button>
                             <button
                               type="button"
                               onClick={handleUnlockAllDirect}
-                              className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[11px] font-black cursor-pointer transition"
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition"
+                              style={{
+                                backgroundColor: 'var(--fever-soft)',
+                                borderColor: 'var(--fever)',
+                                color: 'var(--fever)',
+                              }}
                             >
-                              🔓 {isArabic ? 'أو افتح الكل مجاناً' : 'or Unlock All Free'}
+                              {isArabic ? 'أو افتح الكل مجاناً' : 'or Unlock All Free'}
                             </button>
                           </div>
                         ) : (
@@ -548,13 +841,26 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                             type="button"
                             data-testid={`start-mission-btn-${mission.letter}`}
                             onClick={() => onStartMission(mission)}
-                            className={`w-full min-h-[42px] px-3.5 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98] ${
+                            className="w-full min-h-[48px] px-3.5 rounded-xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98]"
+                            style={
                               isCompleted
-                                ? 'bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/40 text-emerald-200'
+                                ? {
+                                    backgroundColor: 'var(--surface)',
+                                    borderColor: 'var(--accent)',
+                                    color: 'var(--accent)',
+                                  }
                                 : isCurrent
-                                  ? 'bg-emerald-500 hover:bg-emerald-400 text-[#0B1120]'
-                                  : 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-100'
-                            }`}
+                                  ? {
+                                      backgroundColor: 'var(--accent)',
+                                      borderColor: 'var(--accent)',
+                                      color: 'var(--accent-ink)',
+                                    }
+                                  : {
+                                      backgroundColor: 'var(--fever-soft)',
+                                      borderColor: 'var(--fever)',
+                                      color: 'var(--fever)',
+                                    }
+                            }
                           >
                             {isCompleted ? (
                               <>
@@ -584,33 +890,46 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
                     if (!chestUnlocked) {
                       onToast?.(
                         isArabic
-                          ? `🔒 أكمل بوس المرحلة (${era.bossLetter}) أو فعّل الفتح المجاني لفتح الصندوق!`
-                          : `🔒 Complete Boss ${era.bossLetter} or tap Unlock All Free to claim this chest!`
+                          ? `أكمل بوس المرحلة (${era.bossLetter}) أو فعّل الفتح المجاني لفتح الصندوق!`
+                          : `Complete Boss ${era.bossLetter} or tap Unlock All Free to claim this chest!`
                       );
                       return;
                     }
                     if (chestOpened) {
-                      onToast?.(isArabic ? '✅ تم استلام صندوق هذه المرحلة' : '✅ Era chest already claimed');
+                      onToast?.(isArabic ? 'تم استلام صندوق هذه المرحلة' : 'Era chest already claimed');
                       return;
                     }
                     setActiveChest({ id: era.chestId, tier: era.chestTier });
                   }}
-                  className={`w-full min-h-[52px] px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition ${
+                  className="w-full min-h-[52px] px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition"
+                  style={
                     chestOpened
-                      ? 'bg-[#0B1120]/60 border-slate-700 text-slate-400'
+                      ? {
+                          backgroundColor: 'var(--bg)',
+                          borderColor: 'var(--border)',
+                          color: 'var(--ink-muted)',
+                        }
                       : chestUnlocked
-                        ? 'bg-amber-400/15 hover:bg-amber-400/25 border-amber-400/50 text-amber-200'
-                        : 'bg-[#0B1120]/70 border-slate-700/80 text-slate-300'
-                  }`}
+                        ? {
+                            backgroundColor: 'var(--gold-soft)',
+                            borderColor: 'var(--gold)',
+                            color: 'var(--gold)',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--ink)',
+                          }
+                  }
                 >
                   <span className="flex items-center gap-2 text-xs font-black">
-                    <Gift size={17} className={chestUnlocked && !chestOpened ? 'text-amber-300' : ''} />
+                    <Gift size={17} />
                     <span>{getChestTierLabel(era.chestTier, isArabic)}</span>
                   </span>
                   <span className="text-[11px] font-black flex items-center gap-1">
                     {chestOpened ? (
                       <>
-                        <CheckCircle2 size={14} className="text-emerald-400" />
+                        <CheckCircle2 size={14} style={{ color: 'var(--accent)' }} />
                         <span>{isArabic ? 'تم الاستلام' : 'Claimed'}</span>
                       </>
                     ) : chestUnlocked ? (
@@ -632,6 +951,46 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
         })}
       </div>
 
+      {/* Bottom Quick Return Footer — prevents long scroll trap */}
+      <div className="flex items-center gap-2 pt-2">
+        <button
+          type="button"
+          onClick={scrollToTop}
+          className="flex-1 min-h-[48px] px-4 rounded-2xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
+        >
+          <ArrowUp size={15} />
+          <span>{isArabic ? 'العودة للأعلى' : 'Back to Top'}</span>
+        </button>
+        {primaryBackHandler && (
+          <button
+            type="button"
+            onClick={primaryBackHandler}
+            className="flex-1 min-h-[48px] px-4 rounded-2xl border font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+            style={{
+              backgroundColor: 'var(--accent)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
+          >
+            <BackIcon size={15} />
+            <span>
+              {onBackToProfile
+                ? isArabic
+                  ? 'رجوع لملفي'
+                  : 'Back to Profile'
+                : isArabic
+                  ? 'العودة للمسار'
+                  : 'Back to Path'}
+            </span>
+          </button>
+        )}
+      </div>
+
       <ChestModal
         isOpen={Boolean(activeChest)}
         chestId={activeChest?.id ?? null}
@@ -642,8 +1001,8 @@ export const CommsTimelineView: React.FC<CommsTimelineViewProps> = ({
         onClaimed={(reward) => {
           onToast?.(
             isArabic
-              ? `🎁 استلمت +${reward.coins} عملة و +${reward.shields} درع!`
-              : `🎁 Claimed +${reward.coins} Coins & +${reward.shields} Shields!`
+              ? `استلمت +${reward.coins} عملة و +${reward.shields} درع!`
+              : `Claimed +${reward.coins} Coins & +${reward.shields} Shields!`
           );
         }}
       />

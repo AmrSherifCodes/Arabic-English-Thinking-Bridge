@@ -16,6 +16,7 @@ import { ParentGateLink } from '../../components/ParentGateLink';
 interface TrophyCabinetProps {
   state: ProgressionState;
   playerName: string;
+  hasCustomName?: boolean;
   isPro: boolean;
   isArabic?: boolean;
   onOpenActivateCode?: () => void;
@@ -27,23 +28,23 @@ const RARITY_CARD_STYLES: Record<
   { unlocked: string; pill: string; labelAr: string }
 > = {
   Common: {
-    unlocked: 'bg-stone-900/90 border-slate-500/40',
-    pill: 'bg-slate-500/20 text-slate-200 border-slate-400/40',
+    unlocked: 'border-slate-400/50',
+    pill: 'bg-[var(--surface-2)] text-[var(--ink-muted)] border-[var(--border)]',
     labelAr: 'شائع',
   },
   Rare: {
-    unlocked: 'bg-cyan-950/35 border-cyan-400/50',
-    pill: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+    unlocked: 'border-[var(--fever)]',
+    pill: 'bg-[var(--fever-soft)] text-[var(--fever)] border-[var(--fever)]',
     labelAr: 'نادر',
   },
   Epic: {
-    unlocked: 'bg-purple-950/35 border-purple-400/55',
-    pill: 'bg-purple-500/20 text-purple-200 border-purple-400/45',
+    unlocked: 'border-purple-500/60',
+    pill: 'bg-purple-500/15 text-purple-600 dark:text-purple-200 border-purple-500/40',
     labelAr: 'ملحمي',
   },
   Legendary: {
-    unlocked: 'bg-amber-950/35 border-amber-400/70',
-    pill: 'bg-amber-500/25 text-amber-200 border-amber-400/60',
+    unlocked: 'border-[var(--gold)]',
+    pill: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]',
     labelAr: 'أسطوري',
   },
 };
@@ -51,6 +52,7 @@ const RARITY_CARD_STYLES: Record<
 export function TrophyCabinet({
   state,
   playerName,
+  hasCustomName = false,
   isPro,
   isArabic = true,
   onOpenActivateCode,
@@ -64,16 +66,25 @@ export function TrophyCabinet({
       (sum, item) => sum + (item.reviews || 0),
       0
     );
+    const hasRealActivity =
+      (state.xp || 0) > 0 ||
+      (state.completedLessonIds?.length || 0) > 0 ||
+      reviewedCardsCount > 0 ||
+      Boolean(hasCustomName);
+    if (!hasRealActivity) {
+      setStore(loadGamificationStore());
+      return;
+    }
     evaluateAndUnlockAchievements({
       baseXp: state.xp || 0,
       streak: state.streak || 0,
       completedLessons: state.completedLessonIds?.length || 0,
       reviewedCardsCount,
-      hasProfileName: Boolean(playerName && playerName.trim().length > 0),
+      hasProfileName: Boolean(hasCustomName),
       isPro,
     });
     setStore(loadGamificationStore());
-  }, [state.xp, state.streak, state.completedLessonIds, state.srsItems, playerName, isPro]);
+  }, [state.xp, state.streak, state.completedLessonIds, state.srsItems, hasCustomName, isPro]);
 
   useEffect(() => {
     const handleUpdate = () => setStore(loadGamificationStore());

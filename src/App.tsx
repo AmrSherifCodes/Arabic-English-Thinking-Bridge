@@ -652,7 +652,7 @@ export default function App() {
                     guideMode={guideMode}
                     resetSignal={pathResetSignal}
                     onSelectLesson={setActiveLessonNode}
-                    onSelectUnitCheckpoint={() => { }}
+                    onSelectUnitCheckpoint={() => modals.setPlacementModalOpen(true)}
                     onUpdateState={updateProgression}
                     onOpenVoice={() => setView({ name: 'voice' })}
                     onOpenFlashcards={(deckId) => setView({ name: 'flashcards', deckId })}
@@ -766,6 +766,7 @@ export default function App() {
                     onOpenFlashcards={() => setView({ name: 'flashcards' })}
                     onOpenPlacementTest={() => modals.setPlacementModalOpen(true)}
                     onSelectCommsMission={setActiveCommsMission}
+                    onNavigateToPath={() => handleSelectTab('path')}
                     onToast={(msg: string) => showToast(T(msg, msg))}
                     isArabic={isArabic}
                   />
@@ -1047,7 +1048,7 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v16.0.0/ThinkingBridge-v16.0.0.apk" download="ThinkingBridge-v16.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
+            <a href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v17.0.0/ThinkingBridge-v17.0.0.apk" download="ThinkingBridge-v17.0.0.apk" className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald">
               {isArabic ? 'تحميل' : 'Download'}
             </a>
             <button

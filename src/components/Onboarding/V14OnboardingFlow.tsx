@@ -2,7 +2,22 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Globe, Sparkles, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Compass,
+  Globe,
+  Maximize2,
+  Rocket,
+  SlidersHorizontal,
+  Sparkles,
+  Sprout,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import type { CefrLevelId, CefrStage } from '../../progression/types';
 import type { SourceLanguage, TargetLanguage } from '../../types';
 import type { GuideMode } from '../../utils/guideMode';
@@ -32,7 +47,7 @@ type OnboardingStep = 'native' | 'target' | 'assessment';
 
 interface AssessmentOption {
   id: 'beginner' | 'basics' | 'pro';
-  emoji: string;
+  Icon: LucideIcon;
   preset: UiPreset;
   levelId: CefrLevelId;
   stage: CefrStage;
@@ -45,7 +60,7 @@ interface AssessmentOption {
 const ASSESSMENT_OPTIONS: readonly AssessmentOption[] = [
   {
     id: 'beginner',
-    emoji: '🌱',
+    Icon: Sprout,
     preset: 'beginner_big',
     levelId: 'A1',
     stage: 'Pre-A0',
@@ -56,7 +71,7 @@ const ASSESSMENT_OPTIONS: readonly AssessmentOption[] = [
   },
   {
     id: 'basics',
-    emoji: '🧭',
+    Icon: Compass,
     preset: 'standard',
     levelId: 'A1',
     stage: 'A1',
@@ -67,7 +82,7 @@ const ASSESSMENT_OPTIONS: readonly AssessmentOption[] = [
   },
   {
     id: 'pro',
-    emoji: '🚀',
+    Icon: Rocket,
     preset: 'pro_compact',
     levelId: 'B1',
     stage: 'B1',
@@ -80,13 +95,13 @@ const ASSESSMENT_OPTIONS: readonly AssessmentOption[] = [
 
 const PRESET_CHIPS: ReadonlyArray<{
   id: UiPreset;
-  emoji: string;
+  Icon: LucideIcon;
   labelAr: string;
   labelEn: string;
 }> = [
-  { id: 'beginner_big', emoji: '🔎', labelAr: 'كبير وواضح', labelEn: 'Big & Clear' },
-  { id: 'standard', emoji: '⚖️', labelAr: 'متوازن', labelEn: 'Standard' },
-  { id: 'pro_compact', emoji: '⚡', labelAr: 'مضغوط سريع', labelEn: 'Pro Compact' },
+  { id: 'beginner_big', Icon: Maximize2, labelAr: 'كبير وواضح', labelEn: 'Big & Clear' },
+  { id: 'standard', Icon: SlidersHorizontal, labelAr: 'متوازن', labelEn: 'Standard' },
+  { id: 'pro_compact', Icon: Zap, labelAr: 'مضغوط سريع', labelEn: 'Pro Compact' },
 ];
 
 export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
@@ -146,7 +161,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
 
   const targetChoices: Array<{
     code: TargetLanguage;
-    flag: string;
+    badge: string;
     titleAr: string;
     titleEn: string;
     subAr: string;
@@ -156,7 +171,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       ? [
           {
             code: 'ar',
-            flag: '🇪🇬',
+            badge: 'AR',
             titleAr: 'العربية',
             titleEn: 'Arabic (MSA & Egyptian)',
             subAr: 'مسار كامل من الصفر حتى الطلاقة بدون إنترنت',
@@ -164,7 +179,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
           },
           {
             code: 'de',
-            flag: '🇩🇪',
+            badge: 'DE',
             titleAr: 'الألمانية',
             titleEn: 'German (Deutsch)',
             subAr: 'دروس منظمة ومفردات أساسية ومحادثات يومية',
@@ -174,7 +189,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       : [
           {
             code: 'en',
-            flag: '🇬🇧',
+            badge: 'EN',
             titleAr: 'الإنجليزية',
             titleEn: 'English',
             subAr: 'المسار الرئيسي — صوت مصري وإنجليزي واضح بدون إنترنت',
@@ -182,7 +197,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
           },
           {
             code: 'de',
-            flag: '🇩🇪',
+            badge: 'DE',
             titleAr: 'الألمانية',
             titleEn: 'German (Deutsch)',
             subAr: 'ابدأ الألمانية بخطوات سهلة وقاموس متكامل بدون إنترنت',
@@ -280,27 +295,29 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                     {
                       mode: 'egyptian_ar' as const,
                       testId: 'onboarding-native-ar-eg',
-                      emoji: '🇪🇬',
+                      badge: 'EG',
                       title: 'العربية (مصري بسيط)',
                       sub: 'شرح ودي قريب من كلامنا اليومي',
                     },
                     {
                       mode: 'standard_ar' as const,
                       testId: 'onboarding-native-ar-msa',
-                      emoji: '📖',
+                      badge: 'AR',
+                      icon: BookOpen,
                       title: 'العربية (فصحى)',
                       sub: 'شرح واضح بالعربية الفصحى الميسّرة',
                     },
                     {
                       mode: 'english_guided' as const,
                       testId: 'onboarding-native-en',
-                      emoji: '🇬🇧',
+                      badge: 'EN',
                       title: 'English',
                       sub: 'Full English interface & guided explanations',
                     },
                   ] as const
                 ).map((opt) => {
                   const selected = selectedGuide === opt.mode;
+                  const BadgeIcon = 'icon' in opt ? opt.icon : null;
                   return (
                     <button
                       key={opt.mode}
@@ -315,7 +332,18 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-2xl shrink-0">{opt.emoji}</span>
+                        <span
+                          aria-hidden="true"
+                          dir="ltr"
+                          className="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-black tracking-wide shrink-0"
+                          style={{
+                            backgroundColor: selected ? 'var(--accent)' : 'var(--surface-2)',
+                            borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                            color: selected ? 'var(--accent-ink)' : 'var(--accent)',
+                          }}
+                        >
+                          {BadgeIcon ? <BadgeIcon size={18} /> : opt.badge}
+                        </span>
                         <div className="min-w-0">
                           <div className="text-sm font-black">{opt.title}</div>
                           <div className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
@@ -365,7 +393,18 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-3xl shrink-0">{choice.flag}</span>
+                        <span
+                          aria-hidden="true"
+                          dir="ltr"
+                          className="w-11 h-11 rounded-xl border flex items-center justify-center text-sm font-black tracking-wide shrink-0"
+                          style={{
+                            backgroundColor: selected ? 'var(--accent)' : 'var(--surface-2)',
+                            borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                            color: selected ? 'var(--accent-ink)' : 'var(--accent)',
+                          }}
+                        >
+                          {choice.badge}
+                        </span>
                         <div className="min-w-0">
                           <div className="text-base font-black">
                             {liveIsArabic ? choice.titleAr : choice.titleEn}
@@ -399,6 +438,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
               <div className="space-y-2">
                 {ASSESSMENT_OPTIONS.map((opt) => {
                   const selected = selectedTrack.id === opt.id;
+                  const TrackIcon = opt.Icon;
                   return (
                     <button
                       key={opt.id}
@@ -416,7 +456,17 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-2xl shrink-0">{opt.emoji}</span>
+                        <span
+                          aria-hidden="true"
+                          className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: selected ? 'var(--accent)' : 'var(--surface-2)',
+                            borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                            color: selected ? 'var(--accent-ink)' : 'var(--accent)',
+                          }}
+                        >
+                          <TrackIcon size={18} />
+                        </span>
                         <div className="min-w-0">
                           <div className="text-sm font-black">
                             {liveIsArabic ? opt.titleAr : opt.titleEn}
@@ -439,20 +489,21 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                 <div className="grid grid-cols-3 gap-1.5">
                   {PRESET_CHIPS.map((chip) => {
                     const active = selectedPreset === chip.id;
+                    const ChipIcon = chip.Icon;
                     return (
                       <button
                         key={chip.id}
                         type="button"
                         data-testid={`onboarding-preset-${chip.id}`}
                         onClick={() => setSelectedPreset(chip.id)}
-                        className="min-h-[48px] px-2 py-1.5 rounded-xl border text-[11px] font-black flex flex-col items-center justify-center gap-0.5 cursor-pointer tb-pressable"
+                        className="min-h-[52px] px-2 py-2 rounded-xl border text-[11px] font-black flex flex-col items-center justify-center gap-1 cursor-pointer tb-pressable"
                         style={
                           active
                             ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
                             : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
                         }
                       >
-                        <span>{chip.emoji}</span>
+                        <ChipIcon size={15} aria-hidden="true" className="shrink-0" />
                         <span className="leading-tight text-center">{liveIsArabic ? chip.labelAr : chip.labelEn}</span>
                       </button>
                     );

@@ -38,7 +38,7 @@ export const AcademicSyllabusModal: React.FC<AcademicSyllabusModalProps> = ({
           <div className="flex items-center gap-2">
             <Award size={20} style={{ color: 'var(--gold)' }} />
             <h2 className="text-base sm:text-lg font-black">
-              {isArabic ? 'المنهج والاعتماد الأكاديمي — Thinking Bridge v16.0.0' : 'Academic Syllabus & Cognitive Methodology'}
+              {isArabic ? 'المنهج والاعتماد الأكاديمي — Thinking Bridge v17.0.0' : 'Academic Syllabus & Cognitive Methodology'}
             </h2>
           </div>
           <button

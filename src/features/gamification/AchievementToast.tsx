@@ -73,35 +73,42 @@ export function AchievementToast({ isArabic = true }: AchievementToastProps) {
       role="status"
       aria-live="polite"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed top-[calc(3.75rem+env(safe-area-inset-top,0px))] end-3 sm:end-5 z-[55] w-[calc(100vw-1.5rem)] max-w-sm pointer-events-auto animate-in slide-in-from-top duration-300"
+      className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] end-3 sm:end-5 z-[55] w-[calc(100vw-1.5rem)] max-w-sm pointer-events-auto animate-in slide-in-from-top duration-300"
     >
       <div
-        className={`relative overflow-hidden rounded-2xl bg-[#0B1220]/95 backdrop-blur-xl border-2 ${style.border} ${style.glow} p-3 flex items-center gap-2.5`}
+        className={`relative overflow-hidden rounded-2xl backdrop-blur-xl border-2 ${style.border} ${style.glow} p-3 flex items-center gap-2.5`}
+        style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
       >
-        <div className="w-11 h-11 rounded-2xl bg-stone-900 border border-white/10 flex items-center justify-center text-2xl shrink-0">
+        <div
+          className="w-11 h-11 rounded-2xl border flex items-center justify-center text-2xl shrink-0"
+          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+        >
           {current.icon}
         </div>
 
         <div className="min-w-0 flex-1 text-start">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--gold)' }}>
               <Trophy className="w-3 h-3 shrink-0" />
               <span>{isArabic ? 'تم فتح إنجاز جديد!' : 'Achievement Unlocked!'}</span>
             </span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${style.badge}`}>
+            <span
+              className="px-1.5 py-0.5 rounded-full text-[9px] font-black border"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+            >
               {isArabic ? style.labelAr : current.rarity}
             </span>
           </div>
 
-          <p className="text-sm font-black text-white break-words leading-snug mt-0.5">
+          <p className="text-sm font-black break-words leading-snug mt-0.5" style={{ color: 'var(--ink)' }}>
             {isArabic ? current.titleAr : current.titleEn}
           </p>
 
           <div className="flex items-center justify-between gap-2 flex-wrap mt-0.5">
-            <p className="text-[11px] text-stone-200 break-words leading-snug">
+            <p className="text-[11px] break-words leading-snug" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? current.descAr : current.descEn}
             </p>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-black text-emerald-300 shrink-0">
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-black shrink-0" style={{ color: 'var(--accent)' }}>
               <Sparkles className="w-3 h-3" />+{current.xpReward} XP
             </span>
           </div>
@@ -111,7 +118,8 @@ export function AchievementToast({ isArabic = true }: AchievementToastProps) {
           type="button"
           onClick={() => setQueue((prev) => prev.slice(1))}
           aria-label={isArabic ? 'إغلاق الإشعار' : 'Dismiss'}
-          className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-stone-300 hover:text-white hover:bg-stone-800 transition cursor-pointer shrink-0 self-start"
+          className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl transition cursor-pointer shrink-0 self-start"
+          style={{ color: 'var(--ink-muted)' }}
         >
           <X className="w-4 h-4" />
         </button>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { ChevronDown, LayoutGrid, Moon, Settings, Sun } from 'lucide-react';
+import { ChevronDown, Coins, LayoutGrid, Moon, Settings, Sun } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
@@ -111,8 +111,16 @@ export function TopScoreboardBar({
               borderColor: 'var(--accent)',
             }}
           >
-            <span aria-hidden="true" className="text-base leading-none shrink-0">
-              {targetMeta?.flag || '🇬🇧'}
+            <span
+              aria-hidden="true"
+              dir="ltr"
+              className="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shrink-0"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: 'var(--accent-ink)',
+              }}
+            >
+              {targetLang.toUpperCase()}
             </span>
             <span>{targetLangLabel}</span>
             <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
@@ -140,21 +148,23 @@ export function TopScoreboardBar({
 
         {/* End: Coins (wider screens) + Theme Toggle + Settings */}
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            data-testid="hud-coins-pill"
-            onClick={onOpenShop}
-            aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-            className="hidden min-[420px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              color: 'var(--gold)',
-            }}
-          >
-            <span aria-hidden="true">🪙</span>
-            <span className="tabular-nums">{economy.coins}</span>
-          </button>
+          {onOpenShop && (
+            <button
+              type="button"
+              data-testid="hud-coins-pill"
+              onClick={onOpenShop}
+              aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
+              className="hidden min-[420px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--gold)',
+              }}
+            >
+              <Coins size={15} aria-hidden="true" className="shrink-0" />
+              <span className="tabular-nums">{economy.coins}</span>
+            </button>
+          )}
 
           <button
             type="button"

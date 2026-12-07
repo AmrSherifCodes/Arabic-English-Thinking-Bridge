@@ -54,8 +54,11 @@ export function BrainActivityMatrixCard({ isArabic = true }: { isArabic?: boolea
     ? (difficultyLabelsAr[profile.difficultyLevel] || profile.difficultyLevel)
     : profile.difficultyLevel;
 
+  const hasSessions = (profile.epoch || 0) > 0;
+
   return (
     <div
+      data-testid="cognitive-strength-card"
       className="tb-card-surface p-5 rounded-3xl border space-y-4 shadow-xl text-start"
       style={{
         backgroundColor: 'var(--surface)',
@@ -77,7 +80,7 @@ export function BrainActivityMatrixCard({ isArabic = true }: { isArabic?: boolea
           </div>
           <div className="min-w-0">
             <h4 className="text-sm font-black flex items-center gap-1.5 break-words" style={{ color: 'var(--ink)' }}>
-              <span>{isArabic ? '🧠 نقاط قوتك ونقاط محتاجة تمرين' : 'Cognitive Strength Overview'}</span>
+              <span>{isArabic ? 'نقاط قوتك ونقاط محتاجة تمرين' : 'Cognitive Strength Overview'}</span>
             </h4>
             <p className="text-[11px] font-medium leading-snug" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'تحليل ذكي على جهازك لنقاط قوتك والمهارات التي تحتاج تمريناً' : 'On-device analysis tracking your cognitive strengths'}
@@ -93,95 +96,119 @@ export function BrainActivityMatrixCard({ isArabic = true }: { isArabic?: boolea
             borderColor: 'var(--accent)',
           }}
         >
-          {isArabic ? `المستوى: ${diffLabel}` : `Level: ${profile.difficultyLevel}`}
+          {hasSessions
+            ? isArabic
+              ? `المستوى: ${diffLabel}`
+              : `Level: ${profile.difficultyLevel}`
+            : isArabic
+              ? 'جولات التمرين: 0'
+              : 'Sessions: 0'}
         </span>
       </div>
 
-      {/* Cognitive Concept Matrix */}
-      <div className="space-y-2">
-        <span className="text-xs font-bold block" style={{ color: 'var(--ink)' }}>
-          {isArabic ? 'مهاراتك الأساسية:' : 'Core Skills:'}
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {Object.entries(profile.errorWeights).map(([category, errWeight]) => {
-            const isStrong = errWeight <= 0.4;
-            const isWeak = errWeight >= 0.6;
-            const borderColor = isStrong ? '#10B981' : isWeak ? '#EF4444' : '#F59E0B';
-            const dotColor = isStrong ? 'bg-emerald-500' : isWeak ? 'bg-red-500' : 'bg-amber-500';
-            const displayName = isArabic ? (categoryLabelsAr[category] || category.replace('_', ' ')) : category.replace('_', ' ');
+      {!hasSessions ? (
+        <div
+          className="p-4 rounded-2xl border text-center space-y-1.5"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <p className="text-xs font-black" style={{ color: 'var(--ink)' }}>
+            {isArabic ? 'لم تبدأ أي جولة تمرين بعد' : 'No practice sessions recorded yet'}
+          </p>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+            {isArabic
+              ? 'أكمل أول درس في المسار وسنبدأ تلقائياً بقياس دقتك وسرعتك ونقاط قوتك.'
+              : 'Complete your first lesson on the Path to start measuring your accuracy and strengths.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Cognitive Concept Matrix */}
+          <div className="space-y-2">
+            <span className="text-xs font-bold block" style={{ color: 'var(--ink)' }}>
+              {isArabic ? 'مهاراتك الأساسية:' : 'Core Skills:'}
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {Object.entries(profile.errorWeights).map(([category, errWeight]) => {
+                const isStrong = errWeight <= 0.4;
+                const isWeak = errWeight >= 0.6;
+                const borderColor = isStrong ? '#10B981' : isWeak ? '#EF4444' : '#F59E0B';
+                const dotColor = isStrong ? 'bg-emerald-500' : isWeak ? 'bg-red-500' : 'bg-amber-500';
+                const displayName = isArabic ? (categoryLabelsAr[category] || category.replace('_', ' ')) : category.replace('_', ' ');
 
-            return (
-              <div
-                key={category}
-                data-category={category.replace('_', ' ')}
-                className="p-2.5 rounded-2xl border flex flex-col items-center justify-center text-center gap-1"
-                style={{
-                  backgroundColor: 'var(--bg)',
-                  borderColor,
-                  color: 'var(--ink)',
-                }}
-              >
-                <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                  <span className={`w-2 h-2 rounded-full ${dotColor} shrink-0`} />
-                  <span className="text-xs font-black leading-snug break-words">
-                    {displayName}
-                  </span>
-                </div>
-                <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
-                  {isStrong
-                    ? (isArabic ? 'قوي 🟢' : 'Strong 🟢')
-                    : isWeak
-                      ? (isArabic ? 'يحتاج تمرين 🔴' : 'Needs Practice 🔴')
-                      : (isArabic ? 'متوسط 🟡' : 'Medium 🟡')}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Model Hyperparameters & Loss Strip */}
-      <div
-        className="grid grid-cols-3 gap-2 text-center p-3 rounded-2xl border"
-        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-      >
-        <div>
-          <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'جولات التمرين' : 'Sessions'}</span>
-          <span className="text-sm font-black" style={{ color: 'var(--accent)' }}>{profile.epoch}</span>
-        </div>
-        <div>
-          <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مؤشر الدقة' : 'Accuracy Index'}</span>
-          <span className="text-sm font-black" style={{ color: 'var(--gold)' }}>{profile.loss.toFixed(2)}</span>
-        </div>
-        <div>
-          <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'سرعة التفكير' : 'Avg Speed'}</span>
-          <span className="text-sm font-black" style={{ color: 'var(--ink)' }}>{(profile.avgReactionTime / 1000).toFixed(1)}s</span>
-        </div>
-      </div>
-
-      {/* Neural Weight Nodes */}
-      <div className="space-y-3 pt-1">
-        {nodes.map((node) => {
-          const percent = Math.round(node.weight * 100);
-          return (
-            <div key={node.id} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                <span className="break-words" style={{ color: 'var(--ink)' }}>{isArabic ? node.labelAr : node.labelEn}</span>
-                <span className="font-mono text-xs font-black shrink-0" style={{ color: 'var(--accent)' }}>{percent}%</span>
-              </div>
-              <div
-                className="w-full h-2.5 rounded-full overflow-hidden border"
-                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
-              >
-                <div
-                  className="h-full transition-all duration-500 rounded-full"
-                  style={{ width: `${percent}%`, backgroundColor: 'var(--accent)' }}
-                />
-              </div>
+                return (
+                  <div
+                    key={category}
+                    data-category={category.replace('_', ' ')}
+                    className="p-2.5 rounded-2xl border flex flex-col items-center justify-center text-center gap-1"
+                    style={{
+                      backgroundColor: 'var(--bg)',
+                      borderColor,
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                      <span className={`w-2 h-2 rounded-full ${dotColor} shrink-0`} />
+                      <span className="text-xs font-black leading-snug break-words">
+                        {displayName}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                      {isStrong
+                        ? (isArabic ? 'قوي' : 'Strong')
+                        : isWeak
+                          ? (isArabic ? 'يحتاج تمرين' : 'Needs Practice')
+                          : (isArabic ? 'متوسط' : 'Medium')}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
+          </div>
+
+          {/* Model Hyperparameters & Loss Strip */}
+          <div
+            className="grid grid-cols-3 gap-2 text-center p-3 rounded-2xl border"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div>
+              <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'جولات التمرين' : 'Sessions'}</span>
+              <span className="text-sm font-black" style={{ color: 'var(--accent)' }}>{profile.epoch}</span>
+            </div>
+            <div>
+              <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مؤشر الدقة' : 'Accuracy Index'}</span>
+              <span className="text-sm font-black" style={{ color: 'var(--gold)' }}>{profile.loss.toFixed(2)}</span>
+            </div>
+            <div>
+              <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'سرعة التفكير' : 'Avg Speed'}</span>
+              <span className="text-sm font-black" style={{ color: 'var(--ink)' }}>{(profile.avgReactionTime / 1000).toFixed(1)}s</span>
+            </div>
+          </div>
+
+          {/* Neural Weight Nodes */}
+          <div className="space-y-3 pt-1">
+            {nodes.map((node) => {
+              const percent = Math.round(node.weight * 100);
+              return (
+                <div key={node.id} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                    <span className="break-words" style={{ color: 'var(--ink)' }}>{isArabic ? node.labelAr : node.labelEn}</span>
+                    <span className="font-mono text-xs font-black shrink-0" style={{ color: 'var(--accent)' }}>{percent}%</span>
+                  </div>
+                  <div
+                    className="w-full h-2.5 rounded-full overflow-hidden border"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
+                    <div
+                      className="h-full transition-all duration-500 rounded-full"
+                      style={{ width: `${percent}%`, backgroundColor: 'var(--accent)' }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -212,6 +239,7 @@ interface ProfileViewProps {
   onOpenFlashcards?: () => void;
   onOpenPlacementTest?: () => void;
   onSelectCommsMission?: (mission: CommsMission) => void;
+  onNavigateToPath?: () => void;
   onToast?: (message: string) => void;
   isArabic?: boolean;
 }
@@ -239,6 +267,7 @@ export function ProfileView({
   onOpenFlashcards,
   onOpenPlacementTest,
   onSelectCommsMission,
+  onNavigateToPath,
   onToast,
   isArabic = true,
 }: ProfileViewProps) {
@@ -641,8 +670,8 @@ export function ProfileView({
           >
             <span style={{ color: 'var(--ink-muted)' }}>
               {isArabic
-                ? 'النسخ السحابي التلقائي متاح لمشتركي Pro والأكاديمية.'
-                : 'Cloud phone backup is unlocked with Pro or Academy.'}
+                ? 'تقدمك محفوظ محلياً على جهازك — يمكنك التصدير والاستيراد مجاناً في أي وقت.'
+                : 'Your progress is saved locally on your device — export or restore anytime for free.'}
             </span>
             {onOpenActivateCode && (
               <button
@@ -1058,6 +1087,8 @@ export function ProfileView({
                 progression={state}
                 onStartMission={onSelectCommsMission}
                 onOpenShop={() => onOpenShop?.()}
+                onBackToProfile={() => setExtraHubTab('challenges')}
+                onSwitchToClassicPath={onNavigateToPath}
                 onOpenStory={onOpenStory}
                 onToast={onToast}
               />
@@ -1369,6 +1400,7 @@ export function ProfileView({
       <TrophyCabinet
         state={state}
         playerName={profile?.name || state.anonymousAlias || (isArabic ? 'بطل جسر التفكير' : 'Learner')}
+        hasCustomName={Boolean(profile?.name && profile.name.trim().length > 0)}
         isPro={entitlement ? hasProAccess(entitlement) : false}
         isArabic={isArabic}
         onOpenActivateCode={onOpenActivateCode}
