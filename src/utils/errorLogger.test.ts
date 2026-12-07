@@ -48,7 +48,7 @@ describe('errorLogger (v8.0.0 Zero-PII Local Error Buffer)', () => {
     );
 
     assert.equal(entry.appVersion, APP_VERSION);
-    assert.equal(entry.appVersion, '14.1.0');
+    assert.match(entry.appVersion, /^\d+\.\d+\.\d+$/);
     assert.equal(entry.route, '/app');
     assert.equal(entry.viewportWidth, 390);
     assert.equal(entry.theme, 'midnight');

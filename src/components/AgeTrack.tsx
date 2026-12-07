@@ -175,10 +175,20 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
                 aria-label={`${stop.labelAr} ${stop.ageRange}`}
               >
                 <span className="text-2xl mb-1 filter drop-shadow-md">{stop.emoji}</span>
-                <span className={`text-[10px] sm:text-xs font-bold whitespace-nowrap ${isSelected ? 'text-amber-400' : 'text-stone-300'}`}>
+                <span
+                  className={`text-[11px] sm:text-xs font-extrabold whitespace-nowrap ${
+                    isSelected ? 'text-amber-500 dark:text-amber-300' : ''
+                  }`}
+                  style={isSelected ? undefined : { color: 'var(--ink)' }}
+                >
                   {isArabic ? stop.labelAr : stop.labelEn}
                 </span>
-                <span className="text-[10px] text-stone-400 font-mono mt-0.5">{stop.ageRange}</span>
+                <span
+                  className="text-[11px] font-mono font-semibold mt-0.5"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  {stop.ageRange}
+                </span>
               </div>
             );
           })}
@@ -205,23 +215,23 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
         </div>
       </div>
 
-      <div className="w-full bg-stone-900 border border-stone-700 rounded-2xl p-4 shadow-lg flex flex-col space-y-3 transition-all duration-300">
-        <h4 className="text-sm font-bold text-teal-300 flex items-center gap-2">
+      <div className="w-full bg-slate-900 border border-slate-600 rounded-2xl p-4 shadow-lg flex flex-col space-y-3 transition-all duration-300">
+        <h4 className="text-sm font-black text-teal-200 flex items-center gap-2">
           <span>{selectedStop.emoji}</span>
           <span>{isArabic ? `نمط: ${selectedStop.labelAr}` : `Mode: ${selectedStop.labelEn}`}</span>
         </h4>
-        <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-stone-200">
-          <div className="bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
-            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'الخط' : 'Font Scale'}</span>
-            <span className="font-semibold text-white">{selectedStop.fontScale}x</span>
+        <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-slate-100">
+          <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-700">
+            <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'الخط' : 'Font Scale'}</span>
+            <span className="font-bold text-white">{selectedStop.fontScale}x</span>
           </div>
-          <div className="bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
-            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'الصوت' : 'Audio'}</span>
-            <span className="font-semibold text-white">{selectedStop.audio}</span>
+          <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-700">
+            <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'الصوت' : 'Audio'}</span>
+            <span className="font-bold text-white">{selectedStop.audio}</span>
           </div>
-          <div className="col-span-2 bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
-            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'التركيز' : 'Focus'}</span>
-            <span className="font-semibold text-white">{selectedStop.hintEn}</span>
+          <div className="col-span-2 bg-slate-950 p-2.5 rounded-xl border border-slate-700">
+            <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'التركيز' : 'Focus'}</span>
+            <span className="font-bold text-white">{selectedStop.hintEn}</span>
           </div>
         </div>
 
@@ -266,7 +276,8 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
 
       <button
         onClick={handleSkip}
-        className="text-stone-500 hover:text-stone-300 text-sm font-medium transition-colors underline underline-offset-4 decoration-stone-700/50 pt-2"
+        className="text-sm font-bold transition-colors underline underline-offset-4 pt-2 cursor-pointer"
+        style={{ color: 'var(--ink-muted)' }}
       >
         {isArabic ? 'تخطي / أبدأ من تحت الصفر' : 'Skip / Start from absolute zero'}
       </button>

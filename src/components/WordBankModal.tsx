@@ -189,8 +189,13 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                     <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>{item.translationAr}</p>
                     {item.egyptianHook && !isSimple && (
                       <p
-                        dir={/[A-Za-z]/.test(item.egyptianHook) && !/[\u0600-\u06FF]/.test(item.egyptianHook) ? 'ltr' : undefined}
-                        className="text-[11px] truncate"
+                        dir={
+                          /^[A-Za-z0-9"'([]/.test(item.egyptianHook.trim()) ||
+                          (/[A-Za-z]/.test(item.egyptianHook) && !/[\u0600-\u06FF]/.test(item.egyptianHook))
+                            ? 'ltr'
+                            : 'auto'
+                        }
+                        className="text-[11px] break-words"
                         style={{ color: 'var(--ink-muted)', unicodeBidi: 'isolate' }}
                       >
                         {item.egyptianHook}

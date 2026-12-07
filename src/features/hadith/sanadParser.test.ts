@@ -192,6 +192,6 @@ test('5. CSP whitelists jsDelivr in vercel.json and index.html with zero inline 
 
   assert.equal(vercelJson.includes('https://cdn.jsdelivr.net'), true);
   assert.equal(indexHtml.includes('https://cdn.jsdelivr.net'), true);
-  assert.equal(vercelJson.includes("script-src 'self';"), true);
-  assert.equal(indexHtml.includes("script-src 'self';"), true);
+  assert.match(vercelJson, /script-src 'self'(?: 'wasm-unsafe-eval')?;/);
+  assert.match(indexHtml, /script-src 'self'(?: 'wasm-unsafe-eval')?;/);
 });

@@ -65,12 +65,12 @@ describe('Daily & Weekly Goals Engine v14', () => {
     assert.equal(sevenDays.length, 7);
     assert.equal(sevenDays[6].goalMet, true);
 
-    const claim = claimWeeklyMilestoneChest(langMilestone.id, storage);
+    const claim = claimWeeklyMilestoneChest(langMilestone.id, storage, fixedNow);
     assert.equal(claim.ok, true);
     assert.equal(claim.coinsEarned, langMilestone.rewardCoins);
 
     // Second claim in same week must fail
-    const duplicate = claimWeeklyMilestoneChest(langMilestone.id, storage);
+    const duplicate = claimWeeklyMilestoneChest(langMilestone.id, storage, fixedNow);
     assert.equal(duplicate.ok, false);
   });
 });

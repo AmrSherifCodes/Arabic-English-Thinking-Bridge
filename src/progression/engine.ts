@@ -46,8 +46,8 @@ export function createInitialProgressionState(): ProgressionState {
     dailyDailyTargetMin: 10,
     dailyCardsCap: 30,
 
-    currentStage: 'A0',
-    currentUnitId: 'a0-unit-1',
+    currentStage: 'Pre-A0',
+    currentUnitId: 'pre-a0-unit-1',
     lessonCrowns: {},
     completedLessonIds: [],
     testedOutUnitIds: [],

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2, X, Smartphone } from 'lucide-react';
+import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2, X, Smartphone, Lock, WifiOff, Zap } from 'lucide-react';
 import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { TabTutorialModal } from '../../components/TabTutorialModal';
 import { CATEGORY_LABELS, CATEGORY_LABELS_AR, PreferenceCategory } from './settingsSchema';
@@ -784,14 +784,17 @@ export function PreferencesView({
                     : 'Words are strictly filtered to your chosen dialect and level with SM-2 Spaced Repetition to maximize retention.'}
                 </p>
                 <div className="pref-dict-card__tags">
-                  <span className="pref-dict-card__tag">
-                    {isArabic ? '🔒 عزل كامل للهجات' : '🔒 Strict Dialect Isolation'}
+                  <span className="pref-dict-card__tag inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{isArabic ? 'عزل كامل للهجات' : 'Strict Dialect Isolation'}</span>
                   </span>
-                  <span className="pref-dict-card__tag">
-                    {isArabic ? '📶 ١٠٠٪ بدون إنترنت' : '📶 100% Offline Ready'}
+                  <span className="pref-dict-card__tag inline-flex items-center gap-1">
+                    <WifiOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{isArabic ? '١٠٠٪ بدون إنترنت' : '100% Offline Ready'}</span>
                   </span>
-                  <span className="pref-dict-card__tag">
-                    {isArabic ? '⚡ محرك Anki SM-2' : '⚡ Anki-Grade SM-2'}
+                  <span className="pref-dict-card__tag inline-flex items-center gap-1">
+                    <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{isArabic ? 'محرك Anki SM-2' : 'Anki-Grade SM-2'}</span>
                   </span>
                 </div>
               </div>

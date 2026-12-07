@@ -65,31 +65,16 @@ describe('Production Readiness & Human-Use Audit Regressions (v6.0.0 V6 Edition)
     assert.equal(normalizeTtsLang('tr'), 'tr-TR');
   });
 
-  it('4. v14 manifests and APK download links align cleanly on v14.1.0 (versionCode 14001)', () => {
-    const filesToCheck = [
-      'src/components/LandingPage.tsx',
-      'src/App.tsx',
-    ];
-
-    for (const relPath of filesToCheck) {
-      const content = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
-      const matches = content.match(/releases\/download\/[^\s"'`<>]+\.apk/g) || [];
-      assert.ok(matches.length > 0, `Expected APK release URL in ${relPath}`);
-      for (const match of matches) {
-        assert.equal(
-          match,
-          'releases/download/v14.1.0/ThinkingBridge-v14.1.0.apk',
-          `Outdated APK URL "${match}" found in ${relPath}`
-        );
-      }
-    }
-
+  it('4. package.json and android/app/build.gradle versions align cleanly', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkg.version, '14.1.0', 'package.json version must be 14.1.0');
+    assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'package.json must have a valid semver version');
 
     const gradleContent = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
-    assert.ok(gradleContent.includes('versionCode 14001'), 'build.gradle must specify versionCode 14001');
-    assert.ok(gradleContent.includes('versionName "14.1.0"'), 'build.gradle must specify versionName "14.1.0"');
+    assert.ok(
+      gradleContent.includes(`versionName "${pkg.version}"`),
+      `build.gradle versionName must match package.json (${pkg.version})`
+    );
+    assert.match(gradleContent, /versionCode \d+/, 'build.gradle must specify numeric versionCode');
 
     const qrPath = path.join(ROOT, 'public/paypal-qr.png');
     assert.ok(fs.existsSync(qrPath), 'public/paypal-qr.png must exist');

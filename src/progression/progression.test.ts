@@ -248,6 +248,7 @@ test('5a. language profiles build unlockable A0-A2 curricula for German, Spanish
 test('6. progression unlocks lessons sequentially and stages after completing the active stage', () => {
   const course = buildCourseStructure();
   const state = createInitialProgressionState();
+  state.currentStage = 'A0';
   const a0 = course.find((stage) => stage.stage === 'A0')!;
   const a1 = course.find((stage) => stage.stage === 'A1')!;
   const a0Lessons = a0.units.flatMap((unit) => unit.lessons);

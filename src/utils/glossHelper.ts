@@ -674,6 +674,8 @@ const ARABIC_COMMON_WORD_GLOSSES: Record<string, string> = {
   'ازيك؟': 'how are you',
   'باهراً': 'brilliant / impressive',
   'باهر': 'brilliant / impressive',
+  'صعودها': 'its rise',
+  'صعود': 'rise / ascent',
   'ارتفعت': 'increased / rose',
   'تكاليف': 'costs',
   'الإنتاج': 'production',

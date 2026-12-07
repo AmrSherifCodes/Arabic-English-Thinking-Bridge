@@ -270,10 +270,11 @@ export function setDailyTargetPreset(
 
 export function claimWeeklyMilestoneChest(
   milestoneId: string,
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage()
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage(),
+  now: Date = new Date()
 ): { ok: boolean; coinsEarned: number; shieldsEarned: number; state: GoalsState } {
   const def = WEEKLY_MILESTONES.find((m) => m.id === milestoneId);
-  const prev = loadGoalsState(storage);
+  const prev = loadGoalsState(storage, now);
   if (!def || prev.claimedWeeklyChests.includes(milestoneId)) {
     return { ok: false, coinsEarned: 0, shieldsEarned: 0, state: prev };
   }

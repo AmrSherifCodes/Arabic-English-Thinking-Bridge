@@ -440,7 +440,9 @@ export async function getTargetDictionaryAsync(targetLang: string): Promise<Dict
   if (loader) {
     const loadPromise = (async () => {
       try {
-        const loaded = await loader();
+        const loaded = (await loader()).filter(
+          (entry) => Boolean(entry.word && entry.word.trim() && entry.translation && entry.translation.trim())
+        );
         const dict = [...coreEntries, ...loaded];
         loadedDictionaryCache[targetLang] = dict;
         return dict;

@@ -93,8 +93,12 @@ export function LevelMapViewModal({
 
             <div className="flex flex-col items-center space-y-6 sm:space-y-12">
               {levelsToRender.map((level) => {
+                const hasEarnedProgress =
+                  (state.completedLessonIds?.length || 0) > 0 ||
+                  (state.testedOutStageIds?.length || 0) > 0 ||
+                  (state.xp || 0) > 0;
                 const isCurrent = level.id === currentStageIndex;
-                const isCompleted = level.id < currentStageIndex;
+                const isCompleted = level.id < currentStageIndex && hasEarnedProgress;
                 const isLocked = level.id > currentStageIndex;
                 const pips = getPips(level.id);
 

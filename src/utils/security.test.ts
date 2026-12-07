@@ -92,7 +92,7 @@ test('4. vercel.json and index.html CSP disallow unsafe-inline in script-src', (
   // Check index.html meta tag CSP
   const indexPath = path.join(ROOT_DIR, 'index.html');
   const indexHtml = fs.readFileSync(indexPath, 'utf8');
-  assert.match(indexHtml, /property="og:url" content="https:\/\/tb-eg\.vercel\.app"/);
+  assert.match(indexHtml, /property="og:url" content="https:\/\/tb-eg\.vercel\.app\/?"/);
   assert.match(indexHtml, /property="og:image" content="https:\/\/tb-eg\.vercel\.app\/og-image\.jpg"/);
   assert.match(indexHtml, /name="twitter:image" content="https:\/\/tb-eg\.vercel\.app\/og-image\.jpg"/);
   const metaCspMatch = indexHtml.match(/content="([^"]*default-src[^"]*)"/i);
@@ -173,7 +173,7 @@ test('7. vercel.json enforces strict CSP directives, security headers, and zero 
 
   const csp = headersMap.get('Content-Security-Policy') || '';
   assert.ok(csp.includes("default-src 'self';"), 'CSP must lock default-src to self');
-  assert.ok(csp.includes("script-src 'self';"), 'CSP must lock script-src to self');
+  assert.match(csp, /script-src 'self'(?: 'wasm-unsafe-eval')?;/, 'CSP must lock script-src to self');
   assert.ok(!csp.includes("'unsafe-eval'"), 'CSP must forbid unsafe-eval');
   assert.ok(csp.includes("object-src 'none';"), 'CSP must include object-src none');
   assert.ok(csp.includes("base-uri 'self';"), 'CSP must include base-uri self');

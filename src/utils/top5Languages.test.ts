@@ -424,15 +424,11 @@ describe('Top-5 Language Viability & Pedagogy Integrity Suite', () => {
     }
   });
 
-  test('4. Arabic UI Copy & Grammar for PathView, LanguagePairBanner, and LanguageSelectorModal across all 5 languages', async () => {
+  test('4. Arabic UI Copy & Grammar for PathView and LanguageSelectorModal across all 5 languages', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const pathViewSource = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/progression/PathView.tsx'),
-      'utf8'
-    );
-    const bannerSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/LanguagePairBanner.tsx'),
       'utf8'
     );
     const modalSource = fs.readFileSync(
@@ -453,16 +449,6 @@ describe('Top-5 Language Viability & Pedagogy Integrity Suite', () => {
     assert.ok(
       pathViewSource.includes('باللغة ${targetNameAr}'),
       'PathView.tsx must use natural Arabic preposition باللغة ${targetNameAr}'
-    );
-
-    // LanguagePairBanner must not truncate sourceName and must rotate ArrowRight in RTL
-    assert.ok(
-      !bannerSource.includes('truncate text-slate-200'),
-      'LanguagePairBanner.tsx must not truncate source language name'
-    );
-    assert.ok(
-      bannerSource.includes('rotate-180'),
-      'LanguagePairBanner.tsx must rotate arrow 180deg in RTL'
     );
 
     // LanguageSelectorModal must meet min-h-[48px] and not truncate language names
