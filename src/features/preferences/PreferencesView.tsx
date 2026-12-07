@@ -489,7 +489,6 @@ export function PreferencesView({
             <a
               data-testid="settings-apk-download-btn"
               href={ANDROID_APK_RELEASE.downloadUrl}
-              download={ANDROID_APK_RELEASE.fileName}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[48px] px-4 py-2.5 rounded-2xl font-black text-xs inline-flex items-center justify-center gap-2 shrink-0 tb-btn-3d tb-btn-emerald"

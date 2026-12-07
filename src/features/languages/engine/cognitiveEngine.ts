@@ -11,6 +11,7 @@ import {
   SPANISH_COGNITIVE_CURRICULUM,
 } from './multiLangCurricula';
 import type {
+  BossRecallPrompt,
   CognitiveLevelDefinition,
   CognitivePathState,
   CognitiveStageKey,
@@ -29,6 +30,197 @@ export const STAGE_ORDER: readonly CognitiveStageKey[] = [
   'living_context',
   'boss_recall',
 ];
+
+const CONTRACTION_EXPANSIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bi'm\b/g, 'i am'],
+  [/\byou're\b/g, 'you are'],
+  [/\bwe're\b/g, 'we are'],
+  [/\bthey're\b/g, 'they are'],
+  [/\bhe's\b/g, 'he is'],
+  [/\bshe's\b/g, 'she is'],
+  [/\bit's\b/g, 'it is'],
+  [/\bthat's\b/g, 'that is'],
+  [/\bthere's\b/g, 'there is'],
+  [/\bwhat's\b/g, 'what is'],
+  [/\bwho's\b/g, 'who is'],
+  [/\bwhere's\b/g, 'where is'],
+  [/\bhere's\b/g, 'here is'],
+  [/\bname's\b/g, 'name is'],
+  [/\bdon't\b/g, 'do not'],
+  [/\bdoesn't\b/g, 'does not'],
+  [/\bdidn't\b/g, 'did not'],
+  [/\bcan't\b/g, 'can not'],
+  [/\bcannot\b/g, 'can not'],
+  [/\bwon't\b/g, 'will not'],
+  [/\bwouldn't\b/g, 'would not'],
+  [/\bshouldn't\b/g, 'should not'],
+  [/\bcouldn't\b/g, 'could not'],
+  [/\bisn't\b/g, 'is not'],
+  [/\baren't\b/g, 'are not'],
+  [/\bwasn't\b/g, 'was not'],
+  [/\bweren't\b/g, 'were not'],
+  [/\bhaven't\b/g, 'have not'],
+  [/\bhasn't\b/g, 'has not'],
+  [/\bhadn't\b/g, 'had not'],
+  [/\bi've\b/g, 'i have'],
+  [/\byou've\b/g, 'you have'],
+  [/\bwe've\b/g, 'we have'],
+  [/\bthey've\b/g, 'they have'],
+  [/\bi'll\b/g, 'i will'],
+  [/\byou'll\b/g, 'you will'],
+  [/\bhe'll\b/g, 'he will'],
+  [/\bshe'll\b/g, 'she will'],
+  [/\bwe'll\b/g, 'we will'],
+  [/\bthey'll\b/g, 'they will'],
+  [/\bit'll\b/g, 'it will'],
+  [/\bi'd\b/g, 'i would'],
+  [/\byou'd\b/g, 'you would'],
+  [/\bhe'd\b/g, 'he would'],
+  [/\bshe'd\b/g, 'she would'],
+  [/\bwe'd\b/g, 'we would'],
+  [/\bthey'd\b/g, 'they would'],
+  [/\blet's\b/g, 'let us'],
+];
+
+/**
+ * Lightweight phrase-synonym equivalence groups for everyday greetings,
+ * politeness, and common expressions in Active Recall.
+ */
+const PHRASE_EQUIVALENCE_GROUPS: ReadonlyArray<readonly string[]> = [
+  [
+    'nice to meet you',
+    'it was my pleasure to meet you',
+    'it is my pleasure to meet you',
+    'it is a pleasure to meet you',
+    'it was a pleasure to meet you',
+    'a pleasure to meet you',
+    'pleasure to meet you',
+    'pleased to meet you',
+    'glad to meet you',
+    'happy to meet you',
+    'nice meeting you',
+    'lovely to meet you',
+    'good to meet you',
+    'great to meet you',
+    'so nice to meet you',
+    'very nice to meet you',
+    'hello nice to meet you',
+    'hi nice to meet you',
+  ],
+  [
+    'very good',
+    'really good',
+    'so good',
+    'pretty good',
+  ],
+  [
+    'i am ready',
+    'i am all set',
+    'ready',
+  ],
+  [
+    'we are happy',
+    'we are glad',
+    'we are very happy',
+  ],
+];
+
+/**
+ * Lightweight token/phrase canonicalizers applied as a secondary fallback
+ * so harmless everyday synonyms (e.g. "right now" vs "now", "test" vs "exam")
+ * are accepted as valid alternatives without loosening core grammar checks.
+ */
+const LIGHTWEIGHT_SYNONYM_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bright now\b/g, 'now'],
+  [/\bat the moment\b/g, 'now'],
+  [/\bevery day\b/g, 'daily'],
+  [/\bpractise\b/g, 'practice'],
+  [/\bdifficult\b/g, 'hard'],
+  [/\bexamination\b/g, 'exam'],
+  [/\btest\b/g, 'exam'],
+  [/\bmobile\b/g, 'phone'],
+  [/\bcellphone\b/g, 'phone'],
+  [/\bsmartphone\b/g, 'phone'],
+  [/\bhelpful\b/g, 'useful'],
+  [/\blaboratory\b/g, 'lab'],
+  [/\b2\b/g, 'two'],
+  [/\b9\b/g, 'nine'],
+  [/\b9\s*oclock\b/g, 'nine'],
+  [/\bnine\s*oclock\b/g, 'nine'],
+  [/\b9\s*(?:am|pm)\b/g, 'nine'],
+];
+
+export function normalizeRecallText(text: string): string {
+  let normalized = text
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'");
+
+  for (const [pattern, replacement] of CONTRACTION_EXPANSIONS) {
+    normalized = normalized.replace(pattern, replacement);
+  }
+
+  return normalized
+    .replace(/[.,!?;:¡¿"'()[\]«»—–-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function canonicalizeRecallSynonyms(normalized: string): string {
+  let out = normalized;
+  for (const [pattern, replacement] of LIGHTWEIGHT_SYNONYM_REPLACEMENTS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+export interface RecallGradeResult {
+  isCorrect: boolean;
+  matchType: 'canonical' | 'alternative' | 'wrong';
+  canonicalAnswer: string;
+}
+
+export function gradeActiveRecall(
+  userInput: string,
+  prompt: Pick<BossRecallPrompt, 'targetAnswer' | 'acceptedAnswers' | 'acceptableAnswers'>
+): RecallGradeResult {
+  const canonicalAnswer = prompt.targetAnswer;
+  const normalizedInput = normalizeRecallText(userInput);
+  if (!normalizedInput) {
+    return { isCorrect: false, matchType: 'wrong', canonicalAnswer };
+  }
+
+  const normalizedTarget = normalizeRecallText(canonicalAnswer);
+  if (normalizedInput === normalizedTarget) {
+    return { isCorrect: true, matchType: 'canonical', canonicalAnswer };
+  }
+
+  const altCandidates = [
+    ...(prompt.acceptedAnswers ?? []),
+    ...(prompt.acceptableAnswers ?? []),
+  ];
+  const normalizedAlts = altCandidates
+    .map(normalizeRecallText)
+    .filter(Boolean);
+
+  if (normalizedAlts.includes(normalizedInput)) {
+    return { isCorrect: true, matchType: 'alternative', canonicalAnswer };
+  }
+
+  for (const group of PHRASE_EQUIVALENCE_GROUPS) {
+    if (group.includes(normalizedTarget) && group.includes(normalizedInput)) {
+      return { isCorrect: true, matchType: 'alternative', canonicalAnswer };
+    }
+  }
+
+  const synInput = canonicalizeRecallSynonyms(normalizedInput);
+  const synCandidates = [normalizedTarget, ...normalizedAlts].map(canonicalizeRecallSynonyms);
+  if (synCandidates.includes(synInput)) {
+    return { isCorrect: true, matchType: 'alternative', canonicalAnswer };
+  }
+
+  return { isCorrect: false, matchType: 'wrong', canonicalAnswer };
+}
 
 export function isSupportedCognitiveLang(lang: string): lang is SupportedCognitiveLang {
   return lang === 'en' || lang === 'ar' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'it';

@@ -8,7 +8,9 @@ import {
   completeBossGate,
   diagnoseArabicOrderSlip,
   getLanguageCurriculum,
+  gradeActiveRecall,
   isLevelUnlocked,
+  normalizeRecallText,
 } from './cognitiveEngine';
 
 function createMemoryStorage(): Storage {
@@ -112,4 +114,60 @@ describe('Cognitive Rotation Engine v14', () => {
     assert.equal(res.starsEarned, 3);
     assert.equal(isLevelUnlocked(res.state, 'en', enLevels[1], enLevels), true);
   });
+
+  it('accepts natural alternative answers for Active Recall with canonical hint metadata', () => {
+    const enLevels = getLanguageCurriculum('en');
+    const meetPrompt = enLevels[0].stage4.recallPrompts[0];
+    assert.equal(meetPrompt.targetAnswer, 'Nice to meet you');
+
+    const canonical = gradeActiveRecall('  nice to meet you!! ', meetPrompt);
+    assert.equal(canonical.isCorrect, true);
+    assert.equal(canonical.matchType, 'canonical');
+    assert.equal(canonical.canonicalAnswer, 'Nice to meet you');
+
+    const validAlternatives = [
+      'It was my pleasure to meet you',
+      "It's my pleasure to meet you.",
+      'It is my pleasure to meet you',
+      "It's a pleasure to meet you",
+      'A pleasure to meet you',
+      'Pleased to meet you!',
+      'Glad to meet you',
+      'Happy to meet you',
+      'Nice meeting you',
+      'Lovely to meet you',
+    ];
+    for (const answer of validAlternatives) {
+      const res = gradeActiveRecall(answer, meetPrompt);
+      assert.equal(res.isCorrect, true, `Expected "${answer}" to be accepted`);
+      assert.equal(res.matchType, 'alternative', `Expected "${answer}" to be marked alternative`);
+      assert.equal(res.canonicalAnswer, 'Nice to meet you');
+    }
+
+    const wrong = gradeActiveRecall('Nice to eat you', meetPrompt);
+    assert.equal(wrong.isCorrect, false);
+    assert.equal(wrong.matchType, 'wrong');
+
+    const empty = gradeActiveRecall('   ', meetPrompt);
+    assert.equal(empty.isCorrect, false);
+    assert.equal(empty.matchType, 'wrong');
+  });
+
+  it('normalizes English contractions bidirectionally in Active Recall', () => {
+    assert.equal(normalizeRecallText("It's my pleasure!"), 'it is my pleasure');
+    assert.equal(normalizeRecallText("I'm ready."), 'i am ready');
+    assert.equal(normalizeRecallText("We're happy"), 'we are happy');
+    assert.equal(normalizeRecallText("He doesn't work"), 'he does not work');
+    assert.equal(normalizeRecallText("I can't go"), normalizeRecallText('I cannot go'));
+
+    const enLevels = getLanguageCurriculum('en');
+    const readyPrompt = enLevels[2].stage4.recallPrompts[0]; // "I am ready"
+    const res1 = gradeActiveRecall("I'm ready!", readyPrompt);
+    assert.equal(res1.isCorrect, true);
+
+    const doesNotWorkPrompt = enLevels[3].stage4.recallPrompts[1]; // "He does not work today"
+    const res2 = gradeActiveRecall("He doesn't work today.", doesNotWorkPrompt);
+    assert.equal(res2.isCorrect, true);
+  });
 });
+

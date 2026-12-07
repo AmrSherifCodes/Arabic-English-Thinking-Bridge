@@ -143,7 +143,8 @@ export function AndroidLandingPage() {
             <a
               className="android-btn android-btn-secondary"
               href={APK_URL}
-              download="ThinkingBridge-v17.0.1.apk"
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="تحميل تطبيق الأندرويد المباشر APK"
             >
               <Download size={18} aria-hidden="true" />
@@ -171,7 +172,7 @@ export function AndroidLandingPage() {
             }}
           >
             <a
-              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v9.0.0"
+              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v17.0.1"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -181,7 +182,7 @@ export function AndroidLandingPage() {
                 textDecoration: 'underline',
               }}
             >
-              صفحة الإصدار الرسمي والتحقق على GitHub (v17.0.0)
+              صفحة الإصدار الرسمي والتحقق على GitHub (v17.0.1)
             </a>
             <code
               dir="ltr"

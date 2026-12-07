@@ -134,6 +134,15 @@
       ]
     },
     {
+      "source": "/sw-apk-bypass.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/registerSW.js",
       "headers": [
         {

@@ -28,6 +28,8 @@ import {
   STAGE_ORDER,
   completeBossGate,
   diagnoseArabicOrderSlip,
+  gradeActiveRecall,
+  normalizeRecallText,
   recordStageCompletion,
 } from '../engine/cognitiveEngine';
 import type {
@@ -60,14 +62,6 @@ function shuffleDeterministically<T>(items: readonly T[], seed: number): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
-}
-
-function normalizeTextForRecall(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[.,!?;:¡¿'"’`]/g, '')
-    .replace(/\s+/g, ' ');
 }
 
 export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
@@ -132,7 +126,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [recallIdx, setRecallIdx] = useState(0);
   const [recallInput, setRecallInput] = useState('');
   const [recallMistakes, setRecallMistakes] = useState(0);
-  const [recallChecked, setRecallChecked] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [recallChecked, setRecallChecked] = useState<'idle' | 'canonical' | 'alternative' | 'wrong'>('idle');
   const [showRecallHint, setShowRecallHint] = useState(false);
   const [bossResult, setBossResult] = useState<{
     starsEarned: 0 | 1 | 2 | 3;
@@ -193,7 +187,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
     setCoachHint(null);
     const assembled = placedWords.join(' ').replace(/\s+([.,!?;:])/g, '$1');
-    if (normalizeTextForRecall(assembled) === normalizeTextForRecall(currentDrill.targetSentence)) {
+    if (normalizeRecallText(assembled) === normalizeRecallText(currentDrill.targetSentence)) {
       setDrillCorrect(true);
       soundFX.playCorrect();
       haptics.success();
@@ -222,9 +216,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     const targetWords = currentDrill.targetSentence.split(/\s+/);
     const nextPos = placedChipIndices.length;
     if (nextPos >= targetWords.length) return;
-    const neededWord = normalizeTextForRecall(targetWords[nextPos]);
+    const neededWord = normalizeRecallText(targetWords[nextPos]);
     const availableIdx = shuffledChips.findIndex(
-      (chip, idx) => !placedChipIndices.includes(idx) && normalizeTextForRecall(chip) === neededWord
+      (chip, idx) => !placedChipIndices.includes(idx) && normalizeRecallText(chip) === neededWord
     );
     if (availableIdx >= 0) {
       handlePickChip(availableIdx);
@@ -281,16 +275,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   };
 
   const currentRecall = level.stage4.recallPrompts[recallIdx];
+  const isRecallCorrect = recallChecked === 'canonical' || recallChecked === 'alternative';
   const handleCheckRecall = () => {
     if (!currentRecall || !recallInput.trim()) return;
-    const normalizedInput = normalizeTextForRecall(recallInput);
-    const validTargets = [
-      currentRecall.targetAnswer,
-      ...(currentRecall.acceptableAnswers || []),
-    ].map(normalizeTextForRecall);
+    const grade = gradeActiveRecall(recallInput, currentRecall);
 
-    if (validTargets.includes(normalizedInput)) {
-      setRecallChecked('correct');
+    if (grade.isCorrect) {
+      setRecallChecked(grade.matchType === 'canonical' ? 'canonical' : 'alternative');
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(20);
@@ -396,8 +387,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             </div>
           </div>
 
-          {/* 4-Stage Stepper Pills */}
-          <div className="grid grid-cols-4 gap-1.5">
+          {/* 4-Stage Stepper Pills — zero ellipsis clipping on 360px-390px mobile */}
+          <div className="grid grid-cols-4 gap-1 sm:gap-1.5" data-testid="stage-stepper-pills">
             {STAGE_ORDER.map((sKey, idx) => {
               const meta = STAGE_META[sKey];
               const isCurrent = sKey === stage;
@@ -406,12 +397,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <button
                   key={sKey}
                   type="button"
+                  data-testid={`stage-tab-${sKey}`}
                   onClick={() => {
                     haptics.tap();
                     soundFX.playChipSelect();
                     setStage(sKey);
                   }}
-                  className="min-h-[48px] px-1.5 py-1 rounded-xl border text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 cursor-pointer tb-pressable truncate"
+                  className="min-h-[48px] px-1 sm:px-2 py-1.5 rounded-xl border text-[10.5px] sm:text-xs font-black leading-[1.2] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-center whitespace-normal break-words cursor-pointer tb-pressable"
                   style={
                     isCurrent
                       ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
@@ -420,8 +412,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
                   }
                 >
-                  <span>{meta.num}.</span>
-                  <span className="truncate">{isArabic ? meta.ar : meta.en}</span>
+                  <span className="shrink-0 opacity-85">{meta.num}.</span>
+                  <span>{isArabic ? meta.ar : meta.en}</span>
                 </button>
               );
             })}
@@ -935,6 +927,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <input
                   type="text"
                   dir="ltr"
+                  data-testid="active-recall-input"
                   value={recallInput}
                   onChange={(e) => {
                     setRecallInput(e.target.value);
@@ -943,7 +936,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter') return;
                     e.preventDefault();
-                    if (recallChecked === 'correct') {
+                    if (isRecallCorrect) {
                       handleAdvanceRecallOrFinish();
                     } else if (recallInput.trim()) {
                       handleCheckRecall();
@@ -953,13 +946,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   className="w-full min-h-[54px] px-4 rounded-2xl border text-base font-bold outline-none focus:ring-2"
                   style={{
                     backgroundColor: 'var(--bg)',
-                    borderColor: recallChecked === 'correct' ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
+                    borderColor: isRecallCorrect ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
                     color: 'var(--ink)',
                   }}
                 />
 
                 {recallChecked === 'wrong' && (
-                  <div className="p-3 rounded-2xl border border-rose-500/40 bg-rose-500/12 text-xs font-bold space-y-1">
+                  <div
+                    data-testid="active-recall-feedback-wrong"
+                    className="p-3 rounded-2xl border border-rose-500/40 bg-rose-500/12 text-xs font-bold space-y-1"
+                  >
                     <span className="text-rose-400 block">
                       {isArabic ? 'قريبة جداً! راجع الإجابة النموذجية وجرّب تكتبها بإيدك:' : 'Almost! Check the model answer and try again:'}
                     </span>
@@ -969,10 +965,43 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </div>
                 )}
 
-                {recallChecked === 'correct' && (
-                  <div className="p-3 rounded-2xl border flex items-center gap-2 text-xs font-black" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
-                    <CheckCircle2 size={18} />
+                {recallChecked === 'canonical' && (
+                  <div
+                    data-testid="active-recall-feedback-correct"
+                    className="p-3 rounded-2xl border flex items-center gap-2 text-xs font-black"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                  >
+                    <CheckCircle2 size={18} className="shrink-0" />
                     <span>{isArabic ? 'ممتاز! إجابة متقنة.' : 'Accurate recall!'}</span>
+                  </div>
+                )}
+
+                {recallChecked === 'alternative' && (
+                  <div
+                    data-testid="active-recall-feedback-alternative"
+                    className="p-3 rounded-2xl border flex items-start gap-2 text-xs font-black leading-relaxed"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                  >
+                    <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+                    <span>
+                      {isArabic ? (
+                        <>
+                          إجابة صحيحة وممتازة! (والإجابة النموذجية في الدرس:{' '}
+                          <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                            {currentRecall.targetAnswer}
+                          </span>
+                          )
+                        </>
+                      ) : (
+                        <>
+                          Great valid answer! (Lesson model answer:{' '}
+                          <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                            {currentRecall.targetAnswer}
+                          </span>
+                          )
+                        </>
+                      )}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1248,9 +1277,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
           {stage === 'boss_recall' && bossStep === 'recall' && currentRecall && (
             <div className="flex items-center gap-2">
-              {recallChecked !== 'correct' ? (
+              {!isRecallCorrect ? (
                 <button
                   type="button"
+                  data-testid="active-recall-check-btn"
                   disabled={!recallInput.trim()}
                   onClick={handleCheckRecall}
                   className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
@@ -1260,6 +1290,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               ) : (
                 <button
                   type="button"
+                  data-testid="active-recall-next-btn"
                   onClick={handleAdvanceRecallOrFinish}
                   className="w-full min-h-[54px] px-6 rounded-2xl font-black text-base cursor-pointer tb-tactile-btn tb-btn-gold"
                 >

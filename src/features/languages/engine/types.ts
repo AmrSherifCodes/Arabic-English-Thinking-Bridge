@@ -83,6 +83,9 @@ export interface BossRecallPrompt {
   promptAr: string;
   promptEn: string;
   targetAnswer: string;
+  /** Natural everyday alternative answers graded as correct with a canonical model-answer note */
+  acceptedAnswers?: string[];
+  /** Legacy alias kept for backwards compatibility across non-English curricula */
   acceptableAnswers?: string[];
   hintAr: string;
   hintEn: string;

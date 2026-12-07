@@ -1382,7 +1382,6 @@ export function ProfileView({
             <a
               data-testid="profile-apk-download-btn"
               href={ANDROID_APK_RELEASE.downloadUrl}
-              download={ANDROID_APK_RELEASE.fileName}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 tb-btn-3d tb-btn-emerald"
