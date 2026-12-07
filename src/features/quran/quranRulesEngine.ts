@@ -396,8 +396,8 @@ function detectNoonOrTanweenInWord(word: string, nextWord: string | null): Tajwe
   // Check for Tanween anywhere in word -> next letter is first base letter of nextWord
   for (let i = 0; i < chars.length; i += 1) {
     if (TANWEEN_MARKS.has(chars[i])) {
-      // Check explicit Uthmani iqlab small high meem right after tanween
-      if (chars[i + 1] === SMALL_HIGH_MEEM_IQLAB) {
+      // Check explicit Uthmani iqlab small meem (ۢ or ۭ) right after tanween
+      if (chars[i + 1] === SMALL_HIGH_MEEM_IQLAB || chars[i + 1] === SMALL_LOW_MEEM_IQLAB) {
         return 'noon_iqlab';
       }
       const nextBase = nextWord ? getFirstBaseLetter(nextWord) : null;
@@ -557,8 +557,8 @@ export interface MutashabihatPair {
 export const MUTASHABIHAT_PAIRS: ReadonlyArray<MutashabihatPair> = [
   {
     id: 'baqarah-5-luqman-5',
-    ayahA: { surah: 2, ayah: 5, surahNameAr: 'البقرة', excerptAr: 'أُو۟لَٰٓئِكَ عَلَىٰ هُدًۭى مِّن رَّبِّهِمْ', diffWordAr: 'مِّن رَّبِّهِمْ' },
-    ayahB: { surah: 31, ayah: 5, surahNameAr: 'لقمان', excerptAr: 'أُو۟لَٰٓئِكَ عَلَىٰ هُدًۭى مِّن رَّبِّهِمْ', diffWordAr: 'مِّن رَّبِّهِمْ' },
+    ayahA: { surah: 2, ayah: 5, surahNameAr: 'البقرة', excerptAr: 'أُو۟لَٰٓئِكَ عَلَىٰ هُدًى مِّن رَّبِّهِمْ', diffWordAr: 'مِّن رَّبِّهِمْ' },
+    ayahB: { surah: 31, ayah: 5, surahNameAr: 'لقمان', excerptAr: 'أُو۟لَٰٓئِكَ عَلَىٰ هُدًى مِّن رَّبِّهِمْ', diffWordAr: 'مِّن رَّبِّهِمْ' },
     tipAr: 'نفس الآية بالظبط في أول البقرة وأول لقمان.',
     tipEn: 'Identical verse in early Al-Baqarah (2:5) and Luqman (31:5).',
   },
@@ -613,7 +613,7 @@ export const MUTASHABIHAT_PAIRS: ReadonlyArray<MutashabihatPair> = [
   },
   {
     id: 'inshiqaq-25-tin-6',
-    ayahA: { surah: 84, ayah: 25, surahNameAr: 'الانشقاق', excerptAr: 'لَهُمْ أَجْرٌ غَيْرُ مَمْنُونٍۭ', diffWordAr: 'لَهُمْ' },
+    ayahA: { surah: 84, ayah: 25, surahNameAr: 'الانشقاق', excerptAr: 'لَهُمْ أَجْرٌ غَيْرُ مَمْنُونٍ', diffWordAr: 'لَهُمْ' },
     ayahB: { surah: 95, ayah: 6, surahNameAr: 'التين', excerptAr: 'فَلَهُمْ أَجْرٌ غَيْرُ مَمْنُونٍ', diffWordAr: 'فَلَهُمْ' },
     tipAr: 'في الانشقاق «لَهُمْ» بدون فاء، وفي التين «فَلَهُمْ» بالفاء.',
     tipEn: 'Al-Inshiqaq uses «لَهُمْ»; At-Tin uses «فَلَهُمْ».',

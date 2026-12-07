@@ -350,7 +350,7 @@ export function stripBismillahPrefix(
     return textUthmani;
   }
   const stripped = textUthmani
-    .replace(/^بِسْمِ\s+ٱللَّهِ\s+ٱلرَّحْمَٰنِ\s+ٱلرَّحِيمِ\s*/u, '')
+    .replace(/^بِسْمِ\s+ٱللَّهِ\s+ٱلرَّحْمَـ?ٰنِ\s+ٱلرَّحِيمِ\s*/u, '')
     .trim();
   return stripped.length > 0 ? stripped : textUthmani;
 }
