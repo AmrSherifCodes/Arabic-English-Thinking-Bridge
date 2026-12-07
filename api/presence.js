@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 
 const ALLOWED_CORS_ORIGINS = new Set([
+  'https://tb-eg.vercel.app',
   'https://thinkingbridge.vercel.app',
   'https://arabicenglishthinkingbridge.vercel.app',
   'http://localhost:5173',
@@ -9,11 +10,16 @@ const ALLOWED_CORS_ORIGINS = new Set([
   'https://localhost'
 ]);
 
+const PROJECT_PREVIEW_ORIGIN_RE =
+  /^https?:\/\/(?:tb-eg|tb-amr|fekr-eg|thinkingbridge|arabic-?english-?thinking-?bridge)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+const MAX_BODY_BYTES = 4096;
+const CLIENT_ID_RE = /^[a-zA-Z0-9_-]{6,64}$/;
+
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (/^https?:\/\/localhost(:\d+)?$/.test(origin)) return true;
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  if (PROJECT_PREVIEW_ORIGIN_RE.test(origin)) return true;
   return false;
 }
 
@@ -28,8 +34,9 @@ try {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
-  const allowedOrigin = isAllowedOrigin(origin) ? origin : 'https://arabicenglishthinkingbridge.vercel.app';
+  const allowedOrigin = isAllowedOrigin(origin) ? origin : 'https://tb-eg.vercel.app';
   res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -48,15 +55,32 @@ export default async function handler(req, res) {
   try {
     let body = {};
     if (req.method === 'POST') {
+      if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+        if (Buffer.byteLength(JSON.stringify(req.body), 'utf8') > MAX_BODY_BYTES) {
+          res.statusCode = 413;
+          return res.end(JSON.stringify({ error: 'PAYLOAD_TOO_LARGE', count: 1 }));
+        }
+        body = req.body;
+      } else {
         const chunks = [];
-        for await (const chunk of req) chunks.push(chunk);
-        if (chunks.length) body = JSON.parse(Buffer.concat(chunks).toString());
+        let totalBytes = 0;
+        for await (const chunk of req) {
+          totalBytes += Buffer.byteLength(chunk);
+          if (totalBytes > MAX_BODY_BYTES) {
+            res.statusCode = 413;
+            return res.end(JSON.stringify({ error: 'PAYLOAD_TOO_LARGE', count: 1 }));
+          }
+          chunks.push(chunk);
+        }
+        if (chunks.length) {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        }
+      }
     }
 
-    // Explicit is better than implicit. Ensure we have a string ID.
-    const clientId = (typeof body.clientId === 'string' && body.clientId.length > 5)
-        ? body.clientId
-        : 'anonymous';
+    // Explicit is better than implicit. Validate clientId strictly.
+    const rawClientId = typeof body.clientId === 'string' ? body.clientId.trim() : '';
+    const clientId = CLIENT_ID_RE.test(rawClientId) ? rawClientId : 'anonymous';
 
     const now = Date.now();
     const thirtySecondsAgo = now - 35 * 1000;

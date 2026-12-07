@@ -59,9 +59,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       subscribed: isSubscribed,
       totalResults: data.pageInfo?.totalResults || 0,
     });
-  } catch (err: any) {
+  } catch {
     return res.status(500).json({
-      error: err?.message || 'Internal server error while verifying subscription.',
+      error: 'INTERNAL_SERVER_ERROR',
       subscribed: false,
     });
   }

@@ -15,7 +15,9 @@ import { useLanguagePair } from '../../hooks/useLanguagePair';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { useDailyProTimer } from '../../hooks/useDailyProTimer';
 import { DailyProExpiredCard, DailyProTimerPill } from '../../components/DailyProTimerPill';
+import { Capacitor } from '@capacitor/core';
 import { speakWithRate } from '../../utils/audio';
+import { IS_PLAY_STORE_BUILD } from '../../utils/distribution';
 
 const LazyActivateCodeModal = React.lazy(() =>
   import('../../components/ActivateCodeModal').then((m) => ({ default: m.ActivateCodeModal }))
@@ -356,6 +358,11 @@ export const PronunciationRecorder: React.FC<PronunciationRecorderProps> = ({
   const startRecording = async () => {
     stopShadowLoop();
     setMicError(null);
+
+    if (IS_PLAY_STORE_BUILD && Capacitor.isNativePlatform()) {
+      setMicError('🎙️ تسجيل المايكروفون غير مفعّل في نسخة Google Play حفاظاً على الخصوصية — استمع للنطق الأصلي وكرّره بصوتك بحرية.');
+      return;
+    }
 
     if (
       typeof navigator === 'undefined' ||

@@ -85,6 +85,10 @@ export function consumeMemoryTtsRateLimit(address, now = Date.now()) {
 function getClientIp(req) {
   const realIp = req.headers?.['x-real-ip'];
   if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  const vercelForwarded = req.headers?.['x-vercel-forwarded-for'];
+  if (typeof vercelForwarded === 'string' && vercelForwarded.trim()) {
+    return vercelForwarded.split(',')[0].trim();
+  }
   const forwardedFor = req.headers?.['x-forwarded-for'];
   if (typeof forwardedFor === 'string' && forwardedFor.trim()) return forwardedFor.split(',')[0].trim();
   return req.socket?.remoteAddress || 'unknown';

@@ -61,7 +61,7 @@ export function VoicePracticeView({
 }: VoicePracticeViewProps) {
   const speechCapabilities = speechAdapter.getSpeechCapabilities();
   const [showGuide, setShowGuide] = useState(false);
-  const [showTextInput, setShowTextInput] = useState(false);
+  const [showTextInput, setShowTextInput] = useState(() => !speechCapabilities.sttSupported);
   const [typedText, setTypedText] = useState('');
   const [avatarImgFailed, setAvatarImgFailed] = useState(false);
   const {
@@ -212,7 +212,9 @@ export function VoicePracticeView({
 
   const isAr = sourceLang === 'ar' || (profile?.language || 'arabic') === 'arabic';
   const currentLabels = isAr ? LABELS_AR : LABELS_EN;
-  const speechUnsupported = !speechCapabilities.sttSupported || Boolean(error && /speech recognition not available|audio recording not supported/i.test(error));
+  const speechUnsupported =
+    !speechCapabilities.sttSupported ||
+    Boolean(error && /speech recognition not available|audio recording not supported|disabled in the google play edition/i.test(error));
 
   const isDebugMode = typeof window !== 'undefined' && window.location.search.includes('debug=1');
 
@@ -374,8 +376,8 @@ export function VoicePracticeView({
           <div className="voice__error-box" role="status" aria-live="polite">
             <p className="voice__error">
               {isAr
-                ? 'التعرّف على الكلام غير متاح على هذا الجهاز.'
-                : 'Speech recognition is unavailable on this device.'}
+                ? 'الميكروفون غير مفعّل على هذا الجهاز أو في نسخة Google Play حفاظاً على الخصوصية — اكتب رسالتك بالأسفل واستمع للنطق الصوتي مباشرة.'
+                : 'Microphone input is unavailable on this device (or disabled in Google Play edition for privacy) — type your message below and listen to spoken replies.'}
             </p>
           </div>
         )}

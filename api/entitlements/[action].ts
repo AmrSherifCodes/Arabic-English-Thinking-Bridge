@@ -31,12 +31,23 @@ function getUpstashLimiter(): Ratelimit | null {
 }
 
 function getClientIp(req: VercelRequest): string {
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) {
+    return realIp.trim();
+  }
+  const vercelFwd = req.headers['x-vercel-forwarded-for'];
+  if (typeof vercelFwd === 'string' && vercelFwd.trim()) {
+    return vercelFwd.split(',')[0].trim();
+  }
+  if (Array.isArray(vercelFwd) && vercelFwd[0]) {
+    return vercelFwd[0].split(',')[0].trim();
+  }
   const fwd = req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim()) {
     return fwd.split(',')[0].trim();
   }
   if (Array.isArray(fwd) && fwd[0]) {
-    return fwd[0].trim();
+    return fwd[0].split(',')[0].trim();
   }
   return req.socket?.remoteAddress || 'unknown';
 }

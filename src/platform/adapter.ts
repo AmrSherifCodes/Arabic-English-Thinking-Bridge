@@ -150,6 +150,8 @@ export async function shareAdapter(payload: SharePayload): Promise<ShareStatus> 
   }
 }
 
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
+
 export interface SpeechCapabilities {
   sttSupported: boolean;
   ttsSupported: boolean;
@@ -167,8 +169,10 @@ export function getSpeechCapabilities(): SpeechCapabilities {
     browserNavigator?.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
   );
 
+  const playStoreNativeNoMic = IS_PLAY_STORE_BUILD && platform.isCapacitor;
+
   return {
-    sttSupported: platform.isCapacitor || hasWebSpeechRecognition || hasRecordingFallback,
+    sttSupported: !playStoreNativeNoMic && (platform.isCapacitor || hasWebSpeechRecognition || hasRecordingFallback),
     ttsSupported: Boolean(
       browserWindow && ('speechSynthesis' in browserWindow || typeof Audio !== 'undefined')
     ),

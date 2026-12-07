@@ -398,6 +398,14 @@ export function ProfileView({
 
   const handleCloudSync = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setBackupFeedback(
+        isArabic
+          ? '📡 النسخ السحابي يتطلب اتصالاً بالإنترنت. يمكنك حفظ ملف النسخة الاحتياطية محلياً (JSON) بدون إنترنت.'
+          : '📡 Cloud Backup requires an internet connection. You can export a local JSON backup anytime offline.'
+      );
+      return;
+    }
     if (!/^\d{4}$/.test(backupPin.trim())) {
       setBackupFeedback(isArabic ? 'أدخل رمز PIN من 4 أرقام.' : 'Enter a 4-digit numeric PIN.');
       return;
@@ -462,6 +470,14 @@ export function ProfileView({
 
   const handleCloudRestore = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setBackupFeedback(
+        isArabic
+          ? '📡 الاستعادة السحابية تتطلب اتصالاً بالإنترنت. يمكنك استيراد ملف النسخة الاحتياطية المحلي (JSON) بدون إنترنت.'
+          : '📡 Cloud Restore requires an internet connection. You can import a local JSON backup file offline.'
+      );
+      return;
+    }
     const code = recoveryCodeInput.trim().toUpperCase();
     if (!/^[A-Z0-9]{6,16}$/.test(code) || !/^\d{4}$/.test(backupPin.trim())) {
       setBackupFeedback(
@@ -497,13 +513,17 @@ export function ProfileView({
 
       if (!res.ok || !data?.ok) {
         setBackupFeedback(
-          data?.error === 'RATE_LIMITED'
+          data?.error === 'RECOVERY_CODE_LOCKED'
             ? isArabic
-              ? 'محاولات كثيرة جداً. انتظر 15 دقيقة.'
-              : 'Too many attempts. Please wait 15 minutes.'
-            : isArabic
-              ? 'كود الاستعادة أو رمز PIN غير صحيح.'
-              : 'Invalid recovery code or PIN.'
+              ? 'تم قفل كود الاستعادة مؤقتاً بعد 5 محاولات خاطئة. حاول بعد 30 دقيقة.'
+              : 'Recovery code temporarily locked after 5 failed attempts. Try again in 30 minutes.'
+            : data?.error === 'RATE_LIMITED'
+              ? isArabic
+                ? 'محاولات كثيرة جداً. انتظر 15 دقيقة.'
+                : 'Too many attempts. Please wait 15 minutes.'
+              : isArabic
+                ? 'كود الاستعادة أو رمز PIN غير صحيح.'
+                : 'Invalid recovery code or PIN.'
         );
         return;
       }

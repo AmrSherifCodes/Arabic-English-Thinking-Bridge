@@ -37,11 +37,14 @@ export interface DownloadStatsPayload {
   updatedAt?: string;
 }
 
+const PROJECT_PREVIEW_ORIGIN_RE =
+  /^https?:\/\/(?:tb-eg|tb-amr|fekr-eg|thinkingbridge|arabic-?english-?thinking-?bridge)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+
 function isAllowedOrigin(origin: string | undefined): origin is string {
   if (!origin) return false;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (/^https?:\/\/localhost(:\d+)?$/i.test(origin)) return true;
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  if (PROJECT_PREVIEW_ORIGIN_RE.test(origin)) return true;
   return false;
 }
 

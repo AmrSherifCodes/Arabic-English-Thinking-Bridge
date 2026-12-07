@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ELEMENTS, type Atom3D, type Bond3D } from './molecules3D';
 
 export type RenderMode3D = 'ball-stick' | 'space-filling' | 'wireframe';
@@ -218,6 +218,7 @@ export const Molecule3DCanvas: React.FC<Molecule3DCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [canvasUnavailable, setCanvasUnavailable] = useState(false);
 
   // Camera & interaction refs (zero React re-renders at 60fps)
   const rotRef = useRef({ rx: defaultRotation?.rx ?? 0.35, ry: defaultRotation?.ry ?? 0.45 });
@@ -286,7 +287,9 @@ export const Molecule3DCanvas: React.FC<Molecule3DCanvasProps> = ({
       const rect = container.getBoundingClientRect();
       const w = Math.max(220, Math.floor(rect.width));
       const h = Math.max(280, Math.floor(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const deviceMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+      const maxDpr = typeof deviceMem === 'number' && deviceMem <= 2 ? 1.5 : 2.5;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       sizeRef.current = { w, h, dpr };
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -321,7 +324,16 @@ export const Molecule3DCanvas: React.FC<Molecule3DCanvasProps> = ({
     const renderFrame = (now: number) => {
       const canvas = canvasRef.current;
       if (canvas) {
-        const ctx = canvas.getContext('2d');
+        let ctx: CanvasRenderingContext2D | null = null;
+        try {
+          ctx = canvas.getContext('2d');
+        } catch {
+          ctx = null;
+        }
+        if (!ctx) {
+          setCanvasUnavailable(true);
+          return;
+        }
         if (ctx) {
           const { w, h, dpr } = sizeRef.current;
           const {
@@ -788,6 +800,32 @@ export const Molecule3DCanvas: React.FC<Molecule3DCanvasProps> = ({
       }
     }
   };
+
+  if (canvasUnavailable) {
+    return (
+      <div
+        ref={containerRef}
+        className={className ?? 'relative w-full h-full min-h-[380px] sm:min-h-[460px] select-none flex flex-col items-center justify-center p-6 text-center'}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2 max-w-xs mb-3">
+          {atoms.slice(0, 18).map((atom, idx) => (
+            <span
+              key={`${atom.element}-${idx}`}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full text-xs font-black text-white shadow-sm border border-white/20"
+              style={{ backgroundColor: ELEMENTS[atom.element]?.cpkColor || '#10B981' }}
+            >
+              {atom.element}
+            </span>
+          ))}
+        </div>
+        <p className="text-xs font-bold opacity-75">
+          {ariaLabel} · {atoms.length} atoms · {bonds.length} bonds
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div

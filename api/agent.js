@@ -3,6 +3,80 @@
 import { generateText, tool } from 'ai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { z } from 'zod';
+import { Ratelimit } from '@upstash/ratelimit';
+import { Redis } from '@upstash/redis';
+
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_PROMPT_CHARS = 2000;
+const AGENT_RATE_LIMIT_PER_MINUTE = 10;
+const AGENT_RATE_WINDOW_MS = 60_000;
+const memoryRateLimits = new Map();
+let upstashAgentLimiter = null;
+
+function getClientIp(req) {
+  const realIp = req.headers?.['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  const vercelForwarded = req.headers?.['x-vercel-forwarded-for'];
+  if (typeof vercelForwarded === 'string' && vercelForwarded.trim()) {
+    return vercelForwarded.split(',')[0].trim();
+  }
+  const forwardedFor = req.headers?.['x-forwarded-for'];
+  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
+    return forwardedFor.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function getUpstashAgentLimiter() {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
+  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!url || !token) return null;
+  if (!upstashAgentLimiter) {
+    try {
+      const redis = new Redis({ url, token });
+      upstashAgentLimiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(AGENT_RATE_LIMIT_PER_MINUTE, '1 m'),
+        analytics: false,
+        prefix: 'tb:agent:rl',
+      });
+    } catch {
+      upstashAgentLimiter = null;
+    }
+  }
+  return upstashAgentLimiter;
+}
+
+async function checkAgentRateLimit(ip) {
+  const limiter = getUpstashAgentLimiter();
+  if (limiter) {
+    try {
+      const res = await limiter.limit(ip);
+      return {
+        allowed: res.success,
+        retryAfterSeconds: Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
+      };
+    } catch {
+      // Fallback to in-memory limiter
+    }
+  }
+  const now = Date.now();
+  let rec = memoryRateLimits.get(ip);
+  if (!rec || rec.resetAt <= now) {
+    if (memoryRateLimits.size > 5000) {
+      for (const [k, v] of memoryRateLimits) {
+        if (v.resetAt <= now) memoryRateLimits.delete(k);
+      }
+    }
+    rec = { count: 0, resetAt: now + AGENT_RATE_WINDOW_MS };
+    memoryRateLimits.set(ip, rec);
+  }
+  if (rec.count >= AGENT_RATE_LIMIT_PER_MINUTE) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)) };
+  }
+  rec.count += 1;
+  return { allowed: true };
+}
 
 export const ALLOWED_CORS_ORIGINS = new Set([
   'https://tb-eg.vercel.app',
@@ -172,21 +246,42 @@ async function runDeterministicAgentLoop(prompt) {
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') {
+    if (Buffer.byteLength(JSON.stringify(req.body), 'utf8') > MAX_BODY_BYTES) {
+      const err = new Error('PAYLOAD_TOO_LARGE');
+      err.statusCode = 413;
+      throw err;
+    }
     return req.body;
   }
   if (typeof req.body === 'string' && req.body.trim()) {
+    if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+      const err = new Error('PAYLOAD_TOO_LARGE');
+      err.statusCode = 413;
+      throw err;
+    }
     try {
       return JSON.parse(req.body);
     } catch {
       return {};
     }
   }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let data = '';
+    let bytes = 0;
+    let rejected = false;
     req.on('data', (chunk) => {
+      if (rejected) return;
+      bytes += Buffer.byteLength(chunk);
+      if (bytes > MAX_BODY_BYTES) {
+        rejected = true;
+        const err = new Error('PAYLOAD_TOO_LARGE');
+        err.statusCode = 413;
+        return reject(err);
+      }
       data += chunk;
     });
     req.on('end', () => {
+      if (rejected) return;
       if (!data.trim()) return resolve({});
       try {
         resolve(JSON.parse(data));
@@ -194,7 +289,9 @@ async function readBody(req) {
         resolve({});
       }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => {
+      if (!rejected) resolve({});
+    });
   });
 }
 
@@ -202,6 +299,14 @@ async function readBody(req) {
 export default async function handler(req, res) {
   const headers = req.headers || {};
   const origin = headers.origin;
+
+  if (origin && !isAllowedOrigin(origin)) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.end(JSON.stringify({ success: false, error: 'ORIGIN_NOT_ALLOWED' }));
+    return;
+  }
 
   res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(origin));
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -222,15 +327,38 @@ export default async function handler(req, res) {
     return;
   }
 
+  const rl = await checkAgentRateLimit(getClientIp(req));
+  if (!rl.allowed) {
+    res.statusCode = 429;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Retry-After', String(rl.retryAfterSeconds ?? 60));
+    res.end(JSON.stringify({ success: false, error: 'RATE_LIMITED' }));
+    return;
+  }
+
   const startTime = Date.now();
 
   try {
     let body = {};
     if (req.method === 'POST') {
-      body = await readBody(req);
+      try {
+        body = await readBody(req);
+      } catch (bodyErr) {
+        res.statusCode = bodyErr?.statusCode === 413 ? 413 : 400;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ success: false, error: bodyErr?.statusCode === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY' }));
+        return;
+      }
     }
 
-    const prompt = body.prompt || (req.query && req.query.prompt) || 'Analyze Arabic to English nominal sentence structure and calculate interference';
+    const rawPrompt = body.prompt ?? (req.query && req.query.prompt) ?? 'Analyze Arabic to English nominal sentence structure and calculate interference';
+    const prompt = typeof rawPrompt === 'string' ? rawPrompt.trim() : String(rawPrompt || '').trim();
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      res.statusCode = 400;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ success: false, error: 'PROMPT_TOO_LONG' }));
+      return;
+    }
 
     // Retrieve API key strictly server-side from environment
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -336,9 +464,9 @@ You must autonomously use at least one tool (such as knowledge_retriever, lingui
         provider: agentResult.provider
       })
     );
-  } catch (err) {
+  } catch {
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ success: false, error: err.message || 'Internal Agent Error' }));
+    res.end(JSON.stringify({ success: false, error: 'INTERNAL_AGENT_ERROR' }));
   }
 }

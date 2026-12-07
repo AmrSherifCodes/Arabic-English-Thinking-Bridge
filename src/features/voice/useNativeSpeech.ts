@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
+import { IS_PLAY_STORE_BUILD } from '../../utils/distribution';
 
 export interface OfflineSTTPlugin {
   init(options: { modelPath: string; sampleRate: number }): Promise<void>;
@@ -132,6 +133,14 @@ export function useNativeSpeech({
     clearSilenceTimer();
 
     if (isNative) {
+      if (IS_PLAY_STORE_BUILD) {
+        const message = 'Microphone input is disabled in the Google Play edition for privacy. Type your message below to practice!';
+        setError(message);
+        setInterimTranscript('');
+        updateListening(false);
+        onError?.(message);
+        return;
+      }
       try {
         await OfflineSTT.init({ modelPath: 'models/vosk-model-small-ar-mgb2', sampleRate: 16000 });
 
@@ -246,6 +255,10 @@ export function useNativeSpeech({
   const stopListening = useCallback(async () => {
     clearSilenceTimer();
     if (isNative) {
+      if (IS_PLAY_STORE_BUILD) {
+        updateListening(false);
+        return;
+      }
       try {
         await OfflineSTT.stopListening();
       } catch (stopError) {
@@ -267,6 +280,11 @@ export function useNativeSpeech({
     abortedRef.current = true;
     clearSilenceTimer();
     if (isNative) {
+      if (IS_PLAY_STORE_BUILD) {
+        updateListening(false);
+        setInterimTranscript('');
+        return;
+      }
       try {
         await OfflineSTT.stopListening();
       } catch (stopError) {

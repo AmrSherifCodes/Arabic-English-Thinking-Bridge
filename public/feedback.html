@@ -1,0 +1,346 @@
+<!-- Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved. -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <meta name="robots" content="index, follow" />
+  <title>ملاحظات المختبرين · Tester Feedback — Thinking Bridge (جسر التفكير)</title>
+  <meta name="description" content="Share bug reports, suggestions, and closed-testing feedback for Thinking Bridge (جسر التفكير) — zero login required." />
+  <link rel="canonical" href="https://tb-eg.vercel.app/feedback" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-2: #17233d;
+      --border: #24324d;
+      --ink: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-2: #f1f5f9;
+        --border: #cbd5e1;
+        --ink: #0f172a;
+        --muted: #475569;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --accent-soft: rgba(5, 150, 105, 0.1);
+        --danger: #dc2626;
+        --danger-soft: rgba(220, 38, 38, 0.1);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-link,
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .lang-btn:hover,
+    .nav-link:hover {
+      border-color: var(--accent);
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.35rem, 3vw, 1.85rem);
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+    }
+
+    .field {
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 560px) {
+      .row-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .check-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #052e16;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .status.ok {
+      display: block;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    .status.err {
+      display: block;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    .hint {
+      margin-top: 0.9rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a class="nav-link" href="/" data-i18n="backHome">← العودة للتطبيق</a>
+      <button type="button" class="lang-btn" id="langToggle">English</button>
+    </div>
+
+    <header>
+      <span class="badge" data-i18n="badge">بوابة المختبرين · بدون تسجيل دخول</span>
+      <h1 data-i18n="title">شاركنا ملاحظاتك عن جسر التفكير</h1>
+      <p class="subtitle" data-i18n="subtitle">
+        هل لاحظت خطأ أو لديك اقتراح لتحسين التطبيق على أندرويد أو الويب؟ أرسل ملاحظتك مباشرة لفريق التطوير بدون أي حساب.
+      </p>
+    </header>
+
+    <section class="card" aria-label="Feedback Form">
+      <form id="feedbackForm" novalidate>
+        <div class="row-2">
+          <div class="field">
+            <label for="category" data-i18n="catLabel">نوع الملاحظة</label>
+            <select id="category" name="category">
+              <option value="bug" data-i18n="catBug">مشكلة تقنية / خطأ</option>
+              <option value="ux" data-i18n="catUx">تصميم أو سهولة استخدام</option>
+              <option value="quran" data-i18n="catQuran">القرآن الكريم / التلاوة</option>
+              <option value="languages" data-i18n="catLang">الدروس / القاموس / النطق</option>
+              <option value="idea" data-i18n="catIdea">اقتراح ميزة جديدة</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="platform" data-i18n="platLabel">الجهاز / المنصة</label>
+            <select id="platform" name="platform">
+              <option value="android-play" data-i18n="platAndroidPlay">أندرويد (Google Play)</option>
+              <option value="android-web" data-i18n="platAndroidWeb">أندرويد (متصفح / PWA)</option>
+              <option value="ios" data-i18n="platIos">آيفون / آيباد (iOS)</option>
+              <option value="desktop" data-i18n="platDesktop">كمبيوتر (ويب)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="screen" data-i18n="screenLabel">الشاشة أو القسم (اختياري)</label>
+          <input type="text" id="screen" name="screen" maxlength="80" placeholder="مثال: القرآن الكريم، القاموس، الدروس..." />
+        </div>
+
+        <div class="field">
+          <label for="message" data-i18n="msgLabel">اشرح الملاحظة أو المشكلة *</label>
+          <textarea id="message" name="message" required maxlength="1000" placeholder="اكتب ما حدث بالتفصيل أو اقتراحك..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="hunterName" data-i18n="nameLabel">اسمك أو لقبك (اختياري)</label>
+          <input type="text" id="hunterName" name="hunterName" maxlength="32" placeholder="مثال: أحمد" />
+          <label class="check-row" for="optInLeaderboard">
+            <input type="checkbox" id="optInLeaderboard" name="optInLeaderboard" />
+            <span data-i18n="optInLabel">اعرض اسمي في لوحة شرف المختبرين (اختياري)</span>
+          </label>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn" data-i18n="submitBtn">إرسال الملاحظة</button>
+
+        <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+
+        <p class="hint" data-i18n="privacyHint">
+          نحن لا نجمع أي بيانات شخصية أو بريد إلكتروني — يتم تنقية الرسائل تلقائياً من أي معلومات خاصة قبل الحفظ.
+        </p>
+      </form>
+    </section>
+
+    <footer>
+      <a href="/privacy" data-i18n="privacyLink">سياسة الخصوصية</a>
+      &nbsp;·&nbsp;
+      <span dir="ltr">Thinking Bridge v17.3.0</span>
+    </footer>
+  </main>
+
+  <script src="/feedback.js" defer></script>
+</body>
+
+</html>

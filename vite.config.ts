@@ -76,6 +76,9 @@ export default defineConfig(async ({ command, mode }) => {
             async (entries) => {
               const coreShellFiles = new Set([
                 'index.html',
+                'privacy.html',
+                'feedback.html',
+                'feedback.js',
                 'theme-init.js',
                 'landing-interactions.js',
                 'manifest.webmanifest',
@@ -101,9 +104,29 @@ export default defineConfig(async ({ command, mode }) => {
           globIgnores: ['**/pyodide/**', '**/*.wasm', '**/ort-wasm*', '**/assets/dict-*.js', '**/curriculum-core-*.js', '**/app-data-*.js', 'sw-apk-bypass.js'],
           importScripts: ['sw-apk-bypass.js'],
           navigateFallback: `${BASE}index.html`,
-          navigateFallbackDenylist: [/^\/apk/, /^\/download(\.html)?$/i, /^\/privacy(\.html)?$/i, /^\/api(\/|$)/i, /^\/assets\//, /\.apk(\?.*)?$/i],
+          navigateFallbackDenylist: [/^\/apk/, /^\/download(\.html)?$/i, /^\/privacy(\.html)?$/i, /^\/feedback(\.html)?$/i, /^\/api(\/|$)/i, /^\/assets\//, /\.apk(\?.*)?$/i],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/privacy(\.html)?$/i.test(url.pathname),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'privacy-page-cache',
+                expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/feedback(\.html)?$/i.test(url.pathname),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'feedback-page-cache',
+                expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
             {
               urlPattern: /\/pyodide\/.*/,
               handler: 'CacheFirst',

@@ -37,6 +37,10 @@
       "destination": "/privacy.html"
     },
     {
+      "source": "/feedback",
+      "destination": "/feedback.html"
+    },
+    {
       "source": "/((?!api/.*|assets/.*|.*\\..*).*)",
       "destination": "/index.html"
     }
@@ -121,6 +125,24 @@
     },
     {
       "source": "/privacy",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/feedback.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/feedback",
       "headers": [
         {
           "key": "Cache-Control",

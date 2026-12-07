@@ -4,6 +4,7 @@
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import type { TranslatorLangCode } from './localTranslator';
+import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 
 const STT_LOCALE_MAP: Record<TranslatorLangCode, string> = {
   ar: 'ar-EG',
@@ -44,6 +45,12 @@ export async function listenOnceForSpeech(options: {
   const locale = getSttLocale(options.lang);
 
   if (Capacitor.isNativePlatform()) {
+    if (IS_PLAY_STORE_BUILD) {
+      return {
+        transcript: '',
+        error: 'الميكروفون غير مفعّل في نسخة Google Play حفاظاً على الخصوصية — يمكنك الكتابة والاستماع بحرية.',
+      };
+    }
     try {
       const avail = await SpeechRecognition.available();
       if (!avail.available) {
@@ -149,6 +156,7 @@ export async function listenOnceForSpeech(options: {
 
 export async function stopActiveSpeechListening(): Promise<void> {
   if (Capacitor.isNativePlatform()) {
+    if (IS_PLAY_STORE_BUILD) return;
     try {
       await SpeechRecognition.stop();
     } catch {}

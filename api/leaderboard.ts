@@ -17,12 +17,35 @@ const ALLOWED_CORS_ORIGINS = new Set([
   'https://localhost',
 ]);
 
+const PROJECT_PREVIEW_ORIGIN_RE =
+  /^https?:\/\/(?:tb-eg|tb-amr|fekr-eg|thinkingbridge|arabic-?english-?thinking-?bridge)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+
 function isAllowedOrigin(origin: string | undefined): origin is string {
   if (!origin) return false;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (/^https?:\/\/localhost(:\d+)?$/i.test(origin)) return true;
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  if (PROJECT_PREVIEW_ORIGIN_RE.test(origin)) return true;
   return false;
+}
+
+function getClientIp(req: VercelRequest): string {
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  const vercelForwarded = req.headers['x-vercel-forwarded-for'];
+  if (typeof vercelForwarded === 'string' && vercelForwarded.trim()) {
+    return vercelForwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(vercelForwarded) && vercelForwarded[0]) {
+    return vercelForwarded[0].split(',')[0].trim();
+  }
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded[0]) {
+    return forwarded[0].split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
 }
 
 function checkRateLimit(ip: string, limit = 20, windowMs = 60_000): boolean {
@@ -98,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(204).end();
   }
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const ip = getClientIp(req);
 
   if (req.method === 'GET') {
     const result = await callSupabaseRpc('get_top_leaderboard', { p_limit: 50 });

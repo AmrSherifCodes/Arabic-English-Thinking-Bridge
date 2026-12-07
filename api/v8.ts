@@ -62,17 +62,27 @@ function isAdminAuthorized(req: VercelRequest): boolean {
   return verifyAdminAuth(req).ok;
 }
 
+const PROJECT_PREVIEW_ORIGIN_RE =
+  /^https?:\/\/(?:tb-eg|tb-amr|fekr-eg|thinkingbridge|arabic-?english-?thinking-?bridge)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+
 function getClientIp(req: VercelRequest): string {
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) {
+    return realIp.trim();
+  }
+  const vercelForwarded = req.headers['x-vercel-forwarded-for'];
+  if (typeof vercelForwarded === 'string' && vercelForwarded.trim()) {
+    return vercelForwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(vercelForwarded) && vercelForwarded[0]) {
+    return vercelForwarded[0].split(',')[0].trim();
+  }
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string' && forwarded.trim()) {
     return forwarded.split(',')[0].trim();
   }
   if (Array.isArray(forwarded) && forwarded[0]) {
     return forwarded[0].split(',')[0].trim();
-  }
-  const realIp = req.headers['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
   }
   return req.socket?.remoteAddress || 'unknown';
 }
@@ -293,9 +303,11 @@ async function handleAdminVouchers(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'SERVER_ERROR';
-    const status = message === 'SERVER_UNCONFIGURED' ? 503 : 500;
-    return res.status(status).json({ ok: false, error: message });
+    const isUnconfigured = err instanceof Error && err.message === 'SERVER_UNCONFIGURED';
+    return res.status(isUnconfigured ? 503 : 500).json({
+      ok: false,
+      error: isUnconfigured ? 'SERVER_UNCONFIGURED' : 'SERVER_ERROR',
+    });
   }
 }
 
@@ -305,8 +317,83 @@ async function handleAdminVouchers(req: VercelRequest, res: VercelResponse) {
 
 const syncMemoryHits = new Map<string, { count: number; resetAt: number }>();
 const restoreMemoryHits = new Map<string, { count: number; resetAt: number }>();
+const restoreLockoutMemory = new Map<string, { failedCount: number; resetAt: number }>();
+const RESTORE_LOCKOUT_MAX_ATTEMPTS = 5;
+const RESTORE_LOCKOUT_WINDOW_MS = 30 * 60 * 1000;
+const RESTORE_LOCKOUT_WINDOW_SECONDS = 30 * 60;
 let syncUpstashLimiter: Ratelimit | null = null;
 let restoreUpstashLimiter: Ratelimit | null = null;
+
+async function getRecoveryLockoutStatus(
+  recoveryCode: string
+): Promise<{ locked: boolean; retryAfterSeconds?: number }> {
+  const redis = getSharedRedis();
+  const key = `tb:backup:lockout:${recoveryCode}`;
+  if (redis) {
+    try {
+      const raw = await redis.get<number | string>(key);
+      const count = Number(raw || 0);
+      if (count >= RESTORE_LOCKOUT_MAX_ATTEMPTS) {
+        const ttl = await redis.ttl(key).catch(() => RESTORE_LOCKOUT_WINDOW_SECONDS);
+        return {
+          locked: true,
+          retryAfterSeconds: Math.max(1, typeof ttl === 'number' && ttl > 0 ? ttl : RESTORE_LOCKOUT_WINDOW_SECONDS),
+        };
+      }
+      return { locked: false };
+    } catch {
+      // Fallback to in-memory lockout tracking
+    }
+  }
+  const now = Date.now();
+  const entry = restoreLockoutMemory.get(recoveryCode);
+  if (!entry || entry.resetAt <= now) {
+    restoreLockoutMemory.delete(recoveryCode);
+    return { locked: false };
+  }
+  if (entry.failedCount >= RESTORE_LOCKOUT_MAX_ATTEMPTS) {
+    return {
+      locked: true,
+      retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  return { locked: false };
+}
+
+async function recordRecoveryFailedAttempt(recoveryCode: string): Promise<void> {
+  const redis = getSharedRedis();
+  const key = `tb:backup:lockout:${recoveryCode}`;
+  if (redis) {
+    try {
+      const count = await redis.incr(key);
+      if (count === 1) {
+        await redis.expire(key, RESTORE_LOCKOUT_WINDOW_SECONDS);
+      }
+      return;
+    } catch {
+      // Fallback to in-memory tracking
+    }
+  }
+  const now = Date.now();
+  const entry = restoreLockoutMemory.get(recoveryCode);
+  if (!entry || entry.resetAt <= now) {
+    restoreLockoutMemory.set(recoveryCode, { failedCount: 1, resetAt: now + RESTORE_LOCKOUT_WINDOW_MS });
+  } else {
+    entry.failedCount += 1;
+  }
+}
+
+async function clearRecoveryFailedAttempts(recoveryCode: string): Promise<void> {
+  restoreLockoutMemory.delete(recoveryCode);
+  const redis = getSharedRedis();
+  if (redis) {
+    try {
+      await redis.del(`tb:backup:lockout:${recoveryCode}`);
+    } catch {
+      // Ignore cleanup error
+    }
+  }
+}
 
 function getBackupUpstashLimiter(kind: 'sync' | 'restore'): Ratelimit | null {
   const existing = kind === 'sync' ? syncUpstashLimiter : restoreUpstashLimiter;
@@ -522,6 +609,16 @@ async function handleBackupRestore(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ ok: false, error: 'INVALID_DEVICE' });
   }
 
+  const lockout = await getRecoveryLockoutStatus(recoveryCode);
+  if (lockout.locked) {
+    res.setHeader('Retry-After', String(lockout.retryAfterSeconds ?? RESTORE_LOCKOUT_WINDOW_SECONDS));
+    return res.status(429).json({
+      ok: false,
+      error: 'RECOVERY_CODE_LOCKED',
+      retryAfterSeconds: lockout.retryAfterSeconds,
+    });
+  }
+
   const url = process.env.SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !key) {
@@ -540,12 +637,16 @@ async function handleBackupRestore(req: VercelRequest, res: VercelResponse) {
     }>('get_cloud_backup', { p_recovery_code: recoveryCode }, url, key);
 
     if (!backup?.ok || !backup.pin_hash || !backup.device_id) {
+      await recordRecoveryFailedAttempt(recoveryCode);
       return res.status(401).json({ ok: false, error: 'INVALID_CREDENTIALS' });
     }
 
     if (!verifyPin(pin, backup.pin_hash)) {
+      await recordRecoveryFailedAttempt(recoveryCode);
       return res.status(401).json({ ok: false, error: 'INVALID_CREDENTIALS' });
     }
+
+    await clearRecoveryFailedAttempts(recoveryCode);
 
     const restoredEnt = await callSupabaseRpc<{
       ok?: boolean;
@@ -793,7 +894,7 @@ function applyPublicCors(req: VercelRequest, res: VercelResponse): void {
   if (
     origin &&
     (/^https?:\/\/localhost(:\d+)?$/i.test(origin) ||
-      /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+      PROJECT_PREVIEW_ORIGIN_RE.test(origin) ||
       origin === 'capacitor://localhost' ||
       origin === 'https://localhost')
   ) {

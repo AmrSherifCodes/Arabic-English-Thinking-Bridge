@@ -14,6 +14,10 @@ const FALLBACK_MODELS = process.env.GEMINI_FALLBACK_MODELS
     'gemini-3.5-flash-lite',
   ];
 const MAX_BODY_BYTES = 512 * 1024;
+const MAX_PROMPT_CHARS = 4000;
+const MAX_HISTORY_ITEMS = 20;
+const MAX_HISTORY_TEXT_CHARS = 1000;
+const AUDIO_MIME_RE = /^audio\/[a-z0-9.+-]+(?:;\s*codecs=[a-z0-9.,_-]+)?$/i;
 const GEMINI_TIMEOUT_MS = 7_000;
 
 // Strict BYOK Rate limit thresholds: Max 3 requests/day per IP without personal API key
@@ -137,6 +141,7 @@ const exerciseSchema = {
 let client;
 let upstashRedis = null;
 let upstashRatelimitMinute = null;
+let upstashRatelimitDay = null;
 
 function getUpstash() {
   const url = (process.env.UPSTASH_REDIS_REST_URL || '').trim();
@@ -151,12 +156,21 @@ function getUpstash() {
         analytics: false,
         prefix: 'tb:rl:min',
       });
+      upstashRatelimitDay = new Ratelimit({
+        redis: upstashRedis,
+        limiter: Ratelimit.fixedWindow(STRICT_FREE_LIMIT_PER_DAY, '24 h'),
+        analytics: false,
+        prefix: 'tb:rl:day',
+      });
     } catch {
       upstashRedis = null;
       upstashRatelimitMinute = null;
+      upstashRatelimitDay = null;
     }
   }
-  return upstashRedis ? { redis: upstashRedis, ratelimit: upstashRatelimitMinute } : null;
+  return upstashRedis
+    ? { redis: upstashRedis, ratelimit: upstashRatelimitMinute, dailyRatelimit: upstashRatelimitDay }
+    : null;
 }
 
 function isRecord(value) {
@@ -446,11 +460,11 @@ async function generateStream(operation, body, customKey) {
       `Keep responses under 3 sentences.`;
 
     const contents = [
-      ...history.map((h) => ({
+      ...history.slice(-MAX_HISTORY_ITEMS).map((h) => ({
         role: h.role === 'user' ? 'user' : 'model',
-        parts: [{ text: String(h.text || '') }],
+        parts: [{ text: String(h.text || '').slice(0, MAX_HISTORY_TEXT_CHARS) }],
       })),
-      { role: 'user', parts: [{ text: prompt }] },
+      { role: 'user', parts: [{ text: prompt.slice(0, MAX_PROMPT_CHARS) }] },
     ];
 
     return await generateContentStreamWithFallback(activeClient, {
@@ -807,10 +821,39 @@ export default async function handler(req, res) {
     return sendJson(res, 400, { error: { code: 'bad-output', message: 'Invalid request body.' } });
   }
 
-  if (body.operation === 'transcribe' && !(typeof body.audioData === 'string' && body.audioData.trim())) {
-    return sendJson(res, 400, {
-      error: { code: 'empty-audio', message: 'Audio data is required.' },
-    });
+  if (body.operation === 'transcribe') {
+    if (!(typeof body.audioData === 'string' && body.audioData.trim())) {
+      return sendJson(res, 400, {
+        error: { code: 'empty-audio', message: 'Audio data is required.' },
+      });
+    }
+    const mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim() : 'audio/webm';
+    if (!AUDIO_MIME_RE.test(mimeType)) {
+      return sendJson(res, 400, {
+        error: { code: 'invalid-mime', message: 'Audio MIME type must be audio/*.' },
+      });
+    }
+  }
+  if (body.operation === 'conversation' || body.operation === 'tutor') {
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      return sendJson(res, 400, {
+        error: { code: 'bad-output', message: 'Prompt exceeds maximum allowed length.' },
+      });
+    }
+    if (Array.isArray(body.history) && body.history.length > MAX_HISTORY_ITEMS) {
+      return sendJson(res, 400, {
+        error: { code: 'bad-output', message: 'Conversation history exceeds maximum allowed length.' },
+      });
+    }
+  }
+  if (body.operation === 'entry') {
+    const word = typeof body.word === 'string' ? body.word.trim() : '';
+    if (word.length > 200) {
+      return sendJson(res, 400, {
+        error: { code: 'bad-output', message: 'Word exceeds maximum allowed length.' },
+      });
+    }
   }
   if (body.operation === 'corporate-bridge') {
     const thought = typeof body.thought === 'string' ? body.thought.trim() : '';
@@ -838,16 +881,50 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { data: cachedData, cached: true }, { 'X-Cache': 'HIT' });
   }
 
-  // 2. Strict BYOK Rate Limit: 3 requests/day per IP without custom API key
+  // 2. Strict BYOK Rate Limit: Upstash Redis when configured, plus in-memory fallback
+  const address = getClientIp(req);
+  const upstash = getUpstash();
+  if (upstash?.ratelimit) {
+    try {
+      const minuteRes = await upstash.ratelimit.limit(address);
+      if (!minuteRes.success) {
+        return sendJson(res, 429, {
+          error: 'RATE_LIMITED',
+          message: 'Too many requests. Please slow down and try again shortly.',
+          code: 'rate-limited',
+        });
+      }
+    } catch {
+      // Fallback gracefully if Upstash is temporarily unreachable
+    }
+  }
+
   if (!customUserKey) {
-    const address = getClientIp(req);
-    const limitStatus = checkMemoryRateLimit(address, false);
-    if (limitStatus === 'FREE_LIMIT_REACHED') {
-      return sendJson(res, 429, {
-        error: "FREE_LIMIT_REACHED",
-        message: "Daily AI limit reached. Add your own free API key in Settings for unlimited access.",
-        code: 'rate-limited',
-      });
+    let usedUpstashDaily = false;
+    if (upstash?.dailyRatelimit) {
+      try {
+        const dayRes = await upstash.dailyRatelimit.limit(address);
+        usedUpstashDaily = true;
+        if (!dayRes.success) {
+          return sendJson(res, 429, {
+            error: 'FREE_LIMIT_REACHED',
+            message: 'Daily AI limit reached. Add your own free API key in Settings for unlimited access.',
+            code: 'rate-limited',
+          });
+        }
+      } catch {
+        usedUpstashDaily = false;
+      }
+    }
+    if (!usedUpstashDaily) {
+      const limitStatus = checkMemoryRateLimit(address, false);
+      if (limitStatus === 'FREE_LIMIT_REACHED') {
+        return sendJson(res, 429, {
+          error: 'FREE_LIMIT_REACHED',
+          message: 'Daily AI limit reached. Add your own free API key in Settings for unlimited access.',
+          code: 'rate-limited',
+        });
+      }
     }
   }
 
