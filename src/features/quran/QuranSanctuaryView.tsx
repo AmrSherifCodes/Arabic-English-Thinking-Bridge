@@ -1782,9 +1782,10 @@ export function QuranSanctuaryView({
       const meta = getMushafPageMeta(nextPage);
       const firstSeg = meta.segments[0];
       if (firstSeg && !isPlaying) {
-        setActiveAyahNumber(firstSeg.startAyah);
         if (firstSeg.surah !== selectedSurahNumber) {
           void loadSurahDataOnly(firstSeg.surah, firstSeg.startAyah);
+        } else {
+          setActiveAyahNumber(firstSeg.startAyah);
         }
       }
       window.scrollTo({ top: 0, behavior: 'auto' });

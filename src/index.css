@@ -1130,6 +1130,149 @@ html[dir='rtl'] body { line-height: 1.8; }
   background-color: rgba(16, 185, 129, 0.2);
 }
 
+/* Pixel-Exact 15-Line King Fahd Complex Madinah Mushaf Layout (Zero Reflow) */
+.mushaf-book-viewport {
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+  touch-action: pan-y;
+}
+
+.mushaf-page-canvas {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  overflow: hidden;
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', 'Scheherazade New', serif;
+  font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  direction: rtl;
+  user-select: text;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.mushaf-page-canvas[data-opening-page="true"] {
+  padding: 1rem 0.85rem;
+  border: 2px double var(--qs-gold);
+  border-radius: 1.25rem;
+  background: radial-gradient(circle at 50% 35%, var(--qs-gold-soft), transparent 72%);
+  min-height: 410px;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.mushaf-line-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  white-space: nowrap;
+  flex: 1 1 0%;
+  min-height: 2.05em;
+  line-height: 1.95;
+  overflow: visible;
+}
+
+.mushaf-line-row[data-centered="true"] {
+  justify-content: center;
+  gap: 0.32em;
+}
+
+.mushaf-line-row[data-centered="false"] {
+  justify-content: space-between;
+  gap: 0.14em;
+}
+
+.mushaf-surah-line-banner {
+  width: 100%;
+  height: 100%;
+  min-height: 2.1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--qs-gold);
+  background: linear-gradient(90deg, transparent, var(--qs-gold-soft) 20%, var(--qs-gold-soft) 80%, transparent);
+  color: var(--qs-ink);
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mushaf-bismillah-line {
+  width: 100%;
+  text-align: center;
+  color: var(--qs-gold);
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.9;
+}
+
+.mushaf-word-token {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  border-radius: 0.32rem;
+  padding-inline: 0.06em;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.mushaf-word-token[data-selected="true"] {
+  background-color: rgba(245, 158, 11, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.52);
+}
+
+.mushaf-word-token[data-hifz="focus"] {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+
+.mushaf-word-token[data-hifz="reviewing"] {
+  background-color: rgba(56, 189, 248, 0.18);
+}
+
+.mushaf-word-token[data-hifz="mastered"] {
+  background-color: rgba(16, 185, 129, 0.18);
+}
+
+/* Zero-shift Hifz masking: preserves exact word glyph width while hiding text */
+.mushaf-word-masked {
+  color: transparent !important;
+  background-color: rgba(245, 158, 11, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+  border-radius: 0.32rem;
+  user-select: none;
+}
+
+.quran-sanctuary[data-qs-theme="light"] .mushaf-word-masked {
+  background-color: #F3E5CE;
+  box-shadow: inset 0 0 0 1px rgba(180, 83, 9, 0.55);
+}
+
+.mushaf-ayah-rosette {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding-inline: 0.18em;
+  margin-inline-start: 0.14em;
+  border-radius: 9999px;
+  border: 1px solid var(--qs-gold);
+  background-color: var(--qs-gold-soft);
+  color: var(--qs-gold);
+  font-family: 'Readex Pro', 'Amiri', sans-serif;
+  font-size: 0.54em;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tb-story-wave-bar,
   .tb-story-rain-layer,

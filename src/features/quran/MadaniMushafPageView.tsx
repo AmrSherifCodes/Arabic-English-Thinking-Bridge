@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -13,8 +13,6 @@ import {
   Loader2,
   SlidersHorizontal,
   Sparkles,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import {
   MUSHAF_TOTAL_PAGES,
@@ -22,12 +20,19 @@ import {
   getMushafPageMeta,
 } from './mushafPageMap';
 import {
+  getMushafPageLinesSync,
+  isCenteredMushafLine,
+  loadMushafPageLines,
+  prefetchAdjacentMushafShards,
+  type MushafLineEntry,
+  type MushafLineSegment,
+  type MushafPageLines,
+} from './mushafLineMap';
+import {
   analyzeAyahTokens,
   fetchSurahWithCache,
   getCachedSurahSync,
   getSurahMeta,
-  stripBismillahPrefix,
-  tokenizeAyahWords,
   type MutashabihatPair,
   type QuranAyah,
   type QuranSurahData,
@@ -45,18 +50,11 @@ import { haptics } from '../../utils/haptics';
 export type MushafVisualTheme = 'parchment' | 'midnight' | 'obsidian';
 export type PageMaskMode = 'off' | 'first-word' | 'hide-middle' | 'full-blank';
 
-const BISMILLAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+const BISMILLAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
 
 function toArabicNum(n: number): string {
   return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
-}
-
-function formatAyahCountAr(count: number): string {
-  if (count === 1) return 'آية واحدة';
-  if (count === 2) return 'آيتان';
-  if (count >= 3 && count <= 10) return `${toArabicNum(count)} آيات`;
-  return `${toArabicNum(count)} آية`;
 }
 
 function getEquippedMushafBorder(): string {
@@ -109,7 +107,6 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   pageNumber,
   activeSurahNumber,
   activeAyahNumber,
-  fontScale,
   mushafVisualTheme,
   tajweedEnabled,
   bookmarks,
@@ -117,7 +114,6 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   maskMode: controlledMaskMode,
   onChangeMaskMode,
   onChangePage,
-  onChangeFontScale,
   onChangeVisualTheme,
   onToggleTajweed,
   onStartMuqriRange,
@@ -129,7 +125,10 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   const safePage = clampMushafPage(pageNumber);
   const pageMeta = useMemo(() => getMushafPageMeta(safePage), [safePage]);
   const [loadedSurahs, setLoadedSurahs] = useState<Record<number, QuranSurahData>>({});
-  const [loadingPage, setLoadingPage] = useState(false);
+  const [pageLines, setPageLines] = useState<MushafPageLines | null>(() =>
+    getMushafPageLinesSync(safePage)
+  );
+  const [loadingLines, setLoadingLines] = useState<boolean>(() => !getMushafPageLinesSync(safePage));
 
   const { highlights, stats, updateHighlight, markPageReviewed } = useMushafHighlights();
   const [internalMaskMode, setInternalMaskMode] = useState<PageMaskMode>('off');
@@ -143,22 +142,63 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   const [selectedAyah, setSelectedAyah] = useState<{ surah: number; ayah: QuranAyah } | null>(null);
   const [jumpInput, setJumpInput] = useState<string>(String(safePage));
 
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const pinchDistRef = useRef<number | null>(null);
+  // Uniform per-page font size (in px) so all 15 lines fit with zero wrapping & ignore OS font scaling
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [fittedFontPx, setFittedFontPx] = useState<number>(safePage <= 2 ? 22 : 18);
 
-  const turnToPage = (targetPage: number) => {
-    const clamped = clampMushafPage(targetPage);
-    if (clamped === safePage) return;
-    haptics.tap();
-    onChangePage(clamped);
-  };
+  // Smooth horizontal drag state for physical RTL Mushaf page turning (left -> right advances page)
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const pointerDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    lockedAxis: 'x' | 'y' | null;
+  } | null>(null);
+
+  const turnToPage = useCallback(
+    (targetPage: number) => {
+      const clamped = clampMushafPage(targetPage);
+      if (clamped === safePage) return;
+      haptics.tap();
+      onChangePage(clamped);
+    },
+    [safePage, onChangePage]
+  );
 
   useEffect(() => {
     setJumpInput(String(safePage));
     setPeekedKeys({});
+    setDragOffsetX(0);
+    setIsDragging(false);
   }, [safePage]);
 
-  // Load only the 1-3 surahs appearing on this Madani page
+  // Load exact 15-line Madinah Mushaf layout for this page (offline-first 4-shard cache)
+  useEffect(() => {
+    let cancelled = false;
+    const syncLines = getMushafPageLinesSync(safePage);
+    if (syncLines) {
+      setPageLines(syncLines);
+      setLoadingLines(false);
+      prefetchAdjacentMushafShards(safePage);
+      return;
+    }
+
+    setLoadingLines(true);
+    void loadMushafPageLines(safePage).then((lines) => {
+      if (cancelled) return;
+      setPageLines(lines);
+      setLoadingLines(false);
+      prefetchAdjacentMushafShards(safePage);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [safePage]);
+
+  // Load the 1-3 surahs appearing on this Madani page (for AyahActionSheet tafsir/audio/bookmarks)
   useEffect(() => {
     let cancelled = false;
     const neededSurahs = Array.from(new Set(pageMeta.segments.map((s) => s.surah)));
@@ -175,12 +215,8 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       setLoadedSurahs((prev) => ({ ...prev, ...initial }));
     }
 
-    if (missing.length === 0) {
-      setLoadingPage(false);
-      return;
-    }
+    if (missing.length === 0) return;
 
-    setLoadingPage(true);
     void Promise.all(missing.map((sNum) => fetchSurahWithCache(sNum)))
       .then((results) => {
         if (cancelled) return;
@@ -191,10 +227,9 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           });
           return next;
         });
-        setLoadingPage(false);
       })
       .catch(() => {
-        if (!cancelled) setLoadingPage(false);
+        // Offline fallback: line layout still renders from bundled mushaf-lines shards
       });
 
     return () => {
@@ -207,133 +242,320 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'ArrowLeft') {
-        onChangePage(clampMushafPage(safePage + 1));
+        turnToPage(safePage + 1);
       } else if (e.key === 'ArrowRight') {
-        onChangePage(clampMushafPage(safePage - 1));
+        turnToPage(safePage - 1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [safePage, onChangePage]);
+  }, [safePage, turnToPage]);
 
-  const pageBlocks = useMemo(() => {
-    return pageMeta.segments.map((seg) => {
-      const surahData = loadedSurahs[seg.surah];
-      const surahMeta = getSurahMeta(seg.surah);
-      const ayahs = surahData
-        ? surahData.ayahs.filter(
-            (a) => a.numberInSurah >= seg.startAyah && a.numberInSurah <= seg.endAyah
-          )
-        : [];
-      return {
-        segment: seg,
-        surahMeta,
-        ayahs,
-        startsOnPage: seg.startAyah === 1,
-      };
+  // Compute a single uniform font size (px) for the entire page so every line fits width with 0 wrapping
+  const recomputeUniformFontSize = useCallback(() => {
+    const container = canvasRef.current;
+    if (!container) return;
+    const style = window.getComputedStyle(container);
+    const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    const availableWidth = container.clientWidth - padX;
+    if (availableWidth <= 40) return;
+
+    const isOpening = safePage <= 2;
+    const basePx = isOpening
+      ? Math.max(16, Math.min(28, Math.round(availableWidth * 0.062 * 10) / 10))
+      : Math.max(12.5, Math.min(25, Math.round(availableWidth * 0.056 * 10) / 10));
+
+    // Apply base size temporarily to measure true rendered Amiri Quran widths synchronously
+    container.style.fontSize = `${basePx}px`;
+
+    const rows = container.querySelectorAll<HTMLElement>('[data-mushaf-text-line="true"]');
+    let maxRatio = 1;
+    rows.forEach((row) => {
+      const w = row.scrollWidth;
+      if (w > availableWidth) {
+        const ratio = w / availableWidth;
+        if (ratio > maxRatio) maxRatio = ratio;
+      }
     });
-  }, [pageMeta, loadedSurahs]);
 
-  const firstSurahMeta = pageBlocks[0]?.surahMeta;
+    const targetPx =
+      maxRatio > 1.002
+        ? Math.max(10.5, Math.floor((basePx / maxRatio) * 0.985 * 10) / 10)
+        : basePx;
+
+    container.style.fontSize = `${targetPx}px`;
+    setFittedFontPx((prev) => (Math.abs(prev - targetPx) >= 0.1 ? targetPx : prev));
+  }, [safePage]);
+
+  useLayoutEffect(() => {
+    recomputeUniformFontSize();
+  }, [recomputeUniformFontSize, pageLines, maskMode, tajweedEnabled]);
+
+  useEffect(() => {
+    const container = canvasRef.current;
+    if (!container) return;
+    const ro = new ResizeObserver(() => {
+      recomputeUniformFontSize();
+    });
+    ro.observe(container);
+
+    let cancelled = false;
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) recomputeUniformFontSize();
+      });
+    }
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [recomputeUniformFontSize, pageLines]);
+
+  const firstSurahMeta = useMemo(() => {
+    const firstSeg = pageMeta.segments[0];
+    return firstSeg ? getSurahMeta(firstSeg.surah) : undefined;
+  }, [pageMeta]);
+
   const isPageReviewed = highlights.reviewedPages.includes(safePage);
   const equippedBorder = getEquippedMushafBorder();
 
-  const renderMaskedText = (
-    surahNum: number,
-    ayah: QuranAyah,
-    cleanText: string
-  ): React.ReactNode => {
-    const key = ayahHighlightKey(surahNum, ayah.numberInSurah);
-    const isPeeked = Boolean(peekedKeys[key]);
+  const handleOpenOrPeekAyah = useCallback(
+    (surahNum: number, ayahNum: number, fallbackText: string) => {
+      const key = ayahHighlightKey(surahNum, ayahNum);
+      if (maskMode !== 'off' && !peekedKeys[key]) {
+        haptics.tap();
+        setPeekedKeys((prev) => ({ ...prev, [key]: true }));
+        return;
+      }
 
-    if (maskMode === 'off' || isPeeked) {
-      if (tajweedEnabled) {
-        const tokens = analyzeAyahTokens(cleanText);
-        return tokens.map((tok, i) => (
-          <React.Fragment key={`${tok.word}-${i}`}>
-            <span
-              style={tok.bucket ? { color: tajweedColor(tok.bucket) } : undefined}
-              onClick={(e) => {
-                if (tok.waqf) {
-                  e.stopPropagation();
-                  onInspectWaqf(tok.waqf);
-                }
-              }}
-            >
-              {tok.word}
+      const surahData = loadedSurahs[surahNum] ?? getCachedSurahSync(surahNum);
+      const foundAyah = surahData?.ayahs.find((a) => a.numberInSurah === ayahNum);
+      if (foundAyah) {
+        setSelectedAyah({ surah: surahNum, ayah: foundAyah });
+        return;
+      }
+
+      // Fallback synthetic ayah object while Surah JSON finishes hydrating
+      setSelectedAyah({
+        surah: surahNum,
+        ayah: {
+          number: ayahNum,
+          numberInSurah: ayahNum,
+          juz: pageMeta.juz,
+          page: safePage,
+          textUthmani: fallbackText,
+          audioUrl: '',
+          audioFallbackUrl: '',
+          tafsirMuyassar: '',
+          translationEn: '',
+          transliterationEn: '',
+        },
+      });
+    },
+    [maskMode, peekedKeys, loadedSurahs, pageMeta.juz, safePage]
+  );
+
+  // Pointer-based horizontal swipe (works for both touch & mouse, natural RTL: left->right = next page)
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointerDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      lockedAxis: null,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = pointerDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+
+    if (!drag.lockedAxis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        drag.lockedAxis = 'x';
+        setIsDragging(true);
+      } else {
+        drag.lockedAxis = 'y';
+        return;
+      }
+    }
+
+    if (drag.lockedAxis !== 'x') return;
+
+    // Boundary damping on Page 1 (swiping left/prev) and Page 604 (swiping right/next)
+    const hittingBoundary = (dx > 0 && safePage >= MUSHAF_TOTAL_PAGES) || (dx < 0 && safePage <= 1);
+    const dampedX = hittingBoundary ? dx * 0.22 : Math.max(-140, Math.min(140, dx * 0.72));
+    setDragOffsetX(dampedX);
+  };
+
+  const finishPointerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = pointerDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    pointerDragRef.current = null;
+
+    if (drag.lockedAxis === 'x') {
+      const dx = e.clientX - drag.startX;
+      const elapsed = Math.max(16, performance.now() - drag.startTime);
+      const velocity = Math.abs(dx) / elapsed;
+      if (Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && velocity > 0.35)) {
+        // Authentic physical Arabic Mushaf: swipe left -> right (dx > 0) advances to next page
+        if (dx > 0) turnToPage(safePage + 1);
+        else turnToPage(safePage - 1);
+      }
+    }
+
+    setIsDragging(false);
+    setDragOffsetX(0);
+  };
+
+  const renderLineRow = (entry: MushafLineEntry) => {
+    const lineNum = entry[0];
+
+    // Kind 0: Ornamental Surah Header Banner occupying its exact line slot
+    if (entry[1] === 0) {
+      const surahNum = entry[2];
+      const surahMeta = getSurahMeta(surahNum);
+      return (
+        <div
+          key={`L-${lineNum}-hdr-${surahNum}`}
+          data-testid={`mushaf-line-${lineNum}`}
+          data-line-kind="surah-header"
+          className="mushaf-line-row"
+          data-centered="true"
+        >
+          <div className="mushaf-surah-line-banner">
+            <span style={{ fontSize: '0.92em' }}>
+              {surahMeta ? `سُورَةُ ${surahMeta.nameAr}` : `سورة ${toArabicNum(surahNum)}`}
             </span>
-            {i < tokens.length - 1 ? ' ' : ''}
-          </React.Fragment>
-        ));
+          </div>
+        </div>
+      );
+    }
+
+    // Kind 1: Basmalah occupying its exact line slot
+    if (entry[1] === 1) {
+      const surahNum = entry[2];
+      return (
+        <div
+          key={`L-${lineNum}-bsm-${surahNum}`}
+          data-testid={`mushaf-line-${lineNum}`}
+          data-line-kind="bismillah"
+          className="mushaf-line-row"
+          data-centered="true"
+        >
+          <span className="mushaf-bismillah-line" style={{ fontSize: '0.96em' }}>
+            {BISMILLAH_TEXT}
+          </span>
+        </div>
+      );
+    }
+
+    // Kind 2: Ayah words line
+    const segments: readonly MushafLineSegment[] = entry[2];
+    const centered = isCenteredMushafLine(safePage, entry);
+
+    const renderedWordNodes: React.ReactNode[] = [];
+
+    segments.forEach((seg, segIdx) => {
+      const [surahNum, ayahNum, segText, hasEndMarker, startWordIdx, totalAyahWords] = seg;
+      const key = ayahHighlightKey(surahNum, ayahNum);
+      const isPeeked = Boolean(peekedKeys[key]);
+      const highlightColor: HifzHighlightColor | undefined = highlights.byAyah[key];
+      const isPlayingActive = surahNum === activeSurahNumber && ayahNum === activeAyahNumber;
+      const isSelectedOnSheet =
+        selectedAyah?.surah === surahNum && selectedAyah?.ayah.numberInSurah === ayahNum;
+      const isSelected = isPlayingActive || isSelectedOnSheet;
+
+      const tokens = segText.trim().length > 0 ? analyzeAyahTokens(segText) : [];
+
+      tokens.forEach((tok, tokIdx) => {
+        const globalWordIdx = startWordIdx + tokIdx;
+        const isLastTokenOfSeg = tokIdx === tokens.length - 1;
+        const shouldHide =
+          maskMode !== 'off' &&
+          !isPeeked &&
+          (maskMode === 'full-blank' ||
+            (maskMode === 'first-word' && globalWordIdx > 0) ||
+            (maskMode === 'hide-middle' &&
+              globalWordIdx > 0 &&
+              globalWordIdx < totalAyahWords - 1));
+
+        const attachAyahTestId = globalWordIdx === 0 ? `mushaf-ayah-${surahNum}-${ayahNum}` : undefined;
+
+        renderedWordNodes.push(
+          <span
+            key={`L${lineNum}-s${segIdx}-w${tokIdx}`}
+            role="button"
+            tabIndex={globalWordIdx === 0 ? 0 : -1}
+            data-testid={attachAyahTestId}
+            data-ayah-key={key}
+            data-hifz={highlightColor}
+            data-selected={isSelected ? 'true' : undefined}
+            data-masked={shouldHide ? 'true' : undefined}
+            onClick={(e) => {
+              if (tok.waqf && !shouldHide) {
+                e.stopPropagation();
+                onInspectWaqf(tok.waqf);
+                return;
+              }
+              handleOpenOrPeekAyah(surahNum, ayahNum, segText);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleOpenOrPeekAyah(surahNum, ayahNum, segText);
+              }
+            }}
+            className={`mushaf-word-token ${shouldHide ? 'mushaf-word-masked' : ''}`}
+            style={!shouldHide && tajweedEnabled && tok.bucket ? { color: tajweedColor(tok.bucket) } : undefined}
+          >
+            {tok.word}
+            {isLastTokenOfSeg && hasEndMarker === 1 && (
+              <span className="mushaf-ayah-rosette" aria-label={`آية ${ayahNum}`}>
+                {toArabicNum(ayahNum)}
+              </span>
+            )}
+          </span>
+        );
+      });
+
+      // Edge case: verse-end marker appears alone on a line segment
+      if (tokens.length === 0 && hasEndMarker === 1) {
+        renderedWordNodes.push(
+          <span
+            key={`L${lineNum}-s${segIdx}-end`}
+            role="button"
+            tabIndex={-1}
+            data-ayah-key={key}
+            data-hifz={highlightColor}
+            data-selected={isSelected ? 'true' : undefined}
+            onClick={() => handleOpenOrPeekAyah(surahNum, ayahNum, segText)}
+            className="mushaf-word-token"
+          >
+            <span className="mushaf-ayah-rosette" aria-label={`آية ${ayahNum}`}>
+              {toArabicNum(ayahNum)}
+            </span>
+          </span>
+        );
       }
-      return cleanText;
-    }
-
-    const words = tokenizeAyahWords(cleanText);
-    if (maskMode === 'full-blank') {
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-lg border border-dashed text-xs font-sans align-middle" style={{ borderColor: 'var(--qs-gold)', backgroundColor: 'var(--qs-gold-soft)', color: 'var(--qs-gold)' }}>
-          {isArabic ? `اضغط لكشف آية ${toArabicNum(ayah.numberInSurah)}` : `Tap to peek (${ayah.numberInSurah})`}
-        </span>
-      );
-    }
-
-    return words.map((w, idx) => {
-      const shouldHide =
-        maskMode === 'first-word'
-          ? idx > 0
-          : idx > 0 && idx < words.length - 1;
-      return (
-        <React.Fragment key={`${w}-${idx}`}>
-          <span className={shouldHide ? 'quran-word-faded px-1' : ''}>{w}</span>
-          {idx < words.length - 1 ? ' ' : ''}
-        </React.Fragment>
-      );
     });
-  };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    e.stopPropagation();
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchDistRef.current = Math.hypot(dx, dy);
-      touchStartRef.current = null;
-    } else if (e.touches.length === 1) {
-      touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      pinchDistRef.current = null;
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (e.touches.length === 2 && pinchDistRef.current) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      const ratio = dist / pinchDistRef.current;
-      if (Math.abs(ratio - 1) > 0.08) {
-        onChangeFontScale(Math.max(0.8, Math.min(1.6, Number((fontScale * ratio).toFixed(2)))));
-        pinchDistRef.current = dist;
-      }
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    e.stopPropagation();
-    if (!touchStartRef.current || e.changedTouches.length !== 1) return;
-    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
-    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
-    if (Math.abs(dx) > 65 && Math.abs(dy) < 40) {
-      // Natural RTL Mushaf book direction: swipe right -> next page; swipe left -> previous page
-      if (dx > 0) turnToPage(safePage + 1);
-      else turnToPage(safePage - 1);
-    }
-  };
-
-  const handleTouchCancel = () => {
-    touchStartRef.current = null;
-    pinchDistRef.current = null;
+    return (
+      <div
+        key={`L-${lineNum}`}
+        data-testid={`mushaf-line-${lineNum}`}
+        data-mushaf-text-line="true"
+        data-line-kind="text"
+        data-centered={centered ? 'true' : 'false'}
+        className="mushaf-line-row"
+      >
+        {renderedWordNodes}
+      </div>
+    );
   };
 
   const themeClass =
@@ -343,12 +565,13 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         ? 'obsidian'
         : 'dark';
 
+  const isOpeningPage = safePage <= 2;
+
   return (
     <div
       data-testid="madani-mushaf-page-view"
       data-qs-theme={themeClass}
       className="quran-sanctuary rounded-3xl p-2 sm:p-4 space-y-3 transition-colors"
-      style={{ '--quran-scale': fontScale } as React.CSSProperties}
     >
       {/* Slim Expandable "أدوات الحفظ والمصحف" Drawer (collapsed by default so Mushaf fills viewport) */}
       <div
@@ -360,7 +583,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           data-testid="mushaf-tools-toggle"
           aria-expanded={toolsDrawerOpen}
           onClick={() => setToolsDrawerOpen((prev) => !prev)}
-          className="w-full min-h-[46px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer"
+          className="w-full min-h-[48px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer"
           style={{ color: 'var(--qs-ink)' }}
         >
           <span className="inline-flex items-center gap-1.5 text-xs font-black min-w-0 truncate">
@@ -391,7 +614,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
         {toolsDrawerOpen && (
           <div className="px-3 pb-3 pt-2 space-y-2.5 border-t" style={{ borderColor: 'var(--qs-border)' }}>
-            {/* Row 1: 3 Museum-Grade Themes + Font Scale + Tajweed */}
+            {/* Row 1: 3 Museum-Grade Themes + Tajweed + Fixed 15-Line Badge */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {(
@@ -408,7 +631,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                       type="button"
                       data-testid={`mushaf-theme-${t.id}`}
                       onClick={() => onChangeVisualTheme(t.id)}
-                      className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
                       style={
                         active
                           ? { backgroundColor: '#047857', color: '#FFFFFF', borderColor: '#047857' }
@@ -423,32 +646,21 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onChangeFontScale(Math.max(0.8, Number((fontScale - 0.1).toFixed(2))))}
-                  aria-label={isArabic ? 'تصغير الخط' : 'Zoom out'}
-                  className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
-                  style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+                <span
+                  className="px-2.5 py-1.5 rounded-xl border text-[10px] font-black"
+                  style={{
+                    backgroundColor: 'var(--qs-surface-alt)',
+                    borderColor: 'var(--qs-border)',
+                    color: 'var(--qs-ink-muted)',
+                  }}
                 >
-                  <ZoomOut size={15} />
-                </button>
-                <span dir="ltr" style={{ unicodeBidi: 'isolate', color: 'var(--qs-ink-muted)' }} className="text-[11px] font-black tabular-nums px-1">
-                  {Math.round(fontScale * 100)}%
+                  {isArabic ? 'مصحف المدينة · ١٥ سطراً ثابتاً' : 'Madinah 15-Line Fixed'}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onChangeFontScale(Math.min(1.6, Number((fontScale + 0.1).toFixed(2))))}
-                  aria-label={isArabic ? 'تكبير الخط' : 'Zoom in'}
-                  className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
-                  style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
-                >
-                  <ZoomIn size={15} />
-                </button>
 
                 <button
                   type="button"
                   onClick={onToggleTajweed}
-                  className="min-h-[38px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1 cursor-pointer"
+                  className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-black flex items-center gap-1 cursor-pointer"
                   style={
                     tajweedEnabled
                       ? { backgroundColor: 'var(--qs-gold-soft)', borderColor: 'var(--qs-gold)', color: 'var(--qs-gold)' }
@@ -484,7 +696,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                       setMaskMode(m.id);
                       setPeekedKeys({});
                     }}
-                    className="min-h-[36px] px-2.5 rounded-xl border text-[11px] font-black cursor-pointer"
+                    className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-black cursor-pointer"
                     style={
                       maskMode === m.id
                         ? { backgroundColor: 'var(--qs-gold)', color: '#111827', borderColor: 'var(--qs-gold)' }
@@ -512,173 +724,133 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         )}
       </div>
 
-      {/* Physical-Copy 15-Line Madani Mushaf Frame */}
-      <div
-        data-testid="mushaf-swipe-surface"
-        className="mushaf-page-frame rounded-3xl p-4 sm:p-7 space-y-4 select-text"
-        data-mushaf-border={equippedBorder}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchCancel}
-      >
-        {/* Top Physical Page Header: Quick Prev (Right) | Juz · Surah · Page | Quick Next (Left) */}
+      {/* Physical-Copy 15-Line Madani Mushaf Frame (RTL Left->Right Swipe) */}
+      <div className="mushaf-book-viewport">
         <div
-          dir={isArabic ? 'rtl' : 'ltr'}
-          className="flex items-center justify-between gap-1.5 pb-2.5 border-b text-xs font-black"
-          style={{ borderColor: 'var(--qs-border)', color: 'var(--qs-gold)' }}
+          data-testid="mushaf-swipe-surface"
+          data-page-number={safePage}
+          className="mushaf-page-frame rounded-3xl p-3 sm:p-5 space-y-2.5 select-text overflow-hidden"
+          data-mushaf-border={equippedBorder}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishPointerDrag}
+          onPointerCancel={finishPointerDrag}
+          style={{
+            transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0, 0)` : undefined,
+            transition: isDragging ? 'none' : 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
+            willChange: isDragging ? 'transform' : undefined,
+          }}
         >
-          <button
-            type="button"
-            data-testid="mushaf-edge-prev-btn"
-            disabled={safePage <= 1}
-            onClick={() => turnToPage(safePage - 1)}
-            aria-label={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
-            title={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
-            className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
-            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          {/* Top Physical Page Header: Quick Prev (Right) | Juz · Surah · Page | Quick Next (Left) */}
+          <div
+            dir={isArabic ? 'rtl' : 'ltr'}
+            className="flex items-center justify-between gap-1.5 pb-2 border-b text-xs font-black"
+            style={{ borderColor: 'var(--qs-border)', color: 'var(--qs-gold)' }}
           >
-            {isArabic ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-          </button>
+            <button
+              type="button"
+              data-testid="mushaf-edge-prev-btn"
+              disabled={safePage <= 1}
+              onClick={() => turnToPage(safePage - 1)}
+              aria-label={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
+              title={isArabic ? 'الصفحة السابقة' : 'Previous Page'}
+              className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
+              style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+            >
+              {isArabic ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
 
-          <div className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1">
-            <span className="truncate">
-              {isArabic ? `ج${toArabicNum(pageMeta.juz)} · ح${toArabicNum(pageMeta.hizb)}` : `Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}`}
-            </span>
-            <span className="truncate">
-              {firstSurahMeta ? (isArabic ? `سورة ${firstSurahMeta.nameAr}` : firstSurahMeta.nameEn) : ''}
-            </span>
-            <span className="shrink-0">
-              {isArabic ? `ص ${toArabicNum(safePage)}` : `P. ${safePage}`}
-            </span>
+            <div className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-1">
+              <span className="truncate">
+                {isArabic
+                  ? `ج${toArabicNum(pageMeta.juz)} · ح${toArabicNum(pageMeta.hizb)}`
+                  : `Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}`}
+              </span>
+              <span className="truncate">
+                {firstSurahMeta
+                  ? isArabic
+                    ? `سورة ${firstSurahMeta.nameAr}`
+                    : firstSurahMeta.nameEn
+                  : ''}
+              </span>
+              <span className="shrink-0">
+                {isArabic ? `ص ${toArabicNum(safePage)}` : `P. ${safePage}`}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              data-testid="mushaf-edge-next-btn"
+              disabled={safePage >= MUSHAF_TOTAL_PAGES}
+              onClick={() => turnToPage(safePage + 1)}
+              aria-label={isArabic ? 'الصفحة التالية' : 'Next Page'}
+              title={isArabic ? 'الصفحة التالية' : 'Next Page'}
+              className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
+              style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+            >
+              {isArabic ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+            </button>
           </div>
 
-          <button
-            type="button"
-            data-testid="mushaf-edge-next-btn"
-            disabled={safePage >= MUSHAF_TOTAL_PAGES}
-            onClick={() => turnToPage(safePage + 1)}
-            aria-label={isArabic ? 'الصفحة التالية' : 'Next Page'}
-            title={isArabic ? 'الصفحة التالية' : 'Next Page'}
-            className="min-h-[48px] min-w-[48px] rounded-xl border inline-flex items-center justify-center cursor-pointer tb-tactile-btn disabled:opacity-30 shrink-0"
-            style={{ backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          {/* Fixed Non-Scrolling 15-Line Madinah Mushaf Canvas */}
+          {loadingLines || !pageLines ? (
+            <div className="py-24 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--qs-ink-muted)' }}>
+              <Loader2 size={26} className="animate-spin" style={{ color: 'var(--qs-accent)' }} />
+              <span className="text-xs font-bold">
+                {isArabic ? 'جاري فتح الصفحة من مصحف المدينة...' : 'Opening Madinah Mushaf page...'}
+              </span>
+            </div>
+          ) : (
+            <div
+              ref={canvasRef}
+              dir="rtl"
+              lang="ar"
+              data-testid="mushaf-page-canvas"
+              data-opening-page={isOpeningPage ? 'true' : 'false'}
+              data-line-count={pageLines.length}
+              className="mushaf-page-canvas"
+              style={{
+                color: 'var(--qs-ink)',
+                fontSize: `${fittedFontPx}px`,
+              }}
+            >
+              {pageLines.map(renderLineRow)}
+            </div>
+          )}
+
+          {/* Bottom Physical Page Number + Mark Page Reviewed */}
+          <div
+            className="pt-2.5 border-t flex items-center justify-between gap-2 text-xs font-black"
+            style={{ borderColor: 'var(--qs-border)' }}
           >
-            {isArabic ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
-          </button>
-        </div>
-
-        {loadingPage && pageBlocks.every((b) => b.ayahs.length === 0) ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--qs-ink-muted)' }}>
-            <Loader2 size={26} className="animate-spin" style={{ color: 'var(--qs-accent)' }} />
-            <span className="text-xs font-bold">{isArabic ? 'جاري فتح الصفحة من المصحف المحلي...' : 'Opening Madani page...'}</span>
+            <span style={{ color: 'var(--qs-gold)' }}>
+              {isArabic
+                ? `صفحة ${toArabicNum(safePage)} من ${toArabicNum(MUSHAF_TOTAL_PAGES)}`
+                : `Page ${safePage} / ${MUSHAF_TOTAL_PAGES}`}
+            </span>
+            <button
+              type="button"
+              data-testid="mushaf-mark-page-reviewed"
+              onClick={() => markPageReviewed(safePage)}
+              className="min-h-[42px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              style={
+                isPageReviewed
+                  ? { backgroundColor: 'var(--qs-accent-soft)', borderColor: 'var(--qs-accent)', color: 'var(--qs-accent)' }
+                  : { backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }
+              }
+            >
+              <CheckCircle2 size={14} />
+              <span>
+                {isPageReviewed
+                  ? isArabic
+                    ? 'تمت مراجعة الصفحة ✓'
+                    : 'Page Reviewed ✓'
+                  : isArabic
+                    ? 'سجّل مراجعة الصفحة'
+                    : 'Mark Page Reviewed'}
+              </span>
+            </button>
           </div>
-        ) : (
-          <div className="space-y-4" dir="rtl" lang="ar">
-            {pageBlocks.map((block) => (
-              <div key={`${block.segment.surah}-${block.segment.startAyah}`} className="space-y-3">
-                {/* Ornamental Surah Header when a Surah begins on this page */}
-                {block.startsOnPage && block.surahMeta && (
-                  <div className="space-y-2.5">
-                    <div className="quran-surah-ornament rounded-2xl px-4 pt-3 pb-4 text-center space-y-1">
-                      <h2
-                        className="text-xl sm:text-2xl font-black leading-snug"
-                        style={{ color: 'var(--qs-ink)', fontFamily: "'Amiri Quran', 'Amiri', serif" }}
-                      >
-                        سورة {block.surahMeta.nameAr}
-                      </h2>
-                      <p className="text-[11px] font-bold leading-relaxed pb-0.5" style={{ color: 'var(--qs-ink-muted)' }}>
-                        {block.surahMeta.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} · {formatAyahCountAr(block.surahMeta.ayahCount)}
-                      </p>
-                    </div>
-                    {block.segment.surah !== 1 && block.segment.surah !== 9 && (
-                      <p
-                        className="quran-bismillah text-center font-bold"
-                        style={{ color: 'var(--qs-gold)' }}
-                      >
-                        {BISMILLAH_TEXT}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Continuous 15-Line Justified Inline Ayah Flow */}
-                <div className="mushaf-justified-flow" style={{ color: 'var(--qs-ink)' }}>
-                  {block.ayahs.map((ayah) => {
-                    const cleanText = stripBismillahPrefix(
-                      block.segment.surah,
-                      ayah.numberInSurah,
-                      ayah.textUthmani
-                    );
-                    const key = ayahHighlightKey(block.segment.surah, ayah.numberInSurah);
-                    const highlightColor: HifzHighlightColor | undefined = highlights.byAyah[key];
-                    const isPlayingActive =
-                      block.segment.surah === activeSurahNumber &&
-                      ayah.numberInSurah === activeAyahNumber;
-                    const isSelectedOnSheet =
-                      selectedAyah?.surah === block.segment.surah &&
-                      selectedAyah?.ayah.numberInSurah === ayah.numberInSurah;
-
-                    return (
-                      <React.Fragment key={ayah.number}>
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          data-testid={`mushaf-ayah-${block.segment.surah}-${ayah.numberInSurah}`}
-                          data-hifz={highlightColor}
-                          data-selected={isPlayingActive || isSelectedOnSheet ? 'true' : undefined}
-                          onClick={() => {
-                            if (maskMode !== 'off' && !peekedKeys[key]) {
-                              setPeekedKeys((prev) => ({ ...prev, [key]: true }));
-                              return;
-                            }
-                            setSelectedAyah({ surah: block.segment.surah, ayah });
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              setSelectedAyah({ surah: block.segment.surah, ayah });
-                            }
-                          }}
-                          className="mushaf-inline-ayah"
-                        >
-                          {renderMaskedText(block.segment.surah, ayah, cleanText)}
-                          <span className="quran-ayah-badge" aria-label={`آية ${ayah.numberInSurah}`}>
-                            {toArabicNum(ayah.numberInSurah)}
-                          </span>
-                        </span>{' '}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Bottom Physical Page Number + Mark Page Reviewed */}
-        <div
-          className="pt-3 border-t flex items-center justify-between gap-2 text-xs font-black"
-          style={{ borderColor: 'var(--qs-border)' }}
-        >
-          <span style={{ color: 'var(--qs-gold)' }}>
-            {isArabic
-              ? `صفحة ${toArabicNum(safePage)} من ${toArabicNum(MUSHAF_TOTAL_PAGES)}`
-              : `Page ${safePage} / ${MUSHAF_TOTAL_PAGES}`}
-          </span>
-          <button
-            type="button"
-            data-testid="mushaf-mark-page-reviewed"
-            onClick={() => markPageReviewed(safePage)}
-            className="min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer"
-            style={
-              isPageReviewed
-                ? { backgroundColor: 'var(--qs-accent-soft)', borderColor: 'var(--qs-accent)', color: 'var(--qs-accent)' }
-                : { backgroundColor: 'var(--qs-surface-alt)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }
-            }
-          >
-            <CheckCircle2 size={14} />
-            <span>{isPageReviewed ? (isArabic ? 'تمت مراجعة الصفحة ✓' : 'Page Reviewed ✓') : (isArabic ? 'سجّل مراجعة الصفحة' : 'Mark Page Reviewed')}</span>
-          </button>
         </div>
       </div>
 
@@ -717,7 +889,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onChangePage(clampMushafPage(Number(jumpInput)));
+            turnToPage(Number(jumpInput));
           }}
           className="flex items-center justify-center gap-1.5 sm:order-2"
         >
@@ -729,12 +901,12 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             value={jumpInput}
             onChange={(e) => setJumpInput(e.target.value)}
             aria-label={isArabic ? 'رقم الصفحة' : 'Page number'}
-            className="w-16 min-h-[42px] px-2 rounded-xl border text-center text-xs font-black tabular-nums"
+            className="w-16 min-h-[44px] px-2 rounded-xl border text-center text-xs font-black tabular-nums"
             style={{ backgroundColor: 'var(--qs-bg)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           />
           <button
             type="submit"
-            className="min-h-[42px] px-3 rounded-xl text-xs font-black cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl text-xs font-black cursor-pointer"
             style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
           >
             {isArabic ? 'انتقال' : 'Go'}
