@@ -6,6 +6,19 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+def releaseStoreFilePath = keystoreProperties['storeFile'] ?: System.getenv('ANDROID_KEYSTORE_PATH')
+def releaseStorePassword = keystoreProperties['storePassword'] ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def releaseKeyAlias = keystoreProperties['keyAlias'] ?: System.getenv('ANDROID_KEY_ALIAS')
+def releaseKeyPassword = keystoreProperties['keyPassword'] ?: System.getenv('ANDROID_KEY_PASSWORD')
+def releaseStoreFile = releaseStoreFilePath ? file(releaseStoreFilePath) : null
+def hasReleaseSigning = Boolean.valueOf(
+    releaseStoreFile != null &&
+    releaseStoreFile.exists() &&
+    releaseStorePassword &&
+    releaseKeyAlias &&
+    releaseKeyPassword
+)
+
 android {
     namespace = "com.amrsherif.thinkingenglish"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -13,11 +26,11 @@ android {
         buildConfig true
     }
     defaultConfig {
-        applicationId "com.amrsherif.thinkingenglish"
+        applicationId "com.amrsherif.thinkingbridge"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17001
-        versionName "17.0.1"
+        versionCode 17002
+        versionName "17.0.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a'
@@ -45,12 +58,11 @@ android {
     }
     signingConfigs {
         release {
-            def ksFile = keystoreProperties['storeFile'] ?: System.getenv('ANDROID_KEYSTORE_PATH')
-            if (ksFile) {
-                storeFile file(ksFile)
-                storePassword keystoreProperties['storePassword'] ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                keyAlias keystoreProperties['keyAlias'] ?: System.getenv('ANDROID_KEY_ALIAS')
-                keyPassword keystoreProperties['keyPassword'] ?: System.getenv('ANDROID_KEY_PASSWORD')
+            if (releaseStoreFile != null) {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
             }
             enableV2Signing true
             enableV3Signing true
@@ -69,8 +81,11 @@ android {
     }
     buildTypes {
         release {
-            def hasKey = keystoreProperties['storeFile'] || System.getenv('ANDROID_KEYSTORE_PATH')
-            if (hasKey) {
+            def requestedPlayRelease = gradle.startParameter.taskNames.any {
+                def t = it.toLowerCase()
+                t.contains('playrelease') || t.endsWith('bundlerelease') || t.endsWith('assemblerelease')
+            }
+            if (hasReleaseSigning || requestedPlayRelease) {
                 signingConfig signingConfigs.release
             } else {
                 signingConfig signingConfigs.debug
@@ -79,6 +94,28 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def buildingPlayRelease = taskGraph.allTasks.any {
+        it.project == project && it.name.contains('PlayRelease')
+    }
+    if (buildingPlayRelease && !hasReleaseSigning) {
+        def missing = []
+        if (!releaseStoreFilePath) {
+            missing << 'storeFile / ANDROID_KEYSTORE_PATH'
+        } else if (!releaseStoreFile.exists()) {
+            missing << "keystore file not found at ${releaseStoreFile.absolutePath}"
+        }
+        if (!releaseStorePassword) missing << 'storePassword / ANDROID_KEYSTORE_PASSWORD'
+        if (!releaseKeyAlias) missing << 'keyAlias / ANDROID_KEY_ALIAS'
+        if (!releaseKeyPassword) missing << 'keyPassword / ANDROID_KEY_PASSWORD'
+        throw new GradleException(
+            "Refusing to build playRelease without a valid release keystore (debug fallback is disabled for Google Play). " +
+            "Missing: ${missing.join(', ')}. " +
+            "Create android/keystore.properties (gitignored) or set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD."
+        )
     }
 }
 

@@ -2,7 +2,10 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React from 'react';
-import { Shield, Lock, CheckCircle2, X } from 'lucide-react';
+import { Shield, Lock, CheckCircle2, ExternalLink, X } from 'lucide-react';
+import { ParentGateLink } from '../ParentGateLink';
+
+const OFFICIAL_PRIVACY_POLICY_URL = 'https://tb-eg.vercel.app/privacy';
 
 interface PrivacyPolicyModalProps {
   isOpen: boolean;
@@ -15,8 +18,14 @@ export function PrivacyPolicyModal({ isOpen, onClose, isArabic = true }: Privacy
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isArabic ? 'سياسة الخصوصية' : 'Privacy Policy'}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-safe pb-safe bg-black/75 backdrop-blur-md"
       dir={isArabic ? 'rtl' : 'ltr'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
         className="w-full max-w-lg rounded-3xl border p-6 space-y-4 text-start max-h-[85dvh] overflow-y-auto shadow-2xl"
@@ -57,6 +66,23 @@ export function PrivacyPolicyModal({ isOpen, onClose, isArabic = true }: Privacy
               <li>{isArabic ? 'حماية مدمجة للأطفال (كي جي / تحت ١٣ سنة) وفق سياسات Google Play Families.' : 'Built-in child profile gating aligned with Google Play Families Policy.'}</li>
             </ul>
           </div>
+
+          <ParentGateLink
+            href={OFFICIAL_PRIVACY_POLICY_URL}
+            isArabic={isArabic}
+            hideInPlayStore={false}
+            data-testid="privacy-policy-external-link"
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition hover:opacity-90"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+          >
+            <span className="truncate">
+              {isArabic ? 'عرض سياسة الخصوصية الكاملة على الويب' : 'Open Full Privacy Policy Online'}
+            </span>
+            <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[11px]" dir="ltr" style={{ color: 'var(--accent)' }}>
+              tb-eg.vercel.app/privacy
+              <ExternalLink size={14} />
+            </span>
+          </ParentGateLink>
 
           <div className="space-y-1.5 p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)' }}>
             <p className="font-black text-xs flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>

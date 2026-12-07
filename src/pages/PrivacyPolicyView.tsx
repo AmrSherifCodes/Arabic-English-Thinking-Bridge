@@ -2,7 +2,10 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Lock, Shield, Sparkles } from 'lucide-react';
+import { ParentGateLink } from '../components/ParentGateLink';
+
+const OFFICIAL_PRIVACY_POLICY_URL = 'https://tb-eg.vercel.app/privacy';
 
 export interface PrivacyPolicyViewProps {
   onBack: () => void;
@@ -37,7 +40,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </button>
           <div>
             <h1 className="text-base sm:text-lg font-black">
-              {isArabic ? 'سياسة الخصوصية — جسر التفكير v17.0.0' : 'Privacy Policy — Thinking Bridge v17.0.0'}
+              {isArabic ? 'سياسة الخصوصية — جسر التفكير v17.0.2' : 'Privacy Policy — Thinking Bridge v17.0.2'}
             </h1>
             <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? '١٠٠٪ محلي على جهازك · صفر تتبع · صفر إعلانات' : '100% On-Device · Zero Tracking · Zero Ads'}
@@ -54,9 +57,25 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </div>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
             {isArabic
-              ? 'صُمم تطبيق جسر التفكير (Thinking Bridge — com.amrsherif.thinkingenglish) ليعمل بالكامل على جهازك بدون الحاجة إلى حسابات إجبارية أو خوادم تتبع. نحن لا نجمع أو نبيع أو نشارك أي بيانات شخصية.'
-              : 'Thinking Bridge (com.amrsherif.thinkingenglish) is engineered to run locally on your device without mandatory accounts or analytics servers. We never collect, sell, or share personal data.'}
+              ? 'صُمم تطبيق جسر التفكير (Thinking Bridge — com.amrsherif.thinkingbridge) ليعمل بالكامل على جهازك بدون الحاجة إلى حسابات إجبارية أو خوادم تتبع. نحن لا نجمع أو نبيع أو نشارك أي بيانات شخصية.'
+              : 'Thinking Bridge (com.amrsherif.thinkingbridge) is engineered to run locally on your device without mandatory accounts or analytics servers. We never collect, sell, or share personal data.'}
           </p>
+          <ParentGateLink
+            href={OFFICIAL_PRIVACY_POLICY_URL}
+            isArabic={isArabic}
+            hideInPlayStore={false}
+            data-testid="privacy-policy-online-link"
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition hover:opacity-90"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+          >
+            <span className="truncate">
+              {isArabic ? 'النسخة الرسمية على الويب' : 'Official Web Privacy Policy'}
+            </span>
+            <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[11px]" dir="ltr" style={{ color: 'var(--accent)' }}>
+              tb-eg.vercel.app/privacy
+              <ExternalLink size={14} />
+            </span>
+          </ParentGateLink>
         </section>
 
         <section className="tb-card-elevated rounded-3xl p-5 space-y-3">

@@ -269,10 +269,38 @@ export function useAppNavigation() {
       } catch {
         // Ignore custom event errors
       }
-      if (activeLessonNode) {
+      if (privacyOpen) {
+        setPrivacyOpen(false);
+      } else if (feedbackOpen) {
+        setFeedbackOpen(false);
+      } else if (rescueOpen) {
+        setRescueOpen(false);
+      } else if (shopOpen) {
+        setShopOpen(false);
+      } else if (wordBankOpen) {
+        setWordBankOpen(false);
+      } else if (langSelectorOpen) {
+        setLangSelectorOpen(false);
+      } else if (levelSwitcherOpen) {
+        setLevelSwitcherOpen(false);
+      } else if (dialectPopoverOpen) {
+        setDialectPopoverOpen(false);
+      } else if (placementModalOpen) {
+        setPlacementModalOpen(false);
+      } else if (lightningBlitzOpen) {
+        setLightningBlitzOpen(false);
+      } else if (travelSprintOpen) {
+        setTravelSprintOpen(false);
+      } else if (liveTranslatorOpen) {
+        setLiveTranslatorOpen(false);
+      } else if (travelScenariosOpen) {
+        setTravelScenariosOpen(false);
+      } else if (activeLessonNode) {
         setActiveLessonNode(null);
       } else if (launchGateOpen) {
         setLaunchGateOpen(false);
+      } else if (view.name === 'shell' && activeTab !== 'path') {
+        setActiveTab('path');
       } else if (!isMainView(view)) {
         goHome();
       } else if (view.name !== 'launcher' && view.name !== 'picker' && selectedRef.current.length > 1) {
@@ -284,7 +312,27 @@ export function useAppNavigation() {
     return () => {
       backListener.then((l) => l.remove()).catch(() => {});
     };
-  }, [view, activeLessonNode, launchGateOpen, goHome, goEntry]);
+  }, [
+    view,
+    activeTab,
+    activeLessonNode,
+    launchGateOpen,
+    privacyOpen,
+    feedbackOpen,
+    rescueOpen,
+    shopOpen,
+    wordBankOpen,
+    langSelectorOpen,
+    levelSwitcherOpen,
+    dialectPopoverOpen,
+    placementModalOpen,
+    lightningBlitzOpen,
+    travelSprintOpen,
+    liveTranslatorOpen,
+    travelScenariosOpen,
+    goHome,
+    goEntry,
+  ]);
 
   const launchApp = useCallback(() => openModule('languages'), [openModule]);
   const openQuran = useCallback(() => openModule('quran'), [openModule]);

@@ -151,16 +151,31 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
     };
   };
 
+  // Android hardware back unwinds word inspector -> active level before leaving Nahw Academy
+  useEffect(() => {
+    const onHardwareBack = (e: Event) => {
+      if (inspectedWord) {
+        e.preventDefault();
+        setInspectedWord(null);
+      } else if (activeLevelId !== null) {
+        e.preventDefault();
+        setActiveLevelId(null);
+      }
+    };
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => window.removeEventListener('tb:hardware-back', onHardwareBack);
+  }, [inspectedWord, activeLevelId]);
+
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-16"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom,0px))]"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       dir="rtl"
       lang="ar"
     >
       {/* Sticky Top Bar */}
       <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        className="sticky top-0 z-40 border-b backdrop-blur-md pt-[env(safe-area-inset-top,0px)]"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
       >
         <div className="mx-auto max-w-4xl px-3 sm:px-5 py-3 flex items-center justify-between gap-2">

@@ -522,6 +522,52 @@ export function QuranSanctuaryView({
   // 3. Mutashabihat Guardian Sheet & 3-Bucket Hifz Revision Tracker Drawer
   const [activeMutashabihat, setActiveMutashabihat] = useState<MutashabihatPair[] | null>(null);
   const [hifzTrackerOpen, setHifzTrackerOpen] = useState(false);
+
+  // Android hardware back closes open Quran sheets/drawers before leaving Quran Sanctuary
+  useEffect(() => {
+    const onHardwareBack = (e: Event) => {
+      if (activeWaqfTip) {
+        e.preventDefault();
+        setActiveWaqfTip(null);
+      } else if (activeMutashabihat) {
+        e.preventDefault();
+        setActiveMutashabihat(null);
+      } else if (hifzTrackerOpen) {
+        e.preventDefault();
+        setHifzTrackerOpen(false);
+      } else if (muqriOpen) {
+        e.preventDefault();
+        setMuqriOpen(false);
+      } else if (waqfDrawerOpen) {
+        e.preventDefault();
+        setWaqfDrawerOpen(false);
+      } else if (libraryOpen) {
+        e.preventDefault();
+        setLibraryOpen(false);
+      } else if (nowPlayingOpen) {
+        e.preventDefault();
+        setNowPlayingOpen(false);
+      } else if (settingsOpen) {
+        e.preventDefault();
+        setSettingsOpen(false);
+      } else if (indexOpen) {
+        e.preventDefault();
+        setIndexOpen(false);
+      }
+    };
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => window.removeEventListener('tb:hardware-back', onHardwareBack);
+  }, [
+    activeWaqfTip,
+    activeMutashabihat,
+    hifzTrackerOpen,
+    muqriOpen,
+    waqfDrawerOpen,
+    libraryOpen,
+    nowPlayingOpen,
+    settingsOpen,
+    indexOpen,
+  ]);
   const [hifzBuckets, setHifzBuckets] = useState<QuranHifzBucketsState>(() =>
     syncHifzBucketsByAge(loadHifzBuckets())
   );

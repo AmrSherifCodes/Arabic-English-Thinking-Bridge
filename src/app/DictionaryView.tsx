@@ -106,9 +106,54 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
     };
   }, [query, targetLang]);
 
+  const filteredResults = results
+    .map((entry) => {
+      const rawWord = String(entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
+      const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
+      const enMeaning = String(entry.englishTranslation || (!isWordArabic ? rawWord : entry.translation) || '').trim();
+      const arMeaning = isWordArabic
+        ? String(entry.arabicWord || rawWord).trim()
+        : String(entry.arabicTranslation || entry.arabicWord || entry.translationAr || entry.translation || '').trim();
+      const translation = isArabic ? arMeaning : enMeaning;
+      const rawPhonetic = String(entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
+      const wLower = rawWord.toLowerCase();
+      const pLower = rawPhonetic.toLowerCase();
+      const phonetic =
+        rawPhonetic &&
+        pLower !== wLower &&
+        pLower !== `[${wLower}]` &&
+        pLower !== `(${wLower})` &&
+        pLower !== `([${wLower}])` &&
+        !/^\[.*\]$/.test(rawPhonetic)
+          ? rawPhonetic
+          : '';
+      const queryLower = query.trim().toLowerCase();
+      const enSenses = enMeaning
+        .split(/[;,]/)
+        .map((s: string) => s.replace(/\([^)]*\)/g, '').replace(/^to\s+/i, '').trim())
+        .filter(Boolean);
+      const matchingEnSense =
+        enSenses.find((s: string) => s.toLowerCase() === queryLower) ||
+        enSenses.find((s: string) => s.toLowerCase().includes(queryLower)) ||
+        enSenses[0] ||
+        rawWord;
+      const audioText =
+        targetLang === 'en' && isWordArabic && enMeaning
+          ? matchingEnSense
+          : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
+      const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
+      const hasCorruptChars = /[\uFFFD\u0000-\u001F\u007F-\u009F\uE000-\uF8FF]/.test(
+        `${displayWord}${translation}${phonetic}`
+      );
+      if (!displayWord || !translation || hasCorruptChars) return null;
+      if (displayWord.toLowerCase() === translation.toLowerCase()) return null;
+      return { displayWord, translation, phonetic, audioText };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
   return (
     <div
-      className="min-h-[100dvh] pb-safe"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-safe"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
@@ -147,7 +192,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isArabic ? 'اكتب كلمة للبحث (مثل: hello, water, سلام)...' : 'Type to search...'}
-              className="w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--fever)]"
+              className="w-full ps-4 pe-12 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--fever)]"
               style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             />
             {query && (
@@ -170,67 +215,23 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
             <div className="text-center py-8 font-bold text-sm" style={{ color: 'var(--fever)' }}>
               {isArabic ? 'جاري البحث في القاموس المحلي...' : 'Searching offline dictionary...'}
             </div>
-          ) : results.length > 0 ? (
+          ) : filteredResults.length > 0 ? (
             <div className="grid grid-cols-1 gap-3">
-              {results
-                .map((entry) => {
-                  const rawWord = String(entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
-                  const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
-                  const enMeaning = String(entry.englishTranslation || (!isWordArabic ? rawWord : entry.translation) || '').trim();
-                  const arMeaning = isWordArabic
-                    ? String(entry.arabicWord || rawWord).trim()
-                    : String(entry.arabicTranslation || entry.arabicWord || entry.translationAr || entry.translation || '').trim();
-                  const translation = isArabic ? arMeaning : enMeaning;
-                  const rawPhonetic = String(entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
-                  const wLower = rawWord.toLowerCase();
-                  const pLower = rawPhonetic.toLowerCase();
-                  const phonetic =
-                    rawPhonetic &&
-                    pLower !== wLower &&
-                    pLower !== `[${wLower}]` &&
-                    pLower !== `(${wLower})` &&
-                    pLower !== `([${wLower}])` &&
-                    !/^\[.*\]$/.test(rawPhonetic)
-                      ? rawPhonetic
-                      : '';
-                  const queryLower = query.trim().toLowerCase();
-                  const enSenses = enMeaning
-                    .split(/[;,]/)
-                    .map((s: string) => s.replace(/\([^)]*\)/g, '').replace(/^to\s+/i, '').trim())
-                    .filter(Boolean);
-                  const matchingEnSense =
-                    enSenses.find((s: string) => s.toLowerCase() === queryLower) ||
-                    enSenses.find((s: string) => s.toLowerCase().includes(queryLower)) ||
-                    enSenses[0] ||
-                    rawWord;
-                  const audioText =
-                    targetLang === 'en' && isWordArabic && enMeaning
-                      ? matchingEnSense
-                      : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
-                  const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
-                  const hasCorruptChars = /[\uFFFD\u0000-\u001F\u007F-\u009F\uE000-\uF8FF]/.test(
-                    `${displayWord}${translation}${phonetic}`
-                  );
-                  if (!displayWord || !translation || hasCorruptChars) return null;
-                  if (displayWord.toLowerCase() === translation.toLowerCase()) return null;
-                  return { displayWord, translation, phonetic, audioText };
-                })
-                .filter((item): item is NonNullable<typeof item> => item !== null)
-                .map((item, idx) => (
+              {filteredResults.map((item, idx) => (
                   <div
                     key={`${item.displayWord}-${idx}`}
                     data-testid="dictionary-result-card"
-                    className="p-4 rounded-2xl border shadow-md flex items-center justify-between gap-4"
+                    className="p-4 rounded-2xl border shadow-md flex items-center justify-between gap-3"
                     style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                   >
-                    <div className="space-y-1 text-start min-w-0">
+                    <div className="space-y-1 text-start min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-base font-sans" style={{ color: 'var(--fever)' }} dir="ltr">
+                        <span className="font-black text-base font-sans break-words" style={{ color: 'var(--fever)' }} dir="ltr">
                           {item.displayWord}
                         </span>
-                        {item.phonetic && <span className="text-xs font-medium" style={{ color: 'var(--gold)' }}>({item.phonetic})</span>}
+                        {item.phonetic && <span className="text-xs font-medium break-words" style={{ color: 'var(--gold)' }}>({item.phonetic})</span>}
                       </div>
-                      <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>{item.translation}</p>
+                      <p className="text-sm font-bold leading-relaxed break-words" style={{ color: 'var(--ink)' }}>{item.translation}</p>
                       {!isArabic && item.translation && <ArabicPhraseAssist phrase={item.translation} compact />}
                     </div>
                     <div className="shrink-0">

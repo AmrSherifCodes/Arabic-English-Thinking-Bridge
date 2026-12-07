@@ -78,3 +78,14 @@ dist/*.aab
 __pycache__/
 *.pyc
 
+# Documentary Studio media & renders
+raw_camera/
+renders/
+studio/raw_camera/
+studio/renders/
+studio/node_modules/
+studio/out/
+studio/.v2/
+
+
+

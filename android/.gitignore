@@ -55,6 +55,7 @@ captures/
 # Keystore files
 *.jks
 *.keystore
+keystore.properties
 KEYSTORE_CREDENTIALS.txt
 thinking-english-release.keystore
 

@@ -4,7 +4,7 @@ const isLiveReload = process.env.CAPACITOR_LIVE_RELOAD === 'true';
 const liveUrl = process.env.CAPACITOR_LIVE_URL || 'http://localhost:3000';
 
 const config: CapacitorConfig = {
-  appId: 'com.amrsherif.thinkingenglish',
+  appId: 'com.amrsherif.thinkingbridge',
   appName: 'Thinking English',
   webDir: 'dist',
   server: isLiveReload
