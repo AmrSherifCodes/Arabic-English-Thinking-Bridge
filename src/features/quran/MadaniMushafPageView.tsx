@@ -268,22 +268,51 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     // Apply base size temporarily to measure true rendered Amiri Quran widths synchronously
     container.style.fontSize = `${basePx}px`;
 
-    const rows = container.querySelectorAll<HTMLElement>('[data-mushaf-text-line="true"]');
-    let maxRatio = 1;
-    rows.forEach((row) => {
-      const w = row.scrollWidth;
-      if (w > availableWidth) {
-        const ratio = w / availableWidth;
-        if (ratio > maxRatio) maxRatio = ratio;
-      }
-    });
+    const measureMaxRatio = (): number => {
+      const rows = container.querySelectorAll<HTMLElement>('[data-mushaf-text-line="true"]');
+      let ratioMax = 1;
+      rows.forEach((row) => {
+        let contentWidth = row.scrollWidth;
+        const children = row.children;
+        if (children.length > 0) {
+          // In RTL flex containers, overflow extends left; sum child boxes + flex gap for exact width
+          const rowStyle = window.getComputedStyle(row);
+          const gapPx = parseFloat(rowStyle.columnGap || rowStyle.gap) || 0;
+          let sumChildren = 0;
+          for (let i = 0; i < children.length; i += 1) {
+            sumChildren += children[i].getBoundingClientRect().width;
+          }
+          sumChildren += gapPx * Math.max(0, children.length - 1);
+          if (sumChildren > contentWidth) contentWidth = sumChildren;
 
-    const targetPx =
-      maxRatio > 1.002
-        ? Math.max(10.5, Math.floor((basePx / maxRatio) * 0.985 * 10) / 10)
+          const firstRect = children[0].getBoundingClientRect();
+          const lastRect = children[children.length - 1].getBoundingClientRect();
+          const visualSpan = Math.max(firstRect.right, lastRect.right) - Math.min(firstRect.left, lastRect.left);
+          if (visualSpan > contentWidth) contentWidth = visualSpan;
+        }
+        if (contentWidth > availableWidth) {
+          const ratio = contentWidth / availableWidth;
+          if (ratio > ratioMax) ratioMax = ratio;
+        }
+      });
+      return ratioMax;
+    };
+
+    const firstRatio = measureMaxRatio();
+    let targetPx =
+      firstRatio > 1.002
+        ? Math.max(9, Math.floor((basePx / firstRatio) * 0.98 * 10) / 10)
         : basePx;
 
     container.style.fontSize = `${targetPx}px`;
+
+    // Second precision pass in case Arabic ligature/mark metrics scale non-linearly
+    const secondRatio = measureMaxRatio();
+    if (secondRatio > 1.002) {
+      targetPx = Math.max(8.5, Math.floor((targetPx / secondRatio) * 0.985 * 10) / 10);
+      container.style.fontSize = `${targetPx}px`;
+    }
+
     setFittedFontPx((prev) => (Math.abs(prev - targetPx) >= 0.1 ? targetPx : prev));
   }, [safePage]);
 
