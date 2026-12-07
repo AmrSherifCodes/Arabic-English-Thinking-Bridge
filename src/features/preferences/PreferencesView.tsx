@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2, X } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Youtube, Download, Upload, ShieldCheck, Database, Key, CheckCircle2, XCircle, Loader2, Volume2, X, Smartphone } from 'lucide-react';
+import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { TabTutorialModal } from '../../components/TabTutorialModal';
 import { CATEGORY_LABELS, CATEGORY_LABELS_AR, PreferenceCategory } from './settingsSchema';
 import { usePreferences } from './usePreferences';
@@ -26,6 +28,7 @@ import {
 import { unlockAudio } from '../../utils/audio';
 import { useGuidePreferences, type LearnerTrack as GuideLearnerTrack } from '../../utils/guideMode';
 import type { HighSchoolTrack } from './usePreferences';
+import type { ProgressionState } from '../../progression/types';
 import './preferences.css';
 
 interface PreferencesViewProps {
@@ -33,6 +36,7 @@ interface PreferencesViewProps {
   profile?: UserProfile | null;
   onSaveProfile?: (profile: UserProfile) => void;
   progress?: UserProgress;
+  progression?: ProgressionState;
   updateAndSaveProgress?: (updater: (prev: UserProgress) => UserProgress) => void;
   onToast?: (msg: string) => void;
   onOpenReview?: () => void;
@@ -49,6 +53,7 @@ export function PreferencesView({
   profile,
   onSaveProfile,
   progress,
+  progression,
   updateAndSaveProgress,
   onToast,
   onOpenReview,
@@ -447,6 +452,54 @@ export function PreferencesView({
           </div>
         )}
 
+        {/* Direct Android APK Download Card */}
+        {!Capacitor.isNativePlatform() && (
+          <section
+            data-testid="settings-apk-download-card"
+            className="p-4 rounded-3xl border flex flex-wrap items-center justify-between gap-3 shadow-sm"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--accent)',
+              color: 'var(--ink)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <Smartphone size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android App (APK)'}
+                </h3>
+                <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                    {ANDROID_APK_RELEASE.version} · {ANDROID_APK_RELEASE.sizeMb}
+                  </span>{' '}
+                  · {isArabic ? 'يعمل ١٠٠٪ بدون إنترنت' : '100% Offline Ready'}
+                </p>
+              </div>
+            </div>
+            <a
+              data-testid="settings-apk-download-btn"
+              href={ANDROID_APK_RELEASE.downloadUrl}
+              download={ANDROID_APK_RELEASE.fileName}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[48px] px-4 py-2.5 rounded-2xl font-black text-xs inline-flex items-center justify-center gap-2 shrink-0 tb-btn-3d tb-btn-emerald"
+            >
+              <Download size={16} />
+              <span>{isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android APK'}</span>
+            </a>
+          </section>
+        )}
+
         {/* Launch Gate Shortcut (Languages vs. Quran Sanctuary) */}
         {onOpenLaunchGate && (
           <section className="p-4 rounded-3xl bg-surface border border-border shadow-md flex items-center justify-between gap-3">
@@ -709,8 +762,18 @@ export function PreferencesView({
             {cat === 'pedagogy' && (
               <div className="pref-dict-card">
                 <div className="pref-dict-card__header">
-                  <span className="pref-dict-card__badge">
-                    ✦ {isArabic ? 'القاموس المعتمد' : 'Verified Lexicon'}
+                  <span className="pref-dict-card__badge inline-flex items-center gap-1.5">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                      className="shrink-0"
+                    >
+                      <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+                    </svg>
+                    <span>{isArabic ? 'القاموس المعتمد' : 'Verified Lexicon'}</span>
                   </span>
                   <span className="pref-dict-card__count">
                     {isArabic ? '+١٠,٠٠٠ كلمة' : '+10,000 Words'}
@@ -753,26 +816,35 @@ export function PreferencesView({
 
             <div className="pref-vault-card__grid">
               <div className="pref-vault-item">
-                <span className="pref-vault-item__val">{progress.score || 0}</span>
+                <span className="pref-vault-item__val">
+                  {Math.max(progress.score || 0, progression?.xp || 0)}
+                </span>
                 <span className="pref-vault-item__lbl">
                   {isArabic ? 'نقاط الخبرة (XP)' : 'Total Score (XP)'}
                 </span>
               </div>
               <div className="pref-vault-item">
-                <span className="pref-vault-item__val">🔥 {progress.streak || 0}</span>
+                <span className="pref-vault-item__val">
+                  🔥 {Math.max(progress.streak || 0, progression?.streak || 0)}
+                </span>
                 <span className="pref-vault-item__lbl">
                   {isArabic ? 'أيام الاستمرارية' : 'Current Streak'}
                 </span>
               </div>
               <div className="pref-vault-item">
-                <span className="pref-vault-item__val">⭐ {progress.bestStreak || 0}</span>
+                <span className="pref-vault-item__val">
+                  ⭐ {Math.max(progress.bestStreak || 0, progression?.streak || 0)}
+                </span>
                 <span className="pref-vault-item__lbl">
                   {isArabic ? 'أعلى استمرارية' : 'Best Streak'}
                 </span>
               </div>
               <div className="pref-vault-item">
                 <span className="pref-vault-item__val">
-                  {progress.completedLessonIds?.length || 0}
+                  {Math.max(
+                    progress.completedLessonIds?.length || 0,
+                    progression?.completedLessonIds?.length || 0
+                  )}
                 </span>
                 <span className="pref-vault-item__lbl">
                   {isArabic ? 'الدروس المنجزة' : 'Lessons Mastered'}

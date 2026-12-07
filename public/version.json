@@ -1,11 +1,11 @@
 {
-  "version": "17.0.0",
-  "versionCode": 17000,
-  "releaseDate": "2026-12-06",
-  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/download/v17.0.0/ThinkingBridge-v17.0.0.apk",
-  "apkSizeBytes": 44225816,
-  "apkSizeMb": "42.18",
-  "apkSha256": "5A8961ECA0B9E546BB15BFEF5E9D9BE52E2D1B425FE41F025C24A03482B3CCF9",
-  "notesAr": "v17.0.0: مسار موحّد بأسلوب المسار التفاعلي، واجهة متكيفة (كبير/متوازن/سريع)، تباين نهاري محسّن، وقاموس ناطق أوفلاين منقّح بالكامل.",
-  "notesEn": "v17.0.0: Unified interactive progression path, tailored UI presets (Big/Standard/Pro Compact), crisp Light Mode contrast, and cleaned offline Talking Dictionary."
+  "version": "17.0.1",
+  "versionCode": 17001,
+  "releaseDate": "2026-12-07",
+  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.0.1.apk",
+  "apkSizeBytes": 56134109,
+  "apkSizeMb": "53.53",
+  "apkSha256": "188B3565FB1581A7EF23A5EDF06FCC754F5720F549B44528802EB0081F6194FE",
+  "notesAr": "v17.0.1: تطبيق أندرويد APK مباشر أوفلاين (53.5 MB)، مزامنة مخزن البيانات مع لوحة التقدم، تحسين تباين الإعدادات، وعزل اتجاه الجمل الإنجليزية في بنك الكلمات.",
+  "notesEn": "v17.0.1: Direct offline Android APK (53.5 MB), unified Data Vault sync, crisp Settings contrast & SVG badge, and isolated LTR punctuation in Word Bank."
 }

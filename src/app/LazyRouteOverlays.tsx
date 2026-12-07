@@ -262,6 +262,7 @@ export function LazyRouteOverlays({
           profile={profile}
           onSaveProfile={saveProfile}
           progress={progress}
+          progression={progression}
           onToast={onRawToast}
           sourceLang={sourceLang as any}
           targetLang={targetLang}

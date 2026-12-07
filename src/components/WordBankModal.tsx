@@ -164,7 +164,11 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                 >
                   <div className="min-w-0 text-start">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                      <span
+                        dir="ltr"
+                        className="text-base font-black"
+                        style={{ color: 'var(--ink)', unicodeBidi: 'isolate' }}
+                      >
                         {item.word}
                       </span>
                       <span
@@ -184,7 +188,13 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                     </div>
                     <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>{item.translationAr}</p>
                     {item.egyptianHook && !isSimple && (
-                      <p className="text-[11px] truncate" style={{ color: 'var(--ink-muted)' }}>{item.egyptianHook}</p>
+                      <p
+                        dir={/[A-Za-z]/.test(item.egyptianHook) && !/[\u0600-\u06FF]/.test(item.egyptianHook) ? 'ltr' : undefined}
+                        className="text-[11px] truncate"
+                        style={{ color: 'var(--ink-muted)', unicodeBidi: 'isolate' }}
+                      >
+                        {item.egyptianHook}
+                      </p>
                     )}
                   </div>
 

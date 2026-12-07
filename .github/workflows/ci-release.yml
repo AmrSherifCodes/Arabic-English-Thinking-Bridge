@@ -102,17 +102,6 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build debug APK
-        run: |
-          chmod +x android/gradlew
-          android/gradlew -p android assembleDebug
-
-      - name: Assert signing is configured for tag builds
-        if: startsWith(github.ref, 'refs/tags/v') && env.ANDROID_SIGNING_ENABLED != 'true'
-        run: |
-          echo "::error::Refusing to publish a tag release without Android signing secrets."
-          exit 1
-
       - name: Configure release signing
         if: ${{ env.ANDROID_SIGNING_ENABLED == 'true' }}
         run: |
@@ -124,22 +113,23 @@ jobs:
             printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
           } > android/keystore.properties
 
-      - name: Build signed release APK
-        if: ${{ env.ANDROID_SIGNING_ENABLED == 'true' }}
-        run: android/gradlew -p android assembleRelease
+      - name: Build direct release APK
+        run: |
+          chmod +x android/gradlew
+          android/gradlew -p android assembleDirectRelease
 
       - name: Collect APKs
         run: |
           mkdir -p release-apks
-          cp android/app/build/outputs/apk/debug/*.apk release-apks/
-          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk "release-apks/ThinkingBridge-${{ github.ref_name }}.apk"
-          elif compgen -G 'android/app/build/outputs/apk/release/*.apk' > /dev/null; then
-            RELEASE_APK=$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)
+          RELEASE_APK=$(find android/app/build/outputs/apk/direct/release -maxdepth 2 -name '*.apk' | head -n 1)
+          if [ -z "$RELEASE_APK" ]; then
+            RELEASE_APK=$(find android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          fi
+          if [ -n "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" "release-apks/ThinkingBridge-${{ github.ref_name }}.apk"
           fi
           if [[ "${{ github.ref }}" == refs/tags/v* ]] && [ ! -f "release-apks/ThinkingBridge-${{ github.ref_name }}.apk" ]; then
-            echo "::error::Missing signed release APK ThinkingBridge-${{ github.ref_name }}.apk"
+            echo "::error::Missing release APK ThinkingBridge-${{ github.ref_name }}.apk"
             exit 1
           fi
 

@@ -178,7 +178,7 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
                 <span className={`text-[10px] sm:text-xs font-bold whitespace-nowrap ${isSelected ? 'text-amber-400' : 'text-stone-300'}`}>
                   {isArabic ? stop.labelAr : stop.labelEn}
                 </span>
-                <span className="text-[9px] text-stone-500 font-mono mt-0.5">{stop.ageRange}</span>
+                <span className="text-[10px] text-stone-400 font-mono mt-0.5">{stop.ageRange}</span>
               </div>
             );
           })}
@@ -205,29 +205,29 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
         </div>
       </div>
 
-      <div className="w-full bg-stone-900 border border-stone-800 rounded-2xl p-4 shadow-lg flex flex-col space-y-3 transition-all duration-300">
-        <h4 className="text-sm font-bold text-teal-400 flex items-center gap-2">
+      <div className="w-full bg-stone-900 border border-stone-700 rounded-2xl p-4 shadow-lg flex flex-col space-y-3 transition-all duration-300">
+        <h4 className="text-sm font-bold text-teal-300 flex items-center gap-2">
           <span>{selectedStop.emoji}</span>
           <span>{isArabic ? `نمط: ${selectedStop.labelAr}` : `Mode: ${selectedStop.labelEn}`}</span>
         </h4>
-        <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-stone-300">
-          <div className="bg-stone-950/50 p-2.5 rounded-xl border border-stone-800/50">
-            <span className="block text-stone-500 mb-1">{isArabic ? 'الخط' : 'Font Scale'}</span>
-            <span className="font-semibold text-stone-200">{selectedStop.fontScale}x</span>
+        <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-stone-200">
+          <div className="bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
+            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'الخط' : 'Font Scale'}</span>
+            <span className="font-semibold text-white">{selectedStop.fontScale}x</span>
           </div>
-          <div className="bg-stone-950/50 p-2.5 rounded-xl border border-stone-800/50">
-            <span className="block text-stone-500 mb-1">{isArabic ? 'الصوت' : 'Audio'}</span>
-            <span className="font-semibold text-stone-200">{selectedStop.audio}</span>
+          <div className="bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
+            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'الصوت' : 'Audio'}</span>
+            <span className="font-semibold text-white">{selectedStop.audio}</span>
           </div>
-          <div className="col-span-2 bg-stone-950/50 p-2.5 rounded-xl border border-stone-800/50">
-            <span className="block text-stone-500 mb-1">{isArabic ? 'التركيز' : 'Focus'}</span>
-            <span className="font-semibold text-stone-200">{selectedStop.hintEn}</span>
+          <div className="col-span-2 bg-stone-950/80 p-2.5 rounded-xl border border-stone-700/70">
+            <span className="block text-stone-300 font-medium mb-1">{isArabic ? 'التركيز' : 'Focus'}</span>
+            <span className="font-semibold text-white">{selectedStop.hintEn}</span>
           </div>
         </div>
 
         {selectedStop.track === 'thanawiya_igcse' && (
-          <div className="mt-4 border-t border-stone-800/50 pt-4">
-            <h5 className="text-sm font-bold text-stone-400 mb-2">{isArabic ? 'النظام التعليمي:' : 'Educational System:'}</h5>
+          <div className="mt-4 border-t border-stone-700/70 pt-4">
+            <h5 className="text-sm font-bold text-stone-200 mb-2">{isArabic ? 'النظام التعليمي:' : 'Educational System:'}</h5>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => handleSubTrackChange('thanawiya_amma')}

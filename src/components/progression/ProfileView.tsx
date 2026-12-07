@@ -1,7 +1,9 @@
 import React, { Suspense, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ProgressionState } from '../../progression/types';
 import { UserProfile } from '../../types';
-import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench, Share2 } from 'lucide-react';
+import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench, Share2, Smartphone } from 'lucide-react';
+import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { buildLanguageFamilySharePayload, triggerFamilyShare } from '../../utils/familyShare';
 import { buildDiagnosticPayload, loadErrorLog, sendApprovedErrorReport } from '../../utils/errorLogger';
 import { GlobalTutorBrain } from '../../utils/OnlineLearningEngine';
@@ -1342,6 +1344,54 @@ export function ProfileView({
             <span>{isArabic ? 'شارك التطبيق مع العائلة' : 'Share with Family'}</span>
           </button>
         </div>
+
+        {/* Direct Android APK Download Card */}
+        {!Capacitor.isNativePlatform() && (
+          <div
+            data-testid="profile-apk-download-card"
+            className="p-3.5 rounded-2xl border flex items-center justify-between gap-3 flex-wrap"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="p-2 rounded-xl border shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent)',
+                  borderColor: 'var(--accent)',
+                }}
+              >
+                <Smartphone size={16} />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-black block" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android App (APK)'}
+                </span>
+                <p className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                    {ANDROID_APK_RELEASE.version} · {ANDROID_APK_RELEASE.sizeMb}
+                  </span>{' '}
+                  · {isArabic ? 'مباشر ومجاني ١٠٠٪ بدون إنترنت' : 'Direct & 100% offline'}
+                </p>
+              </div>
+            </div>
+            <a
+              data-testid="profile-apk-download-btn"
+              href={ANDROID_APK_RELEASE.downloadUrl}
+              download={ANDROID_APK_RELEASE.fileName}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 tb-btn-3d tb-btn-emerald"
+            >
+              <Download size={15} />
+              <span>{isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download APK'}</span>
+            </a>
+          </div>
+        )}
       </div>
 
       {guidePreferenceCard}
