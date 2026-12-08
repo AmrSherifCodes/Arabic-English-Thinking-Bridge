@@ -87,5 +87,14 @@ studio/node_modules/
 studio/out/
 studio/.v2/
 
+# Local AI agent & skill files
+.agent/
+.agents/
+.claude/
+.cursor/
+.gemini/
+**/SKILL.md
+
+
 
 
