@@ -95,6 +95,17 @@ studio/.v2/
 .gemini/
 **/SKILL.md
 
+# Android Play release signing, bundles & debug symbols
+*.jks
+*.keystore
+key.properties
+keystore.properties
+*service-account*.json
+*play-key*.json
+*.aab
+*.apk
+native-debug-symbols*.zip
+
 
 
 

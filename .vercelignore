@@ -28,6 +28,8 @@ tests/
 __tests__/
 **/*.test.*
 **/*.spec.*
+playwright.config.*
+vitest.config.*
 
 # Exclude offline Python desktop utilities and generator scripts from Vercel deployment scanner
 *.py
