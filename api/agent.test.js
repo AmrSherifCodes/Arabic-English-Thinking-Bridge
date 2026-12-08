@@ -45,28 +45,37 @@ test('2. agent handler responds to OPTIONS with 204 and CORS headers', async () 
   assert.equal(headers['Access-Control-Allow-Origin'], 'https://tb-eg.vercel.app');
 });
 
-test('agent API allows custom-domain origins and uses the primary domain as fallback', () => {
-  for (const origin of ['https://tb-eg.vercel.app', 'https://thinkingbridge.vercel.app', 'https://arabicenglishthinkingbridge.vercel.app']) {
+test('agent API allows custom-domain & Capacitor origins and rejects lookalike Vercel domains', () => {
+  for (const origin of [
+    'https://tb-eg.vercel.app',
+    'https://thinkingbridge.vercel.app',
+    'https://arabicenglishthinkingbridge.vercel.app',
+    'https://localhost',
+    'capacitor://localhost',
+  ]) {
     assert.equal(ALLOWED_CORS_ORIGINS.has(origin), true);
     assert.equal(isAllowedOrigin(origin), true);
     assert.equal(getCorsOrigin(origin), origin);
   }
+  assert.equal(isAllowedOrigin('https://tb-eg-evil.vercel.app'), false);
   assert.equal(getCorsOrigin('https://untrusted.example'), 'https://tb-eg.vercel.app');
 });
 
-test('3. agent handler rejects disallowed HTTP methods with 405', async () => {
-  let statusCode = 0;
-  let body = '';
-  const req = { method: 'DELETE', headers: {} };
-  const res = {
-    setHeader() {},
-    end(str) { body = str; },
-    set statusCode(code) { statusCode = code; }
-  };
+test('3. agent handler rejects GET and DELETE with 405 Method Not Allowed', async () => {
+  for (const method of ['GET', 'DELETE']) {
+    let statusCode = 0;
+    let body = '';
+    const req = { method, headers: {} };
+    const res = {
+      setHeader() {},
+      end(str) { body = str; },
+      set statusCode(code) { statusCode = code; }
+    };
 
-  await handler(req, res);
-  assert.equal(statusCode, 405);
-  assert.match(body, /Method not allowed/);
+    await handler(req, res);
+    assert.equal(statusCode, 405, `Expected 405 for ${method}`);
+    assert.match(body, /Method not allowed/);
+  }
 });
 
 test('4. agent handler executes autonomous tool-loop returning 200 with tool calls', async () => {

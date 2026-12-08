@@ -23,6 +23,7 @@ const GEMINI_TIMEOUT_MS = 7_000;
 // Strict BYOK Rate limit thresholds: Max 3 requests/day per IP without personal API key
 const STRICT_FREE_LIMIT_PER_DAY = 3;
 const RATE_LIMIT_PER_MINUTE = 10;
+const BYOK_RATE_LIMIT_PER_MINUTE = 20;
 const RATE_WINDOW_MINUTE_MS = 60_000;
 const RATE_WINDOW_DAY_MS = 24 * 60 * 60 * 1000;
 const rateLimits = new Map();
@@ -141,6 +142,7 @@ const exerciseSchema = {
 let client;
 let upstashRedis = null;
 let upstashRatelimitMinute = null;
+let upstashRatelimitByokMinute = null;
 let upstashRatelimitDay = null;
 
 function getUpstash() {
@@ -156,6 +158,12 @@ function getUpstash() {
         analytics: false,
         prefix: 'tb:rl:min',
       });
+      upstashRatelimitByokMinute = new Ratelimit({
+        redis: upstashRedis,
+        limiter: Ratelimit.slidingWindow(BYOK_RATE_LIMIT_PER_MINUTE, '1 m'),
+        analytics: false,
+        prefix: 'tb:rl:byok:min',
+      });
       upstashRatelimitDay = new Ratelimit({
         redis: upstashRedis,
         limiter: Ratelimit.fixedWindow(STRICT_FREE_LIMIT_PER_DAY, '24 h'),
@@ -165,11 +173,17 @@ function getUpstash() {
     } catch {
       upstashRedis = null;
       upstashRatelimitMinute = null;
+      upstashRatelimitByokMinute = null;
       upstashRatelimitDay = null;
     }
   }
   return upstashRedis
-    ? { redis: upstashRedis, ratelimit: upstashRatelimitMinute, dailyRatelimit: upstashRatelimitDay }
+    ? {
+      redis: upstashRedis,
+      ratelimit: upstashRatelimitMinute,
+      byokRatelimit: upstashRatelimitByokMinute,
+      dailyRatelimit: upstashRatelimitDay,
+    }
     : null;
 }
 
@@ -241,8 +255,6 @@ function getProvidedUserKey(req) {
 }
 
 function checkMemoryRateLimit(address, hasCustomKey = false) {
-  if (hasCustomKey) return 'OK';
-
   const now = Date.now();
   let record = rateLimits.get(address);
   if (!record) {
@@ -266,6 +278,21 @@ function checkMemoryRateLimit(address, hasCustomKey = false) {
     rateLimits.set(address, record);
   }
 
+  if (record.minuteResetAt <= now) {
+    record.minuteCount = 0;
+    record.minuteResetAt = now + RATE_WINDOW_MINUTE_MS;
+  }
+
+  const minuteCap = hasCustomKey ? BYOK_RATE_LIMIT_PER_MINUTE : RATE_LIMIT_PER_MINUTE;
+  if (record.minuteCount >= minuteCap) {
+    return 'RATE_LIMITED';
+  }
+
+  if (hasCustomKey) {
+    record.minuteCount += 1;
+    return 'OK';
+  }
+
   if (record.dayResetAt <= now) {
     record.dayCount = 0;
     record.dayResetAt = now + RATE_WINDOW_DAY_MS;
@@ -275,6 +302,7 @@ function checkMemoryRateLimit(address, hasCustomKey = false) {
     return 'FREE_LIMIT_REACHED';
   }
 
+  record.minuteCount += 1;
   record.dayCount += 1;
   return 'OK';
 }
@@ -352,12 +380,17 @@ function getClient(customKey = '') {
 
 async function generateContentWithFallback(activeClient, params) {
   let lastError;
+  const timeoutSignal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(GEMINI_TIMEOUT_MS)
+      : undefined;
   const boundedParams = {
     ...params,
     config: {
       ...(params.config || {}),
       maxOutputTokens: 250,
       temperature: 0.7,
+      ...(timeoutSignal ? { abortSignal: timeoutSignal } : {}),
     },
   };
   for (const modelName of FALLBACK_MODELS) {
@@ -636,7 +669,7 @@ async function generate(operation, body, customKey) {
     const level = profile.level || 'intermediate';
     const goal = profile.goal || 'general';
     const dialect = profile.dialect || 'msa';
-    const focusArea = typeof body.topicOrFocus === 'string' ? body.topicOrFocus : '';
+    const focusArea = typeof body.topicOrFocus === 'string' ? body.topicOrFocus.trim().slice(0, 120) : '';
     const dialectName = dialect === 'egyptian' ? 'Egyptian Arabic (Ammiya)' : 'Modern Standard Arabic (MSA/Fusha)';
 
     let domainGuidance = '';
@@ -758,13 +791,10 @@ export const ALLOWED_CORS_ORIGINS = new Set([
   'https://localhost'
 ]);
 
-const PROJECT_PREVIEW_ORIGIN_RE = /^https?:\/\/(?:tb-eg|thinkingbridge|arabic-?english-?thinking-?bridge|amrsherif\.localhost\.cc|www\.amrsherif\.localhost\.cc)(?:-[a-z0-9-]+)?\.(?:vercel\.app|localhost\.cc)$/i;
-
 export function isAllowedOrigin(origin) {
   if (!origin) return false;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (/^https?:\/\/localhost(:\d+)?$/.test(origin)) return true;
-  if (PROJECT_PREVIEW_ORIGIN_RE.test(origin)) return true;
   return false;
 }
 
@@ -884,9 +914,13 @@ export default async function handler(req, res) {
   // 2. Strict BYOK Rate Limit: Upstash Redis when configured, plus in-memory fallback
   const address = getClientIp(req);
   const upstash = getUpstash();
-  if (upstash?.ratelimit) {
+  const hasCustomKey = Boolean(customUserKey);
+  let usedUpstashMinute = false;
+  const activeMinuteLimiter = hasCustomKey ? upstash?.byokRatelimit : upstash?.ratelimit;
+  if (activeMinuteLimiter) {
     try {
-      const minuteRes = await upstash.ratelimit.limit(address);
+      const minuteRes = await activeMinuteLimiter.limit(address);
+      usedUpstashMinute = true;
       if (!minuteRes.success) {
         return sendJson(res, 429, {
           error: 'RATE_LIMITED',
@@ -895,36 +929,42 @@ export default async function handler(req, res) {
         });
       }
     } catch {
-      // Fallback gracefully if Upstash is temporarily unreachable
+      usedUpstashMinute = false;
     }
   }
 
-  if (!customUserKey) {
-    let usedUpstashDaily = false;
-    if (upstash?.dailyRatelimit) {
-      try {
-        const dayRes = await upstash.dailyRatelimit.limit(address);
-        usedUpstashDaily = true;
-        if (!dayRes.success) {
-          return sendJson(res, 429, {
-            error: 'FREE_LIMIT_REACHED',
-            message: 'Daily AI limit reached. Add your own free API key in Settings for unlimited access.',
-            code: 'rate-limited',
-          });
-        }
-      } catch {
-        usedUpstashDaily = false;
-      }
-    }
-    if (!usedUpstashDaily) {
-      const limitStatus = checkMemoryRateLimit(address, false);
-      if (limitStatus === 'FREE_LIMIT_REACHED') {
+  let usedUpstashDaily = false;
+  if (!hasCustomKey && upstash?.dailyRatelimit) {
+    try {
+      const dayRes = await upstash.dailyRatelimit.limit(address);
+      usedUpstashDaily = true;
+      if (!dayRes.success) {
         return sendJson(res, 429, {
           error: 'FREE_LIMIT_REACHED',
           message: 'Daily AI limit reached. Add your own free API key in Settings for unlimited access.',
           code: 'rate-limited',
         });
       }
+    } catch {
+      usedUpstashDaily = false;
+    }
+  }
+
+  if (!usedUpstashMinute || (!hasCustomKey && !usedUpstashDaily)) {
+    const limitStatus = checkMemoryRateLimit(address, hasCustomKey);
+    if (limitStatus === 'RATE_LIMITED') {
+      return sendJson(res, 429, {
+        error: 'RATE_LIMITED',
+        message: 'Too many requests. Please slow down and try again shortly.',
+        code: 'rate-limited',
+      });
+    }
+    if (limitStatus === 'FREE_LIMIT_REACHED') {
+      return sendJson(res, 429, {
+        error: 'FREE_LIMIT_REACHED',
+        message: 'Daily AI limit reached. Add your own free API key in Settings for unlimited access.',
+        code: 'rate-limited',
+      });
     }
   }
 

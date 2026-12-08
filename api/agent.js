@@ -9,9 +9,12 @@ import { Redis } from '@upstash/redis';
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_PROMPT_CHARS = 2000;
 const AGENT_RATE_LIMIT_PER_MINUTE = 10;
+const AGENT_DAILY_LIMIT = 3;
 const AGENT_RATE_WINDOW_MS = 60_000;
+const AGENT_RATE_WINDOW_DAY_MS = 24 * 60 * 60 * 1000;
 const memoryRateLimits = new Map();
 let upstashAgentLimiter = null;
+let upstashAgentDailyLimiter = null;
 
 function getClientIp(req) {
   const realIp = req.headers?.['x-real-ip'];
@@ -40,41 +43,77 @@ function getUpstashAgentLimiter() {
         analytics: false,
         prefix: 'tb:agent:rl',
       });
+      upstashAgentDailyLimiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.fixedWindow(AGENT_DAILY_LIMIT, '24 h'),
+        analytics: false,
+        prefix: 'tb:agent:rl:day',
+      });
     } catch {
       upstashAgentLimiter = null;
+      upstashAgentDailyLimiter = null;
     }
   }
-  return upstashAgentLimiter;
+  return upstashAgentLimiter
+    ? { minuteLimiter: upstashAgentLimiter, dailyLimiter: upstashAgentDailyLimiter }
+    : null;
 }
 
 async function checkAgentRateLimit(ip) {
-  const limiter = getUpstashAgentLimiter();
-  if (limiter) {
+  const limiters = getUpstashAgentLimiter();
+  if (limiters) {
     try {
-      const res = await limiter.limit(ip);
-      return {
-        allowed: res.success,
-        retryAfterSeconds: Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
-      };
+      const minRes = await limiters.minuteLimiter.limit(ip);
+      if (!minRes.success) {
+        return {
+          allowed: false,
+          retryAfterSeconds: Math.max(1, Math.ceil((minRes.reset - Date.now()) / 1000)),
+        };
+      }
+      const dayRes = await limiters.dailyLimiter.limit(ip);
+      if (!dayRes.success) {
+        return {
+          allowed: false,
+          retryAfterSeconds: Math.max(1, Math.ceil((dayRes.reset - Date.now()) / 1000)),
+        };
+      }
+      return { allowed: true };
     } catch {
       // Fallback to in-memory limiter
     }
   }
   const now = Date.now();
   let rec = memoryRateLimits.get(ip);
-  if (!rec || rec.resetAt <= now) {
+  if (!rec) {
     if (memoryRateLimits.size > 5000) {
       for (const [k, v] of memoryRateLimits) {
-        if (v.resetAt <= now) memoryRateLimits.delete(k);
+        if (v.dayResetAt <= now) memoryRateLimits.delete(k);
       }
     }
-    rec = { count: 0, resetAt: now + AGENT_RATE_WINDOW_MS };
+    rec = {
+      count: 0,
+      resetAt: now + AGENT_RATE_WINDOW_MS,
+      dayCount: 0,
+      dayResetAt: now + AGENT_RATE_WINDOW_DAY_MS,
+    };
     memoryRateLimits.set(ip, rec);
+  }
+  if (rec.resetAt <= now) {
+    rec.count = 0;
+    rec.resetAt = now + AGENT_RATE_WINDOW_MS;
+  }
+  if (rec.dayResetAt <= now) {
+    rec.dayCount = 0;
+    rec.dayResetAt = now + AGENT_RATE_WINDOW_DAY_MS;
   }
   if (rec.count >= AGENT_RATE_LIMIT_PER_MINUTE) {
     return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)) };
   }
+  if (rec.dayCount >= AGENT_DAILY_LIMIT) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((rec.dayResetAt - now) / 1000)) };
+  }
   rec.count += 1;
+  rec.dayCount += 1;
   return { allowed: true };
 }
 
@@ -88,13 +127,10 @@ export const ALLOWED_CORS_ORIGINS = new Set([
   'https://localhost'
 ]);
 
-const PROJECT_PREVIEW_ORIGIN_RE = /^https?:\/\/(?:tb-eg|thinkingbridge|arabic-?english-?thinking-?bridge)(?:-[a-z0-9-]+)?\.vercel\.app$/i;
-
 export function isAllowedOrigin(origin) {
   if (!origin) return false;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (/^https?:\/\/localhost(:\d+)?$/.test(origin)) return true;
-  if (PROJECT_PREVIEW_ORIGIN_RE.test(origin)) return true;
   return false;
 }
 
@@ -309,7 +345,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(origin));
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Vary', 'Origin');
@@ -320,8 +356,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  if (req.method !== 'POST') {
     res.statusCode = 405;
+    res.setHeader('Allow', 'POST, OPTIONS');
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ error: 'Method not allowed' }));
     return;
@@ -351,7 +388,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const rawPrompt = body.prompt ?? (req.query && req.query.prompt) ?? 'Analyze Arabic to English nominal sentence structure and calculate interference';
+    const rawPrompt = body.prompt ?? 'Analyze Arabic to English nominal sentence structure and calculate interference';
     const prompt = typeof rawPrompt === 'string' ? rawPrompt.trim() : String(rawPrompt || '').trim();
     if (prompt.length > MAX_PROMPT_CHARS) {
       res.statusCode = 400;
@@ -371,11 +408,12 @@ export default async function handler(req, res) {
         const modelName = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
         const model = google(modelName);
 
-        // Execute ToolLoopAgent using Vercel AI SDK generateText with maxSteps
+        // Execute ToolLoopAgent using Vercel AI SDK generateText with bounded steps and output tokens
         const result = await generateText({
           model,
           tools: agentTools,
-          maxSteps: 5,
+          maxSteps: 3,
+          maxOutputTokens: 300,
           prompt: `You are the Thinking English Autonomous Cognitive Bridge Agent.
 The user prompt is: "${prompt}".
 You must autonomously use at least one tool (such as knowledge_retriever, linguistic_metric_calculator, or action_auditor) to analyze the structure, compute metrics, and audit the results. Do not merely return plain text without using tools.`,

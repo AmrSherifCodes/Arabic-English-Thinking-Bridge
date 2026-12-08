@@ -378,3 +378,27 @@ test('12. corporate-bridge prompt reflects targetLang', async () => {
     _cb.generateContentWithFallback = orig;
   }
 });
+
+test('13. Lookalike Vercel origin (https://tb-eg-evil.vercel.app) is rejected with 403 while Capacitor origins remain allowed', async () => {
+  const evilReq = createMockReq({
+    method: 'POST',
+    headers: { origin: 'https://tb-eg-evil.vercel.app', 'x-user-api-key': 'test-user-key' },
+    body: { operation: 'test-key' }
+  });
+  const evilRes = createMockRes();
+  await handler(evilReq, evilRes);
+  assert.equal(evilRes.statusCode, 403);
+
+  assert.equal(getCorsOrigin('https://localhost'), 'https://localhost');
+  assert.equal(getCorsOrigin('capacitor://localhost'), 'capacitor://localhost');
+});
+
+test('14. BYOK requests still enforce a 20 req/min per-IP cap in memory fallback', () => {
+  rateLimits.clear();
+  const byokIp = '198.51.100.77';
+  for (let i = 0; i < 20; i++) {
+    assert.equal(checkMemoryRateLimit(byokIp, true), 'OK');
+  }
+  assert.equal(checkMemoryRateLimit(byokIp, true), 'RATE_LIMITED');
+  rateLimits.clear();
+});
