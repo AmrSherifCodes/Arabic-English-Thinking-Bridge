@@ -17,6 +17,7 @@ import { useDailyProTimer } from '../../hooks/useDailyProTimer';
 import { DailyProExpiredCard, DailyProTimerPill } from '../../components/DailyProTimerPill';
 import { Capacitor } from '@capacitor/core';
 import { speakWithRate } from '../../utils/audio';
+import { stopUnifiedTts } from '../../utils/offlineTts';
 import { IS_PLAY_STORE_BUILD } from '../../utils/distribution';
 
 const LazyActivateCodeModal = React.lazy(() =>
@@ -203,13 +204,7 @@ export const PronunciationRecorder: React.FC<PronunciationRecorderProps> = ({
         // Ignore seek errors before metadata loads
       }
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore WebView speech synthesis errors
-      }
-    }
+    void stopUnifiedTts();
   }, []);
 
   const cleanupRecording = useCallback(() => {

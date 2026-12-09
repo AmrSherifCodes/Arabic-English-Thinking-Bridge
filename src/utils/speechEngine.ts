@@ -16,6 +16,8 @@
  *         - Lets an opt-in offline WASM neural TTS pack plug in without touching UI
  */
 
+import { isNativeTtsPlatform, speakUnified, stopUnifiedTts } from './offlineTts';
+
 export type ArabicVoiceId = 'female' | 'male';
 
 export const ARABIC_VOICE_STORAGE_KEY = 'tb.arabicVoice.v1';
@@ -422,6 +424,25 @@ async function playTier2WebSpeech(
   locale: string,
   env: SpeechEngineEnv
 ): Promise<boolean> {
+  // Android/iOS shell: route Tier 2 through the native device TTS engine
+  // (WebView drops speechSynthesis silently). Tests inject getSpeechSynthesis.
+  if (!env.getSpeechSynthesis && isNativeTtsPlatform()) {
+    let failed = false;
+    const ok = await speakUnified({
+      text: req.text,
+      lang: locale,
+      rate: req.rate,
+      pitch: req.pitch,
+      onStart: req.onStart,
+      onError: () => {
+        failed = true;
+        req.onError?.('تعذر تشغيل الصوت على هذا الجهاز');
+      },
+    });
+    if (ok && !failed) req.onEnd?.();
+    return ok;
+  }
+
   const synth =
     env.getSpeechSynthesis?.() ??
     (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
@@ -504,6 +525,9 @@ export function stopSpeech(): void {
       activeHtmlAudio.currentTime = 0;
     } catch {}
     activeHtmlAudio = null;
+  }
+  if (isNativeTtsPlatform()) {
+    void stopUnifiedTts();
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {

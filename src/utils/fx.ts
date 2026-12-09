@@ -170,6 +170,12 @@ export function beep(ok: boolean, soundOn: boolean) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AC) {
         const a = new AC();
+        // Android WebView can create contexts in 'suspended' state.
+        if (a.state === 'suspended') a.resume().catch(() => {});
+        // Release the hardware context after the beep so repeated taps never exhaust the pool.
+        window.setTimeout(() => {
+          a.close().catch(() => {});
+        }, 600);
         (ok ? [523, 659, 784] : [200, 150]).forEach((f, i) => {
           const o = a.createOscillator(),
             g = a.createGain(),

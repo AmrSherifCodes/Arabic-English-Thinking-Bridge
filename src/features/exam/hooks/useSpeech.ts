@@ -5,18 +5,32 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { TargetLang } from '../types';
+import { isNativeTtsPlatform, speakUnified, stopUnifiedTts } from '../../../utils/offlineTts';
+
+const EXAM_LOCALES: Partial<Record<TargetLang, string>> = { en: 'en-US', de: 'de-DE', he: 'he-IL' };
 
 export function useSpeech() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSupported, setIsSupported] = useState(true);
 
   useEffect(() => {
+    if (isNativeTtsPlatform()) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setIsSupported(false);
     }
   }, []);
 
   const speak = useCallback((text: string, lang: TargetLang) => {
+    if (isNativeTtsPlatform()) {
+      void speakUnified({
+        text,
+        lang: EXAM_LOCALES[lang],
+        rate: 0.9,
+        onStart: () => setIsPlaying(true),
+        onEnd: () => setIsPlaying(false),
+      });
+      return;
+    }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setIsSupported(false);
       return;
@@ -44,6 +58,11 @@ export function useSpeech() {
   }, []);
 
   const cancel = useCallback(() => {
+    if (isNativeTtsPlatform()) {
+      void stopUnifiedTts();
+      setIsPlaying(false);
+      return;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       setIsPlaying(false);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseVoiceProvider, VoiPi, type AudioData, type SpeakOptions } from 'voipi';
 import { API_BASE_URL } from '../utils/api';
 import { cloudTtsUnavailable, setCloudTtsUnavailable } from '../utils/audio';
+import { isNativeTtsPlatform, speakUnified, stopUnifiedTts } from '../utils/offlineTts';
 
 interface RecAlt { transcript: string; confidence: number }
 interface RecResult { readonly length: number; readonly isFinal: boolean; [i: number]: RecAlt }
@@ -163,7 +164,7 @@ export function useSpeech({ defaultLang = 'en-US', continuous = false }: UseSpee
   const finalRef = useRef(''); const interimRef = useRef(''); const speakTokenRef = useRef(0);
   const speechAbortRef = useRef<AbortController | null>(null);
   const utterancesRef = useRef(new Set<SpeechSynthesisUtterance>());
-  const isSttSupported = !!getRecognitionCtor(); const isTtsSupported = hasTts();
+  const isSttSupported = !!getRecognitionCtor(); const isTtsSupported = isNativeTtsPlatform() || hasTts();
 
   useEffect(() => {
     if (!hasTts()) return; const synth = window.speechSynthesis;
@@ -175,7 +176,8 @@ export function useSpeech({ defaultLang = 'en-US', continuous = false }: UseSpee
     speakTokenRef.current++;
     speechAbortRef.current?.abort();
     speechAbortRef.current = null;
-    if (hasTts()) window.speechSynthesis.cancel();
+    if (isNativeTtsPlatform()) void stopUnifiedTts();
+    else if (hasTts()) window.speechSynthesis.cancel();
     utterancesRef.current.clear();
     setIsSpeaking(false);
   }, []);
@@ -274,6 +276,21 @@ export function useSpeech({ defaultLang = 'en-US', continuous = false }: UseSpee
     speechAbortRef.current = controller;
     const { targetLang, neuralVoice } = resolveTargetLangAndNeuralVoice(clean, lang);
     setIsSpeaking(true);
+
+    // Android/iOS shell: always use the on-device TextToSpeech engine.
+    if (isNativeTtsPlatform()) {
+      await speakUnified({
+        text: clean,
+        lang: targetLang,
+        rate: opts.rate ?? 0.95,
+        pitch: opts.pitch,
+        onError: () => {
+          if (token === speakTokenRef.current) setError({ code: 'tts-failed', message: 'Audio failed.' });
+        },
+      });
+      if (token === speakTokenRef.current) setIsSpeaking(false);
+      return;
+    }
 
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
     if (cloudTtsUnavailable || isOffline) {

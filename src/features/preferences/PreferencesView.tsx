@@ -26,6 +26,8 @@ import {
   type ArabicVoiceId,
 } from '../../utils/speechEngine';
 import { unlockAudio } from '../../utils/audio';
+import { soundFX } from '../../utils/soundFX';
+import { speakUnified, TTS_RATE_NORMAL } from '../../utils/offlineTts';
 import { useGuidePreferences, type LearnerTrack as GuideLearnerTrack } from '../../utils/guideMode';
 import type { HighSchoolTrack } from './usePreferences';
 import type { ProgressionState } from '../../progression/types';
@@ -129,6 +131,24 @@ export function PreferencesView({
           ? '🎙️ Switched Arabic voice to Shakir (Egyptian)'
           : '🎙️ Switched Arabic voice to Salma (Egyptian — Default)'
     );
+  };
+
+  const [isTestingSound, setIsTestingSound] = useState(false);
+  const handleSoundTest = async () => {
+    if (isTestingSound) return;
+    haptics.tap();
+    unlockAudio();
+    setIsTestingSound(true);
+    try {
+      soundFX.playCorrect();
+      await new Promise((r) => setTimeout(r, 450));
+      const arOk = await speakUnified({ text: 'أهلاً بك في جسر التفكير', lang: 'ar-EG', rate: TTS_RATE_NORMAL, isArabic });
+      if (arOk) {
+        await speakUnified({ text: 'Welcome to Thinking Bridge', lang: 'en-US', rate: TTS_RATE_NORMAL, isArabic });
+      }
+    } finally {
+      setIsTestingSound(false);
+    }
   };
 
   const handlePreviewArabicVoice = () => {
@@ -683,6 +703,18 @@ export function PreferencesView({
               {isArabic ? CATEGORY_LABELS_AR[cat] : CATEGORY_LABELS[cat]}
             </h2>
             <div className="pref-section__fields">
+              {cat === 'audio' && (
+                <button
+                  type="button"
+                  data-testid="sound-test-button"
+                  onClick={() => void handleSoundTest()}
+                  aria-busy={isTestingSound}
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-surface-2 border border-border hover:border-success text-text font-black text-sm flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer break-words"
+                >
+                  <Volume2 size={16} className={isTestingSound ? 'text-success animate-pulse' : 'text-primary'} />
+                  <span>{isArabic ? 'اختبار الصوت 🔊' : 'Test sound 🔊'}</span>
+                </button>
+              )}
               {cat === 'audio' && (
                 <div
                   data-testid="arabic-voice-selector"

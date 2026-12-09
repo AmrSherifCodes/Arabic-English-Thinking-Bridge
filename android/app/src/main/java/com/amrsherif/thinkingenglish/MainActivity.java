@@ -1,6 +1,7 @@
 package com.amrsherif.thinkingenglish;
 
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebSettings;
@@ -19,6 +20,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(QuranAudioPlugin.class);
         UpdaterPluginRegistrar.register(this);
         super.onCreate(savedInstanceState);
+
+        // Hardware volume keys control app speech (TTS) & sound effects, not the ringer.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 

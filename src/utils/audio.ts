@@ -2,7 +2,7 @@
  * Audio, Natural Voice Selection, and Speech Recognition Utilities
  */
 import { createVoiPiVoice, resolveTargetLangAndNeuralVoice } from '../hooks/useSpeech';
-import { normalizeTtsLang, speakUnified } from './offlineTts';
+import { isNativeTtsPlatform, normalizeTtsLang, speakUnified } from './offlineTts';
 
 let activeSpeakAbortController: AbortController | null = null;
 export let cloudTtsUnavailable = false;
@@ -251,6 +251,11 @@ export function speakWithNativeSpeechSynthesis(
   preferredLocale?: string,
   forceLocalOnly: boolean = false
 ): boolean {
+  // Android/iOS shell: WebView drops speechSynthesis silently -> device TTS engine.
+  if (isNativeTtsPlatform()) {
+    void speakUnified({ text, lang: preferredLocale, rate: requestedRate, preferredVoiceName, onBoundary, onEnd });
+    return true;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
   }

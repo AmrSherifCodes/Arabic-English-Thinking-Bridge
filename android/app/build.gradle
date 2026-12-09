@@ -29,7 +29,7 @@ android {
         applicationId "com.amrsherif.thinkingbridge"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17500
+        versionCode 17501
         versionName "17.5.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {

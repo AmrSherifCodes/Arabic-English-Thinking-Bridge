@@ -18,6 +18,7 @@ import { isOnline } from '../../utils/connectivity';
 import { useNativeSpeech } from './useNativeSpeech';
 import { usePreferences } from '../preferences/usePreferences';
 import { unlockAudio, speakWithNativeSpeechSynthesis } from '../../utils/audio';
+import { stopUnifiedTts } from '../../utils/offlineTts';
 import { saveFeedback } from '../../services/feedback';
 import { fetchAIContext, getAICompanionPrompt } from '../../services/aiContextFetcher';
 import { SourceLanguage, TargetLanguage } from '../../types';
@@ -447,9 +448,7 @@ export function useVoiceOrchestrator(
           });
         },
         pause: () => {
-          try {
-            window.speechSynthesis.cancel();
-          } catch {}
+          void stopUnifiedTts();
           isEnded = true;
           if (fallbackTimer) clearTimeout(fallbackTimer);
         },

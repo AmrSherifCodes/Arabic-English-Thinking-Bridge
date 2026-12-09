@@ -180,7 +180,11 @@ export function showMissingVoiceToast(
   const now = Date.now();
   if (now - lastToastAt < 2000) return;
   lastToastAt = now;
+  renderTtsToast(buildMissingVoiceMessage(lang, reason, isArabic), isArabic === false ? 'ltr' : 'rtl', 5000);
+}
 
+function renderTtsToast(message: string, dir: 'rtl' | 'ltr', durationMs: number): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
   const existing = document.getElementById('tb-offline-voice-toast');
   if (existing) existing.remove();
 
@@ -188,15 +192,15 @@ export function showMissingVoiceToast(
   toast.id = 'tb-offline-voice-toast';
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
-  toast.setAttribute('dir', isArabic === false ? 'ltr' : 'rtl');
+  toast.setAttribute('dir', dir);
   toast.className =
-    'fixed bottom-24 inset-x-4 mx-auto w-fit z-[120] max-w-[calc(100vw-2rem)] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0F172A]/95 text-slate-200 border border-slate-400/35 shadow-xl text-xs font-semibold text-center leading-relaxed backdrop-blur-md whitespace-pre-line';
-  toast.textContent = buildMissingVoiceMessage(lang, reason, isArabic);
+    'fixed bottom-24 inset-x-4 mx-auto w-fit z-[120] max-w-[calc(100vw-2rem)] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0F172A]/95 text-slate-200 border border-slate-400/35 shadow-xl text-xs font-semibold text-center leading-relaxed backdrop-blur-md whitespace-pre-line break-words';
+  toast.textContent = message;
 
   document.body.appendChild(toast);
   window.setTimeout(() => {
     if (toast.parentNode) toast.parentNode.removeChild(toast);
-  }, 5000);
+  }, durationMs);
 }
 
 /**
@@ -455,43 +459,115 @@ export async function speakWithWebSpeech(options: UnifiedSpeakOptions): Promise<
   }
 }
 
-async function resolveNativeSupportedLang(requestedLang: string): Promise<string | null> {
-  const baseLang = requestedLang.split('-')[0].toLowerCase();
+/** Normal and slow learner speeds shared by every speech surface. */
+export const TTS_RATE_NORMAL = 1.0;
+export const TTS_RATE_SLOW = 0.75;
 
+/**
+ * Ordered native locale fallbacks. The first entry the device engine reports
+ * as installed wins; e.g. Egyptian Arabic -> Saudi Arabic -> any Arabic.
+ */
+const NATIVE_LANG_FALLBACKS: Record<string, string[]> = {
+  ar: ['ar-EG', 'ar-SA', 'ar'],
+  en: ['en-US', 'en-GB', 'en'],
+  de: ['de-DE', 'de'],
+  tr: ['tr-TR', 'tr'],
+};
+
+let nativeLangsPromise: Promise<string[]> | null = null;
+let nativeSetupHintShown = false;
+
+/** True only inside the Capacitor Android/iOS shell (never in the web PWA). */
+export function isNativeTtsPlatform(): boolean {
   try {
-    const exact = await TextToSpeech.isLanguageSupported({ lang: requestedLang });
-    if (exact?.supported) return requestedLang;
+    return Capacitor.isNativePlatform();
   } catch {
-    /* fall through to base check */
+    return false;
+  }
+}
+
+const normLocale = (l: string) => (l || '').trim().replace(/_/g, '-').toLowerCase();
+
+/**
+ * Reads the device TTS engine language list once and caches it for the session.
+ * An empty/failed read is not cached so a later call can retry (engine may still be binding).
+ */
+export function getNativeSupportedLanguages(): Promise<string[]> {
+  if (!isNativeTtsPlatform()) return Promise.resolve([]);
+  if (nativeLangsPromise) return nativeLangsPromise;
+  const pending: Promise<string[]> = TextToSpeech.getSupportedLanguages()
+    .then((res) => {
+      const list = Array.isArray(res?.languages) ? res.languages.filter(Boolean) : [];
+      if (list.length === 0) nativeLangsPromise = null;
+      return list;
+    })
+    .catch(() => {
+      nativeLangsPromise = null;
+      return [] as string[];
+    });
+  nativeLangsPromise = pending;
+  return pending;
+}
+
+function nativeCandidates(requestedLang: string): string[] {
+  const base = normLocale(requestedLang).split('-')[0];
+  const chain = [requestedLang, ...(NATIVE_LANG_FALLBACKS[base] || []), base];
+  const seen = new Set<string>();
+  return chain.filter((l) => {
+    const k = normLocale(l);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+export async function resolveNativeSupportedLang(requestedLang: string): Promise<string | null> {
+  const candidates = nativeCandidates(requestedLang);
+  const base = normLocale(requestedLang).split('-')[0];
+  const languages = await getNativeSupportedLanguages();
+
+  if (languages.length > 0) {
+    for (const cand of candidates) {
+      const hit = languages.find((l) => normLocale(l) === normLocale(cand));
+      if (hit) return cand;
+    }
+    const prefixHit = languages.find((l) => normLocale(l).split('-')[0] === base);
+    return prefixHit ? prefixHit.replace(/_/g, '-') : null;
   }
 
-  if (baseLang && baseLang !== requestedLang.toLowerCase()) {
+  // Some OEM engines return an empty list: probe candidates one by one.
+  for (const cand of candidates) {
     try {
-      const baseCheck = await TextToSpeech.isLanguageSupported({ lang: baseLang });
-      if (baseCheck?.supported) return baseLang;
+      const res = await TextToSpeech.isLanguageSupported({ lang: cand });
+      if (res?.supported) return cand;
     } catch {
-      /* fall through to list check */
+      /* try next */
     }
   }
+  // Unknown engine state: attempt the requested locale optimistically;
+  // speak() errors are caught and surfaced gently by the caller.
+  return requestedLang;
+}
 
-  try {
-    const { languages } = await TextToSpeech.getSupportedLanguages();
-    if (Array.isArray(languages) && languages.length > 0) {
-      const exactMatch = languages.find(
-        (l) => l.toLowerCase().replace('_', '-') === requestedLang.toLowerCase()
-      );
-      if (exactMatch) return exactMatch;
+/**
+ * One-time (per app launch) Arabic hint explaining how to enable the
+ * on-device Google speech engine when native TTS is missing or broken.
+ */
+export function showNativeTtsSetupHint(lang: string, isArabic?: boolean): void {
+  if (nativeSetupHintShown) return;
+  nativeSetupHintShown = true;
+  const base = normLocale(lang).split('-')[0];
+  const langAr = LANGUAGE_NAME_AR[base] || lang;
+  const langEn = LANGUAGE_NAME_EN[base] || lang;
+  const ar = `🔊 علشان تسمع النطق: افتح إعدادات الموبايل ← اللغة والإدخال ← تحويل النص إلى كلام، واختار «خدمات Google للكلام» ونزّل الصوت ${langAr}.`;
+  const en = `🔊 To hear speech: open phone Settings → Language & input → Text-to-speech, choose “Speech Services by Google” and download the ${langEn} voice.`;
+  renderTtsToast(isArabic === false ? en : isArabic === true ? ar : `${ar}\n${en}`, isArabic === false ? 'ltr' : 'rtl', 8000);
+}
 
-      const prefixMatch = languages.find((l) =>
-        l.toLowerCase().replace('_', '-').startsWith(baseLang)
-      );
-      if (prefixMatch) return prefixMatch;
-    }
-  } catch {
-    /* ignore */
-  }
-
-  return null;
+/** Test helper: reset native caches and the one-time hint flag. */
+export function resetNativeTtsState(): void {
+  nativeLangsPromise = null;
+  nativeSetupHintShown = false;
 }
 
 export async function stopUnifiedTts(): Promise<void> {
@@ -502,12 +578,9 @@ export async function stopUnifiedTts(): Promise<void> {
   }
   activeUtterances.clear();
 
-  if (Capacitor.isNativePlatform()) {
-    try {
-      await TextToSpeech.stop();
-    } catch {
-      /* ignore */
-    }
+  if (isNativeTtsPlatform()) {
+    await TextToSpeech.stop().catch(() => {});
+    return;
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
@@ -531,19 +604,25 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
   const resolvedLang = normalizeTtsLang(options.lang, clean);
   const clampedRate = Math.max(0.5, Math.min(1.5, options.rate ?? 1.0));
 
-  if (Capacitor.isNativePlatform()) {
+  if (isNativeTtsPlatform()) {
+    // Android WebView silently drops window.speechSynthesis, so native builds
+    // ALWAYS use the device TextToSpeech engine and never fall back to Web Speech.
+    const seqId = ++speakSequenceId;
+    if (pendingSpeakTimer !== null) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
+    }
     try {
+      // Flush any in-flight utterance so rapid taps never jam the engine.
       await TextToSpeech.stop().catch(() => {});
 
       const supportedLang = await resolveNativeSupportedLang(resolvedLang);
+      if (seqId !== speakSequenceId) {
+        options.onEnd?.();
+        return false;
+      }
       if (!supportedLang) {
-        // Attempt direct speak with resolvedLang if engine reports empty list on some OEMs,
-        // otherwise fall back or show friendly toast.
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          const webOk = await speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
-          if (webOk) return true;
-        }
-        showMissingVoiceToast(resolvedLang, 'no-voice', options.isArabic);
+        showNativeTtsSetupHint(resolvedLang, options.isArabic);
         options.onError?.('no-voice');
         options.onEnd?.();
         return false;
@@ -561,12 +640,13 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
       options.onEnd?.();
       return true;
     } catch (err) {
-      console.warn('[offlineTts] Native TTS error:', err);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        const webOk = await speakWithWebSpeech({ ...options, lang: resolvedLang, rate: clampedRate });
-        if (webOk) return true;
+      // A newer tap interrupted this utterance: not an error.
+      if (seqId !== speakSequenceId) {
+        options.onEnd?.();
+        return false;
       }
-      showMissingVoiceToast(resolvedLang, 'failed', options.isArabic);
+      console.warn('[offlineTts] Native TTS error:', err);
+      showNativeTtsSetupHint(resolvedLang, options.isArabic);
       options.onError?.('failed');
       options.onEnd?.();
       return false;
@@ -596,7 +676,10 @@ export function speakText(
   });
 }
 
-// Pre-warm voices on browser load
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+// Pre-warm: cache the native engine language list once at startup (Android/iOS),
+// or load Web Speech voices in browsers.
+if (isNativeTtsPlatform()) {
+  void getNativeSupportedLanguages();
+} else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   void loadWebVoices();
 }
