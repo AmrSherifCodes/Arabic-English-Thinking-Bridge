@@ -3,29 +3,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* V14 Unified Design Tokens — Midnight Navy (Default Dark) */
-  --bg: #0B1120;
-  --surface: #131C31;
-  --surface-2: #1B2742;
-  --border: rgba(148, 163, 184, 0.18);
-  --text: #F8FAFC;
-  --ink: #F8FAFC;
-  --muted: #CBD5E1;
-  --ink-muted: #CBD5E1;
+  /* V18 Calm Tactile Design Tokens — Deep Ink Dark (Default) */
+  --bg: #0E1318;
+  --surface: #161D24;
+  --surface-2: #1E2730;
+  --border: rgba(255, 255, 255, 0.07);
+  --text: #F4F4F5;
+  --ink: #F4F4F5;
+  --muted: #A1A9B3;
+  --ink-muted: #A1A9B3;
 
-  /* Original Semantic Accents */
+  /* Calm, High-Contrast Semantic Accents */
   --accent: #10B981;
   --accent-lip: #059669;
   --accent-ink: #04130D;
-  --accent-soft: rgba(16, 185, 129, 0.16);
-  --accent-teal: #22D3EE;
-  --fever: #22D3EE;
-  --fever-soft: rgba(34, 211, 238, 0.16);
+  --accent-soft: rgba(16, 185, 129, 0.13);
+  --accent-teal: #38BDF8;
+  --fever: #38BDF8;
+  --fever-soft: rgba(56, 189, 248, 0.13);
   --gold: #F59E0B;
   --gold-glow: #FBBF24;
-  --gold-ink: #0B1120;
-  --gold-soft: rgba(245, 158, 11, 0.16);
+  --gold-ink: #0E1318;
+  --gold-soft: rgba(245, 158, 11, 0.14);
   --secondary-amber: #F59E0B;
+
+  /* Soft Diffused Multi-Layer Elevation */
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26), 0 8px 22px -8px rgba(0, 0, 0, 0.42);
+  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.30), 0 16px 36px -12px rgba(0, 0, 0, 0.50);
 
   --font: 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', 'Tahoma', 'Arial', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --radius-sm: 12px;
@@ -33,6 +37,7 @@
   --radius-lg: 28px;
   --max-width: 1200px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -49,27 +54,29 @@
   --color-danger: #EF4444;
 }
 
-/* Crisp Warm Daylight (App-Wide Light Mode) */
+/* Warm Alabaster Daylight (App-Wide Light Mode) */
 html[data-theme="warm-daylight"] {
-  --bg: #FAF7F2;
+  --bg: #FAF8F4;
   --surface: #FFFFFF;
-  --surface-2: #F2ECE1;
-  --border: rgba(22, 27, 38, 0.12);
-  --text: #161B26;
-  --ink: #161B26;
-  --muted: #475569;
-  --ink-muted: #475569;
+  --surface-2: #F4EFE6;
+  --border: rgba(28, 25, 23, 0.07);
+  --text: #1C1917;
+  --ink: #1C1917;
+  --muted: #57534E;
+  --ink-muted: #57534E;
   --accent: #047857;
   --accent-lip: #065F46;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(4, 120, 87, 0.12);
+  --accent-soft: rgba(4, 120, 87, 0.10);
   --accent-teal: #0E7490;
   --fever: #0E7490;
-  --fever-soft: rgba(14, 116, 144, 0.12);
+  --fever-soft: rgba(14, 116, 144, 0.10);
   --gold: #B45309;
   --gold-glow: #D97706;
   --gold-ink: #FFFFFF;
-  --gold-soft: rgba(180, 83, 9, 0.12);
+  --gold-soft: rgba(180, 83, 9, 0.10);
+  --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 20px -6px rgba(28, 25, 23, 0.08);
+  --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.05), 0 14px 32px -10px rgba(28, 25, 23, 0.10);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);

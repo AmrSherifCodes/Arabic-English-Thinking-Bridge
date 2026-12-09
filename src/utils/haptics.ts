@@ -1,9 +1,13 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+
 /**
- * Lightweight, zero-dependency Android Haptics Engine.
- * Safely wraps `navigator.vibrate?.()` with user-controlled persistence (default ON).
+ * Lightweight Android/iOS Capacitor + Web Haptics Engine.
+ * Uses native `@capacitor/haptics` on Capacitor platforms and safely falls back
+ * to `navigator.vibrate?.()` on web browsers, with user-controlled persistence (default ON).
  */
 
 export const HAPTICS_STORAGE_KEY = 'tb.haptics.enabled';
@@ -48,37 +52,62 @@ export function setHapticsEnabled(enabled: boolean): void {
   }
 }
 
-function firePattern(pattern: number | number[]): boolean {
+function fireNativeHaptic(kind: 'tap' | 'success' | 'gentleNudge' | 'celebrate'): boolean {
+  try {
+    if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
+      if (kind === 'tap') {
+        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+      } else if (kind === 'gentleNudge') {
+        void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+      } else if (kind === 'success') {
+        void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+      } else {
+        void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+        void Haptics.impact({ style: ImpactStyle.Heavy }).catch(() => {});
+      }
+      return true;
+    }
+  } catch {
+    // Fall back to web vibrate below
+  }
+  return false;
+}
+
+function firePattern(
+  pattern: number | number[],
+  kind: 'tap' | 'success' | 'gentleNudge' | 'celebrate'
+): boolean {
   if (!isHapticsEnabled()) return false;
+  const nativeFired = fireNativeHaptic(kind);
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      return navigator.vibrate(pattern);
+      return navigator.vibrate(pattern) || nativeFired;
     }
   } catch {
     // Ignore unsupported or blocked vibration calls
   }
-  return false;
+  return nativeFired;
 }
 
 export const haptics = {
   /** Crisp 10ms tap for letter tiles, word pills, card flips, nav tabs, and page turns. */
   tap(): boolean {
-    return firePattern(HAPTIC_PATTERNS.tap);
+    return firePattern(HAPTIC_PATTERNS.tap, 'tap');
   },
 
   /** Encouraging double-pulse for correct answers, forged name, and saved stars. */
   success(): boolean {
-    return firePattern(HAPTIC_PATTERNS.success);
+    return firePattern(HAPTIC_PATTERNS.success, 'success');
   },
 
   /** Soft rhythmic nudge for cognitive coach hints and retry moments. */
   gentleNudge(): boolean {
-    return firePattern(HAPTIC_PATTERNS.gentleNudge);
+    return firePattern(HAPTIC_PATTERNS.gentleNudge, 'gentleNudge');
   },
 
-  /** Celebratory cascade for level-up and milestone chest unlocks. */
+  /** Celebratory cascade for streak ignition, level-up, and milestone unlocks. */
   celebrate(): boolean {
-    return firePattern(HAPTIC_PATTERNS.celebrate);
+    return firePattern(HAPTIC_PATTERNS.celebrate, 'celebrate');
   },
 
   isEnabled: isHapticsEnabled,

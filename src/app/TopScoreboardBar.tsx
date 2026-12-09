@@ -8,6 +8,8 @@ import { getActiveLevelLabel, type ProgressionState } from '../progression/types
 import { useEconomy } from '../features/gamification/economy';
 import { useThemeStore } from '../features/gamification/themeStore';
 import { WORKSPACE_META, type WorkspaceId } from './workspaceStore';
+import { LivingFlame } from '../components/StreakExperience';
+import { haptics } from '../utils/haptics';
 
 export interface GuideBadgeInfo {
   icon: string;
@@ -45,6 +47,7 @@ export function TopScoreboardBar({
   activeWorkspace = 'english',
   onOpenLevelSwitcher,
   onOpenLanguageSelector,
+  onOpenScoreboard,
   onOpenModePopover,
   onOpenHomeDoor,
   onOpenWorkspaceSwitcher,
@@ -79,9 +82,12 @@ export function TopScoreboardBar({
             <button
               type="button"
               data-testid="workspace-switcher-pill"
-              onClick={handleSwitchMode}
+              onClick={() => {
+                haptics.tap();
+                handleSwitchMode();
+              }}
               aria-label={isArabic ? 'تغيير وضع التعلّم' : 'Switch Mode'}
-              className="min-h-[48px] min-w-[44px] h-12 px-2.5 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="min-h-[48px] min-w-[48px] h-12 px-2.5 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -129,9 +135,12 @@ export function TopScoreboardBar({
           <button
             type="button"
             data-testid="hud-level-pill"
-            onClick={onOpenLevelSwitcher}
+            onClick={() => {
+              haptics.tap();
+              onOpenLevelSwitcher();
+            }}
             aria-label={isArabic ? 'المستوى الحالي' : 'Current Level'}
-            className="min-h-[48px] h-12 px-1 inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+            className="min-h-[48px] min-w-[48px] h-12 px-1 inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
           >
             <span
               className="px-2 py-1 rounded-lg border text-[11px] font-black leading-none whitespace-nowrap"
@@ -146,15 +155,37 @@ export function TopScoreboardBar({
           </button>
         </div>
 
-        {/* End: Coins (wider screens) + Theme Toggle + Settings */}
+        {/* End: Living Streak + Coins (wider screens) + Theme Toggle + Settings */}
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            data-testid="hud-streak-pill"
+            onClick={() => {
+              haptics.tap();
+              onOpenScoreboard();
+            }}
+            aria-label={isArabic ? `السلسلة اليومية: ${progression.streak || 0}` : `Daily streak: ${progression.streak || 0}`}
+            className="hidden min-[400px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <LivingFlame active={(progression.streak || 0) > 0} size={18} />
+            <span className="tabular-nums">{progression.streak || 0}</span>
+          </button>
+
           {onOpenShop && (
             <button
               type="button"
               data-testid="hud-coins-pill"
-              onClick={onOpenShop}
+              onClick={() => {
+                haptics.tap();
+                onOpenShop();
+              }}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="hidden min-[420px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="hidden min-[480px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -169,10 +200,13 @@ export function TopScoreboardBar({
           <button
             type="button"
             data-testid="hud-theme-toggle"
-            onClick={toggleLightDark}
+            onClick={() => {
+              haptics.tap();
+              toggleLightDark();
+            }}
             aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
             title={isArabic ? (isDark ? 'نهاري دافئ' : 'ليلي فاخر') : (isDark ? 'Warm Daylight' : 'Luxury Night')}
-            className="min-h-[48px] min-w-[44px] h-12 w-11 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -185,10 +219,13 @@ export function TopScoreboardBar({
           <button
             type="button"
             data-testid="hud-settings-btn"
-            onClick={onOpenSettings ?? onOpenModePopover}
+            onClick={() => {
+              haptics.tap();
+              (onOpenSettings ?? onOpenModePopover)();
+            }}
             aria-label={isArabic ? 'الإعدادات' : 'Settings'}
             title={isArabic ? 'الإعدادات' : 'Settings'}
-            className="min-h-[48px] min-w-[44px] h-12 w-11 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',

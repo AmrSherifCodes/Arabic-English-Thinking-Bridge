@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { Map, User, BookmarkCheck, Flame, Trophy } from 'lucide-react';
+import { Map, User, BookmarkCheck, Trophy } from 'lucide-react';
 import { AmrGuide } from '../components/AmrGuide';
+import { LivingFlame, WeeklyStreakStrip } from '../components/StreakExperience';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import { useEconomy } from '../features/gamification/economy';
 import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
@@ -52,9 +53,10 @@ export function DesktopSidebar({
         </div>
       </div>
 
+      <WeeklyStreakStrip streak={progression.streak || 0} isArabic={isArabic} compact />
+
       <div
-        className="p-4 rounded-3xl border space-y-3 text-start"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        className="tb-card-calm p-4 rounded-3xl space-y-3 text-start"
       >
         <div className="flex items-center justify-between">
           <span className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
@@ -67,17 +69,17 @@ export function DesktopSidebar({
         <div className="grid grid-cols-2 gap-2.5">
           <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-              <Flame size={14} style={{ color: 'var(--gold)' }} />
+              <LivingFlame active={(progression.streak || 0) > 0} size={16} />
               <span>{isArabic ? 'السلسلة' : 'Streak'}</span>
             </div>
-            <div className="text-xl font-black mt-1" style={{ color: 'var(--ink)' }}>{progression.streak || 0}</div>
+            <div className="text-xl font-black mt-1 tabular-nums" style={{ color: 'var(--ink)' }}>{progression.streak || 0}</div>
           </div>
           <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
               <Trophy size={14} style={{ color: 'var(--fever)' }} />
               <span>{isArabic ? 'النقاط' : 'XP'}</span>
             </div>
-            <div className="text-xl font-black mt-1" style={{ color: 'var(--fever)' }}>{progression.xp || 0}</div>
+            <div className="text-xl font-black mt-1 tabular-nums" style={{ color: 'var(--fever)' }}>{progression.xp || 0}</div>
           </div>
         </div>
         <div className="text-[11px] font-bold flex items-center justify-between" style={{ color: 'var(--ink-muted)' }}>

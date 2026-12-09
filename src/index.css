@@ -235,10 +235,14 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.14;
+  opacity: 0.045;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.22), transparent 65%),
-    radial-gradient(ellipse 60% 45% at 85% 90%, rgba(34, 211, 238, 0.12), transparent 65%);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.16), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 85% 95%, rgba(245, 158, 11, 0.10), transparent 70%);
+}
+
+html.light body::before {
+  opacity: 0.025;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -259,32 +263,63 @@ body::before {
 
 /* Chunky 3D Pushable Thumb-Zone Button Physics (compositor-only, zero layout shift) */
 .tb-btn-3d {
-  border-bottom-width: 4px;
-  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.24);
-  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+  border-bottom-width: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 0 rgba(0, 0, 0, 0.18), 0 6px 16px -6px rgba(0, 0, 0, 0.18);
+  transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring);
   will-change: transform;
 }
 
 .tb-btn-3d:active:not(:disabled) {
-  transform: translate3d(0, 2px, 0) scale(0.97);
+  transform: translate3d(0, 2px, 0) scale(0.98);
 }
 
-/* Tactile 3D Button Physics (compositor-only, zero layout shift) */
+/* Primary Tactile CTA: 3D bottom lip + top inner highlight + spring press */
+.tb-btn-primary,
 .tb-tactile-btn {
-  border-bottom-width: 4px;
+  border-bottom-width: 3px;
   border-bottom-style: solid;
-  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.24);
-  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 0 rgba(0, 0, 0, 0.16), 0 6px 16px -6px rgba(0, 0, 0, 0.18);
+  transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring);
   will-change: transform;
 }
 
+.tb-btn-primary:active:not(:disabled),
 .tb-tactile-btn:active:not(:disabled) {
-  transform: translate3d(0, 2px, 0) scale(0.97);
+  transform: translate3d(0, 2px, 0) scale(0.98);
 }
 
+.tb-btn-primary:disabled,
 .tb-tactile-btn:disabled {
   transform: none;
   box-shadow: none;
+}
+
+/* Secondary Buttons & Interactive Cards: gentle spring press, 140ms micro-transitions */
+.tb-btn-secondary,
+.tb-card-interactive {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring), border-color 140ms var(--ease-spring);
+  will-change: transform;
+}
+
+.tb-btn-secondary:active:not(:disabled),
+.tb-card-interactive:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tb-btn-secondary:hover:not(:disabled),
+  .tb-card-interactive:hover:not(:disabled) {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.tb-card-calm {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
 }
 
 /* Instant Floating +XP Micro-Pill Animation */
@@ -368,6 +403,9 @@ body::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tb-btn-primary,
+  .tb-btn-secondary,
+  .tb-card-interactive,
   .tb-tactile-btn,
   .tb-btn-3d,
   .tb-pressable,
@@ -375,6 +413,9 @@ body::before {
   .tb-word-tile {
     transition: none !important;
   }
+  .tb-btn-primary:active:not(:disabled),
+  .tb-btn-secondary:active:not(:disabled),
+  .tb-card-interactive:active:not(:disabled),
   .tb-tactile-btn:active:not(:disabled),
   .tb-btn-3d:active:not(:disabled),
   .tb-pressable:active:not(:disabled),
@@ -391,7 +432,14 @@ body::before {
   .tb-beacon-float,
   .tb-celebrate-pop,
   .tb-celebrate-ring,
-  .tb-modal-backdrop {
+  .tb-modal-backdrop,
+  .tb-flame-outer,
+  .tb-flame-inner,
+  .tb-flame-glow,
+  .tb-streak-today-ring,
+  .tb-streak-spark,
+  .tb-streak-ignite,
+  .tb-streak-count-pop {
     animation: none !important;
   }
   .tb-flip-card {
@@ -428,24 +476,150 @@ body::before {
   color: var(--ink);
 }
 
-/* Handcrafted V16/V17 GPU-Composited Micro-Interactions & Card Polish */
+/* Handcrafted V18 Calm Tactile Micro-Interactions & Card Polish */
 .tb-card-elevated {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.35);
-  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
-}
-
-html.light .tb-card-elevated {
-  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-soft);
+  transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring);
 }
 
 .tb-pressable {
-  transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+  transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring);
 }
 
 .tb-pressable:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.97);
+}
+
+/* ============================================================
+   Living Flame & Bombastic Streak Celebration (GPU-Only 60fps)
+   ============================================================ */
+@keyframes tb-flame-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  33% {
+    transform: scale(1.04, 0.97) rotate(-1.5deg);
+  }
+  66% {
+    transform: scale(0.97, 1.05) rotate(1.5deg);
+  }
+}
+
+@keyframes tb-flame-core {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.08, 0.94) translate3d(0, -1px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes tb-flame-glow-breathe {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.8;
+  }
+}
+
+@keyframes tb-streak-today-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.2;
+  }
+}
+
+@keyframes tb-streak-ignite {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translate3d(0, 12px, 0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04) translate3d(0, -3px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tb-streak-count-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translate3d(0, 8px, 0);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) translate3d(0, -2px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tb-streak-spark-burst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--spark-x, 0px), var(--spark-y, -48px), 0) scale(0.45);
+  }
+}
+
+.tb-flame-outer {
+  transform-origin: 50% 85%;
+  animation: tb-flame-flicker 2.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.tb-flame-inner {
+  transform-origin: 50% 88%;
+  animation: tb-flame-core 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tb-flame-glow {
+  transform-origin: 50% 60%;
+  animation: tb-flame-glow-breathe 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tb-streak-today-ring {
+  animation: tb-streak-today-pulse 2s var(--ease-out) infinite;
+  will-change: transform, opacity;
+}
+
+.tb-streak-ignite {
+  animation: tb-streak-ignite 420ms var(--ease-spring) both;
+  will-change: transform, opacity;
+}
+
+.tb-streak-count-pop {
+  animation: tb-streak-count-pop 460ms var(--ease-spring) 120ms both;
+  will-change: transform, opacity;
+}
+
+.tb-streak-spark {
+  animation: tb-streak-spark-burst 760ms var(--ease-spring) var(--spark-delay, 60ms) both;
+  will-change: transform, opacity;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -862,22 +1036,28 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 /* ============================================================
-   Quran Hifz Sanctuary — Mushaf-First Midnight Navy & Warm Parchment
+   Quran Hifz Sanctuary — Authentic Real-Life King Fahd Mushaf
    ============================================================ */
 .quran-sanctuary {
-  --qs-bg: #0A101D;
-  --qs-surface: #111A2E;
-  --qs-surface-alt: #18233C;
-  --qs-border: rgba(148, 163, 184, 0.2);
-  --qs-ink: #F8FAFC;
-  --qs-ink-muted: #94A3B8;
+  /* Night Parchment (Default Dark Mushaf) */
+  --qs-bg: #0F0E0C;
+  --qs-paper: #151310;
+  --qs-surface: #1A1714;
+  --qs-surface-alt: #221E19;
+  --qs-border: rgba(200, 164, 93, 0.20);
+  --qs-rule: #B6914B;
+  --qs-rule-soft: rgba(182, 145, 75, 0.34);
+  --qs-ink: #EFE7D8;
+  --qs-ink-muted: #A69B89;
   --qs-accent: #10B981;
-  --qs-accent-ink: #071318;
+  --qs-accent-ink: #071310;
   --qs-accent-soft: rgba(16, 185, 129, 0.14);
-  --qs-gold: #F59E0B;
-  --qs-gold-ink: #0A101D;
-  --qs-gold-soft: rgba(245, 158, 11, 0.14);
-  --qs-ayah-active: rgba(245, 158, 11, 0.11);
+  --qs-gold: #C8A45D;
+  --qs-gold-ink: #151310;
+  --qs-gold-soft: rgba(182, 145, 75, 0.14);
+  --qs-ayah-active: rgba(200, 164, 93, 0.12);
+  --qs-spine-shadow: rgba(0, 0, 0, 0.45);
+  --qs-page-shadow: 0 2px 8px rgba(0, 0, 0, 0.40), 0 14px 32px -12px rgba(0, 0, 0, 0.55);
   --qs-tj-qalqalah: #38BDF8;
   --qs-tj-ghunnah: #34D399;
   --qs-tj-iqlab: #FBBF24;
@@ -888,23 +1068,55 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .quran-sanctuary[data-qs-theme="light"] {
-  --qs-bg: #FAF6EE;
-  --qs-surface: #FFFDF8;
-  --qs-surface-alt: #F2ECE0;
-  --qs-border: #DDD4C4;
-  --qs-ink: #1C1917;
-  --qs-ink-muted: #57534E;
+  /* Classic Cream King Fahd Mushaf Paper */
+  --qs-bg: #F3ECDC;
+  --qs-paper: #FBF6E9;
+  --qs-surface: #FBF7EE;
+  --qs-surface-alt: #EFE6D3;
+  --qs-border: rgba(138, 108, 54, 0.22);
+  --qs-rule: #B6914B;
+  --qs-rule-soft: rgba(182, 145, 75, 0.42);
+  --qs-ink: #1D1812;
+  --qs-ink-muted: #655948;
   --qs-accent: #047857;
   --qs-accent-ink: #FFFFFF;
-  --qs-accent-soft: #E6F4EF;
-  --qs-gold: #B45309;
+  --qs-accent-soft: rgba(4, 120, 87, 0.10);
+  --qs-gold: #9A7432;
   --qs-gold-ink: #FFFFFF;
-  --qs-gold-soft: #F7EBDA;
-  --qs-ayah-active: #F4EAD5;
+  --qs-gold-soft: rgba(182, 145, 75, 0.14);
+  --qs-ayah-active: rgba(182, 145, 75, 0.16);
+  --qs-spine-shadow: rgba(82, 60, 28, 0.16);
+  --qs-page-shadow: 0 1px 3px rgba(58, 42, 18, 0.08), 0 12px 28px -12px rgba(58, 42, 18, 0.16);
   --qs-tj-qalqalah: #0284C7;
   --qs-tj-ghunnah: #047857;
   --qs-tj-iqlab: #B45309;
   --qs-tj-madd: #BE123C;
+}
+
+.quran-sanctuary[data-qs-theme="sepia"] {
+  /* Warm Sepia Aged Mushaf Parchment */
+  --qs-bg: #E5D6B8;
+  --qs-paper: #F0E5CC;
+  --qs-surface: #EDE0C4;
+  --qs-surface-alt: #E2D1B0;
+  --qs-border: rgba(124, 92, 42, 0.26);
+  --qs-rule: #A17C38;
+  --qs-rule-soft: rgba(161, 124, 56, 0.45);
+  --qs-ink: #231A0F;
+  --qs-ink-muted: #5C4C36;
+  --qs-accent: #065F46;
+  --qs-accent-ink: #FFFFFF;
+  --qs-accent-soft: rgba(6, 95, 70, 0.12);
+  --qs-gold: #8C6829;
+  --qs-gold-ink: #FFFFFF;
+  --qs-gold-soft: rgba(161, 124, 56, 0.16);
+  --qs-ayah-active: rgba(161, 124, 56, 0.18);
+  --qs-spine-shadow: rgba(74, 52, 22, 0.20);
+  --qs-page-shadow: 0 1px 3px rgba(58, 42, 18, 0.10), 0 12px 28px -12px rgba(58, 42, 18, 0.20);
+  --qs-tj-qalqalah: #0369A1;
+  --qs-tj-ghunnah: #065F46;
+  --qs-tj-iqlab: #9A3412;
+  --qs-tj-madd: #9F1239;
 }
 
 .quran-uthmani-text {
@@ -1057,42 +1269,86 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .quran-sanctuary[data-qs-theme="obsidian"] {
-  --qs-bg: #040508;
-  --qs-surface: #0A0D14;
-  --qs-surface-alt: #121722;
-  --qs-border: rgba(148, 163, 184, 0.16);
-  --qs-ink: #F8FAFC;
-  --qs-ink-muted: #94A3B8;
+  --qs-bg: #0B0A08;
+  --qs-paper: #151310;
+  --qs-surface: #151310;
+  --qs-surface-alt: #1E1B16;
+  --qs-border: rgba(200, 164, 93, 0.18);
+  --qs-rule: #B6914B;
+  --qs-rule-soft: rgba(182, 145, 75, 0.30);
+  --qs-ink: #EFE7D8;
+  --qs-ink-muted: #A69B89;
   --qs-accent: #10B981;
-  --qs-accent-ink: #040508;
-  --qs-accent-soft: rgba(16, 185, 129, 0.15);
-  --qs-gold: #FBBF24;
-  --qs-gold-ink: #040508;
-  --qs-gold-soft: rgba(251, 191, 36, 0.14);
-  --qs-ayah-active: rgba(251, 191, 36, 0.12);
+  --qs-accent-ink: #071310;
+  --qs-accent-soft: rgba(16, 185, 129, 0.14);
+  --qs-gold: #C8A45D;
+  --qs-gold-ink: #151310;
+  --qs-gold-soft: rgba(182, 145, 75, 0.14);
+  --qs-ayah-active: rgba(200, 164, 93, 0.12);
+  --qs-spine-shadow: rgba(0, 0, 0, 0.55);
+  --qs-page-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 14px 32px -12px rgba(0, 0, 0, 0.65);
 }
 
-/* Authentic 15-Line Madani Mushaf Page Frame & Inline Verse Highlighting */
+/* Authentic Physical 15-Line King Fahd Madinah Mushaf Page Frame */
 .mushaf-page-frame {
-  background-color: var(--qs-surface);
-  border: 2px solid var(--qs-gold);
-  box-shadow: inset 0 0 0 4px var(--qs-bg), inset 0 0 0 5px var(--qs-border);
+  position: relative;
+  background-color: var(--qs-paper, var(--qs-surface));
+  border: 1px solid var(--qs-rule, #B6914B);
+  border-radius: 0.5rem;
+  box-shadow: var(--qs-page-shadow);
+}
+
+.mushaf-page-frame[data-spine-side="right"] {
+  box-shadow:
+    inset -18px 0 22px -14px var(--qs-spine-shadow),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    var(--qs-page-shadow);
+}
+
+.mushaf-page-frame[data-spine-side="left"] {
+  box-shadow:
+    inset 18px 0 22px -14px var(--qs-spine-shadow),
+    inset -1px 0 0 rgba(255, 255, 255, 0.06),
+    var(--qs-page-shadow);
+}
+
+.mushaf-inner-double-rule {
+  position: relative;
+  border: 1px solid var(--qs-rule-soft, rgba(182, 145, 75, 0.42));
+  border-radius: 0.25rem;
+  padding: 0.6rem 0.55rem;
+}
+
+@media (min-width: 640px) {
+  .mushaf-inner-double-rule {
+    padding: 0.85rem 0.95rem;
+  }
+}
+
+.mushaf-inner-double-rule::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 0.75px solid var(--qs-rule, #B6914B);
+  opacity: 0.45;
+  border-radius: 0.125rem;
+  pointer-events: none;
 }
 
 .mushaf-page-frame[data-mushaf-border="andalusian-emerald"] {
   border-color: var(--qs-accent);
-  box-shadow: inset 0 0 0 4px var(--qs-bg), inset 0 0 0 6px var(--qs-accent-soft);
 }
 
 .mushaf-page-frame[data-mushaf-border="ottoman-royal"] {
-  border-color: var(--qs-gold);
-  box-shadow: inset 0 0 0 3px var(--qs-bg), inset 0 0 0 6px var(--qs-gold), inset 0 0 0 9px var(--qs-bg);
+  border-color: var(--qs-rule, #B6914B);
 }
 
 .mushaf-page-frame[data-mushaf-border="clean-minimal"] {
-  border-width: 1px;
   border-color: var(--qs-border);
-  box-shadow: none;
+}
+
+.mushaf-page-frame[data-mushaf-border="clean-minimal"] .mushaf-inner-double-rule::before {
+  display: none;
 }
 
 .mushaf-justified-flow {
@@ -1155,10 +1411,10 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .mushaf-page-canvas[data-opening-page="true"] {
-  padding: 1rem 0.85rem;
-  border: 2px double var(--qs-gold);
-  border-radius: 1.25rem;
-  background: radial-gradient(circle at 50% 35%, var(--qs-gold-soft), transparent 72%);
+  padding: 0.9rem 0.75rem;
+  border: 1.5px double var(--qs-rule, #B6914B);
+  border-radius: 0.35rem;
+  background: radial-gradient(circle at 50% 38%, var(--qs-gold-soft), transparent 72%);
   min-height: 410px;
   justify-content: center;
   gap: 0.35rem;
@@ -1187,17 +1443,25 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .mushaf-surah-line-banner {
+  position: relative;
   width: 100%;
   height: 100%;
-  min-height: 2.1em;
+  min-height: 2.15em;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  border-radius: 0.75rem;
-  border: 1.5px solid var(--qs-gold);
-  background: linear-gradient(90deg, transparent, var(--qs-gold-soft) 20%, var(--qs-gold-soft) 80%, transparent);
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0 0.55rem;
+  border-radius: 0.25rem;
+  border-top: 1px solid var(--qs-rule, #B6914B);
+  border-bottom: 1px solid var(--qs-rule, #B6914B);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--qs-gold-soft) 14%,
+    var(--qs-gold-soft) 86%,
+    transparent 100%
+  );
   color: var(--qs-ink);
   font-family: 'Amiri Quran', 'Amiri', serif;
   font-weight: 700;

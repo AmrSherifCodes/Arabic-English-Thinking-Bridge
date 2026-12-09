@@ -50,7 +50,7 @@
       var msg = document.createElement('div');
       msg.dir = 'rtl';
       msg.lang = 'ar';
-      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:var(--ink,#F8FAFC);background:var(--bg,#0B1120);';
+      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:var(--ink,#F4F4F5);background:var(--bg,#0E1318);';
       var p1 = document.createElement('p');
       p1.textContent = 'التطبيق مش بيفتح على جهازك. جرّب تقفله وتفتحه تاني.';
       var p2 = document.createElement('p');

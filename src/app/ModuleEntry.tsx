@@ -28,6 +28,7 @@ import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
 import { useThemeStore } from '../features/gamification/themeStore';
 import { usePwaInstall } from '../hooks/usePWAInstall';
 import { haptics } from '../utils/haptics';
+import { WeeklyStreakStrip } from '../components/StreakExperience';
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   languages: Languages,
@@ -63,28 +64,23 @@ function HomeHeroBlock({
   return (
     <section
       data-testid="home-hero-block"
-      className="w-full rounded-3xl border p-4 sm:p-5 text-center space-y-2.5 shadow-sm"
-      style={{
-        background:
-          'linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(245, 158, 11, 0.10) 100%)',
-        borderColor: 'var(--accent)',
-      }}
+      className="tb-card-calm w-full rounded-3xl p-4 sm:p-6 text-center space-y-3"
     >
       <h1
-        className="text-xl sm:text-2xl md:text-3xl font-black leading-tight"
+        className="text-xl sm:text-2xl md:text-3xl font-black leading-tight tracking-tight"
         style={{ color: 'var(--ink)' }}
       >
         {isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}
       </h1>
       <p
-        className="text-xs sm:text-sm font-bold leading-relaxed max-w-xl mx-auto"
+        className="text-xs sm:text-sm font-medium leading-relaxed max-w-xl mx-auto"
         style={{ color: 'var(--ink-muted)' }}
       >
         {isArabic
           ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، بدون إنترنت'
           : 'Learn languages from zero, memorize Quran & understand Science — 100% free, ad-free & offline'}
       </p>
-      <div className="pt-0.5 flex flex-wrap items-center justify-center gap-2">
+      <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
         <button
           type="button"
           data-testid="home-hero-cta"
@@ -92,7 +88,7 @@ function HomeHeroBlock({
             haptics.tap();
             onStartLanguages();
           }}
-          className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn shadow-md"
+          className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-btn-primary"
           style={{
             backgroundColor: '#047857',
             borderBottomColor: '#064E3B',
@@ -110,10 +106,8 @@ function HomeHeroBlock({
               haptics.tap();
               onOpenQuran();
             }}
-            className="min-h-[48px] px-4 py-2.5 rounded-2xl border-2 text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn"
+            className="min-h-[48px] px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer tb-btn-secondary"
             style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--accent)',
               color: 'var(--ink)',
             }}
           >
@@ -146,20 +140,20 @@ function ModuleTile({ id, isArabic, selected = false, onClick, className = '', p
         onClick();
       }}
       aria-pressed={pressable ? selected : undefined}
-      className={`relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 flex flex-col items-center justify-center gap-2 md:gap-3 p-3 cursor-pointer tb-tactile-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${className}`}
+      className={`relative min-h-[108px] min-w-0 overflow-hidden rounded-3xl flex flex-col items-center justify-center gap-2.5 md:gap-3 p-3.5 cursor-pointer tb-card-interactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${className}`}
       style={{
-        backgroundColor: selected ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface)',
+        backgroundColor: selected ? 'var(--accent-soft)' : 'var(--surface)',
         borderColor: selected ? ACCENT : 'var(--border)',
         color: 'var(--ink)',
       }}
     >
       <Icon
         aria-hidden="true"
-        className="w-9 h-9 md:w-11 md:h-11 shrink-0 [@media(max-height:460px)]:hidden"
-        style={{ color: selected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }}
+        className="w-8 h-8 md:w-10 md:h-10 shrink-0 [@media(max-height:460px)]:hidden"
+        style={{ color: selected ? ACCENT : 'var(--ink-muted)' }}
         strokeWidth={1.75}
       />
-      <span className="text-base sm:text-lg md:text-xl font-black leading-tight text-center">{renderModuleLabel(id, isArabic)}</span>
+      <span className="text-base sm:text-lg md:text-xl font-bold leading-tight text-center">{renderModuleLabel(id, isArabic)}</span>
       {pressable && selected && (
         <span
           aria-hidden="true"
@@ -270,6 +264,7 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
 export interface ModuleLauncherProps {
   isArabic: boolean;
   modules: readonly ModuleId[];
+  streak?: number;
   hasRealProgress?: boolean;
   onResumeLast?: () => void;
   onOpenModule: (id: ModuleId) => void;
@@ -281,6 +276,7 @@ export interface ModuleLauncherProps {
 export function ModuleLauncher({
   isArabic,
   modules,
+  streak = 0,
   hasRealProgress = false,
   onResumeLast,
   onOpenModule,
@@ -328,7 +324,17 @@ export function ModuleLauncher({
       lang={isArabic ? 'ar' : 'en'}
     >
       <header className="mx-auto w-full max-w-md md:max-w-5xl min-h-[48px] shrink-0 flex items-center justify-between gap-2">
-        <span className="text-base md:text-lg font-black truncate min-w-0">{isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}</span>
+        <span className="text-base md:text-lg font-black truncate min-w-0">
+          {isArabic ? (
+            <>
+              اقرأ<span className="hidden sm:inline"> — جسر التفكير</span>
+            </>
+          ) : (
+            <>
+              Iqra<span className="hidden sm:inline"> — Thinking Bridge</span>
+            </>
+          )}
+        </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {onOpenHelp && (
             <button
@@ -369,11 +375,18 @@ export function ModuleLauncher({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-start md:justify-center gap-2.5 md:gap-5 pt-0">
+      <main className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col justify-start md:justify-center gap-3 md:gap-5 pt-0.5">
         <HomeHeroBlock
           isArabic={isArabic}
           onStartLanguages={() => onOpenModule('languages')}
           onOpenQuran={() => onOpenModule('quran')}
+        />
+
+        <WeeklyStreakStrip
+          streak={streak}
+          isArabic={isArabic}
+          compact
+          onTapIgnite={() => onOpenModule('languages')}
         />
 
         <div className="flex items-center justify-between gap-2 px-0.5 flex-wrap">
@@ -381,23 +394,19 @@ export function ModuleLauncher({
             <h2 className="text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
             </h2>
-            <span
-              data-testid="home-offline-status-pill"
-              className="px-2 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0"
-              style={
-                isOffline
-                  ? { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.45)', color: '#F59E0B' }
-                  : { backgroundColor: 'rgba(16, 185, 129, 0.12)', borderColor: 'rgba(16, 185, 129, 0.35)', color: '#10B981' }
-              }
-            >
-              {isOffline
-                ? isArabic
-                  ? 'بدون نت · شغّال محلياً'
-                  : 'Offline · Local Mode'
-                : isArabic
-                  ? 'يعمل بدون نت ✓'
-                  : 'Offline Ready ✓'}
-            </span>
+            {isOffline && (
+              <span
+                data-testid="home-offline-status-pill"
+                className="px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0"
+                style={{
+                  backgroundColor: 'var(--gold-soft)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--gold)',
+                }}
+              >
+                {isArabic ? 'بدون نت · شغّال محلياً' : 'Offline · Local'}
+              </span>
+            )}
           </div>
           {hasRealProgress && onResumeLast && (
             <button
@@ -407,14 +416,14 @@ export function ModuleLauncher({
                 haptics.tap();
                 onResumeLast();
               }}
-              className="min-h-[36px] px-3 py-1 rounded-full border text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition active:scale-95"
+              className="min-h-[48px] px-3.5 py-1.5 rounded-2xl border text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent)',
+                borderColor: 'var(--border)',
                 color: 'var(--accent)',
               }}
             >
-              <Sparkles size={13} className="shrink-0" />
+              <Sparkles size={14} className="shrink-0" />
               <span>{isArabic ? 'كمّل من آخر مكان' : 'Resume'}</span>
             </button>
           )}
@@ -454,7 +463,7 @@ export function ModuleLauncher({
                 const accepted = await triggerInstall();
                 if (accepted) haptics.success();
               }}
-              className="flex-1 min-h-[42px] flex items-center gap-2 text-start cursor-pointer"
+              className="flex-1 min-h-[48px] flex items-center gap-2 text-start cursor-pointer"
             >
               <Download size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
               <span className="text-xs font-black leading-snug">
@@ -470,7 +479,7 @@ export function ModuleLauncher({
                 dismissInstallPill();
               }}
               aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+              className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
               style={{ color: 'var(--ink-muted)' }}
             >
               <X size={15} />
@@ -500,7 +509,7 @@ export function ModuleLauncher({
                 dismissInstallPill();
               }}
               aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+              className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
               style={{ color: 'var(--ink-muted)' }}
             >
               <X size={15} />

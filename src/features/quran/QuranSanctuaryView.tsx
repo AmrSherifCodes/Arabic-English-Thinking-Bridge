@@ -453,7 +453,7 @@ export function QuranSanctuaryView({
   const [mushafVisualTheme, setMushafVisualTheme] = useState<MushafVisualTheme>(() => {
     try {
       const saved = localStorage.getItem('tb.mushafVisualTheme.v1');
-      if (saved === 'parchment' || saved === 'midnight' || saved === 'obsidian') return saved;
+      if (saved === 'parchment' || saved === 'sepia' || saved === 'midnight' || saved === 'obsidian') return saved;
     } catch {}
     return loadHifzState().mushafTheme === 'light' ? 'parchment' : 'midnight';
   });
@@ -1928,10 +1928,16 @@ export function QuranSanctuaryView({
       data-testid="quran-sanctuary-view"
       dir={isArabic ? 'rtl' : 'ltr'}
       className="quran-sanctuary min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col"
-      data-qs-theme={isDarkMushaf ? 'dark' : 'light'}
+      data-qs-theme={
+        mushafVisualTheme === 'sepia'
+          ? 'sepia'
+          : isDarkMushaf
+            ? 'dark'
+            : 'light'
+      }
       style={{ ['--quran-scale' as string]: String(currentFontScale) }}
     >
-      {/* 1. SINGLE-ROW SLIM 56px TOP BAR */}
+      {/* 1. QUIET, SERENE SINGLE-ROW 56px TOP BAR (48px targets, zero clutter) */}
       <header
         data-testid="quran-top-bar"
         className="sticky top-0 z-40 border-b pt-[env(safe-area-inset-top,0px)]"
@@ -1940,8 +1946,8 @@ export function QuranSanctuaryView({
           borderColor: 'var(--qs-border)',
         }}
       >
-        <div className="max-w-3xl lg:max-w-4xl mx-auto min-h-[56px] py-1 px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2">
-          {/* Right (RTL start): Compact Back Button */}
+        <div className="max-w-3xl lg:max-w-4xl mx-auto min-h-[56px] py-1 px-2 sm:px-3 flex items-center justify-between gap-1.5">
+          {/* Right (RTL start): Back Button (48px) */}
           <button
             type="button"
             data-testid="quran-back-btn"
@@ -1950,7 +1956,7 @@ export function QuranSanctuaryView({
               onBack();
             }}
             aria-label={isArabic ? 'رجوع' : 'Back'}
-            className="h-12 min-h-[48px] min-w-[40px] sm:min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-12 min-h-[48px] min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--qs-surface-alt)',
               borderColor: 'var(--qs-border)',
@@ -1971,10 +1977,10 @@ export function QuranSanctuaryView({
               setJumpAyah(activeAyahNumber);
             }}
             aria-label={isArabic ? 'فهرس السور والبحث في الآيات' : 'Surah index & verse search'}
-            className="flex-1 min-w-0 h-12 min-h-[48px] sm:max-w-xs px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
+            className="flex-1 min-w-0 h-12 min-h-[48px] sm:max-w-xs px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--qs-gold-soft)',
-              borderColor: 'var(--qs-gold)',
+              borderColor: 'var(--qs-border)',
               color: 'var(--qs-ink)',
             }}
           >
@@ -2003,7 +2009,7 @@ export function QuranSanctuaryView({
             )}
           </button>
 
-          {/* Left (RTL end): + الأقسام + My Library + Theme + Settings + Rescue */}
+          {/* Left (RTL end): Quiet 48px Controls (Library & Rescue tucked cleanly on mobile) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenModules && (
               <button
@@ -2014,7 +2020,7 @@ export function QuranSanctuaryView({
                   onOpenModules();
                 }}
                 aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                className="h-12 min-h-[48px] min-w-[40px] sm:min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+                className="h-12 min-h-[48px] min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
                 style={{
                   backgroundColor: 'var(--qs-surface-alt)',
                   borderColor: 'var(--qs-border)',
@@ -2033,7 +2039,7 @@ export function QuranSanctuaryView({
                 setLibraryOpen(true);
               }}
               aria-label={isArabic ? 'مكتبتي القرآنية' : 'My Library'}
-              className="h-12 min-h-[48px] w-10 sm:w-auto sm:min-w-[48px] sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
+              className="hidden sm:inline-flex h-12 min-h-[48px] min-w-[48px] px-2.5 rounded-xl border text-xs font-bold items-center justify-center gap-1 shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2041,7 +2047,7 @@ export function QuranSanctuaryView({
               }}
             >
               <BookOpen size={16} />
-              <span className="hidden sm:inline">{isArabic ? 'مكتبتي' : 'Library'}</span>
+              <span>{isArabic ? 'مكتبتي' : 'Library'}</span>
             </button>
 
             <button
@@ -2050,7 +2056,7 @@ export function QuranSanctuaryView({
               onClick={handleHeaderThemeToggle}
               aria-label={isArabic ? (isDarkMushaf ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Light Mode' : 'Dark Mode')}
               title={isArabic ? (isDarkMushaf ? 'ورق المدينة النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Daylight Parchment' : 'Night Mode')}
-              className="h-12 min-h-[48px] w-10 sm:w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 min-h-[48px] w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2065,7 +2071,7 @@ export function QuranSanctuaryView({
               data-testid="quran-settings-btn"
               onClick={() => setSettingsOpen(true)}
               aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-              className="h-12 min-h-[48px] w-10 sm:w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 min-h-[48px] w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2079,9 +2085,9 @@ export function QuranSanctuaryView({
               <RescueHelpButton
                 onClick={onOpenRescue}
                 isArabic={isArabic}
-                className={`!h-12 !min-h-[48px] !w-10 !min-w-[40px] !px-0 sm:!w-12 sm:!min-w-[48px] rounded-xl ${
+                className={`hidden sm:inline-flex !h-12 !min-h-[48px] !w-12 !min-w-[48px] !px-0 rounded-xl ${
                   !isDarkMushaf
-                    ? '!bg-[#F4E6CA] !border-[#B8863B] !text-[#7A4A0B]'
+                    ? '!bg-[#EFE6D3] !border-[#B6914B] !text-[#7A5922]'
                     : ''
                 }`}
               />
@@ -2500,7 +2506,7 @@ export function QuranSanctuaryView({
               } catch {}
               updateHifzState((prev) => ({
                 ...prev,
-                mushafTheme: t === 'parchment' ? 'light' : 'dark',
+                mushafTheme: t === 'parchment' || t === 'sepia' ? 'light' : 'dark',
               }));
             }}
             onToggleTajweed={() => setTajweedEnabled((v) => !v)}
@@ -2776,18 +2782,18 @@ export function QuranSanctuaryView({
         </div>
       )}
 
-      {/* 3. CLEAN, NON-TRUNCATED 4-BUTTON BOTTOM DOCK (64px) */}
+      {/* 3. QUIET, NON-TRUNCATED 4-BUTTON BOTTOM DOCK (64px) */}
       <nav
         data-testid="quran-thumb-dock"
         aria-label={isArabic ? 'شريط التحكم بالتلاوة' : 'Recitation controls'}
-        className="fixed bottom-0 left-0 right-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] shadow-sm"
         style={{
           backgroundColor: 'var(--qs-surface)',
           borderColor: 'var(--qs-border)',
         }}
       >
         <div className="max-w-3xl mx-auto h-16 px-2.5 grid grid-cols-4 gap-2 items-center">
-          {/* Button 1: Gold Primary Play/Pause + Buffering Spinner */}
+          {/* Button 1: Primary Play/Pause */}
           <button
             type="button"
             data-testid="quran-dock-play"
@@ -2801,10 +2807,11 @@ export function QuranSanctuaryView({
                   ? 'تشغيل'
                   : 'Play'
             }
-            className="h-12 px-2 rounded-2xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 transition shadow-md"
+            className="h-12 min-h-[48px] px-2 rounded-2xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer tb-btn-primary"
             style={{
               backgroundColor: isActivelyPlaying ? 'var(--qs-accent)' : 'var(--qs-gold)',
-              color: '#0A101D',
+              borderBottomColor: isActivelyPlaying ? '#065F46' : '#8A6628',
+              color: isActivelyPlaying ? 'var(--qs-accent-ink)' : 'var(--qs-gold-ink)',
             }}
           >
             {audioLoading ? (
@@ -3612,6 +3619,30 @@ export function QuranSanctuaryView({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] space-y-5">
+              {/* Mobile Quick Access: My Quran Library */}
+              <div className="sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setLibraryTab('favorites');
+                    setLibraryOpen(true);
+                  }}
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold cursor-pointer tb-pressable"
+                  style={{
+                    backgroundColor: 'var(--qs-gold-soft)',
+                    borderColor: 'var(--qs-border)',
+                    color: 'var(--qs-ink)',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen size={16} style={{ color: 'var(--qs-gold)' }} />
+                    <span>{isArabic ? 'مكتبتي القرآنية (المفضلة والتنزيلات)' : 'My Quran Library (Favorites & Offline)'}</span>
+                  </span>
+                  {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                </button>
+              </div>
+
               {/* 0. Deterministic Hifz & Rules Tools (Zero AI, Zero Cloud) */}
               <div className="space-y-2">
                 <p className="text-xs font-black" style={{ color: 'var(--qs-gold)' }}>

@@ -38,6 +38,12 @@ import { ErwinChargeModal } from './components/ErwinChargeModal';
 import { AlexandrianEasterEggModal } from './components/AlexandrianEasterEggModal';
 import { MutahEasterEggModal } from './components/MutahEasterEggModal';
 import { AchievementToast } from './features/gamification/AchievementToast';
+import {
+  StreakCelebrationOverlay,
+  STREAK_IGNITED_EVENT,
+  recordStreakActivityDay,
+  type StreakIgnitedDetail,
+} from './components/StreakExperience';
 import { useEntitlement } from './hooks/useEntitlement';
 import { clearLocalLearningDataPreservingEntitlement } from './services/entitlementService';
 import { useAmrClickEasterEgg } from './utils/easterEgg';
@@ -452,6 +458,29 @@ export default function App() {
     }
   };
 
+  const [streakCelebration, setStreakCelebration] = useState<StreakIgnitedDetail | null>(null);
+
+  useEffect(() => {
+    const onStreakIgnited = (event: Event) => {
+      const detail = (event as CustomEvent<StreakIgnitedDetail>).detail;
+      if (!detail) return;
+      recordStreakActivityDay();
+      let nextStreakCount = Math.max(1, detail.streak || progression.streak || 1);
+      updateProgression((prev) => {
+        const updated = updateStreakAndShields(prev);
+        nextStreakCount = Math.max(1, updated.streak || 1);
+        return updated.streak === 0 ? { ...updated, streak: 1 } : updated;
+      });
+      setStreakCelebration({
+        streak: Math.max(nextStreakCount, detail.streak || 1),
+        incremented: detail.incremented ?? true,
+        source: detail.source ?? 'quran',
+      });
+    };
+    window.addEventListener(STREAK_IGNITED_EVENT, onStreakIgnited);
+    return () => window.removeEventListener(STREAK_IGNITED_EVENT, onStreakIgnited);
+  }, [progression.streak, updateProgression]);
+
   const handleLessonSessionComplete = async (earnedXp: number, accuracyPercent: number) => {
     let nextStage: CefrStage | undefined;
     let coinsEarned = 0;
@@ -480,10 +509,17 @@ export default function App() {
         setCompletedTravelDays(markTravelDayCompleted(dayNum));
       }
     }
+    const newlyIgnitedToday = recordStreakActivityDay();
+    let celebratedStreak = 0;
     updateProgression((prev) => {
       const stateWithStreak = updateStreakAndShields(prev);
+      const ensuredStreak = Math.max(1, stateWithStreak.streak || 1);
+      if (newlyIgnitedToday || ensuredStreak > (prev.streak || 0)) {
+        celebratedStreak = ensuredStreak;
+      }
       return {
         ...stateWithStreak,
+        streak: ensuredStreak,
         xp: stateWithStreak.xp + earnedXp,
         currentStage: nextStage || stateWithStreak.currentStage,
         currentUnitId: nextStage ? `${nextStage.toLowerCase()}-unit-1` : stateWithStreak.currentUnitId,
@@ -495,6 +531,9 @@ export default function App() {
           : stateWithStreak.lessonCrowns,
       };
     });
+    if (celebratedStreak > 0) {
+      setStreakCelebration({ streak: celebratedStreak, incremented: true, source: 'lesson' });
+    }
     const starText = '⭐'.repeat(starsEarned);
     showToast(
       nextStage
@@ -604,6 +643,7 @@ export default function App() {
         <ModuleLauncher
           isArabic={isArabic}
           modules={selectedModules}
+          streak={progression.streak || 0}
           hasRealProgress={hasRealProgress}
           onResumeLast={() => openModule(selectedModules[0] || 'languages')}
           onOpenModule={openModule}
@@ -1062,6 +1102,13 @@ export default function App() {
         suppressed={view.name === 'picker' || modals.launchGateOpen || onboardingOpen}
       />
       <AchievementToast isArabic={isArabic} />
+      <StreakCelebrationOverlay
+        isOpen={Boolean(streakCelebration)}
+        streak={streakCelebration?.streak ?? 1}
+        source={streakCelebration?.source ?? 'lesson'}
+        isArabic={isArabic}
+        onClose={() => setStreakCelebration(null)}
+      />
 
       {toastMsg && (
         <div
