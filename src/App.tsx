@@ -38,6 +38,7 @@ import { ErwinChargeModal } from './components/ErwinChargeModal';
 import { AlexandrianEasterEggModal } from './components/AlexandrianEasterEggModal';
 import { MutahEasterEggModal } from './components/MutahEasterEggModal';
 import { AchievementToast } from './features/gamification/AchievementToast';
+import { VoiceDownloadPrompt } from './components/VoiceDownloadPrompt';
 import {
   StreakCelebrationOverlay,
   STREAK_IGNITED_EVENT,
@@ -1132,6 +1133,7 @@ export default function App() {
         suppressed={view.name === 'picker' || modals.launchGateOpen || onboardingOpen}
       />
       <AchievementToast isArabic={isArabic} />
+      <VoiceDownloadPrompt />
       <StreakCelebrationOverlay
         isOpen={Boolean(streakCelebration)}
         streak={streakCelebration?.streak ?? 1}

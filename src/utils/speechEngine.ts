@@ -18,6 +18,11 @@
 
 import { API_BASE_URL } from './api';
 import { isNativeTtsPlatform, showMissingVoiceToast, speakUnified, stopUnifiedTts } from './offlineTts';
+import {
+  getCachedServerVoiceUrl,
+  playVerifiedAudioUrl,
+  stopVerifiedVoiceAudio,
+} from './voicePackDownloader';
 
 export type ArabicVoiceId = 'female' | 'male';
 
@@ -388,15 +393,27 @@ async function playTier1Clip(
       const audio = createAudio(url);
       activeHtmlAudio = audio;
       const clampedRate = Math.min(2.0, Math.max(0.5, req.rate ?? 1.0));
-      audio.playbackRate = clampedRate;
-      if ('preservesPitch' in audio) {
-        audio.preservesPitch = true;
+      try {
+        audio.setAttribute?.('playsinline', '');
+      } catch {
+        // ignore in mock Audio objects
       }
-      if ('webkitPreservesPitch' in audio) {
-        (audio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
-      }
+      const applyRate = () => {
+        audio.playbackRate = clampedRate;
+        if ('preservesPitch' in audio) {
+          audio.preservesPitch = true;
+        }
+        if ('webkitPreservesPitch' in audio) {
+          (audio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+        }
+      };
+      applyRate();
 
+      audio.onloadedmetadata = () => {
+        applyRate();
+      };
       audio.onplay = () => {
+        applyRate();
         req.onStart?.();
       };
       audio.onended = () => {
@@ -629,6 +646,7 @@ export function stopSpeech(): void {
     } catch {}
     activeHtmlAudio = null;
   }
+  stopVerifiedVoiceAudio();
   if (isNativeTtsPlatform()) {
     void stopUnifiedTts();
   }
@@ -674,6 +692,20 @@ export async function speakWithEngine(
   if (clipUrl) {
     const played = await playTier1Clip(clipUrl, normalizedReq, env);
     if (played) return true;
+  }
+
+  // Tier 1.5: Verified offline audio previously downloaded from our designated server
+  if (!env.createAudio && !env.getSpeechSynthesis) {
+    const cachedVoice = await getCachedServerVoiceUrl(cleanText, locale);
+    if (cachedVoice) {
+      const playedCached = await playVerifiedAudioUrl(cachedVoice.url, {
+        rate: normalizedReq.rate,
+        revokeOnEnd: cachedVoice.revokeOnEnd,
+        onStart: normalizedReq.onStart,
+        onEnd: normalizedReq.onEnd,
+      });
+      if (playedCached) return true;
+    }
   }
 
   // Tier 3 (Extensible Provider Hook, e.g. offline WASM neural TTS pack)

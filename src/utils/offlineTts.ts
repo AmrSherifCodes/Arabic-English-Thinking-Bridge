@@ -12,6 +12,11 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import {
+  requestVoiceDownloadPrompt,
+  stopVerifiedVoiceAudio,
+  tryPlayCachedOrEnabledServerVoice,
+} from './voicePackDownloader';
 
 export interface UnifiedSpeakOptions {
   text: string;
@@ -570,6 +575,20 @@ export function resetNativeTtsState(): void {
   nativeSetupHintShown = false;
 }
 
+/**
+ * Opens Android's system Text-to-Speech voice data installer (no-op on Web/iOS).
+ */
+export async function openNativeTtsInstaller(): Promise<boolean> {
+  if (!isNativeTtsPlatform()) return false;
+  try {
+    await TextToSpeech.openInstall();
+    nativeLangsPromise = null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function stopUnifiedTts(): Promise<void> {
   speakSequenceId++;
   if (pendingSpeakTimer !== null) {
@@ -577,6 +596,7 @@ export async function stopUnifiedTts(): Promise<void> {
     pendingSpeakTimer = null;
   }
   activeUtterances.clear();
+  stopVerifiedVoiceAudio();
 
   if (isNativeTtsPlatform()) {
     await TextToSpeech.stop().catch(() => {});
@@ -622,7 +642,27 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
         return false;
       }
       if (!supportedLang) {
-        showNativeTtsSetupHint(resolvedLang, options.isArabic);
+        const serverPlayed = await tryPlayCachedOrEnabledServerVoice({
+          text: clean,
+          lang: resolvedLang,
+          rate: clampedRate,
+          isArabic: options.isArabic,
+          onStart: options.onStart,
+          onEnd: options.onEnd,
+        });
+        if (serverPlayed) return true;
+
+        const prompted = requestVoiceDownloadPrompt({
+          text: clean,
+          lang: resolvedLang,
+          rate: clampedRate,
+          isArabic: options.isArabic,
+          onStart: options.onStart,
+          onEnd: options.onEnd,
+        });
+        if (!prompted) {
+          showNativeTtsSetupHint(resolvedLang, options.isArabic);
+        }
         options.onError?.('no-voice');
         options.onEnd?.();
         return false;
@@ -646,7 +686,27 @@ export async function speakUnified(options: UnifiedSpeakOptions): Promise<boolea
         return false;
       }
       console.warn('[offlineTts] Native TTS error:', err);
-      showNativeTtsSetupHint(resolvedLang, options.isArabic);
+      const serverPlayed = await tryPlayCachedOrEnabledServerVoice({
+        text: clean,
+        lang: resolvedLang,
+        rate: clampedRate,
+        isArabic: options.isArabic,
+        onStart: options.onStart,
+        onEnd: options.onEnd,
+      });
+      if (serverPlayed) return true;
+
+      const prompted = requestVoiceDownloadPrompt({
+        text: clean,
+        lang: resolvedLang,
+        rate: clampedRate,
+        isArabic: options.isArabic,
+        onStart: options.onStart,
+        onEnd: options.onEnd,
+      });
+      if (!prompted) {
+        showNativeTtsSetupHint(resolvedLang, options.isArabic);
+      }
       options.onError?.('failed');
       options.onEnd?.();
       return false;
