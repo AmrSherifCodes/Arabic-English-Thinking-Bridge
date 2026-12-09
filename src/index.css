@@ -27,7 +27,7 @@ html.light .tb-btn-gold:disabled {
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   width: 100%;
   max-width: 100vw;
   overflow-x: clip;
@@ -51,11 +51,11 @@ html.tb-simple-mode {
 /* Calm, dignified simple-mode visual softening: remove harsh neon pulses & heavy 3D lips */
 html.tb-simple-mode .animate-anticipate {
   animation: none !important;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.22);
+  box-shadow: var(--shadow-soft);
 }
 
 html.tb-simple-mode .tb-btn-gold {
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.18);
+  box-shadow: var(--shadow-soft);
 }
 
 html.tb-simple-mode body::before {
@@ -199,7 +199,6 @@ body {
   touch-action: auto;
   background: var(--bg);
   color: var(--ink);
-  color-scheme: dark;
 }
 
 .landing-shell > header {
@@ -235,10 +234,10 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.045;
+  opacity: 0.03;
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.16), transparent 68%),
-    radial-gradient(ellipse 55% 40% at 85% 95%, rgba(245, 158, 11, 0.10), transparent 70%);
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(194, 87, 42, 0.12), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 85% 95%, rgba(47, 111, 78, 0.08), transparent 70%);
 }
 
 html.light body::before {
@@ -254,17 +253,17 @@ html.light body::before {
   }
 }
 
-/* Selected Word Chip Styling — Electric Cyan (Zero Purple) */
+/* Selected Word Chip Styling — Calm Olive Accent */
 .chip-selected {
-  background-color: rgba(34, 211, 238, 0.18) !important;
-  border: 1px solid rgba(34, 211, 238, 0.85) !important;
-  color: #F8FAFC !important;
+  background-color: var(--fever-soft) !important;
+  border: 1px solid var(--fever) !important;
+  color: var(--ink) !important;
 }
 
-/* Chunky 3D Pushable Thumb-Zone Button Physics (compositor-only, zero layout shift) */
+/* Tactile Paper Button Physics (compositor-only, zero neon/heavy shadow) */
 .tb-btn-3d {
-  border-bottom-width: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 0 rgba(0, 0, 0, 0.18), 0 6px 16px -6px rgba(0, 0, 0, 0.18);
+  border-bottom-width: 2px;
+  box-shadow: 0 2px 6px -2px rgba(28, 25, 23, 0.12);
   transition: transform 140ms var(--ease-spring), opacity 140ms var(--ease-spring);
   will-change: transform;
 }
@@ -448,16 +447,16 @@ html.light body::before {
 }
 
 .tb-btn-emerald {
-  background-color: #10B981;
-  border-color: #059669;
-  color: #0B1120;
+  background-color: var(--accent);
+  border-color: var(--accent-lip);
+  color: var(--accent-ink);
 }
 
 .tb-btn-gold {
-  background-color: #F59E0B;
-  border-color: #D97706;
-  color: #0B1120;
-  box-shadow: 0 0 22px rgba(251, 191, 36, 0.28);
+  background-color: var(--gold);
+  border-color: var(--gold-glow);
+  color: var(--gold-ink);
+  box-shadow: var(--shadow-soft);
 }
 
 .tb-btn-emerald:disabled,
@@ -745,6 +744,37 @@ html.light body::before {
 
 .tb-tab-panel {
   animation: tb-tab-enter 180ms var(--ease-out) both;
+}
+
+/* Amr 5-second inactivity edge peek-out slide animation */
+@keyframes tb-amr-peek-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 12px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+html[dir='rtl'] .tb-amr-peek-in {
+  animation: tb-amr-peek-in-rtl 260ms var(--ease-spring) both;
+}
+
+@keyframes tb-amr-peek-in-rtl {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 12px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tb-amr-peek-in {
+  animation: tb-amr-peek-in 260ms var(--ease-spring) both;
 }
 
 /* True 3D Flashcard Flip (zero layout shift via stacked CSS Grid) */

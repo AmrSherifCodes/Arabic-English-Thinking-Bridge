@@ -78,27 +78,27 @@ export const THEME_CATALOG: ThemeDefinition[] = [
   },
   {
     id: 'warm-daylight',
-    nameAr: 'نهاري دافئ (فاتح)',
-    nameEn: 'Warm Daylight (Light)',
-    descAr: 'خلفية ورقية مريحة بوضوح ممتاز للدراسة النهارية والقاعات',
-    descEn: 'Crisp warm paper light mode crafted for daytime clarity',
+    nameAr: 'ورق مصري دافئ (الافتراضي)',
+    nameEn: 'Warm Egyptian Paper (Default)',
+    descAr: 'خلفية ورقية كريمية دافئة بحبر داكن وتيراكوتا وزيتوني مريح للعين',
+    descEn: 'Warm cream paper with deep ink, terracotta primary & calm olive accent',
     cost: 0,
     isDark: false,
     tokens: {
-      bg: '#FAF8F4',
-      surface: '#FFFFFF',
-      surface2: '#F4EFE6',
+      bg: '#F7F3EA',
+      surface: '#FFFDF8',
+      surface2: '#EFE9DC',
       ink: '#1C1917',
       inkMuted: '#57534E',
-      accent: '#047857',
-      accentLip: '#065F46',
-      accentInk: '#FFFFFF',
-      accentSoft: 'rgba(4, 120, 87, 0.10)',
-      fever: '#0E7490',
+      accent: '#C2572A',
+      accentLip: '#9E421B',
+      accentInk: '#FFFDF8',
+      accentSoft: 'rgba(194, 87, 42, 0.11)',
+      fever: '#2F6F4E',
       gold: '#B45309',
       goldGlow: '#D97706',
-      goldInk: '#FFFFFF',
-      border: 'rgba(28, 25, 23, 0.07)',
+      goldInk: '#FFFDF8',
+      border: '#E5DEC9',
     },
   },
   {
@@ -289,12 +289,12 @@ export function getSavedThemeId(): ThemeId {
   } catch {
     // Ignore storage errors
   }
-  return 'midnight-navy';
+  return 'warm-daylight';
 }
 
 export function applyThemeToDocument(themeId: ThemeId): void {
   if (typeof document === 'undefined') return;
-  const def = THEME_MAP[themeId] || THEME_MAP['midnight-navy'];
+  const def = THEME_MAP[themeId] || THEME_MAP['warm-daylight'];
   const root = document.documentElement;
 
   root.setAttribute('data-theme', def.id);
@@ -342,7 +342,7 @@ export function applyThemeToDocument(themeId: ThemeId): void {
 }
 
 export function setActiveTheme(themeId: ThemeId): ThemeId {
-  const def = THEME_MAP[themeId] || THEME_MAP['midnight-navy'];
+  const def = THEME_MAP[themeId] || THEME_MAP['warm-daylight'];
   const safeId: ThemeId = def.id;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, safeId);
@@ -423,7 +423,7 @@ export function useThemeStore() {
     return applied;
   }, []);
 
-  const activeDef = THEME_MAP[themeId] || THEME_MAP['midnight-navy'];
+  const activeDef = THEME_MAP[themeId] || THEME_MAP['warm-daylight'];
 
   return {
     themeId: activeDef.id,

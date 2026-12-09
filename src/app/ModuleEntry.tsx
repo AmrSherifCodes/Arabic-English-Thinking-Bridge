@@ -6,6 +6,8 @@ import { Capacitor } from '@capacitor/core';
 import { IS_PLAY_STORE_BUILD } from '../utils/distribution';
 import { isChildProfile } from '../utils/ageProfile';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   Check,
   Download,
@@ -14,32 +16,42 @@ import {
   HelpCircle,
   Languages,
   Minus,
-  Moon,
   PenLine,
   Plus,
   ScrollText,
   Settings,
   Sparkles,
-  Sun,
+  Volume2,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
-import { useThemeStore } from '../features/gamification/themeStore';
 import { usePwaInstall } from '../hooks/usePWAInstall';
 import { haptics } from '../utils/haptics';
 import { WeeklyStreakStrip } from '../components/StreakExperience';
+import { AmrGuide } from '../components/AmrGuide';
+import { speakUnified } from '../utils/offlineTts';
+import { unlockAudio } from '../utils/audio';
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   languages: Languages,
+  literacy: GraduationCap,
   quran: BookOpen,
   hadith: ScrollText,
   nahw: PenLine,
-  literacy: GraduationCap,
   science: FlaskConical,
 };
 
-const ACCENT = '#10B981';
+const MODULE_TINTS: Record<ModuleId, { bg: string; color: string }> = {
+  languages: { bg: 'rgba(194, 87, 42, 0.12)', color: '#C2572A' },
+  literacy: { bg: 'rgba(180, 83, 9, 0.12)', color: '#B45309' },
+  quran: { bg: 'rgba(47, 111, 78, 0.12)', color: '#2F6F4E' },
+  hadith: { bg: 'rgba(120, 86, 42, 0.12)', color: '#78562A' },
+  nahw: { bg: 'rgba(154, 52, 18, 0.12)', color: '#9A3412' },
+  science: { bg: 'rgba(15, 118, 110, 0.12)', color: '#0F766E' },
+};
+
+const ACCENT = 'var(--accent)';
 
 function renderModuleLabel(id: ModuleId, isArabic: boolean) {
   if (id === 'literacy' && isArabic) {
@@ -90,12 +102,12 @@ function HomeHeroBlock({
           }}
           className="min-h-[48px] px-5 py-2.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-btn-primary"
           style={{
-            backgroundColor: '#047857',
-            borderBottomColor: '#064E3B',
-            color: '#FFFFFF',
+            backgroundColor: 'var(--accent)',
+            borderBottomColor: 'var(--accent-lip)',
+            color: 'var(--accent-ink)',
           }}
         >
-          <Sparkles size={17} className="shrink-0" style={{ color: '#FDE68A' }} />
+          <Sparkles size={17} className="shrink-0" />
           <span>{isArabic ? 'ابدأ أول دقيقتين دلوقتي' : 'Start your first 2 minutes now'}</span>
         </button>
         {onOpenQuran && (
@@ -185,20 +197,48 @@ export function ModulesButton({ isArabic, onClick }: { isArabic: boolean; onClic
 }
 
 /* ------------------------------------------------------------------ */
-/* First-visit picker: one zero-scroll 100dvh screen.                  */
+/* First-visit tailored "أقسام" entry page: all 6 modules + Amr guide  */
 /* ------------------------------------------------------------------ */
+
+export type AqsamQuickLink = 'story' | 'bubble-arcade' | 'exam' | 'dictionary';
 
 export interface ModulePickerProps {
   isArabic: boolean;
   initialSelection?: readonly ModuleId[];
   onConfirm: (ids: ModuleId[]) => void;
   onQuickStartLanguages?: () => void;
+  onQuickLink?: (link: AqsamQuickLink) => void;
+  onOpenSettings?: () => void;
 }
 
-export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQuickStartLanguages }: ModulePickerProps) {
-  const [picked, setPicked] = useState<ModuleId[]>(() => [...initialSelection]);
-  const toggle = (id: ModuleId) =>
-    setPicked((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
+export function ModulePicker({
+  isArabic,
+  onConfirm,
+  onQuickLink,
+  onOpenSettings,
+}: ModulePickerProps) {
+  const [speakingIntro, setSpeakingIntro] = useState(false);
+  const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
+
+  const handleHearAmrIntro = () => {
+    haptics.tap();
+    try {
+      unlockAudio();
+      setSpeakingIntro(true);
+      void speakUnified({
+        text: isArabic
+          ? 'أهلاً بيك في اقرأ جسر التفكير! اختار أي قسم من الـ ٦ أقسام هنا — لغات، محو أمية، مصحف المدينة، صحيح البخاري، النحو أو علوم — وهنركز في مسار واحد هادي، وتقدر تبدّل في أي وقت من زرار الأقسام فوق.'
+          : 'Welcome to Iqra Thinking Bridge! Pick any of the 6 sections below to focus on one calm track, and switch anytime from the Sections button at the top.',
+        lang: isArabic ? 'ar-EG' : 'en-US',
+        rate: 0.92,
+        isArabic,
+        onEnd: () => setSpeakingIntro(false),
+        onError: () => setSpeakingIntro(false),
+      });
+    } catch {
+      setSpeakingIntro(false);
+    }
+  };
 
   return (
     <div
@@ -207,51 +247,167 @@ export function ModulePicker({ isArabic, initialSelection = [], onConfirm, onQui
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
     >
-      <div className="mx-auto w-full max-w-md md:max-w-5xl flex-1 min-h-0 flex flex-col md:justify-center gap-3.5 md:gap-6">
-        <HomeHeroBlock
-          isArabic={isArabic}
-          onStartLanguages={() => {
-            if (onQuickStartLanguages) onQuickStartLanguages();
-            else onConfirm(['languages']);
-          }}
-          onOpenQuran={() => onConfirm(['quran'])}
-        />
+      <div className="mx-auto w-full max-w-md md:max-w-4xl flex-1 min-h-0 flex flex-col gap-4 py-2 sm:py-4">
+        {/* Top Masthead */}
+        <header className="flex items-center justify-between gap-2 px-0.5">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-black leading-tight tracking-tight" style={{ color: 'var(--ink)' }}>
+              {isArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}
+            </h1>
+            <p className="text-[11px] sm:text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? 'مجاني ١٠٠٪ · بدون إعلانات · يعمل بدون إنترنت' : '100% Free · Ad-Free · Offline-First'}
+            </p>
+          </div>
+          {onOpenSettings && (
+            <button
+              type="button"
+              data-testid="aqsam-settings-btn"
+              onClick={() => {
+                haptics.tap();
+                onOpenSettings();
+              }}
+              aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              <Settings size={18} />
+            </button>
+          )}
+        </header>
 
-        <p className="text-center text-sm sm:text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
-          {isArabic ? 'عايز تبدأ بإيه النهاردة؟' : 'What would you like to start today?'}
-        </p>
+        {/* Amr Avatar Guide Introduction Card */}
+        <section
+          data-testid="amr-welcome-intro-card"
+          className="tb-card-calm rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4"
+        >
+          <AmrGuide mood="welcome" isArabic={isArabic} size={76} className="shrink-0" />
+          <div className="flex-1 min-w-0 text-start space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="text-[11px] font-black px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+              >
+                {isArabic ? 'أهلاً بيك مع عمرو 👋' : 'Welcome with Amr 👋'}
+              </span>
+              <button
+                type="button"
+                data-testid="amr-intro-speak-btn"
+                onClick={handleHearAmrIntro}
+                className="min-h-[40px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+              >
+                <Volume2 size={14} className={speakingIntro ? 'animate-pulse' : ''} />
+                <span>{isArabic ? 'اسمعني' : 'Listen'}</span>
+              </button>
+            </div>
+            <p className="text-xs sm:text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
+              {isArabic
+                ? 'اختار القسم اللي عايز تبدأ بيه النهارده — هتفضل في مسار واحد هادي ومركّز، وتقدر تبدّل بين كل الأقسام في أي وقت من زرار «الأقسام» فوق.'
+                : 'Pick one section to start today — Home stays one calm focused track, and you can switch sections anytime from the top bar.'}
+            </p>
+          </div>
+        </section>
 
+        {/* Section Title */}
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
+            {isArabic ? 'الأقسام الرئيسية (٦ أقسام)' : 'Main Sections (6 Modules)'}
+          </h2>
+          <span className="text-xs font-bold" style={{ color: 'var(--fever)' }}>
+            {isArabic ? 'ضغطة واحدة للدخول' : '1-tap entry'}
+          </span>
+        </div>
+
+        {/* All 6 Core Modules Grid */}
         <div
           role="group"
           aria-label={isArabic ? 'الأقسام' : 'Sections'}
-          className="grid grid-cols-2 auto-rows-[minmax(108px,1fr)] gap-3 md:grid-cols-3 lg:grid-cols-6 md:h-52 md:gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5"
         >
-          {MODULE_IDS.map((id, i) => (
-            <ModuleTile
-              key={id}
-              id={id}
-              isArabic={isArabic}
-              pressable
-              selected={picked.includes(id)}
-              onClick={() => toggle(id)}
-              className={MODULE_IDS.length % 2 === 1 && i === MODULE_IDS.length - 1 ? 'col-span-2 md:col-span-1' : ''}
-            />
-          ))}
+          {MODULE_IDS.map((id) => {
+            const Icon = MODULE_ICONS[id];
+            const meta = MODULE_META[id];
+            const tint = MODULE_TINTS[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={`module-tile-${id}`}
+                onClick={() => {
+                  haptics.tap();
+                  onConfirm([id]);
+                }}
+                className="group min-h-[82px] sm:min-h-[112px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border text-start flex items-center sm:flex-col sm:items-start sm:justify-between gap-3 cursor-pointer tb-card-interactive"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 sm:w-full shrink-0">
+                  <div
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: tint.bg, color: tint.color }}
+                  >
+                    <Icon size={22} strokeWidth={2} />
+                  </div>
+                  <ArrowIcon
+                    size={16}
+                    className="hidden sm:block opacity-50 group-hover:opacity-100 transition-opacity"
+                    style={{ color: tint.color }}
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="text-sm sm:text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
+                    {renderModuleLabel(id, isArabic)}
+                  </div>
+                  <div className="text-xs font-medium leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic ? meta.subAr : meta.subEn}
+                  </div>
+                </div>
+                <ArrowIcon
+                  size={16}
+                  className="sm:hidden shrink-0 opacity-60"
+                  style={{ color: tint.color }}
+                />
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          data-testid="module-picker-start"
-          disabled={picked.length === 0}
-          onClick={() => {
-            haptics.tap();
-            onConfirm(picked);
-          }}
-          className="h-14 w-full md:max-w-sm md:mx-auto shrink-0 rounded-2xl text-lg font-black cursor-pointer tb-tactile-btn disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ backgroundColor: '#047857', borderBottomColor: '#064E3B', color: '#FFFFFF' }}
-        >
-          {isArabic ? 'ابدأ بأقسامي المختارة' : 'Start with my sections'}
-        </button>
+        {/* Clean Secondary Quick Links (Story, Bubble Arcade, Exam, Dictionary) */}
+        {onQuickLink && (
+          <section className="space-y-2 pt-1" data-testid="aqsam-secondary-links">
+            <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? 'أدوات سريعة وممتعة' : 'Quick Practice Tools'}
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {(
+                [
+                  { id: 'story' as const, emoji: '✈️', ar: 'القصة التفاعلية', en: 'Interactive Story' },
+                  { id: 'bubble-arcade' as const, emoji: '🫧', ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
+                  { id: 'exam' as const, emoji: '🧭', ar: 'تحديد المستوى', en: 'Level Exam' },
+                  { id: 'dictionary' as const, emoji: '📖', ar: 'القاموس الناطق', en: 'Dictionary' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`aqsam-quick-${item.id}`}
+                  onClick={() => {
+                    haptics.tap();
+                    onQuickLink(item.id);
+                  }}
+                  className="min-h-[48px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-start text-xs font-black cursor-pointer tb-pressable"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                >
+                  <span aria-hidden="true" className="text-base shrink-0">{item.emoji}</span>
+                  <span className="truncate">{isArabic ? item.ar : item.en}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -285,7 +441,6 @@ export function ModuleLauncher({
   onOpenSettings,
 }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
-  const { isDark, toggleLightDark } = useThemeStore();
   const { isInstallable, isStandalone, showIosHint, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
   const [hasInteracted, setHasInteracted] = useState(false);
   const [isOffline, setIsOffline] = useState(() =>
@@ -349,16 +504,6 @@ export function ModuleLauncher({
               <span className="hidden sm:inline">{isArabic ? 'جولة سريعة' : 'Quick Tour'}</span>
             </button>
           )}
-          <button
-            type="button"
-            data-testid="launcher-theme-toggle"
-            onClick={toggleLightDark}
-            aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
-            className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border inline-flex items-center justify-center cursor-pointer transition active:scale-[0.98]"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
           {onOpenSettings && (
             <button
               type="button"
@@ -622,7 +767,7 @@ export function ModulesSheet({
                   aria-current={isCurrent ? 'page' : undefined}
                   className={rowClass}
                   style={{
-                    backgroundColor: isCurrent ? 'rgba(16, 185, 129, 0.12)' : 'var(--surface)',
+                    backgroundColor: isCurrent ? 'var(--accent-soft)' : 'var(--surface)',
                     color: 'var(--ink)',
                   }}
                 >

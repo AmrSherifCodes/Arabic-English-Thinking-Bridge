@@ -101,12 +101,19 @@ export function DesktopSidebar({
 
       <button
         type="button"
-        onClick={onOpenWordBank}
-        className="p-4 rounded-3xl border flex items-center justify-between gap-3 text-start cursor-pointer tb-pressable hover:border-[#F59E0B]/60"
+        data-testid="sidebar-word-bank-btn"
+        onClick={() => {
+          haptics.tap();
+          onOpenWordBank();
+        }}
+        className="p-4 rounded-3xl border flex items-center justify-between gap-3 text-start cursor-pointer tb-pressable"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center justify-center text-[#FBBF24] shrink-0">
+          <div
+            className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+          >
             <BookmarkCheck size={20} />
           </div>
           <div className="min-w-0">
@@ -118,7 +125,10 @@ export function DesktopSidebar({
             </div>
           </div>
         </div>
-        <span className="text-xs font-black text-[#FBBF24] shrink-0">
+        <span
+          className="px-3 py-1 rounded-xl text-xs font-black shrink-0"
+          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+        >
           {isArabic ? 'فتح' : 'Open'}
         </span>
       </button>

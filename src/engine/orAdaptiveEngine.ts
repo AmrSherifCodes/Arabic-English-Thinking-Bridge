@@ -1522,3 +1522,213 @@ export function getTargetedL1MicroDrill(pattern: L1WeaknessPattern): ExerciseIte
       };
   }
 }
+
+// ============================================================
+// Part C: Deterministic OR Constraint-Optimization CEFR Level Generator
+// ============================================================
+
+export type OrExerciseSlot = 'listen' | 'build' | 'match' | 'speak';
+
+export interface OrLevelPoolItem {
+  id: string;
+  conceptKey: string;
+  cefr: OrCefrBand;
+  difficulty: number; // b_i in [-2.5, +2.5]
+  skill: SkillDimension;
+  promptAr: string;
+  promptEn: string;
+  targetSentence: string;
+  wordChips: string[];
+  explanationAr?: string;
+  explanationEn?: string;
+  weakSpotTag?: string;
+  acceptableAlternatives?: string[];
+  preferredSlot?: OrExerciseSlot;
+}
+
+export interface GenerateOrCefrLevelOptions {
+  targetLang: string;
+  cefrBand: OrCefrBand;
+  seed: number;
+  profile?: OrAdaptiveProfile;
+  itemCount?: number;
+}
+
+export interface GeneratedOrCefrLevel {
+  id: string;
+  seed: number;
+  targetLang: string;
+  cefrBand: OrCefrBand;
+  titleAr: string;
+  titleEn: string;
+  slotDistribution: Record<OrExerciseSlot, number>;
+  avgDifficulty: number;
+  exercises: Array<ExerciseItem & { orSlot: OrExerciseSlot }>;
+}
+
+const BAND_DIFFICULTY_BUDGET: Record<OrCefrBand, { target: number; min: number; max: number }> = {
+  'Pre-A0': { target: -2.1, min: -2.6, max: -1.4 },
+  A0: { target: -1.5, min: -2.2, max: -0.9 },
+  A1: { target: -0.8, min: -1.6, max: -0.1 },
+  A2: { target: 0.1, min: -0.6, max: 0.8 },
+  B1: { target: 0.9, min: 0.2, max: 1.5 },
+  B2: { target: 1.6, min: 0.9, max: 2.2 },
+  C1: { target: 2.2, min: 1.5, max: 2.6 },
+};
+
+const BALANCED_SLOT_CYCLE: readonly OrExerciseSlot[] = [
+  'listen',
+  'build',
+  'match',
+  'speak',
+  'build',
+  'listen',
+];
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Deterministic Constraint-Optimization (OR-style) Randomized CEFR Level Generator.
+ * Enforces:
+ * 1. CEFR-level difficulty budget (Gaussian affinity around target b_band)
+ * 2. Spaced-repetition weakness priority (FSRS retrievability deficit + weak skill boost)
+ * 3. Zero duplicate concepts (strict uniqueness on normalized conceptKey & targetSentence)
+ * 4. Balanced listen / build / match / speak exercise slots
+ */
+export function generateOrCefrLevel(
+  pool: readonly OrLevelPoolItem[],
+  options: GenerateOrCefrLevelOptions
+): GeneratedOrCefrLevel {
+  const {
+    targetLang,
+    cefrBand,
+    seed,
+    profile = loadAdaptiveProfile(),
+    itemCount = 6,
+  } = options;
+
+  const rng = mulberry32(seed ^ (targetLang.charCodeAt(0) * 9973) ^ (cefrBand.charCodeAt(0) * 131));
+  const budget = BAND_DIFFICULTY_BUDGET[cefrBand] || BAND_DIFFICULTY_BUDGET.A1;
+  const weakPatternSet = new Set<string>(profile.weakL1Patterns || []);
+
+  // Score every candidate under OR objective:
+  // J(i) = w_cefr * CefrFit(i) + w_srs * WeaknessPriority(i) + w_jitter * SeededNoise(i)
+  const scored = pool
+    .filter((item) => Boolean(item.targetSentence?.trim()))
+    .map((item) => {
+      const dist = Math.abs(item.difficulty - budget.target);
+      const inBudget = item.difficulty >= budget.min && item.difficulty <= budget.max;
+      const cefrFit = (inBudget ? 1.0 : 0.45) * Math.exp(-0.55 * dist * dist);
+
+      const stability = profile.itemStabilities[item.id];
+      const isNew = stability === undefined;
+      const retrievability = fsrsRetrievability(1.5, stability ?? 1.0, isNew);
+      const skillGap = 1 - Math.max(0.05, Math.min(1, profile.skills[item.skill] ?? 0.5));
+      const weakBoost = item.weakSpotTag && weakPatternSet.has(item.weakSpotTag) ? 0.55 : 0;
+      const srsPriority = (1 - retrievability) * 0.75 + skillGap * 0.45 + weakBoost;
+
+      const jitter = rng() * 0.38;
+      const objective = Number((cefrFit * 1.35 + srsPriority + jitter).toFixed(6));
+
+      return { item, objective };
+    })
+    .sort((a, b) => (b.objective !== a.objective ? b.objective - a.objective : a.item.id.localeCompare(b.item.id)));
+
+  // Greedy constrained assignment across balanced listen/build/match/speak slots
+  const selected: Array<{ item: OrLevelPoolItem; slot: OrExerciseSlot }> = [];
+  const usedConcepts = new Set<string>();
+  const usedSentences = new Set<string>();
+  const slotDistribution: Record<OrExerciseSlot, number> = {
+    listen: 0,
+    build: 0,
+    match: 0,
+    speak: 0,
+  };
+
+  for (let slotIdx = 0; slotIdx < itemCount; slotIdx += 1) {
+    const desiredSlot = BALANCED_SLOT_CYCLE[slotIdx % BALANCED_SLOT_CYCLE.length];
+
+    // Prefer an unused concept matching desiredSlot; fall back to highest-objective unused concept
+    let pick = scored.find(({ item }) => {
+      const normSent = item.targetSentence.trim().toLowerCase();
+      return (
+        !usedConcepts.has(item.conceptKey) &&
+        !usedSentences.has(normSent) &&
+        item.preferredSlot === desiredSlot
+      );
+    });
+
+    if (!pick) {
+      pick = scored.find(({ item }) => {
+        const normSent = item.targetSentence.trim().toLowerCase();
+        return !usedConcepts.has(item.conceptKey) && !usedSentences.has(normSent);
+      });
+    }
+
+    if (!pick) break;
+
+    usedConcepts.add(pick.item.conceptKey);
+    usedSentences.add(pick.item.targetSentence.trim().toLowerCase());
+    slotDistribution[desiredSlot] += 1;
+    selected.push({ item: pick.item, slot: desiredSlot });
+  }
+
+  const slotLabelAr: Record<OrExerciseSlot, string> = {
+    listen: '🎧 استماع وفهم',
+    build: '🧩 بناء الجملة',
+    match: '🔗 ربط المعنى',
+    speak: '🎙️ نطق ومحادثة',
+  };
+  const slotLabelEn: Record<OrExerciseSlot, string> = {
+    listen: '🎧 Listen',
+    build: '🧩 Build',
+    match: '🔗 Match',
+    speak: '🎙️ Speak',
+  };
+
+  const exercises: Array<ExerciseItem & { orSlot: OrExerciseSlot }> = selected.map(({ item, slot }, idx) => ({
+    id: `or-${targetLang}-${cefrBand}-${seed}-${idx + 1}`,
+    type: slot === 'listen' ? 'listening_pick' : 'structure_builder',
+    orSlot: slot,
+    promptAr: `${slotLabelAr[slot]} · ${item.promptAr}`,
+    promptEn: `${slotLabelEn[slot]} · ${item.promptEn}`,
+    targetSentence: item.targetSentence,
+    wordChips:
+      item.wordChips.length > 0
+        ? item.wordChips
+        : item.targetSentence
+            .replace(/[.!?،؛؟,]/g, '')
+            .split(/\s+/)
+            .filter(Boolean),
+    explanationAr: item.explanationAr || 'ركّز على ترتيب الجملة الطبيعي بدون ترجمة حرفية.',
+    explanationEn: item.explanationEn || 'Focus on natural sentence order without literal translation.',
+    weakSpotTag: item.weakSpotTag,
+    acceptableAlternatives: item.acceptableAlternatives,
+    skillAxes: [slot === 'listen' ? 'listening' : slot === 'speak' ? 'speaking' : 'structure'],
+  }));
+
+  const avgDifficulty =
+    selected.length > 0
+      ? Number((selected.reduce((sum, s) => sum + s.item.difficulty, 0) / selected.length).toFixed(2))
+      : budget.target;
+
+  return {
+    id: `or-level-${targetLang}-${cefrBand}-${seed}`,
+    seed,
+    targetLang,
+    cefrBand,
+    titleAr: `تحدي ${cefrBand} ذكي #${(seed % 90) + 10}`,
+    titleEn: `Smart ${cefrBand} Level #${(seed % 90) + 10}`,
+    slotDistribution,
+    avgDifficulty,
+    exercises,
+  };
+}

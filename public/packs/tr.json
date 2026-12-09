@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "lang": "tr",
+  "bcp47": "tr-TR",
+  "experimental": true,
+  "nameAr": "التركية",
+  "nameEn": "Turkish",
+  "nameNative": "Türkçe",
+  "edgeVoice": "tr-TR-EmelNeural",
+  "nameForge": {
+    "introTemplate": "Benim adım {name}",
+    "labelAr": "بالتركي",
+    "labelEn": "Turkish"
+  },
+  "levels": [
+    {
+      "id": "tr-lvl-1",
+      "levelNumber": 1,
+      "lang": "tr",
+      "cefr": "Pre-A0",
+      "status": "ready",
+      "titleAr": "التحيات والكلمات المشتركة مع المصرية",
+      "titleEn": "Turkish Greetings & Shared Words",
+      "subtitleAr": "ابدأ بكلمات تعرفها بالفعل (مرحبا، شاي، قهوة، حساب) مع نطق تركي واضح",
+      "subtitleEn": "Start from shared Arabic-Turkish vocabulary and crisp Turkish phonetics",
+      "stage1": {
+        "titleAr": "سر التفكير: التركي بيتنطق بالظبط زي ما بيتكتب — وفيه مئات الكلمات المشتركة مع العربي!",
+        "titleEn": "Mental Model: Pure Phonetics & Shared Vocabulary",
+        "explanationAr": "في التركية مفيش حروف صامتة؛ كل حرف له صوت ثابت. وخد المفاجأة: كلمات زي Merhaba (مرحباً)، Kahve (قهوة)، Çay (شاي)، و Hesap (حساب) موجودة عندك في العامية المصرية من زمان! ولما تعرّف نفسك بنقول Benim adım (اسمي).",
+        "explanationEn": "Turkish is strictly phonetic and shares hundreds of everyday words with Arabic. Introduce yourself with \"Benim adım...\".",
+        "contrastCards": [
+          {
+            "id": "tr1-c1",
+            "arabicThought": "مرحباً، اسمي عمر",
+            "literalTrap": "Merhaba, isim Omar",
+            "nativeTarget": "Merhaba, benim adım Omar.",
+            "noteAr": "في التركية بنقول benim adım (اسمي أنا) بإضافة لاحقة الملكية -ım.",
+            "noteEn": "Use \"benim adım\" (my name) with the possessive suffix."
+          },
+          {
+            "id": "tr1-c2",
+            "arabicThought": "شكراً جزيلاً",
+            "literalTrap": "Çok şükran",
+            "nativeTarget": "Çok teşekkür ederim.",
+            "noteAr": "الكلمة من أصل عربي (تشكر) + الفعل ederim في الآخر.",
+            "noteEn": "\"Çok teşekkür ederim\" puts the verb at the end."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr1-f1",
+            "frontTarget": "Günaydın",
+            "frontPhonetic": "جونايدِن",
+            "backAr": "صباح الخير",
+            "backEn": "Good morning",
+            "exampleTarget": "Günaydın, nasılsın?",
+            "exampleAr": "صباح الخير، كيف حالك؟"
+          },
+          {
+            "id": "tr1-f2",
+            "frontTarget": "Benim adım",
+            "frontPhonetic": "بينيم آدِم",
+            "backAr": "اسمي هو",
+            "backEn": "My name is",
+            "exampleTarget": "Merhaba, benim adım Sara.",
+            "exampleAr": "مرحباً، اسمي سارة."
+          },
+          {
+            "id": "tr1-f3",
+            "frontTarget": "Çok teşekkür ederim",
+            "frontPhonetic": "تشوك تيشيكور إيديريم",
+            "backAr": "شكراً جزيلاً",
+            "backEn": "Thank you very much",
+            "exampleTarget": "Çok teşekkür ederim, arkadaşım.",
+            "exampleAr": "شكراً جزيلاً يا صديقي."
+          },
+          {
+            "id": "tr1-f4",
+            "frontTarget": "Hoş geldiniz",
+            "frontPhonetic": "هوش جيلدينيز",
+            "backAr": "أهلاً وسهلاً بكم",
+            "backEn": "Welcome",
+            "exampleTarget": "İstanbul’a hoş geldiniz.",
+            "exampleAr": "أهلاً وسهلاً بكم في إسطنبول."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr1-d1",
+            "promptAr": "مرحباً، اسمي كريم.",
+            "promptEn": "Hello, my name is Karim.",
+            "targetSentence": "Merhaba, benim adım Karim",
+            "chips": ["Merhaba,", "benim", "adım", "Karim"],
+            "cognitiveCoachHintAr": "ابدأ بالتحية Merhaba ثم benim adım وبعدها الاسم.",
+            "cognitiveCoachHintEn": "Start with \"Merhaba\", then \"benim adım\" + name."
+          },
+          {
+            "id": "tr1-d2",
+            "promptAr": "صباح الخير، كيف حالك؟",
+            "promptEn": "Good morning, how are you?",
+            "targetSentence": "Günaydın, nasılsın?",
+            "chips": ["Günaydın,", "nasılsın?"],
+            "cognitiveCoachHintAr": "Günaydın (صباح الخير) وبعدها مباشرة nasılsın (كيف حالك).",
+            "cognitiveCoachHintEn": "Pair \"Günaydın\" with \"nasılsın?\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في مطار إسطنبول",
+        "sceneTitleEn": "At Istanbul Airport",
+        "sceneSettingAr": "تحية تركية دافئة عند الوصول.",
+        "sceneSettingEn": "A warm Turkish welcome on arrival.",
+        "turns": [
+          {
+            "id": "tr1-t1",
+            "speaker": "guide",
+            "speakerNameAr": "إيميل",
+            "speakerNameEn": "Emel",
+            "targetText": "Hoş geldiniz! Adınız ne?",
+            "arabicMeaning": "أهلاً وسهلاً! ما اسمك؟"
+          },
+          {
+            "id": "tr1-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Merhaba, benim adım Omar. Çok teşekkür ederim.",
+            "arabicMeaning": "مرحباً، اسمي عمر. شكراً جزيلاً.",
+            "options": [
+              "Merhaba, benim adım Omar. Çok teşekkür ederim.",
+              "Merhaba, adım benim değil Omar.",
+              "Teşekkür ben Omar."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "بداية رائعة! نطق وتركيب طبيعي ١٠٠٪."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "tr1-p1", "target": "Günaydın", "arabic": "صباح الخير" },
+          { "id": "tr1-p2", "target": "Benim adım", "arabic": "اسمي" },
+          { "id": "tr1-p3", "target": "Hoş geldiniz", "arabic": "أهلاً وسهلاً" },
+          { "id": "tr1-p4", "target": "Çok teşekkür ederim", "arabic": "شكراً جزيلاً" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr1-r1",
+            "promptAr": "اكتب بالتركية: «اسمي علي»",
+            "promptEn": "Write: \"Benim adım Ali\"",
+            "targetAnswer": "Benim adim Ali",
+            "acceptableAnswers": ["benim adım ali"],
+            "hintAr": "Benim adım ...",
+            "hintEn": "Use \"Benim adım\""
+          },
+          {
+            "id": "tr1-r2",
+            "promptAr": "اكتب بالتركية: «شكراً جزيلاً»",
+            "promptEn": "Write: \"Çok teşekkür ederim\"",
+            "targetAnswer": "Cok tesekkur ederim",
+            "acceptableAnswers": ["çok teşekkür ederim"],
+            "hintAr": "Çok teşekkür ...",
+            "hintEn": "Use \"Çok teşekkür ederim\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-2",
+      "levelNumber": 2,
+      "lang": "tr",
+      "cefr": "A0",
+      "status": "ready",
+      "titleAr": "قاعدة الفعل في النهاية (SOV) والمقهى التركي",
+      "titleEn": "Verb-at-the-End (SOV) & Turkish Café",
+      "subtitleAr": "اطلب قهوة وشاي بترتيب الجملة التركية الصحيح",
+      "subtitleEn": "Order coffee and tea with Turkish Subject-Object-Verb order",
+      "stage1": {
+        "titleAr": "سر التفكير: في التركية الفعل دايماً قاعد في آخر الكرسي (SOV)!",
+        "titleEn": "Mental Model: The Verb Always Sits at the End",
+        "explanationAr": "في العربي والإنجليزي بنقول «أنا أريد قهوة». في التركي بنقلب المفعول والفعل: بنقول «أنا قهوة أريد» ← Ben bir kahve istiyorum! احفظ القاعدة الذهبية دي وهتفهم نص الجمل التركية فوراً.",
+        "explanationEn": "Turkish puts the object before the verb: Subject + Object + Verb (Ben bir kahve istiyorum).",
+        "contrastCards": [
+          {
+            "id": "tr2-c1",
+            "arabicThought": "أنا أريد قهوة من فضلك",
+            "literalTrap": "Ben istiyorum bir kahve",
+            "nativeTarget": "Ben bir kahve istiyorum lütfen.",
+            "noteAr": "الشيء المطلوب (bir kahve) يجي قبل الفعل istiyorum.",
+            "noteEn": "Object \"bir kahve\" comes before the verb \"istiyorum\"."
+          },
+          {
+            "id": "tr2-c2",
+            "arabicThought": "الحساب من فضلك",
+            "literalTrap": "Lütfen hesap ver",
+            "nativeTarget": "Hesap lütfen.",
+            "noteAr": "كلمة Hesap نفس كلمة «حساب» في العربي!",
+            "noteEn": "Short polite request: \"Hesap lütfen\"."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr2-f1",
+            "frontTarget": "bir kahve lütfen",
+            "frontPhonetic": "بير كاهڤيه لوتفين",
+            "backAr": "قهوة من فضلك",
+            "backEn": "a coffee, please",
+            "exampleTarget": "Ben bir kahve istiyorum lütfen.",
+            "exampleAr": "أنا أريد قهوة من فضلك."
+          },
+          {
+            "id": "tr2-f2",
+            "frontTarget": "Türk çayı",
+            "frontPhonetic": "تورك تشايي",
+            "backAr": "الشاي التركي",
+            "backEn": "Turkish tea",
+            "exampleTarget": "Türk çayı çok güzel.",
+            "exampleAr": "الشاي التركي رائع جداً."
+          },
+          {
+            "id": "tr2-f3",
+            "frontTarget": "Soğuk su",
+            "frontPhonetic": "سؤوك سو",
+            "backAr": "ماء بارد",
+            "backEn": "cold water",
+            "exampleTarget": "Soğuk su lütfen.",
+            "exampleAr": "ماء بارد من فضلك."
+          },
+          {
+            "id": "tr2-f4",
+            "frontTarget": "Hesap lütfen",
+            "frontPhonetic": "هيساب لوتفين",
+            "backAr": "الحساب من فضلك",
+            "backEn": "The bill, please",
+            "exampleTarget": "Pardon, hesap lütfen.",
+            "exampleAr": "لو سمحت، الحساب من فضلك."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr2-d1",
+            "promptAr": "أنا أريد قهوة من فضلك.",
+            "promptEn": "I want a coffee, please.",
+            "targetSentence": "Ben bir kahve istiyorum lütfen",
+            "chips": ["Ben", "bir", "kahve", "istiyorum", "lütfen"],
+            "l1TrapPrefix": ["Ben", "istiyorum"],
+            "cognitiveCoachHintAr": "في التركي الفعل istiyorum يجي بعد bir kahve مش قبله!",
+            "cognitiveCoachHintEn": "Place \"bir kahve\" before \"istiyorum\" (SOV)."
+          },
+          {
+            "id": "tr2-d2",
+            "promptAr": "الشاي التركي رائع جداً.",
+            "promptEn": "Turkish tea is very nice.",
+            "targetSentence": "Türk çayı çok güzel",
+            "chips": ["Türk", "çayı", "çok", "güzel"],
+            "cognitiveCoachHintAr": "ابدأ بـ Türk çayı ثم الصفة çok güzel.",
+            "cognitiveCoachHintEn": "Start with \"Türk çayı\" + \"çok güzel\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في مقهى بإسطنبول",
+        "sceneTitleEn": "At an Istanbul Café",
+        "sceneSettingAr": "طلب مشروب بالتركية بترتيب SOV.",
+        "sceneSettingEn": "Ordering drinks in Turkish.",
+        "turns": [
+          {
+            "id": "tr2-t1",
+            "speaker": "guide",
+            "speakerNameAr": "النادل",
+            "speakerNameEn": "Waiter",
+            "targetText": "Hoş geldiniz, ne istersiniz?",
+            "arabicMeaning": "أهلاً بك، ماذا تحب أن تطلب؟"
+          },
+          {
+            "id": "tr2-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Ben bir kahve istiyorum lütfen.",
+            "arabicMeaning": "أنا أريد قهوة من فضلك.",
+            "options": [
+              "Ben bir kahve istiyorum lütfen.",
+              "Ben istiyorum kahve bir.",
+              "Kahve ben lütfen."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ممتاز! الفعل istiyorum في مكانه الصح بعد المفعول!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "tr2-p1", "target": "bir kahve", "arabic": "قهوة" },
+          { "id": "tr2-p2", "target": "Soğuk su", "arabic": "ماء بارد" },
+          { "id": "tr2-p3", "target": "Hesap lütfen", "arabic": "الحساب من فضلك" },
+          { "id": "tr2-p4", "target": "çok güzel", "arabic": "رائع جداً" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr2-r1",
+            "promptAr": "اكتب بالتركية: «الحساب من فضلك»",
+            "promptEn": "Write: \"Hesap lütfen\"",
+            "targetAnswer": "Hesap lutfen",
+            "acceptableAnswers": ["hesap lütfen"],
+            "hintAr": "Hesap ...",
+            "hintEn": "Use \"Hesap lütfen\""
+          },
+          {
+            "id": "tr2-r2",
+            "promptAr": "اكتب بالتركية: «ماء بارد من فضلك»",
+            "promptEn": "Write: \"Soğuk su lütfen\"",
+            "targetAnswer": "Soguk su lutfen",
+            "acceptableAnswers": ["soğuk su lütfen"],
+            "hintAr": "Soğuk su ...",
+            "hintEn": "Use \"Soğuk su lütfen\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-3",
+      "levelNumber": 3,
+      "lang": "tr",
+      "cefr": "A1",
+      "status": "ready",
+      "titleAr": "لواحق المكان (-da / -de) والسؤال في الشارع",
+      "titleEn": "Location Suffixes (-da / -de) & Directions",
+      "subtitleAr": "التركية بتلزق حرف الجر «في» في آخر الاسم بدل ما تحطه قبله",
+      "subtitleEn": "Attach -da/-de directly to the noun for \"in/at\"",
+      "stage1": {
+        "titleAr": "سر التفكير: حرف الجر «في» بيلزق في آخر الكلمة في التركي!",
+        "titleEn": "Mental Model: Prepositions Become Suffixes",
+        "explanationAr": "في العربي بنقول «في البيت» أو «في القاهرة». في التركي كلمة «في» بتتحول لاحقة (-da أو -de) في آخر الكلمة: ev (بيت) ← evde (في البيت)، Ankara ← Ankara’da (في أنقرة).",
+        "explanationEn": "Instead of putting \"in/at\" before a noun, Turkish attaches -da/-de to the end of the noun.",
+        "contrastCards": [
+          {
+            "id": "tr3-c1",
+            "arabicThought": "أنا أعيش في القاهرة",
+            "literalTrap": "Ben de Kahire yaşıyorum",
+            "nativeTarget": "Ben Kahire’de yaşıyorum.",
+            "noteAr": "اللاحقة -de تلزق في آخر اسم المدينة ثم الفعل في النهاية.",
+            "noteEn": "Attach -de to the city name, verb at the end."
+          },
+          {
+            "id": "tr3-c2",
+            "arabicThought": "بكم هذا؟",
+            "literalTrap": "Ne kadar bu fiyat?",
+            "nativeTarget": "Bu ne kadar?",
+            "noteAr": "جملة قصيرة وعملية جداً في كل سوق ومحل بتركيا.",
+            "noteEn": "Standard market phrase: \"Bu ne kadar?\"."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr3-f1",
+            "frontTarget": "Bu ne kadar?",
+            "frontPhonetic": "بو نيه كادار؟",
+            "backAr": "بكم هذا؟",
+            "backEn": "How much is this?",
+            "exampleTarget": "Pardon, bu ne kadar?",
+            "exampleAr": "لو سمحت، بكم هذا؟"
+          },
+          {
+            "id": "tr3-f2",
+            "frontTarget": "Nerede?",
+            "frontPhonetic": "نيريديه؟",
+            "backAr": "أين؟",
+            "backEn": "Where?",
+            "exampleTarget": "Otobüs durağı nerede?",
+            "exampleAr": "أين محطة الحافلات؟"
+          },
+          {
+            "id": "tr3-f3",
+            "frontTarget": "Burada",
+            "frontPhonetic": "بورادا",
+            "backAr": "هنا",
+            "backEn": "Here",
+            "exampleTarget": "Ailem burada yaşıyor.",
+            "exampleAr": "عائلتي تعيش هنا."
+          },
+          {
+            "id": "tr3-f4",
+            "frontTarget": "Evde",
+            "frontPhonetic": "إيفديه",
+            "backAr": "في البيت",
+            "backEn": "At home",
+            "exampleTarget": "Şimdi evde çalışıyorum.",
+            "exampleAr": "الآن أعمل في البيت."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr3-d1",
+            "promptAr": "أين محطة الحافلات؟",
+            "promptEn": "Where is the bus stop?",
+            "targetSentence": "Otobüs durağı nerede?",
+            "chips": ["Otobüs", "durağı", "nerede?"],
+            "l1TrapPrefix": ["nerede?"],
+            "cognitiveCoachHintAr": "في التركي نذكر المكان أولاً (Otobüs durağı) ثم نسأل nerede في الآخر!",
+            "cognitiveCoachHintEn": "Place the noun first, then \"nerede?\" at the end."
+          },
+          {
+            "id": "tr3-d2",
+            "promptAr": "عائلتي تعيش هنا.",
+            "promptEn": "My family lives here.",
+            "targetSentence": "Ailem burada yaşıyor",
+            "chips": ["Ailem", "burada", "yaşıyor"],
+            "l1TrapPrefix": ["Ailem", "yaşıyor"],
+            "cognitiveCoachHintAr": "الفاعل Ailem ثم المكان burada ثم الفعل yaşıyor في النهاية.",
+            "cognitiveCoachHintEn": "Order: Subject + Location + Verb."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في البازار الكبير",
+        "sceneTitleEn": "At the Grand Bazaar",
+        "sceneSettingAr": "السؤال عن السعر والاتجاهات.",
+        "sceneSettingEn": "Asking prices and directions.",
+        "turns": [
+          {
+            "id": "tr3-t1",
+            "speaker": "guide",
+            "speakerNameAr": "البائع",
+            "speakerNameEn": "Vendor",
+            "targetText": "Buyurun, ne arıyorsunuz?",
+            "arabicMeaning": "تفضل، عمّ تبحث؟"
+          },
+          {
+            "id": "tr3-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Merhaba, bu ne kadar?",
+            "arabicMeaning": "مرحباً، بكم هذا؟",
+            "options": [
+              "Merhaba, bu ne kadar?",
+              "Ne bu kadar?",
+              "Kadar ne bu?"
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "مظبوط ١٠٠٪ — جملة يومية أساسية في تركيا!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "tr3-p1", "target": "Bu ne kadar?", "arabic": "بكم هذا؟" },
+          { "id": "tr3-p2", "target": "Nerede?", "arabic": "أين؟" },
+          { "id": "tr3-p3", "target": "Burada", "arabic": "هنا" },
+          { "id": "tr3-p4", "target": "Evde", "arabic": "في البيت" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr3-r1",
+            "promptAr": "اكتب بالتركية: «بكم هذا؟»",
+            "promptEn": "Write: \"Bu ne kadar?\"",
+            "targetAnswer": "Bu ne kadar",
+            "acceptableAnswers": ["bu ne kadar?"],
+            "hintAr": "Bu ne ...",
+            "hintEn": "Use \"Bu ne kadar?\""
+          },
+          {
+            "id": "tr3-r2",
+            "promptAr": "اكتب بالتركية: «في البيت»",
+            "promptEn": "Write: \"Evde\"",
+            "targetAnswer": "Evde",
+            "hintAr": "Ev + de",
+            "hintEn": "Attach -de to ev"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-4",
+      "levelNumber": 4,
+      "lang": "tr",
+      "cefr": "A1+",
+      "status": "ready",
+      "titleAr": "المضارع المستمر (-iyor) والنفي الذكي (-mıyor)",
+      "titleEn": "Present Continuous (-iyor) & Negation",
+      "subtitleAr": "احكِ عن يومك وقل «لا أفهم» بلاحقة واحدة جوه الفعل",
+      "subtitleEn": "Express actions and negation right inside the Turkish verb",
+      "stage1": {
+        "titleAr": "سر التفكير: النفي في التركي حرف «m» بيدخل جوه الفعل نفسه!",
+        "titleEn": "Mental Model: Negation Lives Inside the Verb",
+        "explanationAr": "بدل ما تحط كلمة منفصلة قبل الفعل زي العربي، في التركي اللاحقة -iyor معناها المضارع دلوقتي (anlıyorum = أفهم)، ولو حطيت حرف m قبلها تتحول نفي فوراً: anlamıyorum (لا أفهم)!",
+        "explanationEn": "Add -m- before -iyor to negate a verb directly: anlıyorum (I understand) -> anlamıyorum (I do not understand).",
+        "contrastCards": [
+          {
+            "id": "tr4-c1",
+            "arabicThought": "أنا لا أفهم",
+            "literalTrap": "Ben değil anlıyorum",
+            "nativeTarget": "Anlamıyorum.",
+            "noteAr": "كلمة واحدة شايلة الفاعل + النفي + الزمن!",
+            "noteEn": "One verb encodes subject, negation, and tense."
+          },
+          {
+            "id": "tr4-c2",
+            "arabicThought": "أنا أذهب إلى المدرسة",
+            "literalTrap": "Ben gidiyorum okula",
+            "nativeTarget": "Okula gidiyorum.",
+            "noteAr": "اللاحقة -a في okula معناها «إلى»، والفعل gidiyorum في الآخر.",
+            "noteEn": "Direction suffix -a + verb at the end."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr4-f1",
+            "frontTarget": "Anlamıyorum",
+            "frontPhonetic": "أنلاميوروم",
+            "backAr": "لا أفهم",
+            "backEn": "I do not understand",
+            "exampleTarget": "Üzgünüm, anlamıyorum.",
+            "exampleAr": "آسف، لا أفهم."
+          },
+          {
+            "id": "tr4-f2",
+            "frontTarget": "Bilmiyorum",
+            "frontPhonetic": "بيلميوروم",
+            "backAr": "لا أعرف",
+            "backEn": "I do not know",
+            "exampleTarget": "Üzgünüm, bilmiyorum.",
+            "exampleAr": "آسف، لا أعرف."
+          },
+          {
+            "id": "tr4-f3",
+            "frontTarget": "Okula gidiyorum",
+            "frontPhonetic": "أوكولا جيديوروم",
+            "backAr": "أذهب إلى المدرسة",
+            "backEn": "I am going to school",
+            "exampleTarget": "Her sabah okula gidiyorum.",
+            "exampleAr": "كل صباح أذهب إلى المدرسة."
+          },
+          {
+            "id": "tr4-f4",
+            "frontTarget": "Yakında görüşürüz",
+            "frontPhonetic": "ياكيندا جوروشوروز",
+            "backAr": "أراك قريباً",
+            "backEn": "See you soon",
+            "exampleTarget": "Hoşça kal, yakında görüşürüz!",
+            "exampleAr": "وداعاً، أراك قريباً!"
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr4-d1",
+            "promptAr": "آسف، أنا لا أفهم.",
+            "promptEn": "Sorry, I do not understand.",
+            "targetSentence": "Üzgünüm, anlamıyorum",
+            "chips": ["Üzgünüm,", "anlamıyorum"],
+            "cognitiveCoachHintAr": "ابدأ بالاعتذار Üzgünüm ثم فعل النفي anlamıyorum.",
+            "cognitiveCoachHintEn": "Combine \"Üzgünüm\" with \"anlamıyorum\"."
+          },
+          {
+            "id": "tr4-d2",
+            "promptAr": "أنا أذهب إلى المدرسة.",
+            "promptEn": "I am going to school.",
+            "targetSentence": "Ben okula gidiyorum",
+            "chips": ["Ben", "okula", "gidiyorum"],
+            "l1TrapPrefix": ["Ben", "gidiyorum"],
+            "cognitiveCoachHintAr": "الوجهة okula تيجي قبل الفعل gidiyorum!",
+            "cognitiveCoachHintEn": "Place destination \"okula\" before verb \"gidiyorum\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "محادثة مع صديق تركي",
+        "sceneTitleEn": "Chatting with a Turkish Friend",
+        "sceneSettingAr": "طلب التوضيح بلباقة والوداع.",
+        "sceneSettingEn": "Asking for clarity politely and saying goodbye.",
+        "turns": [
+          {
+            "id": "tr4-t1",
+            "speaker": "guide",
+            "speakerNameAr": "مراد",
+            "speakerNameEn": "Murat",
+            "targetText": "Türkçe konuşuyor musun?",
+            "arabicMeaning": "هل تتحدث التركية؟"
+          },
+          {
+            "id": "tr4-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Biraz, ama her şeyi anlamıyorum.",
+            "arabicMeaning": "قليلاً، لكني لا أفهم كل شيء.",
+            "options": [
+              "Biraz, ama her şeyi anlamıyorum.",
+              "Ben değil anlıyorum her şeyi.",
+              "Anlıyorum değil biraz."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "برافو! النفي جوه الفعل anlamıyorum مظبوط تماماً!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "tr4-p1", "target": "Anlamıyorum", "arabic": "لا أفهم" },
+          { "id": "tr4-p2", "target": "Bilmiyorum", "arabic": "لا أعرف" },
+          { "id": "tr4-p3", "target": "Okula gidiyorum", "arabic": "أذهب إلى المدرسة" },
+          { "id": "tr4-p4", "target": "Yakında görüşürüz", "arabic": "أراك قريباً" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr4-r1",
+            "promptAr": "اكتب بالتركية: «لا أفهم»",
+            "promptEn": "Write: \"Anlamıyorum\"",
+            "targetAnswer": "Anlamiyorum",
+            "acceptableAnswers": ["anlamıyorum"],
+            "hintAr": "Anla + mı + yorum",
+            "hintEn": "Use \"Anlamıyorum\""
+          },
+          {
+            "id": "tr4-r2",
+            "promptAr": "اكتب بالتركية: «أذهب إلى المدرسة»",
+            "promptEn": "Write: \"Okula gidiyorum\"",
+            "targetAnswer": "Okula gidiyorum",
+            "acceptableAnswers": ["ben okula gidiyorum"],
+            "hintAr": "Okula ...",
+            "hintEn": "Use \"Okula gidiyorum\""
+          }
+        ]
+      }
+    }
+  ]
+}

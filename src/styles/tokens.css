@@ -3,33 +3,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* V18 Calm Tactile Design Tokens — Deep Ink Dark (Default) */
-  --bg: #0E1318;
-  --surface: #161D24;
-  --surface-2: #1E2730;
-  --border: rgba(255, 255, 255, 0.07);
-  --text: #F4F4F5;
-  --ink: #F4F4F5;
-  --muted: #A1A9B3;
-  --ink-muted: #A1A9B3;
+  /* V17.6 Warm Egyptian Paper & Ink (Default) */
+  --bg: #F7F3EA;
+  --surface: #FFFDF8;
+  --surface-2: #EFE9DC;
+  --border: #E5DEC9;
+  --text: #1C1917;
+  --ink: #1C1917;
+  --muted: #57534E;
+  --ink-muted: #57534E;
 
-  /* Calm, High-Contrast Semantic Accents */
-  --accent: #10B981;
-  --accent-lip: #059669;
-  --accent-ink: #04130D;
-  --accent-soft: rgba(16, 185, 129, 0.13);
-  --accent-teal: #38BDF8;
-  --fever: #38BDF8;
-  --fever-soft: rgba(56, 189, 248, 0.13);
-  --gold: #F59E0B;
-  --gold-glow: #FBBF24;
-  --gold-ink: #0E1318;
-  --gold-soft: rgba(245, 158, 11, 0.14);
-  --secondary-amber: #F59E0B;
+  /* Terracotta Primary + Calm Olive Accent */
+  --accent: #C2572A;
+  --accent-lip: #9E421B;
+  --accent-ink: #FFFDF8;
+  --accent-soft: rgba(194, 87, 42, 0.11);
+  --accent-teal: #2F6F4E;
+  --fever: #2F6F4E;
+  --fever-soft: rgba(47, 111, 78, 0.11);
+  --gold: #B45309;
+  --gold-glow: #D97706;
+  --gold-ink: #FFFDF8;
+  --gold-soft: rgba(180, 83, 9, 0.11);
+  --secondary-amber: #B45309;
 
-  /* Soft Diffused Multi-Layer Elevation */
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26), 0 8px 22px -8px rgba(0, 0, 0, 0.42);
-  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.30), 0 16px 36px -12px rgba(0, 0, 0, 0.50);
+  /* Crisp Paper Elevation (Zero Neon, Zero Heavy Dark Shadows) */
+  --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
+  --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.06), 0 10px 24px -8px rgba(28, 25, 23, 0.09);
 
   --font: 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', 'Tahoma', 'Arial', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --radius-sm: 12px;
@@ -50,33 +50,33 @@
   --color-muted: var(--muted);
   --color-primary: var(--accent);
   --color-on-primary: var(--accent-ink);
-  --color-success: #10B981;
-  --color-danger: #EF4444;
+  --color-success: #2F6F4E;
+  --color-danger: #DC2626;
 }
 
-/* Warm Alabaster Daylight (App-Wide Light Mode) */
+/* Warm Egyptian Paper & Ink (Explicit Light Theme) */
 html[data-theme="warm-daylight"] {
-  --bg: #FAF8F4;
-  --surface: #FFFFFF;
-  --surface-2: #F4EFE6;
-  --border: rgba(28, 25, 23, 0.07);
+  --bg: #F7F3EA;
+  --surface: #FFFDF8;
+  --surface-2: #EFE9DC;
+  --border: #E5DEC9;
   --text: #1C1917;
   --ink: #1C1917;
   --muted: #57534E;
   --ink-muted: #57534E;
-  --accent: #047857;
-  --accent-lip: #065F46;
-  --accent-ink: #FFFFFF;
-  --accent-soft: rgba(4, 120, 87, 0.10);
-  --accent-teal: #0E7490;
-  --fever: #0E7490;
-  --fever-soft: rgba(14, 116, 144, 0.10);
+  --accent: #C2572A;
+  --accent-lip: #9E421B;
+  --accent-ink: #FFFDF8;
+  --accent-soft: rgba(194, 87, 42, 0.11);
+  --accent-teal: #2F6F4E;
+  --fever: #2F6F4E;
+  --fever-soft: rgba(47, 111, 78, 0.11);
   --gold: #B45309;
   --gold-glow: #D97706;
-  --gold-ink: #FFFFFF;
-  --gold-soft: rgba(180, 83, 9, 0.10);
-  --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 20px -6px rgba(28, 25, 23, 0.08);
-  --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.05), 0 14px 32px -10px rgba(28, 25, 23, 0.10);
+  --gold-ink: #FFFDF8;
+  --gold-soft: rgba(180, 83, 9, 0.11);
+  --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
+  --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.06), 0 10px 24px -8px rgba(28, 25, 23, 0.09);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -86,6 +86,42 @@ html[data-theme="warm-daylight"] {
   --color-muted: var(--ink-muted);
   --color-primary: var(--accent);
   --color-on-primary: var(--accent-ink);
+  --color-success: #2F6F4E;
+}
+
+/* Optional Dark Mode (Settings Toggle Only) — Deep Ink Dark */
+html[data-theme="midnight-navy"] {
+  --bg: #0E1318;
+  --surface: #161D24;
+  --surface-2: #1E2730;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #F4F4F5;
+  --ink: #F4F4F5;
+  --muted: #A1A9B3;
+  --ink-muted: #A1A9B3;
+  --accent: #E07A4F;
+  --accent-lip: #C2572A;
+  --accent-ink: #0E1318;
+  --accent-soft: rgba(224, 122, 79, 0.14);
+  --accent-teal: #4ADE80;
+  --fever: #4ADE80;
+  --fever-soft: rgba(74, 222, 128, 0.13);
+  --gold: #F59E0B;
+  --gold-glow: #FBBF24;
+  --gold-ink: #0E1318;
+  --gold-soft: rgba(245, 158, 11, 0.14);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.36);
+  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px -10px rgba(0, 0, 0, 0.44);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-soft: var(--muted);
+  --color-muted: var(--muted);
+  --color-primary: var(--accent);
+  --color-on-primary: var(--accent-ink);
+  --color-success: #4ADE80;
 }
 
 /* 2nd Dark Theme — AMOLED Obsidian */

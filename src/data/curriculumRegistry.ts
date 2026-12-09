@@ -1,4 +1,13 @@
 import { Phase, SourceLanguage, TargetLanguage } from '../types';
+import type { LessonNode } from '../progression/types';
+import {
+  generateOrCefrLevel,
+  loadAdaptiveProfile,
+  type OrCefrBand,
+  type OrExerciseSlot,
+  type OrLevelPoolItem,
+  type SkillDimension,
+} from '../engine/orAdaptiveEngine';
 import { PHASES_DATA } from './lessons';
 import { getGermanPhases } from './curriculum/germanCurriculum';
 import { getJapanesePhases } from './curriculum/japaneseCurriculum';
@@ -147,4 +156,82 @@ export function getCurriculum(source: SourceLanguage = 'ar', target: TargetLangu
   }
 
   return phases;
+}
+
+/**
+ * Generates a fresh, offline, CEFR-aligned LessonNode for ANY supported language
+ * using the deterministic OR constraint-optimization solver.
+ */
+export function generateOfflineOrCefrLesson(
+  source: SourceLanguage = 'ar',
+  target: TargetLanguage = 'en',
+  cefrBand: OrCefrBand = 'A1',
+  seed: number = Date.now() % 100000
+): LessonNode {
+  const phases = getCurriculum(source, target);
+  const slotCycle: OrExerciseSlot[] = ['listen', 'build', 'match', 'speak'];
+  const skillCycle: SkillDimension[] = ['listening', 'syntax', 'vocab', 'l1_transfer'];
+  const bandByPhaseIdx: OrCefrBand[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
+  const diffByPhaseIdx = [-1.5, -0.8, 0.1, 0.9, 1.6, 2.2];
+
+  const pool: OrLevelPoolItem[] = [];
+  phases.forEach((phase, pIdx) => {
+    const pBand = bandByPhaseIdx[Math.min(pIdx, bandByPhaseIdx.length - 1)];
+    const pDiff = diffByPhaseIdx[Math.min(pIdx, diffByPhaseIdx.length - 1)];
+    phase.lessons.forEach((lesson, lIdx) => {
+      lesson.exercises.forEach((ex, eIdx) => {
+        const targetText = (ex.targetSentence || ex.englishTarget || '').trim();
+        if (!targetText) return;
+        const promptAr = (ex.arabicThought || ex.sourceThought || targetText).trim();
+        const promptEn = (ex.sourceThought || promptAr).trim();
+        const wordChips =
+          ex.wordChips && ex.wordChips.length > 0
+            ? ex.wordChips
+            : targetText
+                .replace(/[.!?،؛؟,]/g, '')
+                .split(/\s+/)
+                .filter(Boolean);
+        const conceptKey = `${lesson.id}:${targetText.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/gi, '_')}`;
+        pool.push({
+          id: ex.id || `${lesson.id}-${eIdx}`,
+          conceptKey,
+          cefr: pBand,
+          difficulty: Number((pDiff + (lIdx % 3) * 0.15).toFixed(2)),
+          skill: skillCycle[(lIdx + eIdx) % skillCycle.length],
+          promptAr,
+          promptEn,
+          targetSentence: targetText,
+          wordChips,
+          explanationAr: ex.explanationAr || ex.habitHintAr || lesson.transferConceptAr || 'ركّز على ترتيب الجملة الطبيعي.',
+          explanationEn: ex.explanationEn || lesson.transferConcept || 'Focus on natural sentence order.',
+          weakSpotTag: lesson.id,
+          acceptableAlternatives: ex.acceptableAlternatives,
+          preferredSlot: slotCycle[(lIdx + eIdx) % slotCycle.length],
+        });
+      });
+    });
+  });
+
+  const generated = generateOrCefrLevel(pool, {
+    targetLang: target,
+    cefrBand,
+    seed,
+    profile: loadAdaptiveProfile(),
+    itemCount: 6,
+  });
+
+  const levelId = cefrBand === 'Pre-A0' || cefrBand === 'A0' ? 'A1' : cefrBand;
+  return {
+    id: generated.id,
+    unitId: `or-generated-${target}`,
+    stage: cefrBand,
+    levelId,
+    phaseId: `${levelId}.1`,
+    titleAr: generated.titleAr,
+    titleEn: generated.titleEn,
+    icon: '🎲',
+    descriptionAr: 'مستوى مُولّد تلقائياً بدون إنترنت حسب مستواك ونقاط ضعفك (استماع · بناء · ربط · نطق)',
+    descriptionEn: 'Fresh offline level tailored to your level & weak spots (Listen · Build · Match · Speak)',
+    exercises: generated.exercises,
+  };
 }

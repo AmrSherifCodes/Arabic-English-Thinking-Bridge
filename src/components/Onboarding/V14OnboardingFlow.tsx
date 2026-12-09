@@ -19,13 +19,14 @@ import {
 } from 'lucide-react';
 import { speakUnified } from '../../utils/offlineTts';
 import { unlockAudio } from '../../utils/audio';
+import { AmrGuide } from '../AmrGuide';
 import type { CefrLevelId, CefrStage } from '../../progression/types';
 import type { SourceLanguage, TargetLanguage, UserProfile } from '../../types';
 import type { GuideMode } from '../../utils/guideMode';
 import type { UiPreset } from '../../utils/uiMode';
 import type { AgeBand as SimpleAgeBand } from '../../utils/ageProfile';
 
-export type OnboardingStartingDoor = 'english' | 'literacy' | 'quran' | 'german';
+export type OnboardingStartingDoor = 'english' | 'literacy' | 'quran' | 'hadith' | 'nahw' | 'science' | 'german';
 
 export interface OnboardingCompletionResult {
   sourceLang: SourceLanguage;
@@ -141,8 +142,38 @@ const DOOR_OPTIONS: ReadonlyArray<{
     emoji: '📖',
     titleAr: 'القرآن الكريم',
     titleEn: 'Holy Quran',
-    subAr: 'مصحف المدينة المنورة وتحفيظ وتلاوات بدون إنترنت',
-    subEn: 'Offline Madani Mushaf, Hifz & recitations',
+    subAr: 'مصحف المدينة المنورة ٦٠٤ صفحة وتحفيظ',
+    subEn: 'Offline 604-page Madani Mushaf & Hifz',
+    targetLang: 'en',
+  },
+  {
+    id: 'hadith',
+    icon: BookOpen,
+    emoji: '📜',
+    titleAr: 'صحيح البخاري',
+    titleEn: 'Sahih al-Bukhari',
+    subAr: 'أحاديث نبوية مختارة بشرح واضح',
+    subEn: 'Authentic Hadith with clear notes',
+    targetLang: 'en',
+  },
+  {
+    id: 'nahw',
+    icon: PenTool,
+    emoji: '🖋️',
+    titleAr: 'النحو العربي',
+    titleEn: 'Arabic Grammar',
+    subAr: 'قواعد الإعراب واللغة العربية ببساطة',
+    subEn: 'Arabic grammar made clear',
+    targetLang: 'en',
+  },
+  {
+    id: 'science',
+    icon: GraduationCap,
+    emoji: '🧪',
+    titleAr: 'علوم+ (كيمياء)',
+    titleEn: 'Science+ Chemistry',
+    subAr: 'الجدول الدوري والكيمياء التفاعلية',
+    subEn: 'Periodic table & interactive chemistry',
     targetLang: 'en',
   },
   {
@@ -299,12 +330,8 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-5 space-y-5">
           {step === 'welcome' && (
             <div data-testid="onboarding-step-1" className="space-y-5 text-center py-2">
-              <div
-                className="w-20 h-20 mx-auto rounded-3xl border-2 flex items-center justify-center text-4xl shadow-lg"
-                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)' }}
-                aria-hidden="true"
-              >
-                👋
+              <div className="flex justify-center">
+                <AmrGuide mood="welcome" isArabic={liveIsArabic} size={104} />
               </div>
 
               <div className="space-y-2">

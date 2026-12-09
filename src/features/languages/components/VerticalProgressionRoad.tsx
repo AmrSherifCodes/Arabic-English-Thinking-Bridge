@@ -3,14 +3,17 @@
 
 import React, { useMemo } from 'react';
 import {
+  Award,
   BookOpen,
   Check,
   Crown,
   Dumbbell,
+  Flame,
   Lock,
   MapPin,
   Play,
   RefreshCw,
+  Shuffle,
   Star,
   Trophy,
 } from 'lucide-react';
@@ -34,8 +37,11 @@ export interface VerticalProgressionRoadProps {
   curriculum: readonly CognitiveLevelDefinition[];
   pathState: CognitivePathState;
   activeLevelNumber: number;
+  xp?: number;
+  streak?: number;
   isArabic: boolean;
   onLaunchLevel: (level: CognitiveLevelDefinition, startStage: CognitiveStageKey) => void;
+  onGenerateFreshLevel?: () => void;
   onOpenFlashcards?: () => void;
   onOpenWordBank?: () => void;
   onOpenPronunciation?: () => void;
@@ -135,8 +141,11 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
   curriculum,
   pathState,
   activeLevelNumber,
+  xp = 0,
+  streak = 0,
   isArabic,
   onLaunchLevel,
+  onGenerateFreshLevel,
   onOpenFlashcards,
   onOpenWordBank,
   onOpenPronunciation,
@@ -161,6 +170,17 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
   const totalLevels = visibleCurriculum.length || 1;
   const activeLvl =
     visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
+  const completedLevelsCount = visibleCurriculum.filter(
+    (lvl) => getLevelRecord(pathState, lang, lvl.id).stars >= 1
+  ).length;
+  const playerRank = Math.floor(xp / 120) + 1;
+  const rankProgressPct = Math.min(100, Math.round(((xp % 120) / 120) * 100));
+  const stageMilestones = [
+    { id: 'm1', minDone: 1, icon: '🌱', ar: 'أول خطوة', en: 'First Step' },
+    { id: 'm2', minDone: 3, icon: '🧱', ar: 'باني الجمل', en: 'Builder' },
+    { id: 'm3', minDone: 5, icon: '🎙️', ar: 'متحدث واثق', en: 'Speaker' },
+    { id: 'm4', minDone: Math.min(8, totalLevels), icon: '👑', ar: 'بطل اللغة', en: 'Master' },
+  ];
 
   const handleLaunchLesson = (lvl: CognitiveLevelDefinition, nextStage: CognitiveStageKey) => {
     haptics.tap();
@@ -398,22 +418,118 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           </div>
         </div>
 
-        <button
-          type="button"
-          data-testid="beacon-launch-active-level"
-          onClick={() => {
-            if (!activeLvl || activeLvl.status === 'under_construction') return;
-            const rec = getLevelRecord(pathState, lang, activeLvl.id);
-            const nextStage =
-              STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
-            handleLaunchLesson(activeLvl, nextStage);
-          }}
-          className={`${metrics.ctaMinH} px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald shrink-0`}
-        >
-          <Play size={16} className="fill-current" />
-          <span>{isArabic ? 'ابدأ الآن' : 'Start Now'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="beacon-launch-active-level"
+            onClick={() => {
+              if (!activeLvl || activeLvl.status === 'under_construction') return;
+              const rec = getLevelRecord(pathState, lang, activeLvl.id);
+              const nextStage =
+                STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
+              handleLaunchLesson(activeLvl, nextStage);
+            }}
+            className={`${metrics.ctaMinH} px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald shrink-0`}
+          >
+            <Play size={16} className="fill-current" />
+            <span>{isArabic ? 'ابدأ الآن' : 'Start Now'}</span>
+          </button>
+
+          {onGenerateFreshLevel && (
+            <button
+              type="button"
+              data-testid="or-generate-level-btn"
+              onClick={() => {
+                haptics.tap();
+                soundFX.playChipSelect();
+                onGenerateFreshLevel();
+              }}
+              className={`${metrics.ctaMinH} px-4 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0`}
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--fever)',
+                color: 'var(--fever)',
+              }}
+            >
+              <Shuffle size={15} className="shrink-0" />
+              <span>{isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Live Animated Level-Up Progress + Unlockable Stage Milestones Strip */}
+      <section
+        data-testid="progression-momentum-strip"
+        className="tb-card-calm rounded-3xl p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="px-2.5 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
+              <Award size={14} />
+              <span>{isArabic ? `الرتبة ${playerRank}` : `Rank ${playerRank}`}</span>
+            </span>
+            <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? `${xp % 120}/120 للرتبة الجاية` : `${xp % 120}/120 to next rank`}
+            </span>
+          </div>
+
+          <span
+            className="px-2.5 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1 border"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+          >
+            <Flame size={13} />
+            <span className="tabular-nums">
+              {isArabic ? `سلسلة ${streak} يوم` : `${streak}d streak`}
+            </span>
+          </span>
+        </div>
+
+        {/* Animated XP Progress Bar */}
+        <div
+          className="h-2.5 w-full rounded-full overflow-hidden border"
+          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+        >
+          <div
+            className="h-full rounded-full transition-all duration-500 ease-out"
+            style={{
+              width: `${Math.max(8, rankProgressPct)}%`,
+              backgroundColor: 'var(--fever)',
+            }}
+          />
+        </div>
+
+        {/* Unlockable Stage Milestone Badges */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {stageMilestones.map((m) => {
+            const unlocked = completedLevelsCount >= m.minDone;
+            return (
+              <div
+                key={m.id}
+                className="px-2 py-2 rounded-2xl border text-center flex flex-col items-center gap-0.5 transition-all"
+                style={{
+                  backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
+                  borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
+                  opacity: unlocked ? 1 : 0.65,
+                }}
+              >
+                <span className="text-base leading-none" aria-hidden="true">
+                  {unlocked ? m.icon : '🔒'}
+                </span>
+                <span
+                  className="text-[10px] font-black leading-tight"
+                  style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
+                >
+                  {isArabic ? m.ar : m.en}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Unified Node Type Legend (Lesson / Practice / Boss) */}
       <div className="flex flex-wrap items-center justify-center gap-2 px-2">

@@ -1,0 +1,631 @@
+{
+  "version": 1,
+  "lang": "es",
+  "bcp47": "es-ES",
+  "experimental": true,
+  "nameAr": "الإسبانية",
+  "nameEn": "Spanish",
+  "nameNative": "Español",
+  "edgeVoice": "es-ES-ElviraNeural",
+  "nameForge": {
+    "introTemplate": "Me llamo {name}",
+    "labelAr": "بالإسباني",
+    "labelEn": "Spanish"
+  },
+  "levels": [
+    {
+      "id": "es-lvl-1",
+      "levelNumber": 1,
+      "lang": "es",
+      "cefr": "Pre-A0",
+      "status": "ready",
+      "titleAr": "التحية الصوتية وتقديم النفس",
+      "titleEn": "Spanish Greetings & Phonetics",
+      "subtitleAr": "انطق كل حرف واضحاً ولاحظ الـ h الصامتة",
+      "subtitleEn": "Clear phonetic vowels and silent Spanish h",
+      "stage1": {
+        "titleAr": "سر التفكير: الإسباني لغة صوتية نقية، ما عدا حرف h الصامت!",
+        "titleEn": "Mental Model: Pure Vowels & Silent H",
+        "explanationAr": "الإسبانية قريبة جداً من طريقة نطق العربي في وضوح الحروف! بس خد بالك من علامتين: حرف h دايماً صامت (Hola تُنطق أولَا)، وحرف j يُنطق «خ» قريبة جداً من الخاء العربية (José = خوسيه).",
+        "explanationEn": "Spanish vowels are pure and consistent; h is silent and j sounds like Arabic خ.",
+        "contrastCards": [
+          {
+            "id": "es1-c1",
+            "arabicThought": "أهلاً، اسمي يوسف",
+            "literalTrap": "Hola, mi nombre Youssef",
+            "nativeTarget": "Hola, me llamo Youssef.",
+            "noteAr": "في اللقاء اليومي بنقول Me llamo (اسمي).",
+            "noteEn": "Natural Spanish introduction: \"Me llamo...\"."
+          },
+          {
+            "id": "es1-c2",
+            "arabicThought": "تشرفت بمعرفتك",
+            "literalTrap": "Bueno verte",
+            "nativeTarget": "Mucho gusto.",
+            "noteAr": "Mucho gusto = تشرفت بمعرفتك بكل بساطة.",
+            "noteEn": "Standard polite expression."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es1-f1",
+            "frontTarget": "Hola, buenos días",
+            "frontPhonetic": "أولا، بوينوس دياس",
+            "backAr": "أهلاً، صباح الخير",
+            "backEn": "Hello, good morning",
+            "exampleTarget": "Buenos días a todos.",
+            "exampleAr": "صباح الخير للجميع."
+          },
+          {
+            "id": "es1-f2",
+            "frontTarget": "Me llamo",
+            "frontPhonetic": "ميه يامو",
+            "backAr": "اسمي هو",
+            "backEn": "My name is",
+            "exampleTarget": "Me llamo Nadia.",
+            "exampleAr": "اسمي نادية."
+          },
+          {
+            "id": "es1-f3",
+            "frontTarget": "Mucho gusto",
+            "frontPhonetic": "موتشو جوستو",
+            "backAr": "تشرفت بمعرفتك",
+            "backEn": "Nice to meet you",
+            "exampleTarget": "Hola, mucho gusto.",
+            "exampleAr": "أهلاً، تشرفت بمعرفتك."
+          },
+          {
+            "id": "es1-f4",
+            "frontTarget": "Soy de Egipto",
+            "frontPhonetic": "سوي ديه إيخيبتو",
+            "backAr": "أنا من مصر",
+            "backEn": "I am from Egypt",
+            "exampleTarget": "Soy de Alejandría, Egipto.",
+            "exampleAr": "أنا من الإسكندرية، مصر."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es1-d1",
+            "promptAr": "أهلاً، اسمي عمر وأنا من مصر.",
+            "promptEn": "Hello, my name is Omar and I am from Egypt.",
+            "targetSentence": "Hola, me llamo Omar y soy de Egipto",
+            "chips": ["Hola,", "me", "llamo", "Omar", "y", "soy", "de", "Egipto"],
+            "cognitiveCoachHintAr": "تذكّر: me llamo (اسمي) و soy de (أنا من).",
+            "cognitiveCoachHintEn": "Pair \"me llamo\" with \"soy de\"."
+          },
+          {
+            "id": "es1-d2",
+            "promptAr": "شكراً جزيلاً، تشرفت بك.",
+            "promptEn": "Thank you very much, nice to meet you.",
+            "targetSentence": "Muchas gracias, mucho gusto",
+            "chips": ["Muchas", "gracias,", "mucho", "gusto"],
+            "cognitiveCoachHintAr": "gracias مؤنثة فتاخد muchas، و gusto مذكر فياخد mucho.",
+            "cognitiveCoachHintEn": "Match \"muchas gracias\" and \"mucho gusto\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "تعارف في الجامعة",
+        "sceneTitleEn": "Campus Greeting",
+        "sceneSettingAr": "ترحيب إسباني بسيط.",
+        "sceneSettingEn": "Friendly Spanish greeting.",
+        "turns": [
+          {
+            "id": "es1-t1",
+            "speaker": "guide",
+            "speakerNameAr": "كارلوس",
+            "speakerNameEn": "Carlos",
+            "targetText": "¡Hola! ¿Cómo te llamas?",
+            "arabicMeaning": "أهلاً! ما اسمك؟"
+          },
+          {
+            "id": "es1-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Hola, me llamo Ali. ¡Mucho gusto!",
+            "arabicMeaning": "أهلاً، اسمي علي. تشرفت!",
+            "options": [
+              "Hola, me llamo Ali. ¡Mucho gusto!",
+              "Yo llamo es Ali.",
+              "Bueno días nombre Ali."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "طبيعي وسلس ١٠٠٪!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "es1-p1", "target": "Buenos días", "arabic": "صباح الخير" },
+          { "id": "es1-p2", "target": "Me llamo", "arabic": "اسمي" },
+          { "id": "es1-p3", "target": "Mucho gusto", "arabic": "تشرفت بمعرفتك" },
+          { "id": "es1-p4", "target": "Soy de Egipto", "arabic": "أنا من مصر" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es1-r1",
+            "promptAr": "اكتب بالإسبانية: «اسمي سارة»",
+            "promptEn": "Write: \"Me llamo Sara\"",
+            "targetAnswer": "Me llamo Sara",
+            "hintAr": "Me llamo ...",
+            "hintEn": "Use \"Me llamo\""
+          },
+          {
+            "id": "es1-r2",
+            "promptAr": "اكتب بالإسبانية: «أنا من مصر»",
+            "promptEn": "Write: \"Soy de Egipto\"",
+            "targetAnswer": "Soy de Egipto",
+            "hintAr": "Soy de ...",
+            "hintEn": "Use \"Soy de\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-2",
+      "levelNumber": 2,
+      "lang": "es",
+      "cefr": "A0",
+      "status": "ready",
+      "titleAr": "سر «أكون» الثابت والمؤقت (ser vs estar)",
+      "titleEn": "Identity vs State (ser vs estar)",
+      "subtitleAr": "الفرق الذهني الأهم في الإسبانية: الهوية الدائمة مقابل الحالة اللحظية",
+      "subtitleEn": "Master when Spanish chooses ser vs estar",
+      "stage1": {
+        "titleAr": "سر التفكير: الإسباني بيقسم «يكون» لاتنين: جوهرك (ser) وحالك دلوقتي (estar)!",
+        "titleEn": "Mental Model: Essence (ser) vs Condition/Location (estar)",
+        "explanationAr": "لو بتتكلم عن هويتك أو وظيفتك أو جنسيتك (أنا طالب / أنا مصري) تستخدم ser (Soy estudiante). لو بتتكلم عن مكانك أو حالتك المزاجية دلوقتي (أنا في البيت / أنا سعيد دلوقتي / القهوة ساخنة) تستخدم estar (Estoy bien / Estoy en casa).",
+        "explanationEn": "Use \"ser\" for identity, profession, origin; use \"estar\" for location and temporary states.",
+        "contrastCards": [
+          {
+            "id": "es2-c1",
+            "arabicThought": "أنا طالب كيمياء (هوية)",
+            "literalTrap": "Estoy estudiante de química",
+            "nativeTarget": "Soy estudiante de química.",
+            "noteAr": "المهنة والهوية تاخد ser (Soy).",
+            "noteEn": "Profession/identity uses \"ser\"."
+          },
+          {
+            "id": "es2-c2",
+            "arabicThought": "أنا في الجامعة الآن (مكان)",
+            "literalTrap": "Soy en la universidad ahora",
+            "nativeTarget": "Estoy en la universidad ahora.",
+            "noteAr": "المكان دايماً بياخد estar (Estoy).",
+            "noteEn": "Location always uses \"estar\"."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es2-f1",
+            "frontTarget": "Soy estudiante",
+            "frontPhonetic": "سوي إستوديانتيه",
+            "backAr": "أنا طالب (هوية -> ser)",
+            "backEn": "I am a student",
+            "exampleTarget": "Soy estudiante de ciencias.",
+            "exampleAr": "أنا طالب علوم."
+          },
+          {
+            "id": "es2-f2",
+            "frontTarget": "Estoy bien",
+            "frontPhonetic": "إستوي بيين",
+            "backAr": "أنا بخير (حالة -> estar)",
+            "backEn": "I am fine",
+            "exampleTarget": "Estoy muy bien, gracias.",
+            "exampleAr": "أنا بخير جداً، شكراً."
+          },
+          {
+            "id": "es2-f3",
+            "frontTarget": "Estoy en casa",
+            "frontPhonetic": "إستوي إن كاسا",
+            "backAr": "أنا في البيت (مكان -> estar)",
+            "backEn": "I am at home",
+            "exampleTarget": "Ahora estoy en casa.",
+            "exampleAr": "الآن أنا في البيت."
+          },
+          {
+            "id": "es2-f4",
+            "frontTarget": "Es importante",
+            "frontPhonetic": "إيس إمبورتانتيه",
+            "backAr": "إنه مهم (وصف جوهري)",
+            "backEn": "It is important",
+            "exampleTarget": "El agua limpia es importante.",
+            "exampleAr": "الماء النظيف مهم."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es2-d1",
+            "promptAr": "أنا طالب في الإسكندرية.",
+            "promptEn": "I am a student in Alexandria.",
+            "targetSentence": "Soy estudiante en Alejandría",
+            "chips": ["Soy", "estudiante", "en", "Alejandría"],
+            "l1TrapPrefix": ["Estoy", "estudiante"],
+            "cognitiveCoachHintAr": "الصفة الدائمة والمهنة تاخد Soy مش Estoy!",
+            "cognitiveCoachHintEn": "Use \"Soy\" for student identity."
+          },
+          {
+            "id": "es2-d2",
+            "promptAr": "نحن في المقهى الآن.",
+            "promptEn": "We are at the cafe now.",
+            "targetSentence": "Estamos en el café ahora",
+            "chips": ["Estamos", "en", "el", "café", "ahora"],
+            "l1TrapPrefix": ["Somos"],
+            "cognitiveCoachHintAr": "تحديد المكان الفعلي دايماً ياخد estar (Estamos)!",
+            "cognitiveCoachHintEn": "Location takes \"Estamos\" (estar)."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "رسالة سريعة لصديق",
+        "sceneTitleEn": "Quick Text to a Friend",
+        "sceneSettingAr": "التفريق بين الهوية والحالة.",
+        "sceneSettingEn": "Using ser and estar accurately.",
+        "turns": [
+          {
+            "id": "es2-t1",
+            "speaker": "guide",
+            "speakerNameAr": "لوسيا",
+            "speakerNameEn": "Lucía",
+            "targetText": "¿Cómo estás hoy y dónde estás?",
+            "arabicMeaning": "كيف حالك اليوم وأين أنت؟"
+          },
+          {
+            "id": "es2-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Estoy muy bien y estoy en el laboratorio.",
+            "arabicMeaning": "أنا بخير جداً وأنا في المعمل.",
+            "options": [
+              "Estoy muy bien y estoy en el laboratorio.",
+              "Soy muy bien y soy en el laboratorio.",
+              "Estar bien laboratorio."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "إتقان مثالي لـ estar في الحالة والمكان!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "es2-p1", "target": "Soy estudiante", "arabic": "أنا طالب (هوية)" },
+          { "id": "es2-p2", "target": "Estoy bien", "arabic": "أنا بخير (حالة)" },
+          { "id": "es2-p3", "target": "Estoy en casa", "arabic": "أنا في البيت (مكان)" },
+          { "id": "es2-p4", "target": "Es importante", "arabic": "إنه مهم" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es2-r1",
+            "promptAr": "اكتب: «أنا بخير» (استخدم estar)",
+            "promptEn": "Write: \"Estoy bien\"",
+            "targetAnswer": "Estoy bien",
+            "hintAr": "Estoy...",
+            "hintEn": "Use \"Estoy\""
+          },
+          {
+            "id": "es2-r2",
+            "promptAr": "اكتب: «أنا طالب» (استخدم ser)",
+            "promptEn": "Write: \"Soy estudiante\"",
+            "targetAnswer": "Soy estudiante",
+            "hintAr": "Soy...",
+            "hintEn": "Use \"Soy\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-3",
+      "levelNumber": 3,
+      "lang": "es",
+      "cefr": "A1",
+      "status": "ready",
+      "titleAr": "أفعال الحياة اليومية والنفي السهل",
+      "titleEn": "Daily Verbs & Clean Negation",
+      "subtitleAr": "تصريف أفعال المضارع والاختصار الذكي للضمير",
+      "subtitleEn": "Conjugated endings allow dropping redundant subject pronouns",
+      "stage1": {
+        "titleAr": "سر التفكير: نهاية الفعل في الإسبانية بتكشف الفاعل زي العربي!",
+        "titleEn": "Mental Model: Verb Endings Encode the Subject",
+        "explanationAr": "زي ما في العربي بنقول «أشرب» بدل «أنا أشرب»، في الإسباني نهاية -o تخص المتكلم (hablo = أتكلم، bebo = أشرب). والنفي سهل جداً: حط no مباشرة قبل الفعل.",
+        "explanationEn": "Just like Arabic, Spanish verb endings identify the subject, and \"no\" precedes the verb.",
+        "contrastCards": [
+          {
+            "id": "es3-c1",
+            "arabicThought": "أشرب قهوة كل صباح",
+            "literalTrap": "Yo beber café",
+            "nativeTarget": "Bebo un café cada mañana.",
+            "noteAr": "حرف o في آخر bebo معناه «أنا».",
+            "noteEn": "-o ending marks 1st person singular."
+          },
+          {
+            "id": "es3-c2",
+            "arabicThought": "لا أفهم هذا السؤال",
+            "literalTrap": "Yo entiendo no",
+            "nativeTarget": "No entiendo esta pregunta.",
+            "noteAr": "كلمة No تسبق الفعل مباشرة.",
+            "noteEn": "Place \"No\" before the verb."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es3-f1",
+            "frontTarget": "Hablo español",
+            "frontPhonetic": "أبلو إسبانيول",
+            "backAr": "أتحدث الإسبانية",
+            "backEn": "I speak Spanish",
+            "exampleTarget": "Hablo un poco de español.",
+            "exampleAr": "أتحدث قليلاً من الإسبانية."
+          },
+          {
+            "id": "es3-f2",
+            "frontTarget": "No entiendo",
+            "frontPhonetic": "نو إنتييندو",
+            "backAr": "لا أفهم",
+            "backEn": "I do not understand",
+            "exampleTarget": "Perdón, no entiendo.",
+            "exampleAr": "عذراً، لا أفهم."
+          },
+          {
+            "id": "es3-f3",
+            "frontTarget": "Quiero agua",
+            "frontPhonetic": "كييرو أجوا",
+            "backAr": "أريد ماءً",
+            "backEn": "I want water",
+            "exampleTarget": "Quiero un vaso de agua.",
+            "exampleAr": "أريد كوب ماء."
+          },
+          {
+            "id": "es3-f4",
+            "frontTarget": "Todos los días",
+            "frontPhonetic": "تودوس لوس دياس",
+            "backAr": "كل يوم",
+            "backEn": "Every day",
+            "exampleTarget": "Estudio todos los días.",
+            "exampleAr": "أذاكر كل يوم."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es3-d1",
+            "promptAr": "أذاكر الإسبانية كل يوم.",
+            "promptEn": "I study Spanish every day.",
+            "targetSentence": "Estudio español todos los días",
+            "chips": ["Estudio", "español", "todos", "los", "días"],
+            "cognitiveCoachHintAr": "الفعل Estudio أولاً وبعده اللغة ثم الوقت.",
+            "cognitiveCoachHintEn": "Start with \"Estudio\" + language + time."
+          },
+          {
+            "id": "es3-d2",
+            "promptAr": "أنا لا أفهم.",
+            "promptEn": "I do not understand.",
+            "targetSentence": "No entiendo",
+            "chips": ["No", "entiendo"],
+            "l1TrapPrefix": ["entiendo"],
+            "cognitiveCoachHintAr": "النفي في الإسبانية يبدأ بـ No قبل الفعل.",
+            "cognitiveCoachHintEn": "Put \"No\" before the verb."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في المقهى الصباحي",
+        "sceneTitleEn": "Morning Coffee",
+        "sceneSettingAr": "استخدام الأفعال اليومية بطلاقة.",
+        "sceneSettingEn": "Using everyday present verbs.",
+        "turns": [
+          {
+            "id": "es3-t1",
+            "speaker": "guide",
+            "speakerNameAr": "ماريا",
+            "speakerNameEn": "María",
+            "targetText": "¿Estudias español todos los días?",
+            "arabicMeaning": "هل تذاكر الإسبانية كل يوم؟"
+          },
+          {
+            "id": "es3-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Sí, estudio todos los días y leo mucho.",
+            "arabicMeaning": "نعم، أذاكر كل يوم وأقرأ كثيراً.",
+            "options": [
+              "Sí, estudio todos los días y leo mucho.",
+              "Sí, estudiar todos días.",
+              "No estudio pero leo no."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "نهايات الأفعال -o مظبوطة تماماً!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "es3-p1", "target": "No entiendo", "arabic": "لا أفهم" },
+          { "id": "es3-p2", "target": "Hablo español", "arabic": "أتحدث الإسبانية" },
+          { "id": "es3-p3", "target": "Estudio mucho", "arabic": "أذاكر كثيراً" },
+          { "id": "es3-p4", "target": "todos los días", "arabic": "كل يوم" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es3-r1",
+            "promptAr": "اكتب: «لا أفهم»",
+            "promptEn": "Write: \"No entiendo\"",
+            "targetAnswer": "No entiendo",
+            "hintAr": "No + entiendo",
+            "hintEn": "Use \"No entiendo\""
+          },
+          {
+            "id": "es3-r2",
+            "promptAr": "اكتب: «أريد ماءً»",
+            "promptEn": "Write: \"Quiero agua\"",
+            "targetAnswer": "Quiero agua",
+            "hintAr": "Quiero ...",
+            "hintEn": "Use \"Quiero\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-4",
+      "levelNumber": 4,
+      "lang": "es",
+      "cefr": "A1+",
+      "status": "ready",
+      "titleAr": "سر «يعجبني» (Me gusta) والطلب المهذب",
+      "titleEn": "The \"Me gusta\" Mental Flip",
+      "subtitleAr": "الشيء هو الفاعل في الجملة، وليس أنت!",
+      "subtitleEn": "Master indirect-object liking: gusta vs gustan",
+      "stage1": {
+        "titleAr": "سر التفكير: في الإسباني مش بتقول «أنا أحب القهوة»؛ بتقول «القهوة تعجبني»!",
+        "titleEn": "Mental Model: The Object Pleases You",
+        "explanationAr": "نفس فكرة «يعجبني الكتاب / تعجبني الكتب» في العربي! لو الشيء مفرد نقول Me gusta el café، ولو الشيء جمع نقول Me gustan los libros (نضيف n للفعل لأن الكتب جمع!).",
+        "explanationEn": "Like Arabic \"يُعجبني\", the liked item is the subject: singular = gusta, plural = gustan.",
+        "contrastCards": [
+          {
+            "id": "es4-c1",
+            "arabicThought": "يعجبني الشاي",
+            "literalTrap": "Yo gusto el té",
+            "nativeTarget": "Me gusta el té.",
+            "noteAr": "الشاي مفرد فالفعل يبقى gusta.",
+            "noteEn": "Singular subject -> \"Me gusta\"."
+          },
+          {
+            "id": "es4-c2",
+            "arabicThought": "تعجبني الكتب",
+            "literalTrap": "Me gusta los libros",
+            "nativeTarget": "Me gustan los libros.",
+            "noteAr": "الكتب جمع فالفعل يتحول لـ gustan.",
+            "noteEn": "Plural subject -> \"Me gustan\"."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es4-f1",
+            "frontTarget": "Me gusta",
+            "frontPhonetic": "ميه جوستا",
+            "backAr": "يعجبني (للمفرد أو الفعل)",
+            "backEn": "I like (singular)",
+            "exampleTarget": "Me gusta aprender idiomas.",
+            "exampleAr": "يعجبني تعلم اللغات."
+          },
+          {
+            "id": "es4-f2",
+            "frontTarget": "Me gustan",
+            "frontPhonetic": "ميه جوستان",
+            "backAr": "تعجبني (للجمع)",
+            "backEn": "I like (plural)",
+            "exampleTarget": "Me gustan las ciencias.",
+            "exampleAr": "تعجبني العلوم."
+          },
+          {
+            "id": "es4-f3",
+            "frontTarget": "¿Te gusta...?",
+            "frontPhonetic": "تيه جوستا...؟",
+            "backAr": "هل يعجبك...؟",
+            "backEn": "Do you like...?",
+            "exampleTarget": "¿Te gusta el café?",
+            "exampleAr": "هل تحب القهوة؟"
+          },
+          {
+            "id": "es4-f4",
+            "frontTarget": "Por favor",
+            "frontPhonetic": "بور فافور",
+            "backAr": "من فضلك",
+            "backEn": "Please",
+            "exampleTarget": "La cuenta, por favor.",
+            "exampleAr": "الحساب من فضلك."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es4-d1",
+            "promptAr": "تعجبني القهوة كثيراً.",
+            "promptEn": "I like coffee very much.",
+            "targetSentence": "Me gusta mucho el café",
+            "chips": ["Me", "gusta", "mucho", "el", "café"],
+            "l1TrapPrefix": ["Yo", "gusta"],
+            "cognitiveCoachHintAr": "تجنب Yo gusta! الترتيب الطبيعي: Me gusta mucho el café.",
+            "cognitiveCoachHintEn": "Never say \"Yo gusta\"; use \"Me gusta\"."
+          },
+          {
+            "id": "es4-d2",
+            "promptAr": "تعجبني الكتب الجديدة.",
+            "promptEn": "I like the new books.",
+            "targetSentence": "Me gustan los libros nuevos",
+            "chips": ["Me", "gustan", "los", "libros", "nuevos"],
+            "l1TrapPrefix": ["Me", "gusta"],
+            "cognitiveCoachHintAr": "los libros جمع! إذن لازم نستخدم gustan بدل gusta.",
+            "cognitiveCoachHintEn": "Plural \"los libros\" needs \"gustan\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "حوار عن الهوايات",
+        "sceneTitleEn": "Talking About Interests",
+        "sceneSettingAr": "استخدام gusta و gustan.",
+        "sceneSettingEn": "Using gusta vs gustan naturally.",
+        "turns": [
+          {
+            "id": "es4-t1",
+            "speaker": "guide",
+            "speakerNameAr": "دييغو",
+            "speakerNameEn": "Diego",
+            "targetText": "¿Te gustan los idiomas?",
+            "arabicMeaning": "هل تحب اللغات؟"
+          },
+          {
+            "id": "es4-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Sí, me gustan mucho y me gusta leer.",
+            "arabicMeaning": "نعم، تعجبني كثيراً ويعجبني القراءة.",
+            "options": [
+              "Sí, me gustan mucho y me gusta leer.",
+              "Sí, yo gusto idiomas.",
+              "Sí, me gusta los idiomas."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "إتقان كامل للمفرد والجمع مع gusta/gustan!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "es4-p1", "target": "Me gusta el café", "arabic": "يعجبني القهوة (مفرد)" },
+          { "id": "es4-p2", "target": "Me gustan los libros", "arabic": "تعجبني الكتب (جمع)" },
+          { "id": "es4-p3", "target": "¿Te gusta?", "arabic": "هل يعجبك؟" },
+          { "id": "es4-p4", "target": "Por favor", "arabic": "من فضلك" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es4-r1",
+            "promptAr": "اكتب: «يعجبني القهوة»",
+            "promptEn": "Write: \"Me gusta el café\"",
+            "targetAnswer": "Me gusta el cafe",
+            "acceptableAnswers": ["me gusta el café"],
+            "hintAr": "Me gusta el...",
+            "hintEn": "Singular uses \"gusta\""
+          },
+          {
+            "id": "es4-r2",
+            "promptAr": "اكتب: «تعجبني الكتب»",
+            "promptEn": "Write: \"Me gustan los libros\"",
+            "targetAnswer": "Me gustan los libros",
+            "hintAr": "للجمع نستخدم gustan",
+            "hintEn": "Plural uses \"gustan\""
+          }
+        ]
+      }
+    }
+  ]
+}

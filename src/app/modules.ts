@@ -8,23 +8,61 @@
 
 export type ModuleId = 'languages' | 'quran' | 'hadith' | 'nahw' | 'literacy' | 'science';
 
-export const MODULE_IDS: readonly ModuleId[] = ['languages', 'quran', 'hadith', 'nahw', 'literacy', 'science'];
+export const MODULE_IDS: readonly ModuleId[] = ['languages', 'literacy', 'quran', 'hadith', 'nahw', 'science'];
 
 export const SELECTED_MODULES_STORAGE_KEY = 'tb.selectedModules.v1';
 
 export interface ModuleMeta {
   ar: string;
   en: string;
+  subAr: string;
+  subEn: string;
   path: string;
 }
 
 export const MODULE_META: Record<ModuleId, ModuleMeta> = {
-  languages: { ar: 'اللغات', en: 'Languages', path: '/languages' },
-  quran: { ar: 'القرآن الكريم', en: 'Holy Quran', path: '/quran' },
-  hadith: { ar: 'صحيح البخاري', en: 'Sahih al-Bukhari', path: '/hadith' },
-  nahw: { ar: 'النحو', en: 'Grammar', path: '/nahw' },
-  literacy: { ar: 'محو الأمية وكي جي', en: 'Literacy & KG', path: '/literacy' },
-  science: { ar: 'علوم+ (كيمياء)', en: 'Science+ (Chem)', path: '/science' },
+  languages: {
+    ar: 'اللغات',
+    en: 'Languages',
+    subAr: 'إنجليزي، ألماني، تركي والمزيد',
+    subEn: 'English, German, Turkish & more',
+    path: '/languages',
+  },
+  literacy: {
+    ar: 'محو الأمية وكي جي',
+    en: 'Literacy & KG',
+    subAr: 'الحروف، الأصوات والقراءة من الصفر',
+    subEn: 'Letters, phonics & early reading',
+    path: '/literacy',
+  },
+  quran: {
+    ar: 'القرآن الكريم',
+    en: 'Holy Quran',
+    subAr: 'مصحف المدينة ٦٠٤ صفحة وتحفيظ',
+    subEn: '604-page Madani Mushaf & Hifz',
+    path: '/quran',
+  },
+  hadith: {
+    ar: 'صحيح البخاري',
+    en: 'Sahih al-Bukhari',
+    subAr: 'أحاديث نبوية مختارة بشرح مبسّط',
+    subEn: 'Authentic Hadith with clear notes',
+    path: '/hadith',
+  },
+  nahw: {
+    ar: 'النحو العربي',
+    en: 'Arabic Grammar',
+    subAr: 'قواعد الإعراب واللغة العربية ببساطة',
+    subEn: 'Arabic grammar & syntax made clear',
+    path: '/nahw',
+  },
+  science: {
+    ar: 'علوم+ (كيمياء)',
+    en: 'Science+ (Chem)',
+    subAr: 'الجدول الدوري والكيمياء التفاعلية',
+    subEn: 'Periodic table & interactive chemistry',
+    path: '/science',
+  },
 };
 
 export function isModuleId(value: unknown): value is ModuleId {

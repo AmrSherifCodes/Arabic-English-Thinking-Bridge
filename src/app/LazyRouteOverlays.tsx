@@ -36,7 +36,7 @@ const BubbleArcadeGame = lazyWithRetry(() => import('../components/BubbleArcadeG
 const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
 const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
 const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
-const WordBankModal = lazyWithRetry(() => import('../components/WordBankModal').then((m) => ({ default: m.WordBankModal })));
+import { WordBankModal } from '../components/WordBankModal';
 const QuranSanctuaryView = lazyWithRetry(() => import('../features/quran/QuranSanctuaryView').then((m) => ({ default: m.QuranSanctuaryView })));
 const NahwAcademyView = lazyWithRetry(() => import('../features/nahw/NahwAcademyView').then((m) => ({ default: m.NahwAcademyView })));
 const BukhariExplorerView = lazyWithRetry(() => import('../features/hadith/BukhariExplorerView').then((m) => ({ default: m.BukhariExplorerView })));
@@ -525,13 +525,11 @@ export function LazyRouteOverlays({
       )}
 
       {modals.wordBankOpen && (
-        <Suspense fallback={null}>
-          <WordBankModal
-            isOpen={modals.wordBankOpen}
-            onClose={() => modals.setWordBankOpen(false)}
-            isArabic={isArabic}
-          />
-        </Suspense>
+        <WordBankModal
+          isOpen={modals.wordBankOpen}
+          onClose={() => modals.setWordBankOpen(false)}
+          isArabic={isArabic}
+        />
       )}
 
       {modals.privacyOpen && (

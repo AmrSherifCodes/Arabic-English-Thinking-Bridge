@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+// Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 interface LanguageFlagProps {
   code: string;
@@ -7,97 +8,86 @@ interface LanguageFlagProps {
   showCodePill?: boolean;
 }
 
-const ISO_MAP: Record<string, string> = {
-  en: 'gb',
-  de: 'de',
-  ja: 'jp',
-  es: 'es',
-  fr: 'fr',
-  tr: 'tr',
-  el: 'gr',
-  ko: 'kr',
-  zh: 'cn',
-  hi: 'in',
-  ru: 'ru',
-  pt: 'br',
-  it: 'it',
-  ar: 'eg',
-  arz: 'eg',
-  apc: 'lb',
-  afb: 'sa',
-  ary: 'ma',
-  'ar-eg': 'eg',
-  egyptian: 'eg',
-  msa: 'un',
-  he: 'ps',
+interface LangBadgeMeta {
+  ar: string;
+  en: string;
+  bg: string;
+  border: string;
+  color: string;
+  stripes?: [string, string, string];
+}
+
+const LANG_BADGE_MAP: Record<string, LangBadgeMeta> = {
+  en: { ar: 'إنجليزي', en: 'EN', bg: '#EEF2FF', border: '#C7D2FE', color: '#3730A3', stripes: ['#1D4ED8', '#FFFFFF', '#DC2626'] },
+  de: { ar: 'ألماني', en: 'DE', bg: '#FEF3C7', border: '#FDE68A', color: '#92400E', stripes: ['#1C1917', '#DC2626', '#EAB308'] },
+  tr: { ar: 'تركي', en: 'TR', bg: '#FEE2E2', border: '#FECACA', color: '#991B1B', stripes: ['#DC2626', '#DC2626', '#FFFFFF'] },
+  fr: { ar: 'فرنسي', en: 'FR', bg: '#EFF6FF', border: '#BFDBFE', color: '#1E40AF', stripes: ['#1D4ED8', '#FFFFFF', '#DC2626'] },
+  es: { ar: 'إسباني', en: 'ES', bg: '#FEF3C7', border: '#FCD34D', color: '#9A3412', stripes: ['#DC2626', '#FACC15', '#DC2626'] },
+  it: { ar: 'إيطالي', en: 'IT', bg: '#ECFDF5', border: '#A7F3D0', color: '#065F46', stripes: ['#15803D', '#FFFFFF', '#DC2626'] },
+  pt: { ar: 'برتغالي', en: 'PT', bg: '#ECFDF5', border: '#6EE7B7', color: '#065F46', stripes: ['#15803D', '#FACC15', '#1D4ED8'] },
+  ja: { ar: 'ياباني', en: 'JA', bg: '#FFF1F2', border: '#FECDD3', color: '#9F1239', stripes: ['#FFFFFF', '#DC2626', '#FFFFFF'] },
+  zh: { ar: 'صيني', en: 'ZH', bg: '#FEF2F2', border: '#FECACA', color: '#991B1B', stripes: ['#DC2626', '#FACC15', '#DC2626'] },
+  ko: { ar: 'كوري', en: 'KO', bg: '#EFF6FF', border: '#BFDBFE', color: '#1E3A8A', stripes: ['#FFFFFF', '#DC2626', '#1D4ED8'] },
+  ru: { ar: 'روسي', en: 'RU', bg: '#F0F9FF', border: '#BAE6FD', color: '#075985', stripes: ['#FFFFFF', '#2563EB', '#DC2626'] },
+  el: { ar: 'يوناني', en: 'EL', bg: '#F0F9FF', border: '#BAE6FD', color: '#0369A1', stripes: ['#0284C7', '#FFFFFF', '#0284C7'] },
+  hi: { ar: 'هندي', en: 'HI', bg: '#FFF7ED', border: '#FED7AA', color: '#9A3412', stripes: ['#EA580C', '#FFFFFF', '#16A34A'] },
+  ar: { ar: 'عربي', en: 'AR', bg: '#ECFDF5', border: '#A7F3D0', color: '#14532D', stripes: ['#DC2626', '#FFFFFF', '#1C1917'] },
+  arz: { ar: 'مصري', en: 'EG', bg: '#FEF2F2', border: '#FECACA', color: '#7F1D1D', stripes: ['#DC2626', '#FFFFFF', '#1C1917'] },
+  'ar-eg': { ar: 'مصري', en: 'EG', bg: '#FEF2F2', border: '#FECACA', color: '#7F1D1D', stripes: ['#DC2626', '#FFFFFF', '#1C1917'] },
+  egyptian: { ar: 'مصري', en: 'EG', bg: '#FEF2F2', border: '#FECACA', color: '#7F1D1D', stripes: ['#DC2626', '#FFFFFF', '#1C1917'] },
+  apc: { ar: 'شامي', en: 'SH', bg: '#ECFDF5', border: '#A7F3D0', color: '#065F46', stripes: ['#DC2626', '#FFFFFF', '#15803D'] },
+  afb: { ar: 'خليجي', en: 'KH', bg: '#ECFDF5', border: '#A7F3D0', color: '#065F46', stripes: ['#15803D', '#15803D', '#FFFFFF'] },
+  ary: { ar: 'مغربي', en: 'MA', bg: '#FEF2F2', border: '#FECACA', color: '#991B1B', stripes: ['#B91C1C', '#15803D', '#B91C1C'] },
+  msa: { ar: 'فصحى', en: 'MSA', bg: '#F5F5F4', border: '#D6D3D1', color: '#292524', stripes: ['#2F6F4E', '#FFFDF8', '#C2572A'] },
+  he: { ar: 'عبري', en: 'HE', bg: '#F0F9FF', border: '#BAE6FD', color: '#0C4A6E', stripes: ['#2F6F4E', '#FFFFFF', '#1C1917'] },
 };
 
-const LANG_COLORS: Record<string, string> = {
-  en: 'bg-indigo-600 text-white',
-  de: 'bg-amber-600 text-white',
-  ja: 'bg-red-600 text-white',
-  es: 'bg-yellow-600 text-stone-950',
-  fr: 'bg-blue-600 text-white',
-  tr: 'bg-red-700 text-white',
-  el: 'bg-sky-700 text-white',
-  ko: 'bg-indigo-700 text-white',
-  zh: 'bg-rose-600 text-white',
-  hi: 'bg-orange-600 text-white',
-  ru: 'bg-sky-600 text-white',
-  pt: 'bg-emerald-600 text-white',
-  it: 'bg-green-600 text-white',
-  ar: 'bg-teal-600 text-white',
-  arz: 'bg-teal-600 text-white',
-  apc: 'bg-teal-700 text-white',
-  afb: 'bg-emerald-700 text-white',
-  ary: 'bg-red-700 text-white',
-  he: 'bg-emerald-800 text-white',
-};
-
+/**
+ * 100% offline-safe crisp SVG + Arabic label language badge.
+ * Eliminates raw Windows "SA"/"GB" flag emoji fallbacks and external flagcdn dependencies.
+ */
 export function LanguageFlag({ code, size = 20, className = '', showCodePill = false }: LanguageFlagProps) {
-  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const [failed, setFailed] = useState(isOffline);
   const cleanCode = (code || 'ar').toLowerCase();
+  const meta = LANG_BADGE_MAP[cleanCode] || {
+    ar: cleanCode.toUpperCase(),
+    en: cleanCode.slice(0, 2).toUpperCase(),
+    bg: 'var(--surface-2)',
+    border: 'var(--border)',
+    color: 'var(--ink)',
+    stripes: ['#C2572A', '#FFFDF8', '#2F6F4E'] as [string, string, string],
+  };
 
-  useEffect(() => {
-    setFailed(typeof navigator !== 'undefined' && navigator.onLine === false);
-  }, [cleanCode]);
-
-  if (cleanCode === 'he') {
-    return (
-      <span className={`inline-flex items-center gap-1.5 shrink-0 select-none ${className}`}>
-        <span
-          className="inline-flex items-center justify-center rounded-md font-black text-[11px] tracking-wider bg-[#1B2742] text-[#22D3EE] border border-[#22D3EE]/50 shadow-sm"
-          style={{ minWidth: Math.round(size * 1.35), height: size }}
-          aria-label="Hebrew (HE)"
-        >
-          HE
-        </span>
-      </span>
-    );
-  }
-
-  const iso = ISO_MAP[cleanCode] || 'un';
-  const colorClass = LANG_COLORS[cleanCode] || 'bg-stone-700 text-stone-200';
+  const w = Math.max(18, Math.round(size * 1.25));
+  const h = Math.max(14, Math.round(size * 0.85));
+  const [c1, c2, c3] = meta.stripes || ['#C2572A', '#FFFDF8', '#2F6F4E'];
 
   return (
-    <span className={`inline-flex items-center gap-1.5 shrink-0 select-none ${className}`}>
-      {!failed ? (
-        <img
-          src={`https://flagcdn.com/w40/${iso}.png`}
-          srcSet={`https://flagcdn.com/w80/${iso}.png 2x`}
-          width={Math.round(size * 1.35)}
-          height={size}
-          alt={`${code} flag`}
-          className="rounded-sm object-cover shadow-sm shrink-0 border border-stone-700/50"
-          loading="eager"
-          onError={() => setFailed(true)}
-        />
-      ) : null}
-
-      {(failed || showCodePill) && (
-        <span className={`text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider ${colorClass}`}>
-          {code.slice(0, 2)}
+    <span
+      className={`inline-flex items-center gap-1.5 shrink-0 select-none ${className}`}
+      aria-label={meta.ar}
+    >
+      <svg
+        width={w}
+        height={h}
+        viewBox="0 0 24 16"
+        className="rounded-[4px] shrink-0 border"
+        style={{ borderColor: 'rgba(28, 25, 23, 0.16)' }}
+        aria-hidden="true"
+      >
+        <rect x="0" y="0" width="24" height="5.34" fill={c1} />
+        <rect x="0" y="5.34" width="24" height="5.34" fill={c2} />
+        <rect x="0" y="10.68" width="24" height="5.32" fill={c3} />
+      </svg>
+      {showCodePill && (
+        <span
+          className="text-[11px] font-black px-1.5 py-0.5 rounded-md border leading-none"
+          style={{
+            backgroundColor: meta.bg,
+            borderColor: meta.border,
+            color: meta.color,
+          }}
+        >
+          {meta.ar}
         </span>
       )}
     </span>

@@ -19,13 +19,13 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
+import { AmrGuide, AmrHintPeek } from '../../../components/AmrGuide';
 import { speakWithEngine } from '../../../utils/speechEngine';
 import { speakUnified } from '../../../utils/offlineTts';
 import { getPhrasePhoneticAr, getWordPhoneticAr } from '../../../utils/arabicPhonetics';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
 import { haptics } from '../../../utils/haptics';
-import { consumeHintToken, useEconomy } from '../../gamification/economy';
 import {
   STAGE_ORDER,
   completeBossGate,
@@ -76,7 +76,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   onAdvanceNextLevel,
   onClose,
 }) => {
-  const { economy } = useEconomy();
   const [stage, setStage] = useState<CognitiveStageKey>(initialStage);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
@@ -236,16 +235,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handleUseBuilderHint = () => {
     if (!currentDrill || drillCorrect) return;
     haptics.gentleNudge();
-    if (economy.hintTokens <= 0) {
-      setCoachHint(
-        isArabic
-          ? '💡 نفدت التلميحات — اشترِ حزمة تلميحات من متجر الجسر!'
-          : '💡 Out of hints — restock a Hint Pack in the Bridge Shop!'
-      );
-      return;
-    }
-    const consumed = consumeHintToken();
-    if (!consumed.ok) return;
+    // 100% Unlimited Hints everywhere — zero hint token limit or cost
     setHintsUsed((h) => h + 1);
     const targetWords = currentDrill.targetSentence.split(/\s+/);
     const nextPos = placedChipIndices.length;
@@ -449,14 +439,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             </div>
 
             <div
+              data-testid="unlimited-hints-badge"
               className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
-              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
-              aria-label={isArabic ? `التلميحات المتاحة: ${economy.hintTokens}` : `Available hints: ${economy.hintTokens}`}
-              title={isArabic ? 'التلميحات المتاحة لمساعدتك داخل الدرس' : 'Available hints'}
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+              aria-label={isArabic ? 'تلميحات غير محدودة مجاناً' : 'Unlimited free hints'}
+              title={isArabic ? 'التلميحات مفتوحة بدون حدود مجاناً' : 'Unlimited free hints'}
             >
               <Lightbulb size={14} />
-              <span className="tabular-nums">{economy.hintTokens}</span>
-              <span className="hidden sm:inline text-[11px]">{isArabic ? 'تلميحات' : 'hints'}</span>
+              <span>∞</span>
+              <span className="hidden sm:inline text-[11px]">{isArabic ? 'تلميح مجاني' : 'Free Hints'}</span>
             </div>
           </div>
 
@@ -1138,12 +1129,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </span>
                   <button
                     type="button"
+                    data-testid="recall-hint-btn"
                     onClick={() => {
                       haptics.tap();
                       if (!showRecallHint) {
-                        if (economy.hintTokens <= 0) return;
-                        const consumed = consumeHintToken();
-                        if (!consumed.ok) return;
                         setHintsUsed((h) => h + 1);
                       }
                       setShowRecallHint(true);
@@ -1152,7 +1141,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   >
                     <Lightbulb size={14} />
-                    <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                    <span>{isArabic ? 'تلميح مجاني' : 'Free Hint'}</span>
                   </button>
                 </div>
 
@@ -1358,6 +1347,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     style={{ borderColor: 'var(--gold)' }}
                   />
                 )}
+                <div className="flex justify-center">
+                  <AmrGuide
+                    mood={bossResult.passed ? (bossResult.starsEarned >= 3 ? 'celebrate' : 'proud') : 'encourage'}
+                    isArabic={isArabic}
+                    size={104}
+                  />
+                </div>
                 <div className="relative flex items-center justify-center gap-2 py-2">
                   {[1, 2, 3].map((slot) => {
                     const earned = bossResult.starsEarned >= slot;
@@ -1413,6 +1409,39 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
           </div>
         )}
       </main>
+
+      {/* 5-Second Inactivity Amr Avatar Peek-Out handing over contextual hint */}
+      <AmrHintPeek
+        active={
+          (stage === 'micro_pattern' && drillMode === 'builder' && Boolean(currentDrill) && !drillCorrect) ||
+          (stage === 'living_context' && currentTurn?.speaker === 'learner' && selectedTurnOption !== (currentTurn?.correctOptionIndex ?? 0)) ||
+          (stage === 'boss_recall' && bossStep === 'recall' && Boolean(currentRecall) && !isRecallCorrect)
+        }
+        resetKey={`${level.id}:${stage}:${drillMode}:${drillIdx}:${turnIdx}:${bossStep}:${recallIdx}`}
+        isArabic={isArabic}
+        inactivityMs={5000}
+        hintAr={
+          stage === 'micro_pattern' && currentDrill
+            ? currentDrill.cognitiveCoachHintAr || `الجملة الصحيحة تبدأ بـ "${currentDrill.targetSentence.split(/\s+/)[0]}"`
+            : stage === 'living_context' && currentTurn
+              ? currentTurn.coachNoteAr || `فكّر في المعنى الطبيعي لـ «${currentTurn.arabicMeaning}»`
+              : currentRecall?.hintAr || level.stage1.explanationAr
+        }
+        hintEn={
+          stage === 'micro_pattern' && currentDrill
+            ? currentDrill.cognitiveCoachHintEn || `Starts with "${currentDrill.targetSentence.split(/\s+/)[0]}"`
+            : stage === 'living_context' && currentTurn
+              ? `Pick the natural reply for "${currentTurn.arabicMeaning}"`
+              : currentRecall?.hintEn || level.stage1.explanationEn
+        }
+        onApplyHint={
+          stage === 'micro_pattern' && drillMode === 'builder' && !drillCorrect
+            ? handleUseBuilderHint
+            : stage === 'boss_recall' && bossStep === 'recall' && !isRecallCorrect
+              ? () => setShowRecallHint(true)
+              : undefined
+        }
+      />
 
       {/* Sticky Bottom Thumb-Zone Action Bar (6.7" Android Ergonomics + Safe Area) */}
       <footer

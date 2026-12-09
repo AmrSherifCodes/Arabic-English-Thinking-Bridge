@@ -165,16 +165,20 @@ export function PreferencesView({
     });
   };
 
-  const handleThemeChange = (newTheme: 'midnight-navy' | 'amoled-obsidian') => {
+  const handleThemeChange = (newTheme: 'warm-daylight' | 'midnight-navy' | 'amoled-obsidian') => {
     selectTheme(newTheme);
     onToast?.(
       isArabic
-        ? newTheme === 'amoled-obsidian'
-          ? '🌑 تم تفعيل الوضع الداكن AMOLED Obsidian'
-          : '🌌 تم تفعيل الوضع الداكن Midnight Navy'
-        : newTheme === 'amoled-obsidian'
-          ? '🌑 Switched to AMOLED Obsidian'
-          : '🌌 Switched to Midnight Navy'
+        ? newTheme === 'warm-daylight'
+          ? '📜 تم تفعيل ورق مصري دافئ (الافتراضي)'
+          : newTheme === 'amoled-obsidian'
+            ? '🌑 تم تفعيل الوضع الليلي الأسود'
+            : '🌌 تم تفعيل الوضع الليلي الهادئ'
+        : newTheme === 'warm-daylight'
+          ? '📜 Switched to Warm Egyptian Paper'
+          : newTheme === 'amoled-obsidian'
+            ? '🌑 Switched to Deep Night Black'
+            : '🌌 Switched to Dark Mode'
     );
   };
 
@@ -601,9 +605,23 @@ export function PreferencesView({
               <span className="font-bold text-sm text-text">
                 {isArabic ? 'اختار لون الخلفية المريح لعينك' : 'Choose your theme'}
               </span>
-              <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+              <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
                 <button
                   type="button"
+                  data-testid="pref-theme-warm-paper"
+                  onClick={() => handleThemeChange('warm-daylight')}
+                  className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={
+                    themeId === 'warm-daylight'
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                  }
+                >
+                  📜 {isArabic ? 'ورق مصري (افتراضي)' : 'Warm Paper'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="pref-theme-dark"
                   onClick={() => handleThemeChange('midnight-navy')}
                   className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer"
                   style={
@@ -612,7 +630,7 @@ export function PreferencesView({
                       : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
-                  🌌 {isArabic ? 'كحلي هادئ' : 'Midnight Navy'}
+                  🌙 {isArabic ? 'ليلي هادئ' : 'Dark Mode'}
                 </button>
                 <button
                   type="button"
@@ -624,7 +642,7 @@ export function PreferencesView({
                       : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
-                  🌑 {isArabic ? 'أسود ليلي مريح' : 'Deep Night Black'}
+                  🌑 {isArabic ? 'أسود ليلي' : 'Deep Black'}
                 </button>
               </div>
             </div>
@@ -816,8 +834,8 @@ export function PreferencesView({
                 </div>
                 <p className="pref-dict-card__desc">
                   {isArabic
-                    ? 'الكلمات مفلترة بدقة عالية وفقاً للهجة المختارة ومستواك الحالي، مع خوارزمية التكرار المتباعد (SM-2) لضمان حفظ واسترجاع الكلمات بسلاسة.'
-                    : 'Words are strictly filtered to your chosen dialect and level with SM-2 Spaced Repetition to maximize retention.'}
+                    ? 'الكلمات مفلترة بدقة حسب لهجتك ومستواك الحالي، مع مراجعة ذكية تلقائية تفكّرك بالكلمات في وقتها عشان ما تنساش.'
+                    : 'Words are filtered to your chosen dialect and level with smart spaced review to help them stick.'}
                 </p>
                 <div className="pref-dict-card__tags">
                   <span className="pref-dict-card__tag inline-flex items-center gap-1">
@@ -830,7 +848,7 @@ export function PreferencesView({
                   </span>
                   <span className="pref-dict-card__tag inline-flex items-center gap-1">
                     <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{isArabic ? 'محرك Anki SM-2' : 'Anki-Grade SM-2'}</span>
+                    <span>{isArabic ? 'مراجعة ذكية تلقائية' : 'Smart Spaced Review'}</span>
                   </span>
                 </div>
               </div>
@@ -858,7 +876,7 @@ export function PreferencesView({
                   {Math.max(progress.score || 0, progression?.xp || 0)}
                 </span>
                 <span className="pref-vault-item__lbl">
-                  {isArabic ? 'نقاط الخبرة (XP)' : 'Total Score (XP)'}
+                  {isArabic ? 'مجموع النقاط' : 'Total Points'}
                 </span>
               </div>
               <div className="pref-vault-item">
@@ -912,37 +930,45 @@ export function PreferencesView({
               onChange={handleImportFile}
             />
 
-            <div className="pref-vault-actions">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="pref-vault-btn"
-                aria-label={isArabic ? 'تصدير نسخة احتياطية' : 'Export progress backup'}
-              >
-                <Download className="w-4 h-4 text-teal-400" />
-                <span>{isArabic ? 'تصدير نسخة احتياطية (JSON)' : 'Export Backup (JSON)'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="pref-vault-btn"
-                aria-label={isArabic ? 'استعادة من نسخة احتياطية' : 'Restore from backup'}
-              >
-                <Upload className="w-4 h-4 text-teal-400" />
-                <span>{isArabic ? 'استعادة من ملف (Restore)' : 'Restore from File'}</span>
-              </button>
-              {onOpenReview && (
+            <details className="rounded-2xl bg-surface-2 border border-border overflow-hidden mt-3">
+              <summary className="min-h-[48px] px-4 py-3 font-black text-xs text-muted cursor-pointer select-none flex items-center justify-between">
+                <span>{isArabic ? '⚙️ إعدادات متقدمة (للمطورين) — حفظ واسترجاع الملفات' : '⚙️ Advanced Settings (Developers) — File Backup'}</span>
+              </summary>
+              <div className="p-3 pt-1 border-t border-border pref-vault-actions">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="pref-vault-btn"
+                  aria-label={isArabic ? 'حفظ نسخة احتياطية في ملف' : 'Save backup file'}
+                >
+                  <Download className="w-4 h-4 text-teal-600" />
+                  <span>{isArabic ? 'حفظ نسخة من تقدمك في ملف' : 'Save Progress File'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="pref-vault-btn"
+                  aria-label={isArabic ? 'استرجاع تقدمك من ملف محفوظ' : 'Load saved progress file'}
+                >
+                  <Upload className="w-4 h-4 text-teal-600" />
+                  <span>{isArabic ? 'استرجاع تقدمك من ملف محفوظ' : 'Load Saved File'}</span>
+                </button>
+              </div>
+            </details>
+
+            {onOpenReview && (
+              <div className="mt-3">
                 <button
                   type="button"
                   onClick={onOpenReview}
-                  className="pref-vault-btn"
+                  className="pref-vault-btn w-full justify-center"
                   style={{ borderColor: 'var(--gold)', color: 'var(--gold)' }}
-                  aria-label={isArabic ? 'تقييم التطبيق واكسب ١٠٠ نقطة' : 'Review app & earn 100 XP'}
+                  aria-label={isArabic ? 'تقييم التطبيق واكسب ١٠٠ نقطة' : 'Review app & earn 100 points'}
                 >
-                  <span>⭐ {isArabic ? 'قيّم واكسب 100 XP 🎁' : 'Review & Earn 100 XP 🎁'}</span>
+                  <span>⭐ {isArabic ? 'قيّم التطبيق واكسب ١٠٠ نقطة 🎁' : 'Review & Earn 100 Points 🎁'}</span>
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </section>
         )}
 

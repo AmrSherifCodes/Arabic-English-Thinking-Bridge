@@ -52,7 +52,9 @@ import {
   calibrateCurriculumGraph,
   loadAdaptiveProfile,
   mapLessonsToCurriculumNodes,
+  type OrCefrBand,
 } from '../../engine/orAdaptiveEngine';
+import { generateOfflineOrCefrLesson } from '../../data/curriculumRegistry';
 import {
   getLevelRecord,
   isSupportedCognitiveLang,
@@ -259,6 +261,30 @@ export function PathView({
     phaseId?: PhaseId;
   } | null>(null);
   const [activeChest, setActiveChest] = useState<{ id: string; tier: ChestTier } | null>(null);
+  const [levelUpCelebration, setLevelUpCelebration] = useState<{
+    titleAr: string;
+    titleEn: string;
+    xpEarned: number;
+    coinsEarned: number;
+    starsEarned: number;
+    rank: number;
+  } | null>(null);
+
+  const handleGenerateOrLevel = () => {
+    const rawBand = getActiveLevelLabel(state);
+    const validBands: readonly OrCefrBand[] = ['Pre-A0', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
+    const band: OrCefrBand = validBands.includes(rawBand as OrCefrBand)
+      ? (rawBand as OrCefrBand)
+      : (state.currentLevelId || 'A1');
+    const seed = Math.floor(Date.now() / 1000) % 99991;
+    const generatedLesson = generateOfflineOrCefrLesson(isArabic ? 'ar' : 'en', targetLang, band, seed);
+    onToast?.(
+      isArabic
+        ? `🎲 تم توليد مستوى ${band} جديد مخصص ليك بدون إنترنت!`
+        : `🎲 Generated a fresh offline ${band} level for you!`
+    );
+    onSelectLesson(generatedLesson);
+  };
 
   const [coachDismissed, setCoachDismissed] = useState<boolean>(() => {
     try {
@@ -828,8 +854,11 @@ export function PathView({
             curriculum={cognitive.readyCurriculum}
             pathState={cognitive.pathState}
             activeLevelNumber={cognitive.activeLevelNumber}
+            xp={state.xp || 0}
+            streak={state.streak || 0}
             isArabic={isArabic}
             onLaunchLevel={(level, stage) => setActiveCognitiveLaunch({ level, stage })}
+            onGenerateFreshLevel={handleGenerateOrLevel}
             onOpenFlashcards={onOpenFlashcards ? () => onOpenFlashcards() : undefined}
             onOpenWordBank={onOpenWordBank}
             onOpenPronunciation={onOpenPronunciation}
@@ -937,28 +966,35 @@ export function PathView({
           );
         })()}
 
-        {/* Element 1: Primary "ابدأ المهمة الآن ⚔️" CTA */}
-        <button
-          type="button"
-          data-testid="path-continue-lesson-btn"
-          onClick={handleLaunchActiveLesson}
-          className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-lg shadow-emerald-500/20"
-          style={{
-            backgroundColor: 'var(--accent)',
-            color: 'var(--accent-ink)',
-          }}
-        >
-          <Play size={18} className="fill-current shrink-0" />
-          <span>
-            {hasCompletedAny
-              ? isArabic
-                ? 'كمّل المهمة الآن ⚔️'
-                : 'Continue Mission ⚔️'
-              : isArabic
-                ? 'ابدأ المهمة الآن ⚔️'
-                : 'Start Mission ⚔️'}
-          </span>
-        </button>
+        {/* Element 1: Primary "ابدأ المهمة الآن ⚔️" CTA + OR Fresh Level Generator */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="path-continue-lesson-btn"
+            onClick={handleLaunchActiveLesson}
+            className="w-full min-h-[54px] px-4 py-3 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] tb-btn-3d tb-btn-emerald"
+          >
+            <Play size={18} className="fill-current shrink-0" />
+            <span>
+              {hasCompletedAny
+                ? isArabic
+                  ? 'كمّل المهمة الآن'
+                  : 'Continue Mission'
+                : isArabic
+                  ? 'ابدأ المهمة الآن'
+                  : 'Start Mission'}
+            </span>
+          </button>
+          <button
+            type="button"
+            data-testid="or-generate-level-btn"
+            onClick={handleGenerateOrLevel}
+            className="w-full min-h-[54px] px-4 py-3 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-pressable"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
+          >
+            <span>🎲 {isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}</span>
+          </button>
+        </div>
 
         {/* Element 2: Single Clean "أدوات وممارسة" Drawer Trigger */}
         <button
@@ -1661,6 +1697,17 @@ export function PathView({
             onUpdateState?.((prev) => {
               const withStreak = updateStreakAndShields(prev);
               const nextXp = (withStreak.xp || 0) + xpEarned;
+              const nextRank = Math.floor(nextXp / 120) + 1;
+              if (!isReplayLevel) {
+                setLevelUpCelebration({
+                  titleAr: `أتقنت المستوى ${activeCognitiveLaunch.level.levelNumber}!`,
+                  titleEn: `Level ${activeCognitiveLaunch.level.levelNumber} Mastered!`,
+                  xpEarned,
+                  coinsEarned,
+                  starsEarned,
+                  rank: nextRank,
+                });
+              }
               return {
                 ...withStreak,
                 xp: nextXp,
@@ -1692,6 +1739,53 @@ export function PathView({
           }}
           onClose={() => setActiveCognitiveLaunch(null)}
         />
+      )}
+
+      {levelUpCelebration && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="level-up-celebration-modal"
+          className="fixed inset-0 z-[240] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLevelUpCelebration(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border-2 p-6 text-center space-y-4 tb-celebrate-pop shadow-2xl"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-center">
+              <AmrGuide
+                mood={levelUpCelebration.starsEarned >= 3 ? 'celebrate' : 'proud'}
+                isArabic={isArabic}
+                size={112}
+              />
+            </div>
+            <div className="space-y-1">
+              <span
+                className="inline-block px-3 py-1 rounded-full text-xs font-black"
+                style={{ backgroundColor: 'var(--fever-soft)', color: 'var(--fever)' }}
+              >
+                {isArabic ? `🏅 الرتبة ${levelUpCelebration.rank}` : `🏅 Rank ${levelUpCelebration.rank}`}
+              </span>
+              <h3 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
+                {isArabic ? levelUpCelebration.titleAr : levelUpCelebration.titleEn}
+              </h3>
+              <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic
+                  ? `كسبت +${levelUpCelebration.xpEarned} نقطة و +${levelUpCelebration.coinsEarned} عملة!`
+                  : `You earned +${levelUpCelebration.xpEarned} XP & +${levelUpCelebration.coinsEarned} coins!`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLevelUpCelebration(null)}
+              className="w-full min-h-[52px] rounded-2xl font-black text-base tb-btn-3d tb-btn-emerald cursor-pointer"
+            >
+              {isArabic ? 'كمّل للخطوة الجاية ✨' : 'Keep Going ✨'}
+            </button>
+          </div>
+        </div>
       )}
 
       {capstoneModalTarget && (

@@ -16,7 +16,8 @@
  *         - Lets an opt-in offline WASM neural TTS pack plug in without touching UI
  */
 
-import { isNativeTtsPlatform, speakUnified, stopUnifiedTts } from './offlineTts';
+import { API_BASE_URL } from './api';
+import { isNativeTtsPlatform, showMissingVoiceToast, speakUnified, stopUnifiedTts } from './offlineTts';
 
 export type ArabicVoiceId = 'female' | 'male';
 
@@ -75,6 +76,7 @@ const customProviders: SpeechProvider[] = [];
 let cachedManifest: AudioManifest | null = null;
 let manifestPromise: Promise<AudioManifest> | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+let sharedReusableAudio: HTMLAudioElement | null = null;
 
 export function normalizeArabicVoiceId(raw: unknown): ArabicVoiceId {
   if (typeof raw !== 'string') return 'female';
@@ -134,6 +136,7 @@ export function normalizeSpeechLang(lang?: string): string {
   if (raw === 'de') return 'de-DE';
   if (raw === 'fr') return 'fr-FR';
   if (raw === 'es') return 'es-ES';
+  if (raw === 'tr') return 'tr-TR';
   if (raw === 'it') return 'it-IT';
   return lang?.trim() || 'en-US';
 }
@@ -419,6 +422,81 @@ async function playTier1Clip(
   });
 }
 
+async function playOnlineApiTtsFallback(
+  req: SpeechRequest,
+  locale: string,
+  env: SpeechEngineEnv
+): Promise<boolean> {
+  const fetcher = env.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
+  const canCreateAudio = Boolean(env.createAudio || typeof Audio !== 'undefined');
+  if (!fetcher || !canCreateAudio) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+  try {
+    const res = await fetcher(`${API_BASE_URL}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: req.text,
+        lang: locale,
+        rate: Math.min(2.0, Math.max(0.5, req.rate ?? 1.0)),
+      }),
+    });
+    if (!res || !res.ok) return false;
+    const blob = await res.blob();
+    if (!blob || blob.size === 0 || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      return false;
+    }
+    const blobUrl = URL.createObjectURL(blob);
+    return await new Promise<boolean>((resolve) => {
+      try {
+        let audio: HTMLAudioElement;
+        if (env.createAudio) {
+          audio = env.createAudio(blobUrl);
+        } else {
+          if (!sharedReusableAudio) {
+            sharedReusableAudio = new Audio();
+            sharedReusableAudio.setAttribute('playsinline', '');
+          }
+          audio = sharedReusableAudio;
+          audio.src = blobUrl;
+        }
+        activeHtmlAudio = audio;
+        const cleanup = () => {
+          if (activeHtmlAudio === audio) activeHtmlAudio = null;
+          try {
+            URL.revokeObjectURL(blobUrl);
+          } catch {}
+        };
+        audio.onplay = () => req.onStart?.();
+        audio.onended = () => {
+          cleanup();
+          req.onEnd?.();
+          resolve(true);
+        };
+        audio.onerror = () => {
+          cleanup();
+          resolve(false);
+        };
+        const playResult = audio.play();
+        if (playResult && typeof playResult.then === 'function') {
+          playResult.catch(() => {
+            cleanup();
+            resolve(false);
+          });
+        }
+      } catch {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {}
+        resolve(false);
+      }
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function playTier2WebSpeech(
   req: SpeechRequest,
   locale: string,
@@ -447,7 +525,14 @@ async function playTier2WebSpeech(
     env.getSpeechSynthesis?.() ??
     (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
 
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (!isOffline) {
+      const apiOk = await playOnlineApiTtsFallback(req, locale, env);
+      if (apiOk) return true;
+    }
+    showMissingVoiceToast(locale, isOffline ? 'no-voice' : 'unsupported', true);
     req.onError?.('الصوت غير مدعوم في هذا المتصفح');
     return false;
   }
@@ -463,6 +548,7 @@ async function playTier2WebSpeech(
   let bestScore = -1;
 
   for (const voice of voices) {
+    if (isOffline && voice.localService === false) continue;
     const score = scoreSpeechVoice(voice, locale, req.preferredVoiceName);
     if (score > bestScore) {
       bestScore = score;
@@ -470,16 +556,33 @@ async function playTier2WebSpeech(
     }
   }
 
+  // If no matching local/device voice is installed for this language:
+  // 1) Fall back to /api/tts when online.
+  // 2) If offline (or /api/tts fails), surface a clear Arabic Android TTS install toast (no silent failure).
+  if (!bestVoice) {
+    if (!isOffline) {
+      const apiOk = await playOnlineApiTtsFallback(req, locale, env);
+      if (apiOk) return true;
+    }
+    if (isOffline) {
+      showMissingVoiceToast(locale, 'no-voice', true);
+      req.onError?.('الصوت غير مثبّت أوفلاين لهذه اللغة — حمّل حزمة الصوت من إعدادات تحويل النص إلى كلام في أندرويد');
+      return false;
+    }
+  }
+
+  const selectedVoice: SpeechSynthesisVoice | null = bestVoice;
+
   return new Promise<boolean>((resolve) => {
     try {
       const utterance = new SpeechSynthesisUtterance(req.text);
-      utterance.lang = bestVoice?.lang || locale;
+      utterance.lang = selectedVoice?.lang || locale;
       utterance.rate = Math.min(2.0, Math.max(0.5, req.rate ?? 1.0));
       if (typeof req.pitch === 'number') {
         utterance.pitch = req.pitch;
       }
-      if (bestVoice) {
-        utterance.voice = bestVoice;
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
       }
 
       let settled = false;

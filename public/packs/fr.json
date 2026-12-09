@@ -1,0 +1,634 @@
+{
+  "version": 1,
+  "lang": "fr",
+  "bcp47": "fr-FR",
+  "experimental": true,
+  "nameAr": "الفرنسية",
+  "nameEn": "French",
+  "nameNative": "Français",
+  "edgeVoice": "fr-FR-DeniseNeural",
+  "nameForge": {
+    "introTemplate": "Je m’appelle {name}",
+    "labelAr": "بالفرنسي",
+    "labelEn": "French"
+  },
+  "levels": [
+    {
+      "id": "fr-lvl-1",
+      "levelNumber": 1,
+      "lang": "fr",
+      "cefr": "Pre-A0",
+      "status": "ready",
+      "titleAr": "التحية وأسرار الحروف الصامتة",
+      "titleEn": "French Greetings & Silent Endings",
+      "subtitleAr": "اضبط النطق الفرنسي الناعم وعرّف نفسك بلباقة",
+      "subtitleEn": "Master silent final letters and warm French introductions",
+      "stage1": {
+        "titleAr": "سر التفكير: الحرف الأخير في الفرنسي غالباً للكتابة مش للنطق!",
+        "titleEn": "Mental Model: Silent Final Consonants",
+        "explanationAr": "كلمات زي Bonjour أو Salut أو Comment بتنتهي بحروف ساعات ما بتتنطقش (زي t في Salut و Comment، و s في Je suis). لما تعرف القاعدة دي، نطقك بيتحول فرنسي ناعم من أول يوم.",
+        "explanationEn": "Final consonants like -t, -s, -d are typically silent unless linked to a following vowel.",
+        "contrastCards": [
+          {
+            "id": "fr1-c1",
+            "arabicThought": "أهلاً، اسمي ليلى",
+            "literalTrap": "Bonjour, mon nom Layla",
+            "nativeTarget": "Bonjour, je m’appelle Layla.",
+            "noteAr": "بنستعمل je m’appelle للتعريف اليومي الطبيعي.",
+            "noteEn": "Use \"Je m’appelle...\" to introduce yourself."
+          },
+          {
+            "id": "fr1-c2",
+            "arabicThought": "تشرفت بمعرفتك",
+            "literalTrap": "Content de voir",
+            "nativeTarget": "Enchanté de vous rencontrer.",
+            "noteAr": "Enchanté كلمة واحدة تختصر الترحيب اللبق.",
+            "noteEn": "\"Enchanté\" is the standard polite greeting."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr1-f1",
+            "frontTarget": "Bonjour",
+            "frontPhonetic": "بونجور",
+            "backAr": "صباح الخير / أهلاً",
+            "backEn": "Hello / Good day",
+            "exampleTarget": "Bonjour, comment allez-vous ?",
+            "exampleAr": "أهلاً، كيف حالك؟"
+          },
+          {
+            "id": "fr1-f2",
+            "frontTarget": "Je m’appelle",
+            "frontPhonetic": "جو مابيل",
+            "backAr": "اسمي هو",
+            "backEn": "My name is",
+            "exampleTarget": "Je m’appelle Rami.",
+            "exampleAr": "اسمي رامي."
+          },
+          {
+            "id": "fr1-f3",
+            "frontTarget": "Enchanté",
+            "frontPhonetic": "أونشانتيه",
+            "backAr": "تشرفت بمعرفتك",
+            "backEn": "Nice to meet you",
+            "exampleTarget": "Enchanté, je suis d’Égypte.",
+            "exampleAr": "تشرفت، أنا من مصر."
+          },
+          {
+            "id": "fr1-f4",
+            "frontTarget": "Merci beaucoup",
+            "frontPhonetic": "ميرسي بوكو",
+            "backAr": "شكراً جزيلاً",
+            "backEn": "Thank you very much",
+            "exampleTarget": "Merci beaucoup pour votre aide.",
+            "exampleAr": "شكراً جزيلاً لمساعدتك."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr1-d1",
+            "promptAr": "أهلاً، اسمي طارق.",
+            "promptEn": "Hello, my name is Tarek.",
+            "targetSentence": "Bonjour, je m’appelle Tarek",
+            "chips": ["Bonjour,", "je", "m’appelle", "Tarek"],
+            "cognitiveCoachHintAr": "التركيبة الثابتة في الفرنسي هي je m’appelle قبل الاسم مباشرة.",
+            "cognitiveCoachHintEn": "Use \"je m’appelle\" before the name."
+          },
+          {
+            "id": "fr1-d2",
+            "promptAr": "أنا من مصر.",
+            "promptEn": "I am from Egypt.",
+            "targetSentence": "Je viens d’Égypte",
+            "chips": ["Je", "viens", "d’Égypte"],
+            "cognitiveCoachHintAr": "نبدأ بالفاعل Je ثم الفعل viens ثم d’Égypte.",
+            "cognitiveCoachHintEn": "Start with \"Je viens d’Égypte\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في مكتبة الإسكندرية",
+        "sceneTitleEn": "At the Library",
+        "sceneSettingAr": "تحية فرنسية لطيفة.",
+        "sceneSettingEn": "A polite French greeting.",
+        "turns": [
+          {
+            "id": "fr1-t1",
+            "speaker": "guide",
+            "speakerNameAr": "كلير",
+            "speakerNameEn": "Claire",
+            "targetText": "Bonjour ! Comment vous appelez-vous ?",
+            "arabicMeaning": "أهلاً! ما اسمك؟"
+          },
+          {
+            "id": "fr1-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Bonjour, je m’appelle Omar. Enchanté !",
+            "arabicMeaning": "أهلاً، اسمي عمر. تشرفت!",
+            "options": [
+              "Bonjour, je m’appelle Omar. Enchanté !",
+              "Salut nom Omar.",
+              "Je appelle moi Omar."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "نطق وتركيب ممتاز!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "fr1-p1", "target": "Bonjour", "arabic": "أهلاً" },
+          { "id": "fr1-p2", "target": "Je m’appelle", "arabic": "اسمي" },
+          { "id": "fr1-p3", "target": "Enchanté", "arabic": "تشرفت" },
+          { "id": "fr1-p4", "target": "Merci beaucoup", "arabic": "شكراً جزيلاً" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr1-r1",
+            "promptAr": "اكتب بالفرنسية: «أهلاً، اسمي سارة»",
+            "promptEn": "Write: \"Bonjour, je m’appelle Sara\"",
+            "targetAnswer": "Bonjour, je m'appelle Sara",
+            "acceptableAnswers": ["bonjour je mappelle sara", "bonjour, je m’appelle sara"],
+            "hintAr": "Bonjour, je m'appelle...",
+            "hintEn": "Use je m'appelle"
+          },
+          {
+            "id": "fr1-r2",
+            "promptAr": "اكتب بالفرنسية: «شكراً جزيلاً»",
+            "promptEn": "Write: \"Merci beaucoup\"",
+            "targetAnswer": "Merci beaucoup",
+            "hintAr": "Merci ...",
+            "hintEn": "Merci beaucoup"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-2",
+      "levelNumber": 2,
+      "lang": "fr",
+      "cefr": "A0",
+      "status": "ready",
+      "titleAr": "المذكر والمؤنث والقهوة الفرنسية",
+      "titleEn": "Gender (le / la) & Café Basics",
+      "subtitleAr": "ميّز بين le و la ورتّب الصفة بعد الاسم غالباً",
+      "subtitleEn": "Distinguish le/la and French noun-adjective flow",
+      "stage1": {
+        "titleAr": "سر التفكير: في الفرنسي الصفة غالباً بعد الاسم زي العربي!",
+        "titleEn": "Mental Model: Adjectives Usually Follow the Noun",
+        "explanationAr": "ميزة جميلة للعرب في الفرنسي: معظم الصفات (زي الألوان والصفات الطويلة) بتيجي بعد الاسم زي العربي تماماً! بنقول un café chaud (قهوة ساخنة) و une voiture rouge (سيارة حمراء).",
+        "explanationEn": "Unlike English, French keeps most descriptive adjectives after the noun (matching Arabic order).",
+        "contrastCards": [
+          {
+            "id": "fr2-c1",
+            "arabicThought": "أريد قهوة ساخنة",
+            "literalTrap": "Je veux chaud café",
+            "nativeTarget": "Je veux un café chaud.",
+            "noteAr": "chaud بعد café، و un للمذكر.",
+            "noteEn": "Adjective \"chaud\" follows \"café\"."
+          },
+          {
+            "id": "fr2-c2",
+            "arabicThought": "الماء بارد",
+            "literalTrap": "L’eau froid",
+            "nativeTarget": "L’eau est froide.",
+            "noteAr": "الربط بالفعل est ضروري بين الاسم والصفة.",
+            "noteEn": "Linking verb \"est\" connects noun and adjective."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr2-f1",
+            "frontTarget": "un café chaud",
+            "frontPhonetic": "أن كافيه شو",
+            "backAr": "قهوة ساخنة (مذكر)",
+            "backEn": "a hot coffee",
+            "exampleTarget": "Je voudrais un café chaud.",
+            "exampleAr": "أود قهوة ساخنة."
+          },
+          {
+            "id": "fr2-f2",
+            "frontTarget": "une pomme rouge",
+            "frontPhonetic": "أون بوم روج",
+            "backAr": "تفاحة حمراء (مؤنث)",
+            "backEn": "a red apple",
+            "exampleTarget": "Elle mange une pomme rouge.",
+            "exampleAr": "هي تأكل تفاحة حمراء."
+          },
+          {
+            "id": "fr2-f3",
+            "frontTarget": "le livre",
+            "frontPhonetic": "لو ليفر",
+            "backAr": "الكتاب (مذكر)",
+            "backEn": "the book",
+            "exampleTarget": "Le livre est intéressant.",
+            "exampleAr": "الكتاب ممتع."
+          },
+          {
+            "id": "fr2-f4",
+            "frontTarget": "s’il vous plaît",
+            "frontPhonetic": "سيل ڤو بليه",
+            "backAr": "من فضلك",
+            "backEn": "please",
+            "exampleTarget": "Un thé, s’il vous plaît.",
+            "exampleAr": "شاي من فضلك."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr2-d1",
+            "promptAr": "أريد قهوة ساخنة من فضلك.",
+            "promptEn": "I would like a hot coffee, please.",
+            "targetSentence": "Je voudrais un café chaud, s’il vous plaît",
+            "chips": ["Je", "voudrais", "un", "café", "chaud,", "s’il", "vous", "plaît"],
+            "cognitiveCoachHintAr": "الفاعل Je ثم voudrais ثم un café chaud.",
+            "cognitiveCoachHintEn": "Subject + voudrais + un café chaud."
+          },
+          {
+            "id": "fr2-d2",
+            "promptAr": "الماء بارد.",
+            "promptEn": "The water is cold.",
+            "targetSentence": "L’eau est froide",
+            "chips": ["L’eau", "est", "froide"],
+            "l1TrapPrefix": ["L’eau", "froide"],
+            "cognitiveCoachHintAr": "لا تنسَ فعل الربط est قبل الصفة froide.",
+            "cognitiveCoachHintEn": "Include \"est\" before \"froide\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في المخبز والمقهى",
+        "sceneTitleEn": "At the Bakery",
+        "sceneSettingAr": "طلب مهذب في باريس.",
+        "sceneSettingEn": "Polite cafe order.",
+        "turns": [
+          {
+            "id": "fr2-t1",
+            "speaker": "guide",
+            "speakerNameAr": "الموظف",
+            "speakerNameEn": "Server",
+            "targetText": "Bonjour ! Vous désirez ?",
+            "arabicMeaning": "أهلاً! ماذا تطلب؟"
+          },
+          {
+            "id": "fr2-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Je voudrais un café chaud, s’il vous plaît.",
+            "arabicMeaning": "أود قهوة ساخنة من فضلك.",
+            "options": [
+              "Je voudrais un café chaud, s’il vous plaît.",
+              "Je veux chaud café.",
+              "Café froid est moi."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "لباقة فرنسية ممتازة!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "fr2-p1", "target": "un café chaud", "arabic": "قهوة ساخنة" },
+          { "id": "fr2-p2", "target": "s’il vous plaît", "arabic": "من فضلك" },
+          { "id": "fr2-p3", "target": "le livre", "arabic": "الكتاب" },
+          { "id": "fr2-p4", "target": "est froide", "arabic": "باردة" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr2-r1",
+            "promptAr": "اكتب: «أود قهوة ساخنة»",
+            "promptEn": "Write: \"Je voudrais un café chaud\"",
+            "targetAnswer": "Je voudrais un cafe chaud",
+            "acceptableAnswers": ["je voudrais un café chaud"],
+            "hintAr": "Je voudrais un...",
+            "hintEn": "Use \"Je voudrais un café chaud\""
+          },
+          {
+            "id": "fr2-r2",
+            "promptAr": "اكتب: «الماء بارد»",
+            "promptEn": "Write: \"L’eau est froide\"",
+            "targetAnswer": "L'eau est froide",
+            "acceptableAnswers": ["l’eau est froide"],
+            "hintAr": "L'eau est ...",
+            "hintEn": "Use est + froide"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-3",
+      "levelNumber": 3,
+      "lang": "fr",
+      "cefr": "A1",
+      "status": "ready",
+      "titleAr": "فعل الكينونة والملكية (être vs avoir)",
+      "titleEn": "Being vs Having (être vs avoir)",
+      "subtitleAr": "ليه بنقول «عندي برد / جوع» في الفرنسي بدل «أنا جعان»؟",
+      "subtitleEn": "Master when French uses avoir (have) instead of être (be)",
+      "stage1": {
+        "titleAr": "سر التفكير: في الفرنسي أنت «تمتلك» العمر والجوع!",
+        "titleEn": "Mental Model: You \"Have\" Age, Hunger, and Cold",
+        "explanationAr": "أهم فرق ذهني في الفرنسي: الجوع والعطش والعمر بيتقالوا بفعل الامتلاك avoir (عندي)، مش être (أكون): J’ai faim (عندي جوع)، J’ai vingt ans (عندي ٢٠ سنة). إنما الحالة النفسية أو المهنة بتاخد être: Je suis prêt (أنا جاهز).",
+        "explanationEn": "French expresses age, hunger, thirst, and heat/cold with \"avoir\" (to have), not \"être\" (to be).",
+        "contrastCards": [
+          {
+            "id": "fr3-c1",
+            "arabicThought": "أنا جائع الآن",
+            "literalTrap": "Je suis faim",
+            "nativeTarget": "J’ai faim maintenant.",
+            "noteAr": "بنستعمل J’ai (عندي) مع الجوع والعطش والعمر.",
+            "noteEn": "Hunger takes \"avoir\": J’ai faim."
+          },
+          {
+            "id": "fr3-c2",
+            "arabicThought": "أنا جاهز للدرس",
+            "literalTrap": "J’ai prêt",
+            "nativeTarget": "Je suis prêt pour le cours.",
+            "noteAr": "الصفة prêt تاخد être (Je suis).",
+            "noteEn": "Adjectives like \"prêt\" take \"être\"."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr3-f1",
+            "frontTarget": "J’ai faim",
+            "frontPhonetic": "جيه فان",
+            "backAr": "أنا جائع (حرفياً: عندي جوع)",
+            "backEn": "I am hungry",
+            "exampleTarget": "J’ai faim, allons manger.",
+            "exampleAr": "أنا جائع، هيا نأكل."
+          },
+          {
+            "id": "fr3-f2",
+            "frontTarget": "J’ai soif",
+            "frontPhonetic": "جيه سواف",
+            "backAr": "أنا عطشان",
+            "backEn": "I am thirsty",
+            "exampleTarget": "J’ai soif après la marche.",
+            "exampleAr": "أنا عطشان بعد المشي."
+          },
+          {
+            "id": "fr3-f3",
+            "frontTarget": "Je suis prêt",
+            "frontPhonetic": "جو سوي بريه",
+            "backAr": "أنا جاهز",
+            "backEn": "I am ready",
+            "exampleTarget": "Je suis prêt maintenant.",
+            "exampleAr": "أنا جاهز الآن."
+          },
+          {
+            "id": "fr3-f4",
+            "frontTarget": "Il est étudiant",
+            "frontPhonetic": "إيل إيه إيتوديون",
+            "backAr": "هو طالب",
+            "backEn": "He is a student",
+            "exampleTarget": "Il est étudiant en chimie.",
+            "exampleAr": "هو طالب كيمياء."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr3-d1",
+            "promptAr": "أنا جاهز الآن.",
+            "promptEn": "I am ready now.",
+            "targetSentence": "Je suis prêt maintenant",
+            "chips": ["Je", "suis", "prêt", "maintenant"],
+            "l1TrapPrefix": ["Je", "prêt"],
+            "cognitiveCoachHintAr": "لا تنسَ فعل الكينونة suis بين Je و prêt!",
+            "cognitiveCoachHintEn": "Include \"suis\" after \"Je\"."
+          },
+          {
+            "id": "fr3-d2",
+            "promptAr": "أنا جائع وأحتاج ماءً.",
+            "promptEn": "I am hungry and I need water.",
+            "targetSentence": "J’ai faim et j’ai besoin d’eau",
+            "chips": ["J’ai", "faim", "et", "j’ai", "besoin", "d’eau"],
+            "l1TrapPrefix": ["Je", "suis", "faim"],
+            "cognitiveCoachHintAr": "في الفرنسي الجوع ياخد J’ai مش Je suis!",
+            "cognitiveCoachHintEn": "Use \"J’ai faim\", not \"Je suis faim\"."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "استراحة بين المحاضرات",
+        "sceneTitleEn": "Break Between Lectures",
+        "sceneSettingAr": "استخدام être و avoir في محادثة طبيعية.",
+        "sceneSettingEn": "Using être and avoir naturally.",
+        "turns": [
+          {
+            "id": "fr3-t1",
+            "speaker": "guide",
+            "speakerNameAr": "أمين",
+            "speakerNameEn": "Amine",
+            "targetText": "Tu es prêt pour la pause ?",
+            "arabicMeaning": "هل أنت جاهز للاستراحة؟"
+          },
+          {
+            "id": "fr3-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Oui, je suis prêt et j’ai très faim.",
+            "arabicMeaning": "نعم، أنا جاهز وجائع جداً.",
+            "options": [
+              "Oui, je suis prêt et j’ai très faim.",
+              "Oui, j’ai prêt et je suis faim.",
+              "Oui, prêt faim."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "فصل عبقري بين être للصفة و avoir للجوع!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "fr3-p1", "target": "J’ai faim", "arabic": "أنا جائع" },
+          { "id": "fr3-p2", "target": "J’ai soif", "arabic": "أنا عطشان" },
+          { "id": "fr3-p3", "target": "Je suis prêt", "arabic": "أنا جاهز" },
+          { "id": "fr3-p4", "target": "Il est étudiant", "arabic": "هو طالب" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr3-r1",
+            "promptAr": "اكتب بالفرنسية: «أنا جائع»",
+            "promptEn": "Write: \"J’ai faim\"",
+            "targetAnswer": "J'ai faim",
+            "acceptableAnswers": ["j’ai faim"],
+            "hintAr": "J'ai ...",
+            "hintEn": "Use avoir: J'ai faim"
+          },
+          {
+            "id": "fr3-r2",
+            "promptAr": "اكتب بالفرنسية: «أنا جاهز»",
+            "promptEn": "Write: \"Je suis prêt\"",
+            "targetAnswer": "Je suis pret",
+            "acceptableAnswers": ["je suis prêt"],
+            "hintAr": "Je suis ...",
+            "hintEn": "Use être: Je suis prêt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-4",
+      "levelNumber": 4,
+      "lang": "fr",
+      "cefr": "A1+",
+      "status": "ready",
+      "titleAr": "كماشة النفي (ne ... pas) والأسئلة",
+      "titleEn": "French Negation Sandwich (ne ... pas)",
+      "subtitleAr": "حاصر الفعل بـ ne قبل الفعل و pas بعده",
+      "subtitleEn": "Wrap the conjugated verb between ne and pas",
+      "stage1": {
+        "titleAr": "سر التفكير: النفي في الفرنسي كماشة بقطعتين حول الفعل!",
+        "titleEn": "Mental Model: The Two-Part Negation Bracket",
+        "explanationAr": "في العربي بنحط «لا» قبل الفعل. في الفرنسي الفعل بيتحط بين فكي كماشة: ne قبله و pas بعده! مثلاً Je parle (أتكلم) تصبح Je ne parle pas (لا أتكلم).",
+        "explanationEn": "French negation wraps the verb: subject + ne + verb + pas.",
+        "contrastCards": [
+          {
+            "id": "fr4-c1",
+            "arabicThought": "أنا لا أفهم",
+            "literalTrap": "Je non comprends",
+            "nativeTarget": "Je ne comprends pas.",
+            "noteAr": "الفعل comprends محصور بين ne و pas.",
+            "noteEn": "\"ne\" before verb, \"pas\" after verb."
+          },
+          {
+            "id": "fr4-c2",
+            "arabicThought": "هي لا تعمل اليوم",
+            "literalTrap": "Elle pas travaille aujourd’hui",
+            "nativeTarget": "Elle ne travaille pas aujourd’hui.",
+            "noteAr": "لا بد من ne و pas معاً في الكتابة السليمة.",
+            "noteEn": "Both \"ne\" and \"pas\" flank the verb."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr4-f1",
+            "frontTarget": "Je ne comprends pas",
+            "frontPhonetic": "جو نو كومبرون با",
+            "backAr": "لا أفهم",
+            "backEn": "I do not understand",
+            "exampleTarget": "Désolé, je ne comprends pas.",
+            "exampleAr": "عذراً، لا أفهم."
+          },
+          {
+            "id": "fr4-f2",
+            "frontTarget": "Je ne sais pas",
+            "frontPhonetic": "جو نو سيه با",
+            "backAr": "لا أعرف",
+            "backEn": "I do not know",
+            "exampleTarget": "Je ne sais pas où il est.",
+            "exampleAr": "لا أعرف أين هو."
+          },
+          {
+            "id": "fr4-f3",
+            "frontTarget": "Est-ce que...?",
+            "frontPhonetic": "إيس كو...؟",
+            "backAr": "هل...؟",
+            "backEn": "Do/Does...?",
+            "exampleTarget": "Est-ce que tu parles français ?",
+            "exampleAr": "هل تتحدث الفرنسية؟"
+          },
+          {
+            "id": "fr4-f4",
+            "frontTarget": "pas encore",
+            "frontPhonetic": "با أونكور",
+            "backAr": "ليس بعد",
+            "backEn": "not yet",
+            "exampleTarget": "Il n’est pas encore prêt.",
+            "exampleAr": "هو ليس جاهزاً بعد."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr4-d1",
+            "promptAr": "عذراً، أنا لا أفهم.",
+            "promptEn": "Sorry, I do not understand.",
+            "targetSentence": "Désolé, je ne comprends pas",
+            "chips": ["Désolé,", "je", "ne", "comprends", "pas"],
+            "l1TrapPrefix": ["Désolé,", "je", "pas"],
+            "cognitiveCoachHintAr": "افتح الكماشة بـ ne قبل comprends وأغلقها بـ pas بعده!",
+            "cognitiveCoachHintEn": "Wrap \"comprends\" with \"ne ... pas\"."
+          },
+          {
+            "id": "fr4-d2",
+            "promptAr": "هل تتحدث الفرنسية؟",
+            "promptEn": "Do you speak French?",
+            "targetSentence": "Est-ce que tu parles français ?",
+            "chips": ["Est-ce", "que", "tu", "parles", "français", "?"],
+            "cognitiveCoachHintAr": "ابدأ بأداة السؤال Est-ce que ثم الفاعل والفعل.",
+            "cognitiveCoachHintEn": "Start with \"Est-ce que\" + subject + verb."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "سؤال في الشارع",
+        "sceneTitleEn": "Asking for Clarity",
+        "sceneSettingAr": "طلب الإعادة بلطف.",
+        "sceneSettingEn": "Polite clarification.",
+        "turns": [
+          {
+            "id": "fr4-t1",
+            "speaker": "guide",
+            "speakerNameAr": "بول",
+            "speakerNameEn": "Paul",
+            "targetText": "Vous parlez français couramment ?",
+            "arabicMeaning": "هل تتحدث الفرنسية بطلاقة؟"
+          },
+          {
+            "id": "fr4-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Un peu, mais je ne comprends pas tout.",
+            "arabicMeaning": "قليلاً، لكني لا أفهم كل شيء.",
+            "options": [
+              "Un peu, mais je ne comprends pas tout.",
+              "Je non comprends tout.",
+              "Pas je comprends."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "كماشة ne ... pas مظبوطة ١٠٠٪!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          { "id": "fr4-p1", "target": "Je ne comprends pas", "arabic": "لا أفهم" },
+          { "id": "fr4-p2", "target": "Je ne sais pas", "arabic": "لا أعرف" },
+          { "id": "fr4-p3", "target": "Est-ce que", "arabic": "هل" },
+          { "id": "fr4-p4", "target": "pas encore", "arabic": "ليس بعد" }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr4-r1",
+            "promptAr": "اكتب بالفرنسية: «لا أفهم»",
+            "promptEn": "Write: \"Je ne comprends pas\"",
+            "targetAnswer": "Je ne comprends pas",
+            "hintAr": "Je ne ... pas",
+            "hintEn": "Use ne ... pas"
+          },
+          {
+            "id": "fr4-r2",
+            "promptAr": "اكتب بالفرنسية: «لا أعرف»",
+            "promptEn": "Write: \"Je ne sais pas\"",
+            "targetAnswer": "Je ne sais pas",
+            "hintAr": "Je ne sais ...",
+            "hintEn": "Use \"sais\""
+          }
+        ]
+      }
+    }
+  ]
+}

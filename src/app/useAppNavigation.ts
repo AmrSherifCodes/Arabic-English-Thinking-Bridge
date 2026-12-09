@@ -72,9 +72,9 @@ function pathForMainView(view: MainView): string {
   return id ? MODULE_META[id].path : '/';
 }
 
-/** Single entry rule: 0 or 1 module → straight into languages/selected module, 2+ → minimal launcher. */
+/** Single entry rule: 0 saved modules → tailored 6-module Aqsam picker, 1 → straight into selected module, 2+ → minimal launcher. */
 export function resolveEntryView(selected: readonly ModuleId[]): MainView {
-  if (selected.length === 0) return { name: 'shell' };
+  if (selected.length === 0) return { name: 'picker' };
   if (selected.length === 1) return viewForModule(selected[0]);
   return { name: 'launcher' };
 }

@@ -98,9 +98,9 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     labelAr: 'مستوى صعوبة الكلمات',
     default: 'beginner',
     options: [
-      { label: 'Beginner (A1–A2)', labelAr: 'مبتدئ (A1–A2)', value: 'beginner' },
-      { label: 'Intermediate (B1–B2)', labelAr: 'متوسط (B1–B2)', value: 'intermediate' },
-      { label: 'Advanced (C1)', labelAr: 'متقدم (C1)', value: 'advanced' },
+      { label: 'Beginner (Starter)', labelAr: 'مبتدئ (من البداية)', value: 'beginner' },
+      { label: 'Intermediate', labelAr: 'متوسط', value: 'intermediate' },
+      { label: 'Advanced', labelAr: 'متقدم', value: 'advanced' },
     ],
   },
   {
@@ -156,8 +156,8 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     id: 'hapticsEnabled',
     type: 'toggle',
     category: 'system',
-    labelKey: 'Haptic Feedback',
-    labelAr: 'الاهتزاز التفاعلي (الهابتكس)',
+    labelKey: 'Touch Vibration',
+    labelAr: 'اهتزاز الموبايل عند الضغط',
     default: true,
   },
   {
@@ -165,12 +165,12 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     type: 'select',
     category: 'system',
     labelKey: 'Theme',
-    labelAr: 'المظهر',
-    default: 'system',
+    labelAr: 'مظهر الشاشة',
+    default: 'light',
     options: [
-      { label: 'System', labelAr: 'النظام الافتراضي', value: 'system' },
-      { label: 'Light', labelAr: 'فاتح', value: 'light' },
-      { label: 'Dark', labelAr: 'داكن', value: 'dark' },
+      { label: 'Warm Egyptian Paper (Default)', labelAr: 'ورق مصري دافئ (افتراضي)', value: 'light' },
+      { label: 'Dark Mode', labelAr: 'الوضع الليلي', value: 'dark' },
+      { label: 'System', labelAr: 'حسب إعدادات الجهاز', value: 'system' },
     ],
   },
 ];

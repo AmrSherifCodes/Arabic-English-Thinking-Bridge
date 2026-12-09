@@ -1,12 +1,11 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { ChevronDown, Coins, LayoutGrid, Moon, Settings, Sun } from 'lucide-react';
+import { ChevronDown, Coins, LayoutGrid, Settings } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
 import { useEconomy } from '../features/gamification/economy';
-import { useThemeStore } from '../features/gamification/themeStore';
 import { WORKSPACE_META, type WorkspaceId } from './workspaceStore';
 import { LivingFlame } from '../components/StreakExperience';
 import { haptics } from '../utils/haptics';
@@ -55,7 +54,6 @@ export function TopScoreboardBar({
   onOpenSettings,
 }: TopScoreboardBarProps) {
   const { economy } = useEconomy();
-  const { isDark, toggleLightDark } = useThemeStore();
 
   const activeLevelLabel = (() => {
     const raw = getActiveLevelLabel(progression);
@@ -94,7 +92,7 @@ export function TopScoreboardBar({
                 haptics.tap();
                 handleSwitchMode();
               }}
-              aria-label={isArabic ? 'تغيير وضع التعلّم' : 'Switch Mode'}
+              aria-label={isArabic ? 'الأقسام' : 'Sections'}
               className="min-h-[48px] min-w-[48px] h-12 px-2.5 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
@@ -103,7 +101,7 @@ export function TopScoreboardBar({
               }}
             >
               <LayoutGrid size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
-              <span className="hidden sm:inline">{isArabic ? 'تغيير الوضع' : 'Switch Mode'}</span>
+              <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
               <span
                 className="hidden md:inline text-[11px] font-bold opacity-75"
                 style={{ color: 'var(--ink-muted)' }}
@@ -207,25 +205,6 @@ export function TopScoreboardBar({
               <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
             </button>
           )}
-
-          <button
-            type="button"
-            data-testid="hud-theme-toggle"
-            onClick={() => {
-              haptics.tap();
-              toggleLightDark();
-            }}
-            aria-label={isArabic ? (isDark ? 'الوضع النهاري' : 'الوضع الليلي') : (isDark ? 'Light Mode' : 'Dark Mode')}
-            title={isArabic ? (isDark ? 'نهاري دافئ' : 'ليلي فاخر') : (isDark ? 'Warm Daylight' : 'Luxury Night')}
-            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              color: 'var(--gold)',
-            }}
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
 
           <button
             type="button"

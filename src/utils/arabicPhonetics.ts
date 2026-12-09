@@ -256,7 +256,55 @@ export const ENGLISH_TO_ARABIC_PHONETICS: Record<string, string> = {
   tomorrow: 'تومورو',
   yesterday: 'يسترداي',
 
-  // Core App Concepts
+  // Core App Concepts & High-Frequency Pronunciation Fixes
+  name: 'نيم',
+  nice: 'نايس',
+  park: 'پـارك',
+  bark: 'بارك',
+  pen: 'پـين',
+  paper: 'پـيبر',
+  apple: 'آپـل',
+  plane: 'پـلين',
+  place: 'پـليس',
+  price: 'پـرايس',
+  phone: 'فون',
+  face: 'فيس',
+  same: 'سيم',
+  game: 'جيم',
+  cake: 'كيك',
+  lake: 'ليك',
+  late: 'ليت',
+  gate: 'جيت',
+  date: 'ديت',
+  rice: 'رايس',
+  ice: 'آيس',
+  life: 'لايف',
+  wife: 'وايف',
+  five: 'فايف',
+  drive: 'درايف',
+  line: 'لاين',
+  mine: 'ماين',
+  nine: 'ناين',
+  side: 'سايد',
+  ride: 'رايد',
+  white: 'وايت',
+  hope: 'هوپ',
+  note: 'نوت',
+  close: 'كلوز',
+  use: 'يوز',
+  meet: 'ميت',
+  meat: 'ميت',
+  eat: 'إيت',
+  tea: 'تي',
+  coffee: 'كوفي',
+  bus: 'باص',
+  train: 'ترين',
+  ticket: 'تيكت',
+  hotel: 'هوتيل',
+  airport: 'إيرپورت',
+  doctor: 'دكتور',
+  street: 'ستريت',
+  city: 'سيتي',
   bridge: 'بريدج',
   english: 'إنجلش',
   arabic: 'أرابيك',
@@ -320,6 +368,11 @@ function transliterateWordToPhonetics(word: string): string {
 
   // 2. Rule-based phoneme-to-Arabic mapping
   let str = clean;
+
+  // Silent trailing 'e' in English words (e.g. "bake" -> بيك, not باكي)
+  if (str.length >= 4 && /[^aeiouy]e$/.test(str) && !/(le|re)$/.test(str)) {
+    str = str.slice(0, -1);
+  }
 
   // Suffix patterns
   str = str.replace(/tion$/g, 'شن');

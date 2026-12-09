@@ -42,7 +42,7 @@ import { getGermanArticleShield, getStoryWorldChapter } from '../../features/gam
 import { NameForge } from '../NameForge';
 import { DualSpeedAudio } from '../DualSpeedAudio';
 import { useUiMode } from '../../utils/uiMode';
-import { AmrGuide } from '../AmrGuide';
+import { AmrGuide, AmrHintPeek } from '../AmrGuide';
 import { NewWordPopup } from '../NewWordPopup';
 import { MascotMood } from '../../constants/mascotMap';
 import {
@@ -333,7 +333,7 @@ export function LessonRunner({
   const [lastSubmittedAnswer, setLastSubmittedAnswer] = useState('');
 
   const [autoHintPill, setAutoHintPill] = useState<string | null>(null);
-  const [showNameForge, setShowNameForge] = useState(lesson.stage === 'Pre-A0');
+  const [showNameForge, setShowNameForge] = useState(lesson.stage === 'Pre-A0' && !lesson.id.startsWith('or-level-'));
   const [inputMode, setInputMode] = useState<'tiles' | 'keyboard'>('tiles');
   const [pendingNewWord, setPendingNewWord] = useState<{
     word: string;
@@ -992,7 +992,10 @@ export function LessonRunner({
         )}
 
         {/* Top Header Progress Bar (un-squeezed on narrow screens & Fever Mode) */}
-        <div className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b border-border flex items-center gap-2 bg-[#06101c]/95 backdrop-blur-md shrink-0 overflow-hidden">
+        <div
+          className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b flex items-center gap-2 backdrop-blur-md shrink-0 overflow-hidden"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
           <button
             type="button"
             data-testid="lesson-back-btn"
@@ -1434,17 +1437,19 @@ export function LessonRunner({
                 <div
                   data-testid="lesson-inline-hint-card"
                   role="status"
-                  className="rounded-2xl border border-amber-400/30 bg-[#131C31] px-4 py-3 flex items-center justify-between gap-3 text-start"
+                  className="rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 text-start"
+                  style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
                   dir={isArabic ? 'rtl' : 'ltr'}
                 >
-                  <p className="text-sm font-medium text-amber-100 leading-relaxed flex-1">
+                  <p className="text-sm font-medium leading-relaxed flex-1" style={{ color: 'var(--ink)' }}>
                     💡 {getSmartGrammarClue(currentExercise, isArabic, activeTargetLang)}
                   </p>
                   <button
                     type="button"
                     data-testid="lesson-inline-hint-close"
                     onClick={() => setHintDrawerOpen(false)}
-                    className="min-h-[40px] px-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-black shrink-0 cursor-pointer active:scale-[0.98] transition"
+                    className="min-h-[40px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer active:scale-[0.98] transition"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   >
                     {isArabic ? 'فهمت' : 'Got it'}
                   </button>
@@ -1839,6 +1844,15 @@ export function LessonRunner({
           </div>
         )}
       </div>
+      <AmrHintPeek
+        active={!isAnswered && !showSummary && !showNameForge}
+        resetKey={`${lesson.id}:${currentExercise.id}:${currentIndex}`}
+        isArabic={isArabic}
+        inactivityMs={5000}
+        hintAr={getSmartGrammarClue(currentExercise, true, activeTargetLang)}
+        hintEn={getSmartGrammarClue(currentExercise, false, activeTargetLang)}
+        onApplyHint={!pendingNewWord ? () => { triggerAutoHelper(); } : undefined}
+      />
     </div>
   );
 }

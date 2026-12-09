@@ -76,7 +76,7 @@ import type { CommsMission } from './features/commsTimeline/types';
 // Focused workspace entry & switcher — tiny, zero module code pulled upfront.
 import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
 import { useAppNavigation, moduleForView, type AppTab } from './app/useAppNavigation';
-import { ModuleLauncher } from './app/ModuleEntry';
+import { ModuleLauncher, ModulePicker } from './app/ModuleEntry';
 import { FocusPickerModal } from './app/FocusPickerModal';
 import {
   moduleIdToWorkspace,
@@ -201,22 +201,7 @@ export default function App() {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
     return detectInAppBrowser().isInApp && !isInAppBannerDismissed();
   });
-  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
-    try {
-      if (typeof window === 'undefined') return false;
-      if (localStorage.getItem('tb.onboardingComplete') === 'true') return false;
-      const rawProg = localStorage.getItem('tb.progressionState');
-      if (rawProg) {
-        const parsed = JSON.parse(rawProg) as { xp?: number; completedLessonIds?: string[] };
-        if ((parsed?.xp || 0) > 0 || (parsed?.completedLessonIds?.length || 0) > 0) {
-          return false;
-        }
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(false);
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
   const [pathResetSignal, setPathResetSignal] = useState(0);
 
@@ -641,9 +626,26 @@ export default function App() {
       )}
 
       {view.name === 'picker' && (
-        <div
-          className="min-h-[100dvh] w-full"
-          style={{ backgroundColor: 'var(--bg)' }}
+        <ModulePicker
+          isArabic={isArabic}
+          initialSelection={selectedModules}
+          onConfirm={(ids) => {
+            try {
+              localStorage.setItem('tb.onboardingComplete', 'true');
+            } catch { }
+            chooseModules(ids);
+          }}
+          onQuickStartLanguages={() => chooseModules(['languages'])}
+          onQuickLink={(link) => {
+            try {
+              localStorage.setItem('tb.onboardingComplete', 'true');
+            } catch { }
+            if (link === 'story') openStory();
+            else if (link === 'bubble-arcade') setView({ name: 'bubble-arcade' });
+            else if (link === 'exam') setView({ name: 'exam' });
+            else if (link === 'dictionary') setView({ name: 'dictionary' });
+          }}
+          onOpenSettings={() => setView({ name: 'preferences' })}
         />
       )}
 
@@ -931,14 +933,19 @@ export default function App() {
       )}
 
       <FocusPickerModal
-        isOpen={view.name === 'picker' || modals.launchGateOpen}
+        isOpen={modals.launchGateOpen}
         isArabic={isArabic}
         activeWorkspace={moduleIdToWorkspace(moduleForView(view)) || activeWorkspace}
+        activeModule={moduleForView(view)}
         dismissible={true}
         onSelectWorkspace={handleSelectWorkspace}
+        onSelectModule={(moduleId) => {
+          modals.setLaunchGateOpen(false);
+          pickWorkspace(moduleIdToWorkspace(moduleId));
+          chooseModules([moduleId]);
+        }}
         onClose={() => {
           modals.setLaunchGateOpen(false);
-          if (view.name === 'picker') openModule('languages');
         }}
         onOpenSettings={() => {
           modals.setLaunchGateOpen(false);
@@ -1037,6 +1044,12 @@ export default function App() {
             openLiteracy();
           } else if (res.startingDoor === 'quran') {
             openQuran();
+          } else if (res.startingDoor === 'hadith') {
+            openHadith();
+          } else if (res.startingDoor === 'nahw') {
+            openNahw();
+          } else if (res.startingDoor === 'science') {
+            openModule('science');
           } else {
             openModule('languages');
           }
