@@ -156,11 +156,11 @@ export const PronunciationRecorder: React.FC<PronunciationRecorderProps> = ({
   const [loopCount, setLoopCount] = useState(0);
   const [activateModalOpen, setActivateModalOpen] = useState(false);
 
-  const isUsingProStudio = isLoopingAB || customSentence.trim().length > 0;
-  const { remainingSeconds, formattedRemaining, hasProAccess, isExpired, showPill } = useDailyProTimer({
-    isPro,
-    active: isUsingProStudio,
-  });
+  const remainingSeconds = 900;
+  const formattedRemaining = '∞';
+  const hasProAccess = true;
+  const isExpired = false;
+  const showPill = false;
 
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const activeStream = useRef<MediaStream | null>(null);

@@ -63,6 +63,7 @@ export interface FocusPickerModalProps {
   onSelectWorkspace: (workspace: WorkspaceId) => void;
   onClose?: () => void;
   onOpenSettings?: () => void;
+  onQuickTool?: (tool: 'name-forge' | 'dictionary' | 'word-bank' | 'bubble-arcade' | 'lightning-blitz' | 'live-translator' | 'story' | 'exam') => void;
 }
 
 /**
@@ -77,6 +78,7 @@ export function FocusPickerModal({
   onSelectWorkspace,
   onClose,
   onOpenSettings,
+  onQuickTool,
 }: FocusPickerModalProps) {
   useEffect(() => {
     if (!isOpen || !dismissible || !onClose) return;
@@ -319,6 +321,44 @@ export function FocusPickerModal({
             })}
           </div>
         </div>
+
+        {onQuickTool && (
+          <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border)' }} data-testid="explore-all-tools-hub">
+            <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? '✨ كل أدوات التعلّم السريعة (مجاني ١٠٠٪)' : '✨ All Learning Tools (100% Free)'}
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {(
+                [
+                  { id: 'name-forge' as const, emoji: '✨', ar: 'مصنع الاسم', en: 'Name Forge' },
+                  { id: 'dictionary' as const, emoji: '📖', ar: 'القاموس الناطق', en: 'Talking Dictionary' },
+                  { id: 'word-bank' as const, emoji: '🔖', ar: 'بنك الكلمات', en: 'Word Bank' },
+                  { id: 'bubble-arcade' as const, emoji: '🫧', ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
+                  { id: 'lightning-blitz' as const, emoji: '⚡', ar: 'تحدي 60 ثانية', en: '60s Blitz' },
+                  { id: 'live-translator' as const, emoji: '🎙️', ar: 'مترجم السفر', en: 'Live Translator' },
+                  { id: 'story' as const, emoji: '✈️', ar: 'القصة التفاعلية', en: 'Interactive Story' },
+                  { id: 'exam' as const, emoji: '🧭', ar: 'تحديد المستوى', en: 'Level Check' },
+                ] as const
+              ).map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  data-testid={`explore-tool-${tool.id}`}
+                  onClick={() => {
+                    haptics.tap();
+                    onClose?.();
+                    onQuickTool(tool.id);
+                  }}
+                  className="min-h-[48px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-start text-xs font-black cursor-pointer transition active:scale-[0.98]"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                >
+                  <span aria-hidden="true" className="text-base shrink-0">{tool.emoji}</span>
+                  <span className="truncate">{isArabic ? tool.ar : tool.en}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {dismissible && onOpenSettings && (
           <div className="pt-1 border-t" style={{ borderColor: 'var(--border)' }}>

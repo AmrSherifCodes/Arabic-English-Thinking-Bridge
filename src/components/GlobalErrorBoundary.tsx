@@ -383,12 +383,12 @@ export class GlobalErrorBoundary extends React.Component<
 
           <div className="space-y-1.5">
             <h1 className="text-lg font-black text-white">
-              {isArabic ? 'توقف مؤقت بسيط' : 'Quick Recovery'}
+              {isArabic ? 'حصلت مشكلة بسيطة — دوس هنا نكمّل' : 'Quick Recovery — Tap to Continue'}
             </h1>
             <p className="text-xs text-stone-300 leading-relaxed">
               {isArabic
-                ? 'تقدمك وبياناتك محفوظة بأمان على جهازك. يمكنك إعادة تحميل التطبيق فوراً.'
-                : 'Your progress is safely saved on this device. You can reload right away.'}
+                ? 'تقدمك وبياناتك محفوظة بأمان على جهازك. دوس تحت ونرجع نكمل فوراً.'
+                : 'Your progress is safely saved on this device. Tap below to continue right away.'}
             </p>
           </div>
 

@@ -453,12 +453,14 @@ const LEVEL_BOSSES: readonly BossDefinition[] = [
 type ArcadeScreen = 'lobby' | 'blitz' | 'boss-select' | 'boss-duel';
 
 export function ProArcadeView({
-  isPro,
+  isPro: _isProProp = true,
   isArabic = true,
   onBack,
-  onOpenActivateCode,
+  onOpenActivateCode: _onOpenActivateCode,
   onXpEarned,
 }: ProArcadeViewProps) {
+  const isPro = true;
+  const onOpenActivateCode = undefined;
   const [screen, setScreen] = useState<ArcadeScreen>('lobby');
   const [store, setStore] = useState(() => loadGamificationStore());
 

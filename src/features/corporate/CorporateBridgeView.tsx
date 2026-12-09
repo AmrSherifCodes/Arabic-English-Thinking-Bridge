@@ -229,7 +229,8 @@ export function CorporateBridgeView({
   targetLang = 'en',
   isArabic = true,
 }: CorporateBridgeViewProps) {
-  const { isPro } = useEntitlement();
+  const _entitlement = useEntitlement();
+  const isPro = true;
   const [activeTab, setActiveTab] = useState<'translator' | 'pro_track'>('translator');
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(EGYPTIAN_PRO_SCENARIOS[0].id);
   const [activateModalOpen, setActivateModalOpen] = useState(false);
@@ -242,11 +243,10 @@ export function CorporateBridgeView({
   const selectedScenario =
     EGYPTIAN_PRO_SCENARIOS.find((s) => s.id === selectedScenarioId) || EGYPTIAN_PRO_SCENARIOS[0];
 
-  const isUsingProScenario = activeTab === 'pro_track' && !selectedScenario.isFreePreview;
-  const { remainingSeconds, formattedRemaining, hasProAccess, showPill } = useDailyProTimer({
-    isPro,
-    active: isUsingProScenario,
-  });
+  const remainingSeconds = 900;
+  const formattedRemaining = '∞';
+  const hasProAccess = true;
+  const showPill = false;
 
   const { isListening, startListening, stopListening } = useNativeSpeech({
     onSpeechEnd: (transcribed) => {

@@ -1,11 +1,11 @@
 {
-  "version": "17.0.1",
-  "versionCode": 17001,
-  "releaseDate": "2026-12-07",
-  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.0.1.apk",
+  "version": "17.5.0",
+  "versionCode": 17500,
+  "releaseDate": "2026-12-09",
+  "apkUrl": "https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.5.0.apk",
   "apkSizeBytes": 56134109,
   "apkSizeMb": "53.53",
   "apkSha256": "188B3565FB1581A7EF23A5EDF06FCC754F5720F549B44528802EB0081F6194FE",
-  "notesAr": "v17.0.1: تطبيق أندرويد APK مباشر أوفلاين (53.5 MB)، مزامنة مخزن البيانات مع لوحة التقدم، تحسين تباين الإعدادات، وعزل اتجاه الجمل الإنجليزية في بنك الكلمات.",
-  "notesEn": "v17.0.1: Direct offline Android APK (53.5 MB), unified Data Vault sync, crisp Settings contrast & SVG badge, and isolated LTR punctuation in Word Bank."
+  "notesAr": "v17.5.0: توصيل كل أدوات التعلّم في قائمة واحدة (مصنع الاسم، فقاعات الكلمات، القاموس الناطق، المصحف)، إزالة كل القيود المدفوعة، محرك التلميحات الحي والإنقاذ التلقائي، وتجربة صوتية أولاً لكل الأعمار.",
+  "notesEn": "v17.5.0: Full A-to-Z feature wiring (Name Forge, Bubble Arcade, Talking Dictionary, Madani Mushaf), 100% free & unlocked, Living Idle Hint & Guided Rescue engine, and Egyptian audio-first accessibility."
 }

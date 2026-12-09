@@ -37,6 +37,8 @@ export type AppView =
   | { name: 'hacker-terminal' }
   | { name: 'exam' }
   | { name: 'dictionary' }
+  | { name: 'name-forge' }
+  | { name: 'bubble-arcade' }
   | { name: 'quran' }
   | { name: 'hadith' }
   | { name: 'nahw' }
@@ -87,6 +89,9 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       if (moduleId) return viewForModule(moduleId);
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
       if (path === '/exam') return { name: 'exam' };
+      if (path === '/dictionary') return { name: 'dictionary' };
+      if (path === '/name-forge') return { name: 'name-forge' };
+      if (path === '/bubble-arcade') return { name: 'bubble-arcade' };
       if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };

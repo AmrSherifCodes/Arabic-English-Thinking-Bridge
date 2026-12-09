@@ -14,10 +14,13 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sprout,
+  Volume2,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { speakUnified } from '../../utils/offlineTts';
+import { unlockAudio } from '../../utils/audio';
 import type { CefrLevelId, CefrStage } from '../../progression/types';
 import type { SourceLanguage, TargetLanguage } from '../../types';
 import type { GuideMode } from '../../utils/guideMode';
@@ -243,6 +246,39 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="onboarding-speak-btn"
+                onClick={() => {
+                  try {
+                    unlockAudio();
+                    const msgAr =
+                      step === 'native'
+                        ? 'أهلاً بيك في جسر التفكير! اختار لغتك الأم عشان نبدأ بالصوت والصور.'
+                        : step === 'target'
+                          ? 'اختار اللغة اللي عايز تتعلمها — الإنجليزي جاهز بالكامل بدون إنترنت.'
+                          : 'اختار مستواك: لو بداية من الصفر دوس على أول اختيار وهنكبر الخط ونشغّل الصوت تلقائي.';
+                    const msgEn =
+                      step === 'native'
+                        ? 'Welcome to Thinking Bridge! Choose your home language.'
+                        : step === 'target'
+                          ? 'Choose the language you want to learn.'
+                          : 'Choose your starting level and layout.';
+                    void speakUnified({
+                      text: liveIsArabic ? msgAr : msgEn,
+                      lang: liveIsArabic ? 'ar-EG' : 'en-US',
+                      rate: 0.9,
+                      isArabic: liveIsArabic,
+                    });
+                  } catch {}
+                }}
+                aria-label={liveIsArabic ? 'اسمع الشرح بالصوت' : 'Hear explanation aloud'}
+                className="min-h-[48px] min-w-[48px] px-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer tb-pressable"
+                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+              >
+                <Volume2 size={17} />
+                <span className="hidden sm:inline">{liveIsArabic ? 'اسمع' : 'Hear'}</span>
+              </button>
               <span
                 className="px-2.5 py-1 rounded-full text-[11px] font-black tabular-nums border"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}

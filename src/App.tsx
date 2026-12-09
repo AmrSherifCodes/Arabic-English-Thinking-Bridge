@@ -44,6 +44,8 @@ import { useAmrClickEasterEgg } from './utils/easterEgg';
 import { setUiMode, setUiPreset, syncUiModeClass, syncUiPresetClass, useUiMode } from './utils/uiMode';
 import { syncLearnerModeClass } from './utils/learnerMode';
 import { RescueSheetModal } from './components/RescueSheetModal';
+import { SmartGuidanceLayer } from './components/SmartGuidanceLayer';
+import { setAudioGuideAutoEnabled } from './utils/smartGuidance';
 import { AmrGuideDock } from './components/AmrGuide';
 import {
   getTravelReadinessPercent,
@@ -508,7 +510,13 @@ export default function App() {
           {view.name === 'android' && <AndroidLandingPage />}
           {view.name === 'admin-console' && <AdminConsoleView onBack={openLanding} isArabic={isArabic} />}
           {view.name === 'verify' && <CertificateVerifyView initialCode={view.code} onBack={openLanding} isArabic={isArabic} />}
-          <ErrorReportPrompt isArabic={isArabic} />
+          <SmartGuidanceLayer
+        screenKey={activeLessonNode ? 'lesson' : view.name}
+        isArabic={isArabic}
+        disabled={onboardingOpen}
+      />
+
+      <ErrorReportPrompt isArabic={isArabic} />
         </Suspense>
       </GlobalErrorBoundary>
     );
@@ -888,6 +896,38 @@ export default function App() {
           modals.setLaunchGateOpen(false);
           setView({ name: 'preferences' });
         }}
+        onQuickTool={(tool) => {
+          modals.setLaunchGateOpen(false);
+          switch (tool) {
+            case 'name-forge':
+              setView({ name: 'name-forge' });
+              break;
+            case 'dictionary':
+              setView({ name: 'dictionary' });
+              break;
+            case 'word-bank':
+              openModule('languages');
+              modals.setWordBankOpen(true);
+              break;
+            case 'bubble-arcade':
+              setView({ name: 'bubble-arcade' });
+              break;
+            case 'lightning-blitz':
+              openModule('languages');
+              modals.setLightningBlitzOpen(true);
+              break;
+            case 'live-translator':
+              openModule('languages');
+              modals.setLiveTranslatorOpen(true);
+              break;
+            case 'story':
+              openStory();
+              break;
+            case 'exam':
+              setView({ name: 'exam' });
+              break;
+          }
+        }}
       />
 
       <RescueSheetModal
@@ -924,6 +964,9 @@ export default function App() {
           setGuideMode(res.guideMode);
           setUiPreset(res.uiPreset);
           setUiMode(res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
+          if (res.uiPreset === 'beginner_big') {
+            setAudioGuideAutoEnabled(true);
+          }
           saveProfile({
             goal: profile?.goal ?? 'general',
             language: res.guideMode === 'english_guided' ? 'english' : 'arabic',
@@ -1071,6 +1114,12 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <SmartGuidanceLayer
+        screenKey={activeLessonNode ? 'lesson' : view.name}
+        isArabic={isArabic}
+        disabled={onboardingOpen}
+      />
 
       <ErrorReportPrompt isArabic={isArabic} />
     </GlobalErrorBoundary>

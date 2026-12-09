@@ -5,8 +5,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { IS_PLAY_STORE_BUILD } from './distribution';
 
-export const APP_VERSION_CODE = 14000;
-export const APP_VERSION_NAME = '14.1.0';
+export const APP_VERSION_CODE = 17500;
+export const APP_VERSION_NAME = '17.5.0';
 export const VERSION_MANIFEST_URL = 'https://tb-eg.vercel.app/version.json';
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 

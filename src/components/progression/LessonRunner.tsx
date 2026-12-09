@@ -267,6 +267,11 @@ export function LessonRunner({
   const [hintDrawerOpen, setHintDrawerOpen] = useState(false);
   const [, setHintStage] = useState<1 | 2 | 3>(1);
   const [lastAddedHintWord, setLastAddedHintWord] = useState<string | null>(null);
+  // Living Guidance: 2-Mistake Guided Rescue & Hands-Free Auto-Guide
+  const [consecutiveMistakes, setConsecutiveMistakes] = useState(0);
+  const [guidedRescueActive, setGuidedRescueActive] = useState(false);
+  const [autoGuidePlaying, setAutoGuidePlaying] = useState(false);
+  const autoGuideTimersRef = useRef<number[]>([]);
 
   // Variable-Ratio Rewards & Streak Micro-Celebrations State
   const [sessionStreak, setSessionStreak] = useState(0);
@@ -599,6 +604,8 @@ export function LessonRunner({
     setIsCorrect(isMatch);
 
     if (isMatch) {
+      setConsecutiveMistakes(0);
+      setGuidedRescueActive(false);
       const rand = Math.random();
       let awardedXp = 15;
       let critical = false;
@@ -676,6 +683,16 @@ export function LessonRunner({
       setIsCriticalHit(false);
       setLastExerciseXp(0);
       setSpeedBonusFlash(false);
+      setConsecutiveMistakes((prev) => {
+        const next = prev + 1;
+        if (next >= 2) {
+          setGuidedRescueActive(true);
+          try {
+            speakWithRate(currentExercise.targetSentence, 0.75, undefined, activeTargetLang);
+          } catch {}
+        }
+        return next;
+      });
       if (!currentExercise.id.endsWith('__retry') && !queuedRetryIdsRef.current.has(currentExercise.id)) {
         queuedRetryIdsRef.current.add(currentExercise.id);
         setExercises((prev) => [...prev, { ...currentExercise, id: `${currentExercise.id}__retry` }]);
@@ -698,6 +715,11 @@ export function LessonRunner({
   };
 
   const handleNextExercise = () => {
+    autoGuideTimersRef.current.forEach((id) => window.clearTimeout(id));
+    autoGuideTimersRef.current = [];
+    setAutoGuidePlaying(false);
+    setConsecutiveMistakes(0);
+    setGuidedRescueActive(false);
     setIsAnswered(false);
     setIsCorrect(false);
     setPlacedTileIds([]);
@@ -711,6 +733,68 @@ export function LessonRunner({
     } else {
       setShowSummary(true);
     }
+  };
+
+  const handleToggleAutoGuide = () => {
+    if (!currentExercise) return;
+    if (autoGuidePlaying) {
+      autoGuideTimersRef.current.forEach((id) => window.clearTimeout(id));
+      autoGuideTimersRef.current = [];
+      setAutoGuidePlaying(false);
+      return;
+    }
+    setAutoGuidePlaying(true);
+    try {
+      if (currentExercise.promptAr) {
+        speakWithRate(currentExercise.promptAr, 0.92, undefined, 'ar');
+      }
+      const t1 = window.setTimeout(() => {
+        speakWithRate(currentExercise.targetSentence, 0.75, undefined, activeTargetLang);
+      }, 1500);
+      const t2 = window.setTimeout(() => {
+        speakWithRate(currentExercise.targetSentence, 1.0, undefined, activeTargetLang);
+      }, 3600);
+      const t3 = window.setTimeout(() => {
+        setAutoGuidePlaying(false);
+      }, 5400);
+      autoGuideTimersRef.current = [t1, t2, t3];
+    } catch {
+      setAutoGuidePlaying(false);
+    }
+  };
+
+  const handleGuidedRescueDemo = () => {
+    if (!currentExercise) return;
+    setIsAnswered(false);
+    setIsCorrect(false);
+    setPlacedTileIds([]);
+    setUserInput('');
+    const targetWords = tokenizeTargetSentence(currentExercise.targetSentence);
+    const matchedIds: string[] = [];
+    const usedIds = new Set<string>();
+    for (const word of targetWords) {
+      const normW = normalizeChipDisplay(word).toLowerCase();
+      const tile = wordBankTiles.find(
+        (t) => !usedIds.has(t.id) && normalizeChipDisplay(t.word).toLowerCase() === normW
+      );
+      if (tile) {
+        usedIds.add(tile.id);
+        matchedIds.push(tile.id);
+      }
+    }
+    if (matchedIds.length > 0) {
+      setPlacedTileIds(matchedIds);
+    } else {
+      setUserInput(currentExercise.targetSentence);
+    }
+    try {
+      speakWithRate(currentExercise.targetSentence, 0.75, undefined, activeTargetLang);
+    } catch {}
+    setAutoHintPill(
+      isArabic
+        ? '✨ شوفت الحل الصح؟ دوس «تحقق» دلوقتي وكمّل بثقة!'
+        : '✨ See how it fits? Tap Check now and keep going!'
+    );
   };
 
   if (!currentExercise) {
@@ -965,6 +1049,21 @@ export function LessonRunner({
               )}
               <button
                 type="button"
+                data-testid="lesson-auto-guide-btn"
+                onClick={handleToggleAutoGuide}
+                aria-pressed={autoGuidePlaying}
+                className={`p-2 min-h-[44px] px-2.5 flex items-center justify-center gap-1 rounded-xl border text-xs font-black transition active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                  autoGuidePlaying
+                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                    : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+                title={isArabic ? 'شغّلها لي تلقائياً' : 'Auto-Guide'}
+              >
+                <span>{autoGuidePlaying ? '⏸' : '▶'}</span>
+                <span className="hidden sm:inline">{isArabic ? 'شغّلها لي تلقائياً' : 'Auto-Guide'}</span>
+              </button>
+              <button
+                type="button"
                 data-testid="lesson-hint-btn"
                 onClick={() => setHintDrawerOpen((open) => !open)}
                 className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 hover:bg-amber-500/25 text-xs font-bold transition active:scale-[0.98] cursor-pointer"
@@ -1071,6 +1170,49 @@ export function LessonRunner({
             <span className="text-xs font-black font-mono text-rose-300 tabular-nums whitespace-nowrap">
               {bossHp} HP
             </span>
+          </div>
+        )}
+
+        {/* Guided Rescue Banner (activates automatically after 2 mistakes) */}
+        {guidedRescueActive && currentExercise && (
+          <div
+            data-testid="guided-rescue-banner"
+            role="status"
+            aria-live="polite"
+            className="mx-4 mt-3 p-3.5 rounded-2xl border-2 space-y-2.5 text-start shadow-lg"
+            style={{
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              borderColor: 'var(--gold)',
+              color: 'var(--ink)',
+            }}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-xs font-black block" style={{ color: 'var(--gold)' }}>
+                  💡 {isArabic ? 'سر الفكرة — متقلقش، هنحلها سوا!' : '💡 Guided Rescue — Let’s solve it together!'}
+                </span>
+                <p className="text-xs font-semibold leading-relaxed" style={{ color: 'var(--ink)' }}>
+                  {getSmartGrammarClue(currentExercise, isArabic, activeTargetLang)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => speakWithRate(currentExercise.targetSentence, 0.75, undefined, activeTargetLang)}
+                aria-label={isArabic ? 'اسمع ببطء 0.75x' : 'Hear slowly 0.75x'}
+                className="min-h-[44px] px-3 rounded-xl border text-xs font-black shrink-0 cursor-pointer"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+              >
+                🐢 0.75x
+              </button>
+            </div>
+            <button
+              type="button"
+              data-testid="guided-rescue-show-btn"
+              onClick={handleGuidedRescueDemo}
+              className="w-full min-h-[48px] px-4 py-2 rounded-xl font-black text-xs sm:text-sm cursor-pointer tb-btn-3d tb-btn-gold"
+            >
+              {isArabic ? '✨ ورّيني الحل وجرّب تاني' : '✨ Show me how & try again'}
+            </button>
           </div>
         )}
 

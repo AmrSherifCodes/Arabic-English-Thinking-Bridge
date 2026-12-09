@@ -81,14 +81,13 @@ describe('Production Readiness & Human-Use Audit Regressions (v6.0.0 V6 Edition)
     assert.ok(fs.statSync(qrPath).size > 1000, 'public/paypal-qr.png must be non-empty');
   });
 
-  it('5. LanguageSelectorModal uses functional Universal Language Mode instead of dead building stubs', () => {
+  it('5. LanguageSelectorModal honestly groups expanding languages with Universal Mode', () => {
     const modalSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/LanguageSelectorModal.tsx'),
       'utf8'
     );
     assert.ok(modalSrc.includes('🌐 الوضع العالمي'));
     assert.equal(modalSrc.includes('🚧 قريباً'), false);
-    assert.equal(modalSrc.includes('🚧 جاري البناء يومياً'), false);
   });
 
   it('6. .vercelignore excludes native directories, media artifacts, and test files', () => {

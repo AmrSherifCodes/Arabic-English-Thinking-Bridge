@@ -31,6 +31,8 @@ const StoryModeView = lazyWithRetry(() => import('../features/storyMode/StoryMod
 const TeacherView = lazyWithRetry(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
 const ExamPage = lazyWithRetry(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
 const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
+const NameForge = lazyWithRetry(() => import('../components/NameForge').then((m) => ({ default: m.NameForge })));
+const BubbleArcadeGame = lazyWithRetry(() => import('../components/BubbleArcadeGame').then((m) => ({ default: m.BubbleArcadeGame })));
 const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
 const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
 const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
@@ -294,6 +296,86 @@ export function LazyRouteOverlays({
       {view.name === 'teacher' && <TeacherView onBack={goHome} />}
       {view.name === 'exam' && <ExamPage onBack={goHome} />}
       {view.name === 'dictionary' && <DictionaryView onBack={goHome} isArabic={isArabic} targetLang={targetLang} />}
+
+      {view.name === 'name-forge' && (
+        <div
+          data-testid="name-forge-view"
+          className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip px-4 pt-safe pb-safe flex flex-col gap-4"
+          style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+          dir={isArabic ? 'rtl' : 'ltr'}
+        >
+          <div className="max-w-xl w-full mx-auto flex items-center justify-between pt-3">
+            <button
+              type="button"
+              onClick={goHome}
+              className="px-4 py-2 min-h-[48px] rounded-2xl border text-sm font-black cursor-pointer"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              {isArabic ? '→ رجوع' : '← Back'}
+            </button>
+            <span className="text-sm font-black" style={{ color: 'var(--accent)' }}>
+              ✨ {isArabic ? 'مصنع الاسم' : 'Name Forge'}
+            </span>
+          </div>
+          <div className="max-w-xl w-full mx-auto flex-1 pb-8">
+            <NameForge
+              onComplete={(forgedName) => {
+                onScenarioXpEarned(25);
+                onToast(
+                  `🎉 عاش يا ${forgedName}! كسبت +25 XP`,
+                  `🎉 Awesome, ${forgedName}! +25 XP earned`
+                );
+                goHome();
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {view.name === 'bubble-arcade' && (
+        <div
+          data-testid="bubble-arcade-view"
+          className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip px-4 pt-safe pb-safe flex flex-col gap-4"
+          style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+          dir={isArabic ? 'rtl' : 'ltr'}
+        >
+          <div className="max-w-xl w-full mx-auto flex items-center justify-between pt-3">
+            <button
+              type="button"
+              onClick={goHome}
+              className="px-4 py-2 min-h-[48px] rounded-2xl border text-sm font-black cursor-pointer"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              {isArabic ? '→ رجوع' : '← Back'}
+            </button>
+            <span className="text-sm font-black" style={{ color: 'var(--accent)' }}>
+              🫧 {isArabic ? 'فقاعات الكلمات' : 'Bubble Arcade'}
+            </span>
+          </div>
+          <div className="max-w-xl w-full mx-auto flex-1 pb-8">
+            <BubbleArcadeGame
+              cards={[
+                { ar: 'صباح الخير', en: 'Good morning', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'شكراً جزيلاً', en: 'Thank you very much', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'أنا جاهز', en: 'I am ready', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'محتاج مياه من فضلك', en: 'I need water please', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'فين المحطة؟', en: 'Where is the station?', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'ممكن تساعدني؟', en: 'Can you help me?', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'بكام ده؟', en: 'How much is this?', breakdownChunks: null, nextReviewDate: 0 },
+                { ar: 'أشوفك بكرة', en: 'See you tomorrow', breakdownChunks: null, nextReviewDate: 0 },
+              ]}
+              onGradeCard={() => {}}
+              onFinish={() => {
+                onScenarioXpEarned(40);
+                onToast('🫧 بطل الفقاعات! +40 XP', '🫧 Bubble Champion! +40 XP');
+                goHome();
+              }}
+              preferredVoice={progress.preferredVoice}
+              isArabic={isArabic}
+            />
+          </div>
+        </div>
+      )}
       {view.name === 'quran' && (
         <QuranSanctuaryView
           isArabic={isArabic}
