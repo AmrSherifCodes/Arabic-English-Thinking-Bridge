@@ -38,7 +38,7 @@ android {
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a'
         }
-        aaptOptions {
+        androidResources {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*ort-wasm*'
@@ -156,7 +156,7 @@ try {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
 
-task copyFinalApk {
+tasks.register('copyFinalApk') {
     dependsOn 'assembleDirectRelease'
     doLast {
         def desktopDir = new File(System.getProperty("user.home"), "Desktop")
@@ -171,12 +171,13 @@ task copyFinalApk {
             targetApk = file("build/outputs/apk/release/app-release.apk")
         }
         if (targetApk.exists()) {
+            def apkName = "ThinkingBridge-v${android.defaultConfig.versionName}.apk"
             copy {
                 from targetApk
                 into desktopDir
-                rename { "ThinkingBridge-v14.1.0.apk" }
+                rename { apkName }
             }
-            println "SUCCESS: Copied APK to ${desktopDir.absolutePath}/ThinkingBridge-v14.1.0.apk"
+            println "SUCCESS: Copied APK to ${desktopDir.absolutePath}/${apkName}"
         } else {
             println "WARNING: Release APK not found."
         }

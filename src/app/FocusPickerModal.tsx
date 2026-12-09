@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -103,16 +104,16 @@ export function FocusPickerModal({
   const isHeroSelected = dismissible && activeWorkspace === 'english';
   const StartArrow = isArabic ? ArrowLeft : ArrowRight;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="focus-picker-title"
       data-testid="focus-picker-modal"
-      className={`fixed inset-0 z-[180] flex items-end sm:items-center justify-center sm:p-5 ${isArabic ? 'font-arabic' : ''}`}
+      className={`fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-5 ${isArabic ? 'font-arabic' : ''}`}
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
-      style={{ fontFamily: 'var(--font)' }}
+      style={{ fontFamily: 'var(--font)', isolation: 'isolate' }}
     >
       <div
         aria-hidden="true"
@@ -384,4 +385,9 @@ export function FocusPickerModal({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }

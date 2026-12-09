@@ -32,8 +32,11 @@ const STOPS = [
     emoji: '🧒',
     labelAr: 'طفل',
     labelEn: 'KG & Primary',
+    hintAr: 'العيلة والألوان والحيوانات',
     hintEn: 'Family, colors, animals',
     fontScale: 1.15,
+    fontLabelAr: 'كبير وواضح',
+    audioAr: 'يشتغل تلقائي',
     audio: 'Auto-play ON',
     grammar: 'Zero terminology',
     ageRange: '(4-11)'
@@ -46,8 +49,11 @@ const STOPS = [
     emoji: '🎒',
     labelAr: 'إعدادي',
     labelEn: 'Prep',
+    hintAr: 'بناء الجمل اليومية',
     hintEn: 'Sentence building',
     fontScale: 1.0,
+    fontLabelAr: 'عادي ومريح',
+    audioAr: 'اسمع عند الضغط',
     audio: 'Tap-to-hear',
     grammar: 'Minimal terms',
     ageRange: '(12-14)'
@@ -60,8 +66,11 @@ const STOPS = [
     emoji: '🎓',
     labelAr: 'ثانوي',
     labelEn: 'Thanawiya',
+    hintAr: 'الروابط والتعبير الدقيق',
     hintEn: 'Connectors, aspect',
     fontScale: 1.0,
+    fontLabelAr: 'عادي ومريح',
+    audioAr: 'اسمع عند الضغط',
     audio: 'Tap-to-hear',
     grammar: 'Connectors, aspect',
     ageRange: '(15-18)'
@@ -74,8 +83,11 @@ const STOPS = [
     emoji: '🚀',
     labelAr: 'جامعة وشغل',
     labelEn: 'Uni / Career',
+    hintAr: 'الشغل والحياة اليومية',
     hintEn: 'Workplace, tech',
     fontScale: 1.0,
+    fontLabelAr: 'عادي ومريح',
+    audioAr: 'اسمع عند الضغط',
     audio: 'Tap-to-hear',
     grammar: 'Full terminology',
     ageRange: '(18-30)'
@@ -86,10 +98,13 @@ const STOPS = [
     track: 'uni_career' as LearnerTrack,
     ageBand: '30+' as AgeBand,
     emoji: '🏛',
-    labelAr: 'محترف وأسرة',
+    labelAr: 'كبار وأسرة',
     labelEn: 'Adult / Parent',
+    hintAr: 'السفر والحياة اليومية',
     hintEn: 'Career + travel',
     fontScale: 1.05,
+    fontLabelAr: 'كبير ومريح للعين',
+    audioAr: 'اسمع عند الضغط',
     audio: 'Tap-to-hear',
     grammar: 'Full terminology',
     ageRange: '(30+)'
@@ -106,7 +121,7 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
           ? 3
           : value === 'uni_career'
             ? 4
-            : 1;
+            : 5;
   const currentIndex = STOPS.find(s => s.ageBand === ageBand)?.index || indexFromTrack;
   const [sliderValue, setSliderValue] = useState<number>(currentIndex);
   const [subTrack, setSubTrack] = useState<'thanawiya_amma' | 'igcse_gcse' | 'american_diploma' | undefined>(examSubTrack || undefined);
@@ -222,16 +237,16 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
         </h4>
         <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-slate-100">
           <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-700">
-            <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'الخط' : 'Font Scale'}</span>
-            <span className="font-bold text-white">{selectedStop.fontScale}x</span>
+            <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'حجم الخط' : 'Font Scale'}</span>
+            <span className="font-bold text-white">{isArabic ? selectedStop.fontLabelAr : `${selectedStop.fontScale}x`}</span>
           </div>
           <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-700">
             <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'الصوت' : 'Audio'}</span>
-            <span className="font-bold text-white">{selectedStop.audio}</span>
+            <span className="font-bold text-white">{isArabic ? selectedStop.audioAr : selectedStop.audio}</span>
           </div>
           <div className="col-span-2 bg-slate-950 p-2.5 rounded-xl border border-slate-700">
             <span className="block text-slate-200 font-semibold mb-1">{isArabic ? 'التركيز' : 'Focus'}</span>
-            <span className="font-bold text-white">{selectedStop.hintEn}</span>
+            <span className="font-bold text-white">{isArabic ? selectedStop.hintAr : selectedStop.hintEn}</span>
           </div>
         </div>
 
@@ -273,14 +288,6 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
           </div>
         )}
       </div>
-
-      <button
-        onClick={handleSkip}
-        className="text-sm font-bold transition-colors underline underline-offset-4 pt-2 cursor-pointer"
-        style={{ color: 'var(--ink-muted)' }}
-      >
-        {isArabic ? 'تخطي / أبدأ من تحت الصفر' : 'Skip / Start from absolute zero'}
-      </button>
     </div>
   );
 }

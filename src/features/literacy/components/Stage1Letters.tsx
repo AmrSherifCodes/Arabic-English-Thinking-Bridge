@@ -104,7 +104,26 @@ export const Stage1Letters: React.FC<Stage1LettersProps> = ({
     setStrokePresetIdx((prev) => (prev + 1) % STROKE_WIDTH_PRESETS.length);
   }, []);
 
+  useEffect(() => {
+    setStrokeCount(0);
+    canvasRef.current?.clear();
+  }, [letterIndex]);
+
   const handleMarkDone = useCallback(() => {
+    if (strokeCount <= 0) {
+      const nudge = 'ارسم الحرف بصبعك الأول على النقط ✍️';
+      setToastMsg(nudge);
+      void speakCoach('ارسم الحرف بصبعك الأول على النقط');
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMsg(null);
+        toastTimerRef.current = null;
+      }, 2400);
+      return;
+    }
+
     onPracticeLetter(selectedLetter.id);
     const praise =
       LITERACY_COACH_LINES.praise[
@@ -128,7 +147,7 @@ export const Stage1Letters: React.FC<Stage1LettersProps> = ({
         setLetterIndex((prev) => Math.min(ALL_ARABIC_LETTERS.length - 1, prev + 1));
       }, 450);
     }
-  }, [letterIndex, onPracticeLetter, progress.practicedLetters.length, selectedLetter.id]);
+  }, [letterIndex, onPracticeLetter, progress.practicedLetters.length, selectedLetter.id, strokeCount]);
 
   return (
     <div

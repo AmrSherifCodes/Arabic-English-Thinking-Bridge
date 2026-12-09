@@ -24,7 +24,7 @@ import {
 } from './features/gamification/economy';
 import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
 import { IS_PLAY_STORE_BUILD } from './utils/distribution';
-import { isChildProfile } from './utils/ageProfile';
+import { isChildProfile, saveAgeProfile } from './utils/ageProfile';
 import { recordFeatureVisit, type DiscoveryFeatureId } from './utils/userPreferences';
 import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
 import { useUserProfile } from './hooks/useUserProfile';
@@ -204,7 +204,15 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
     try {
       if (typeof window === 'undefined') return false;
-      return localStorage.getItem('tb.onboardingComplete') !== 'true' && !hasSavedProgression();
+      if (localStorage.getItem('tb.onboardingComplete') === 'true') return false;
+      const rawProg = localStorage.getItem('tb.progressionState');
+      if (rawProg) {
+        const parsed = JSON.parse(rawProg) as { xp?: number; completedLessonIds?: string[] };
+        if ((parsed?.xp || 0) > 0 || (parsed?.completedLessonIds?.length || 0) > 0) {
+          return false;
+        }
+      }
+      return true;
     } catch {
       return false;
     }
@@ -1000,29 +1008,38 @@ export default function App() {
           try {
             localStorage.setItem('tb.onboardingComplete', 'true');
           } catch { }
+          saveAgeProfile(res.ageBand);
           setPair(res.sourceLang, res.targetLang);
           setGuideMode(res.guideMode);
           setUiPreset(res.uiPreset);
           setUiMode(res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
-          if (res.uiPreset === 'beginner_big') {
-            setAudioGuideAutoEnabled(true);
-          }
+          setAudioGuideAutoEnabled(Boolean(res.autoAudio));
           saveProfile({
-            goal: profile?.goal ?? 'general',
+            goal: res.learnerTrack === 'uni_career' ? 'work' : 'general',
             language: res.guideMode === 'english_guided' ? 'english' : 'arabic',
             dialect: res.guideMode === 'standard_ar' ? 'msa' : 'egyptian',
             level: res.uiPreset === 'beginner_big' ? 'beginner' : res.uiPreset === 'pro_compact' ? 'advanced' : 'intermediate',
             sourceLanguage: res.sourceLang,
             targetLanguage: res.targetLang,
             uiPreset: res.uiPreset,
+            learnerTrack: res.learnerTrack,
           });
           updateProgression((prev) => ({
             ...prev,
             currentLevelId: res.startingLevel,
             currentStage: res.startingStage,
             currentUnitId: `${res.startingStage.toLowerCase()}-unit-1`,
+            isUnder13: res.ageBand === 'child',
+            leagueOptOut: res.ageBand === 'child' ? true : prev.leagueOptOut,
           }));
           setOnboardingOpen(false);
+          if (res.startingDoor === 'literacy') {
+            openLiteracy();
+          } else if (res.startingDoor === 'quran') {
+            openQuran();
+          } else {
+            openModule('languages');
+          }
         }}
         onSkip={() => {
           try {

@@ -179,6 +179,12 @@ export function unlockWordInBank(input: {
   };
 }
 
+export function removeWordFromBank(id: string): WordBankEntry[] {
+  const next = loadWordBank().filter((entry) => entry.id !== id);
+  saveWordBank(next);
+  return next;
+}
+
 export function useWordBank() {
   const [words, setWords] = useState<WordBankEntry[]>(() => loadWordBank());
 
@@ -213,9 +219,15 @@ export function useWordBank() {
     []
   );
 
+  const remove = useCallback((id: string) => {
+    const next = removeWordFromBank(id);
+    setWords(next);
+  }, []);
+
   return {
     words,
     count: words.length,
     unlockWord: unlock,
+    removeWord: remove,
   };
 }

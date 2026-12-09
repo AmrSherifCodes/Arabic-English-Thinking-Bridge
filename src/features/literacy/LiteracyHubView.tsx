@@ -209,34 +209,26 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
           paddingTop: 'max(0.625rem, env(safe-area-inset-top, 0px))',
         }}
       >
-        <div className="w-full max-w-lg mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             data-testid="literacy-back-btn"
             onClick={handleBackPress}
             aria-label={activeStage ? 'المراحل' : 'رجوع'}
-            className="min-h-[48px] min-w-[48px] h-12 w-12 sm:w-auto sm:px-3.5 rounded-2xl border font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="min-h-[48px] min-w-[48px] h-12 px-2.5 sm:px-3.5 rounded-2xl border font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
-            <ArrowRight size={18} />
-            <span className="hidden sm:inline">{activeStage ? 'المراحل' : 'رجوع'}</span>
+            <ArrowRight size={18} className="shrink-0" />
+            <span>{activeStage ? 'المراحل' : 'رجوع'}</span>
           </button>
 
-          <div className="min-w-0 flex-1 text-center px-0.5">
-            <h1 className="text-[13px] sm:text-lg font-black leading-tight whitespace-nowrap" style={{ color: 'var(--ink)' }}>
-              {literacyMode === 'kg' ? (
-                <>
-                  <span className="sm:hidden">ركن كي جي</span>
-                  <span className="hidden sm:inline">كي جي (٤–٦ سنوات)</span>
-                </>
-              ) : activeStageMeta ? (
-                activeStageMeta.title
-              ) : (
-                <>
-                  <span className="sm:hidden">محو الأمية</span>
-                  <span className="hidden sm:inline">محو الأمية (كبار)</span>
-                </>
-              )}
+          <div className="min-w-0 flex-1 text-center px-1">
+            <h1 className="text-sm sm:text-lg font-black leading-tight truncate" style={{ color: 'var(--ink)' }}>
+              {literacyMode === 'kg'
+                ? 'ركن كي جي (٤–٦ سنوات)'
+                : activeStageMeta
+                  ? activeStageMeta.title
+                  : 'محو الأمية للكبار'}
             </h1>
           </div>
 

@@ -57,7 +57,15 @@ export function TopScoreboardBar({
   const { economy } = useEconomy();
   const { isDark, toggleLightDark } = useThemeStore();
 
-  const activeLevelLabel = getActiveLevelLabel(progression);
+  const activeLevelLabel = (() => {
+    const raw = getActiveLevelLabel(progression);
+    if (!isArabic) return raw;
+    if (raw === 'Pre-A0' || raw === 'A0' || raw === 'A1') return 'المستوى ١';
+    if (raw === 'A1+' || raw === 'A2') return 'المستوى ٢';
+    if (raw === 'B1' || raw === 'B1+') return 'متوسط';
+    if (raw === 'B2' || raw === 'C1' || raw === 'C1+') return 'متقدم';
+    return 'المستوى ١';
+  })();
   const handleSwitchMode = onOpenWorkspaceSwitcher ?? onOpenHomeDoor;
   const workspaceMeta = WORKSPACE_META[activeWorkspace];
   const targetMeta = TARGET_LANGUAGE_META[targetLang];
@@ -117,17 +125,19 @@ export function TopScoreboardBar({
               borderColor: 'var(--accent)',
             }}
           >
-            <span
-              aria-hidden="true"
-              dir="ltr"
-              className="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shrink-0"
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
-            >
-              {targetLang.toUpperCase()}
-            </span>
+            {!isArabic && (
+              <span
+                aria-hidden="true"
+                dir="ltr"
+                className="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shrink-0"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--accent-ink)',
+                }}
+              >
+                {targetLang.toUpperCase()}
+              </span>
+            )}
             <span>{targetLangLabel}</span>
             <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
           </button>
@@ -194,6 +204,7 @@ export function TopScoreboardBar({
             >
               <Coins size={15} aria-hidden="true" className="shrink-0" />
               <span className="tabular-nums">{economy.coins}</span>
+              <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
             </button>
           )}
 

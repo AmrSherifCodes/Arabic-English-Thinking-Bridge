@@ -98,6 +98,7 @@ studio/.v2/
 # Android Play release signing, bundles & debug symbols
 *.jks
 *.keystore
+*.pem
 **/key.properties
 key.properties
 keystore.properties

@@ -2,8 +2,10 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, BookmarkCheck, ArrowRight, ArrowLeft } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Volume2, BookmarkCheck, ArrowRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { useWordBank } from '../utils/wordBank';
+import { getPhrasePhoneticAr } from '../utils/arabicPhonetics';
 import { useUiMode } from '../utils/uiMode';
 import { AmrGuide } from './AmrGuide';
 import { loadAdaptiveProfile, optimizeSessionItems } from '../engine/orAdaptiveEngine';
@@ -21,7 +23,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
   onClose,
   isArabic = true,
 }) => {
-  const { words } = useWordBank();
+  const { words, removeWord } = useWordBank();
   const [uiMode] = useUiMode();
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -93,11 +95,12 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalNode = (
     <div
       data-testid="word-bank-modal"
-      className="fixed inset-0 z-[160] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
+      style={{ isolation: 'isolate' }}
       onClick={onClose}
     >
       <div
@@ -187,14 +190,14 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                       )}
                     </div>
                     <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>{item.translationAr}</p>
-                    {item.egyptianHook && !isSimple && (
+                    {isArabic && (item.targetLang || 'en') === 'en' && (
+                      <p className="text-[11px] font-bold" style={{ color: 'var(--accent)' }}>
+                        ({getPhrasePhoneticAr(item.word)})
+                      </p>
+                    )}
+                    {item.egyptianHook && !isSimple && (!isArabic || /[\u0600-\u06FF]/.test(item.egyptianHook)) && (
                       <p
-                        dir={
-                          /^[A-Za-z0-9"'([]/.test(item.egyptianHook.trim()) ||
-                          (/[A-Za-z]/.test(item.egyptianHook) && !/[\u0600-\u06FF]/.test(item.egyptianHook))
-                            ? 'ltr'
-                            : 'auto'
-                        }
+                        dir="auto"
                         className="text-[11px] break-words"
                         style={{ color: 'var(--ink-muted)', unicodeBidi: 'isolate' }}
                       >
@@ -207,7 +210,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, defaultRate, 'normal')}
-                      aria-label={`${defaultRate}x`}
+                      aria-label={isArabic ? 'اسمع عادي' : 'Listen normal'}
                       aria-pressed={speakingKey === `${item.id}:normal`}
                       className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                         speakingKey === `${item.id}:normal` ? 'ring-2 ring-[var(--accent)]' : ''
@@ -223,13 +226,13 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                         style={{ color: 'var(--accent)' }}
                         className={speakingKey === `${item.id}:normal` ? 'animate-pulse scale-110' : ''}
                       />
-                      <span>{defaultRate}x</span>
+                      <span>{isArabic ? 'عادي' : 'Normal'}</span>
                     </button>
                     {!isSimple && (
                       <button
                         type="button"
                         onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, 0.75, 'slow')}
-                        aria-label="0.75x"
+                        aria-label={isArabic ? 'اسمع بطيء' : 'Listen slow'}
                         aria-pressed={speakingKey === `${item.id}:slow`}
                         className={`min-h-[48px] px-2.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer active:scale-95 ${
                           speakingKey === `${item.id}:slow` ? 'ring-2 ring-[var(--gold)]' : ''
@@ -240,9 +243,20 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                             : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
                         }
                       >
-                        <span>0.75x</span>
+                        <span>🐢 {isArabic ? 'بطيء' : 'Slow'}</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      data-testid={`word-bank-delete-${item.id}`}
+                      onClick={() => removeWord(item.id)}
+                      aria-label={isArabic ? `حذف ${item.word}` : `Delete ${item.word}`}
+                      title={isArabic ? 'حذف' : 'Delete'}
+                      className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer active:scale-95 hover:border-rose-500/60"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: '#F43F5E' }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 </div>
               );
@@ -267,4 +281,9 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 };

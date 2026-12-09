@@ -22,6 +22,9 @@ api/**/*.test.js
 *.aab
 *.keystore
 *.jks
+*.pem
+android/key.properties
+key.properties
 *.wav
 test/
 tests/

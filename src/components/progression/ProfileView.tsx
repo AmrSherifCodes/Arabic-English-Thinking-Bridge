@@ -784,7 +784,7 @@ export function ProfileView({
             }}
           >
             <Palette size={15} />
-            <span>{isArabic ? `متجر الثيمات (🪙 ${economy.coins})` : `Theme Shop (🪙 ${economy.coins})`}</span>
+            <span>{isArabic ? `ألوان التطبيق (🪙 ${economy.coins} عملة)` : `App Colors (🪙 ${economy.coins})`}</span>
           </button>
         )}
       </div>
@@ -850,8 +850,8 @@ export function ProfileView({
           </h4>
           <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
             {isArabic
-              ? 'اختر لهجة الشرح أو وضع English-Guided (شرح بالإنجليزي مع نطق صوتي للعربي)'
-              : 'Switch between Everyday Egyptian, Standard Arabic, or English-Guided'}
+              ? 'اختار لغة الشرح اللي تريحك (مصري بسيط، فصحى، أو إنجليزي)'
+              : 'Switch between Everyday Egyptian, Standard Arabic, or English'}
           </p>
         </div>
       </div>
@@ -1296,7 +1296,7 @@ export function ProfileView({
             </div>
             <div className="min-w-0">
               <h3 className="text-lg font-black break-words" style={{ color: 'var(--ink)' }}>{isArabic ? 'الملف الشخصي والإعدادات' : 'Profile & Settings'}</h3>
-              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'إدارة بياناتك والخصوصية محلية 100%' : '100% local-first data & privacy'}</p>
+              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'بياناتك على موبايلك بس — مفيش أي تجسس' : '100% local-first data & privacy'}</p>
             </div>
           </div>
           {onOpenPreferences && (
@@ -1330,7 +1330,7 @@ export function ProfileView({
               </span>
               <p className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
-                  ? 'كل الدروس، الأركيد، وبنك الكلمات مفتوحة بالكامل بدون اشتراكات أو إعلانات.'
+                  ? 'كل الدروس، الألعاب، وبنك الكلمات مفتوحة بالكامل بدون اشتراكات أو إعلانات.'
                   : 'All lessons, arcade modes, and Word Bank unlocked with zero ads or paywalls.'}
               </p>
             </div>
@@ -1389,7 +1389,7 @@ export function ProfileView({
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-black block" style={{ color: 'var(--ink)' }}>
-                  {isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android App (APK)'}
+                  {isArabic ? 'تحميل تطبيق الموبايل للأندرويد' : 'Download Android App'}
                 </span>
                 <p className="text-xs leading-snug" style={{ color: 'var(--ink-muted)' }}>
                   <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
@@ -1407,7 +1407,7 @@ export function ProfileView({
               className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 tb-btn-3d tb-btn-emerald"
             >
               <Download size={15} />
-              <span>{isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download APK'}</span>
+              <span>{isArabic ? 'تحميل التطبيق' : 'Download App'}</span>
             </a>
           </div>
         )}
@@ -1417,38 +1417,41 @@ export function ProfileView({
 
       {extraHubCard}
 
-      {/* Academic Adoption & Student Report Card */}
-      <div
-        className="tb-card-elevated p-5 rounded-3xl border space-y-3 text-start"
-      >
-        <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
-          🎓 {isArabic ? 'التقرير الأكاديمي والمنهجية' : 'Academic Report & Syllabus'}
-        </h4>
-        <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic
-            ? 'استخرج بطاقة إنجاز شاملة للطباعة أو المشاركة، أو تصفّح المنهج الأكاديمي الكامل.'
-            : 'Print/share a comprehensive Student Progress Report or inspect the full Academic Syllabus.'}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            data-testid="open-student-report-btn"
-            onClick={() => setReportOpen(true)}
-            className="min-h-[48px] px-4 rounded-2xl font-black text-xs cursor-pointer tb-btn-3d tb-btn-emerald"
-          >
-            📄 {isArabic ? 'بطاقة وتقرير إنجاز الطالب' : 'Student Progress Report'}
-          </button>
-          <button
-            type="button"
-            data-testid="open-academic-syllabus-btn"
-            onClick={() => setSyllabusOpen(true)}
-            className="min-h-[48px] px-4 rounded-2xl border font-black text-xs cursor-pointer"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-          >
-            🏛️ {isArabic ? 'المنهج والاعتماد الأكاديمي' : 'Academic Syllabus'}
-          </button>
+      {/* Collapsed Advanced / Academic Report Drawer */}
+      <details className="tb-card-elevated rounded-3xl border text-start overflow-hidden">
+        <summary className="min-h-[54px] px-5 py-3.5 text-xs sm:text-sm font-black cursor-pointer select-none flex items-center justify-between" style={{ color: 'var(--ink-muted)' }}>
+          <span>⚙️ {isArabic ? 'إعدادات متقدمة وتقارير المعلمين' : 'Advanced & Academic Reports'}</span>
+        </summary>
+        <div className="px-5 pb-5 pt-2 space-y-3 border-t" style={{ borderColor: 'var(--border)' }}>
+          <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+            🎓 {isArabic ? 'تقرير الإنجاز والمنهج' : 'Academic Report & Syllabus'}
+          </h4>
+          <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+            {isArabic
+              ? 'استخرج بطاقة إنجاز للطباعة أو المشاركة، أو تصفّح تفاصيل المنهج.'
+              : 'Print/share a comprehensive Student Progress Report or inspect the full Academic Syllabus.'}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-testid="open-student-report-btn"
+              onClick={() => setReportOpen(true)}
+              className="min-h-[48px] px-4 rounded-2xl font-black text-xs cursor-pointer tb-btn-3d tb-btn-emerald"
+            >
+              📄 {isArabic ? 'بطاقة وتقرير إنجاز الطالب' : 'Student Progress Report'}
+            </button>
+            <button
+              type="button"
+              data-testid="open-academic-syllabus-btn"
+              onClick={() => setSyllabusOpen(true)}
+              className="min-h-[48px] px-4 rounded-2xl border font-black text-xs cursor-pointer"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              🏛️ {isArabic ? 'تفاصيل المنهج' : 'Academic Syllabus'}
+            </button>
+          </div>
         </div>
-      </div>
+      </details>
 
       {perfControlCard}
 

@@ -681,3 +681,21 @@ export function getArabicPhoneticSpelling(text: string, targetLang?: string): st
   });
 }
 
+
+/**
+ * Convenience alias for a single English word's Arabic phonetic reading.
+ */
+export function getWordPhoneticAr(word: string): string {
+  const clean = word.trim();
+  if (!clean || !/[A-Za-z]/.test(clean)) return '';
+  return getArabicPhoneticSpelling(clean);
+}
+
+/**
+ * Convenience alias for a full English phrase/sentence Arabic phonetic reading.
+ */
+export function getPhrasePhoneticAr(phrase: string): string {
+  const clean = phrase.trim();
+  if (!clean || !/[A-Za-z]/.test(clean)) return '';
+  return getArabicPhoneticSpelling(clean);
+}

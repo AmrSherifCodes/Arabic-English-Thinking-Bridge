@@ -60,7 +60,7 @@ export function DesktopSidebar({
       >
         <div className="flex items-center justify-between">
           <span className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
-            {isArabic ? 'مسار التواصل A-Z' : 'A-Z Comms Progress'}
+            {isArabic ? 'مسار الحروف والمحادثة (من الألف للياء)' : 'A-Z Comms Progress'}
           </span>
           <span className="px-2.5 py-0.5 rounded-full text-xs font-black tabular-nums" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>
             <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{summary.completedCount}/{summary.totalCount}</span> · {summary.currentMission.letter}
@@ -83,8 +83,19 @@ export function DesktopSidebar({
           </div>
         </div>
         <div className="text-[11px] font-bold flex items-center justify-between" style={{ color: 'var(--ink-muted)' }}>
-          <span>{isArabic ? 'مستوى اللغة:' : 'Level:'}</span>
-          <span className="font-black" style={{ color: 'var(--accent)' }}>{getActiveLevelLabel(progression)}</span>
+          <span>{isArabic ? 'المرحلة الحالية:' : 'Level:'}</span>
+          <span className="font-black" style={{ color: 'var(--accent)' }}>
+            {isArabic
+              ? (() => {
+                  const raw = getActiveLevelLabel(progression);
+                  if (raw === 'Pre-A0' || raw === 'A0') return 'المستوى ١ (البداية)';
+                  if (raw === 'A1') return 'المستوى ١';
+                  if (raw === 'A1+' || raw === 'A2') return 'المستوى ٢';
+                  if (raw === 'B1' || raw === 'B1+') return 'متوسط';
+                  return 'متقدم';
+                })()
+              : getActiveLevelLabel(progression)}
+          </span>
         </div>
       </div>
 

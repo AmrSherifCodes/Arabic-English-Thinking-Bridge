@@ -1,11 +1,19 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Bookmark, BookmarkCheck, Mic, MicOff, X } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import { DualSpeedAudio } from '../components/DualSpeedAudio';
 import { ArabicPhraseAssist } from '../components/ArabicPhraseAssist';
+import { getPhrasePhoneticAr } from '../utils/arabicPhonetics';
+import { normalizeWordKey, useWordBank } from '../utils/wordBank';
+
+const DICTIONARY_STARTER_SUGGESTIONS = [
+  { ar: 'أهلاً', en: 'hello', query: 'أهلاً' },
+  { ar: 'مية', en: 'water', query: 'water' },
+  { ar: 'شكراً', en: 'thanks', query: 'thank' },
+];
 
 const DICTIONARY_STARTER_CATEGORIES = [
   { id: 'greetings', ar: '👋 تحيات', en: '👋 Greetings', query: 'hello' },
@@ -29,15 +37,48 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const { words: savedWords, unlockWord } = useWordBank();
+  const savedKeySet = useMemo(() => new Set(savedWords.map((w) => w.id)), [savedWords]);
+  const [listening, setListening] = useState(false);
+  const supportsVoiceSearch =
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ||
+      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
+
   const [recentQueries, setRecentQueries] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('tb.recentDictQueries.v10');
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.slice(0, 6) : ['hello', 'thank', 'water'];
+      return Array.isArray(parsed) ? parsed.filter((q) => typeof q === 'string' && q.trim()).slice(0, 6) : [];
     } catch {
-      return ['hello', 'thank', 'water'];
+      return [];
     }
   });
+
+  const handleVoiceSearch = () => {
+    if (!supportsVoiceSearch || listening) return;
+    try {
+      const SpeechRec =
+        (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition ||
+        (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
+      if (!SpeechRec) return;
+      const rec = new SpeechRec();
+      rec.lang = isArabic ? 'ar-EG' : 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setListening(true);
+      rec.onresult = (event: any) => {
+        const transcript = String(event?.results?.[0]?.[0]?.transcript || '').trim();
+        if (transcript) setQuery(transcript);
+        setListening(false);
+      };
+      rec.onerror = () => setListening(false);
+      rec.onend = () => setListening(false);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -106,7 +147,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
     };
   }, [query, targetLang]);
 
-  const filteredResults = results
+      const mapped = results
     .map((entry) => {
       const rawWord = String(entry.word || entry.term || entry.germanWord || entry.arabicWord || '').trim();
       const isWordArabic = /[\u0600-\u06FF]/.test(rawWord);
@@ -118,7 +159,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
       const rawPhonetic = String(entry.phoneticAr || entry.phonetic || entry.reading || entry.romaji || '').trim();
       const wLower = rawWord.toLowerCase();
       const pLower = rawPhonetic.toLowerCase();
-      const phonetic =
+      const cleanRawPhonetic =
         rawPhonetic &&
         pLower !== wLower &&
         pLower !== `[${wLower}]` &&
@@ -142,6 +183,9 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
           ? matchingEnSense
           : rawWord.replace(/\s*\([^)]*\)/g, '').trim();
       const displayWord = targetLang === 'en' && isWordArabic ? audioText : rawWord;
+      const phonetic =
+        cleanRawPhonetic ||
+        (isArabic && targetLang === 'en' && /[A-Za-z]/.test(displayWord) ? getPhrasePhoneticAr(displayWord) : '');
       const hasCorruptChars = /[\uFFFD\u0000-\u001F\u007F-\u009F\uE000-\uF8FF]/.test(
         `${displayWord}${translation}${phonetic}`
       );
@@ -150,6 +194,19 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
       return { displayWord, translation, phonetic, audioText };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  // Final post-mapping deduplication by normalized displayWord so "hello" never duplicates
+  const filteredResults = (() => {
+    const seen = new Set<string>();
+    const out: typeof mapped = [];
+    for (const item of mapped) {
+      const key = item.displayWord.toLowerCase().replace(/[.,!?;:()]/g, '').trim();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+    return out;
+  })();
 
   return (
     <div
@@ -186,24 +243,45 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
               ? `ابحث عن أي كلمة (${TARGET_LANGUAGE_META[targetLang as keyof typeof TARGET_LANGUAGE_META]?.nameAr || targetLang} أو عربي) بدون إنترنت:`
               : 'Search offline dictionary (instant, zero internet):'}
           </label>
-          <div className="relative">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={isArabic ? 'اكتب كلمة للبحث (مثل: hello, water, سلام)...' : 'Type to search...'}
-              className="w-full ps-4 pe-12 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--fever)]"
-              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-            />
-            {query && (
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isArabic ? 'اكتب كلمة للبحث (مثل: أهلاً، مية، hello)...' : 'Type to search...'}
+                className="w-full ps-4 pe-12 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--fever)]"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
+                  className="absolute end-1 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center cursor-pointer"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            {supportsVoiceSearch && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
-                className="absolute end-1 top-1/2 -translate-y-1/2 min-h-[48px] min-w-[48px] flex items-center justify-center cursor-pointer"
-                style={{ color: 'var(--ink-muted)' }}
+                data-testid="dictionary-voice-search-btn"
+                onClick={handleVoiceSearch}
+                aria-label={isArabic ? 'ابحث بصوتك' : 'Voice search'}
+                className={`min-h-[48px] px-3.5 rounded-2xl border font-black text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition active:scale-95 ${
+                  listening ? 'ring-2 ring-[var(--accent)] animate-pulse' : ''
+                }`}
+                style={{
+                  backgroundColor: listening ? 'var(--accent)' : 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: listening ? 'var(--accent-ink)' : 'var(--accent)',
+                }}
               >
-                <X size={18} />
+                {listening ? <MicOff size={16} /> : <Mic size={16} />}
+                <span className="hidden sm:inline">{isArabic ? (listening ? 'بسمعك...' : 'ابحث بصوتك') : (listening ? 'Listening...' : 'Voice')}</span>
               </button>
             )}
           </div>
@@ -217,28 +295,64 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
             </div>
           ) : filteredResults.length > 0 ? (
             <div className="grid grid-cols-1 gap-3">
-              {filteredResults.map((item, idx) => (
+              {filteredResults.map((item, idx) => {
+                const isSaved = savedKeySet.has(normalizeWordKey(item.displayWord, targetLang));
+                return (
                   <div
                     key={`${item.displayWord}-${idx}`}
                     data-testid="dictionary-result-card"
-                    className="p-4 rounded-2xl border shadow-md flex items-center justify-between gap-3"
+                    className="p-4 rounded-2xl border shadow-md flex flex-col gap-3"
                     style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                   >
-                    <div className="space-y-1 text-start min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-base font-sans break-words" style={{ color: 'var(--fever)' }} dir="ltr">
-                          {item.displayWord}
-                        </span>
-                        {item.phonetic && <span className="text-xs font-medium break-words" style={{ color: 'var(--gold)' }}>({item.phonetic})</span>}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-1 text-start min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-base font-sans break-words" style={{ color: 'var(--fever)' }} dir="ltr">
+                            {item.displayWord}
+                          </span>
+                          {item.phonetic && <span className="text-xs font-bold break-words" style={{ color: 'var(--gold)' }}>({item.phonetic})</span>}
+                        </div>
+                        <p className="text-sm font-bold leading-relaxed break-words" style={{ color: 'var(--ink)' }}>{item.translation}</p>
+                        {!isArabic && item.translation && <ArabicPhraseAssist phrase={item.translation} compact />}
                       </div>
-                      <p className="text-sm font-bold leading-relaxed break-words" style={{ color: 'var(--ink)' }}>{item.translation}</p>
-                      {!isArabic && item.translation && <ArabicPhraseAssist phrase={item.translation} compact />}
+                      <div className="shrink-0">
+                        <DualSpeedAudio text={item.audioText} showLabels={false} targetLang={targetLang} isArabic={isArabic} />
+                      </div>
                     </div>
-                    <div className="shrink-0">
-                      <DualSpeedAudio text={item.audioText} showLabels={false} targetLang={targetLang} isArabic={isArabic} />
+                    <div className="flex items-center justify-end border-t pt-2.5" style={{ borderColor: 'var(--border)' }}>
+                      <button
+                        type="button"
+                        data-testid="dictionary-save-word-btn"
+                        disabled={isSaved}
+                        onClick={() =>
+                          unlockWord({
+                            word: item.displayWord,
+                            translationAr: item.translation,
+                            targetLang,
+                          })
+                        }
+                        className="min-h-[48px] px-4 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95 disabled:opacity-75"
+                        style={
+                          isSaved
+                            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                        }
+                      >
+                        {isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+                        <span>
+                          {isSaved
+                            ? isArabic
+                              ? 'محفوظة في بنك الكلمات'
+                              : 'Saved in Word Bank'
+                            : isArabic
+                              ? '🔖 احفظ في بنك الكلمات'
+                              : 'Save to Word Bank'}
+                        </span>
+                      </button>
                     </div>
                   </div>
-                ))}
+                );
+              })}
             </div>
           ) : query.trim() ? (
             <div
@@ -276,8 +390,8 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                 </div>
               </div>
 
-              {/* Recent Words Chips */}
-              {recentQueries.length > 0 && (
+              {/* Recent Words Chips OR Starter Suggestions on Fresh Load */}
+              {recentQueries.length > 0 ? (
                 <div
                   className="p-4 rounded-3xl border space-y-3 text-start"
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
@@ -295,6 +409,28 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
                         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                       >
                         {w}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="p-4 rounded-3xl border space-y-3 text-start"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                >
+                  <h3 className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic ? 'جرّب البحث عن كلمة:' : 'Try searching for:'}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {DICTIONARY_STARTER_SUGGESTIONS.map((chip) => (
+                      <button
+                        key={chip.query}
+                        type="button"
+                        onClick={() => setQuery(chip.query)}
+                        className="min-h-[48px] px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer transition active:scale-95"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                      >
+                        {isArabic ? chip.ar : chip.en}
                       </button>
                     ))}
                   </div>

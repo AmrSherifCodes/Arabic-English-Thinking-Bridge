@@ -20,6 +20,8 @@ import {
 import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { speakWithEngine } from '../../../utils/speechEngine';
+import { speakUnified } from '../../../utils/offlineTts';
+import { getPhrasePhoneticAr, getWordPhoneticAr } from '../../../utils/arabicPhonetics';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
 import { haptics } from '../../../utils/haptics';
@@ -128,6 +130,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [recallMistakes, setRecallMistakes] = useState(0);
   const [recallChecked, setRecallChecked] = useState<'idle' | 'canonical' | 'alternative' | 'wrong'>('idle');
   const [showRecallHint, setShowRecallHint] = useState(false);
+  const [showArabicPhonetics, setShowArabicPhonetics] = useState(true);
+  const [recallUseKeyboard, setRecallUseKeyboard] = useState(() => level.levelNumber > 2);
+  const [recallPlacedIndices, setRecallPlacedIndices] = useState<number[]>([]);
+  const touchStartXRef = useRef<number | null>(null);
   const [bossResult, setBossResult] = useState<{
     starsEarned: 0 | 1 | 2 | 3;
     passed: boolean;
@@ -146,9 +152,33 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     return shuffleDeterministically(level.stage4.lightningPairs, level.levelNumber * 29 + 5);
   }, [level.stage4.lightningPairs, level.levelNumber]);
 
+  const stage1InlineExamples = useMemo(() => {
+    const matches = level.stage1.explanationAr.match(/\b[A-Za-z]{2,}\b/g) || [];
+    const seen = new Set<string>();
+    const out: Array<{ word: string; phoneticAr: string }> = [];
+    for (const w of matches) {
+      const lower = w.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      const phoneticAr = getWordPhoneticAr(w);
+      if (phoneticAr) out.push({ word: w, phoneticAr });
+    }
+    return out.slice(0, 6);
+  }, [level.stage1.explanationAr]);
+
   const speakTarget = (text: string, rate = 1.0) => {
     unlockAudio();
     void speakWithEngine({ text, lang: level.lang, rate });
+  };
+
+  const speakExplanation = () => {
+    unlockAudio();
+    void speakUnified({
+      text: isArabic ? level.stage1.explanationAr : level.stage1.explanationEn,
+      lang: isArabic ? 'ar-EG' : 'en-US',
+      rate: 0.9,
+      isArabic,
+    });
   };
 
   const advanceToStage = (next: CognitiveStageKey) => {
@@ -167,6 +197,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handlePickChip = (chipIndex: number) => {
     if (!currentDrill || drillCorrect) return;
     if (placedChipIndices.includes(chipIndex)) return;
+    const pickedWord = shuffledChips[chipIndex];
+    if (pickedWord) {
+      speakTarget(pickedWord, 0.95);
+    }
     const nextIndices = [...placedChipIndices, chipIndex];
     setPlacedChipIndices(nextIndices);
 
@@ -275,6 +309,33 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   };
 
   const currentRecall = level.stage4.recallPrompts[recallIdx];
+  const recallTilePool = useMemo(() => {
+    if (!currentRecall) return [];
+    const words = currentRecall.targetAnswer.split(/\s+/).filter(Boolean);
+    return shuffleDeterministically(words, level.levelNumber * 31 + recallIdx * 13 + 7);
+  }, [currentRecall, level.levelNumber, recallIdx]);
+
+  const handlePickRecallTile = (tileIdx: number) => {
+    if (isRecallCorrect || recallPlacedIndices.includes(tileIdx)) return;
+    const word = recallTilePool[tileIdx];
+    if (word) speakTarget(word, 0.95);
+    haptics.tap();
+    soundFX.playChipSelect();
+    const next = [...recallPlacedIndices, tileIdx];
+    setRecallPlacedIndices(next);
+    setRecallInput(next.map((i) => recallTilePool[i]).join(' '));
+    if (recallChecked !== 'idle') setRecallChecked('idle');
+  };
+
+  const handleRemoveRecallTile = (pos: number) => {
+    if (isRecallCorrect) return;
+    haptics.tap();
+    const next = recallPlacedIndices.filter((_, i) => i !== pos);
+    setRecallPlacedIndices(next);
+    setRecallInput(next.map((i) => recallTilePool[i]).join(' '));
+    if (recallChecked !== 'idle') setRecallChecked('idle');
+  };
+
   const isRecallCorrect = recallChecked === 'canonical' || recallChecked === 'alternative';
   const handleCheckRecall = () => {
     if (!currentRecall || !recallInput.trim()) return;
@@ -299,6 +360,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     if (recallIdx + 1 < level.stage4.recallPrompts.length) {
       setRecallIdx((i) => i + 1);
       setRecallInput('');
+      setRecallPlacedIndices([]);
       setRecallChecked('idle');
       setShowRecallHint(false);
       return;
@@ -367,9 +429,19 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
             <div className="min-w-0 flex-1 text-center">
               <div className="flex items-center justify-center gap-1.5 text-[11px] font-black" style={{ color: 'var(--accent)' }}>
-                <span>{level.cefr}</span>
-                <span>·</span>
-                <span>{isArabic ? `المستوى ${level.levelNumber}` : `Level ${level.levelNumber}`}</span>
+                {!isArabic && (
+                  <>
+                    <span>{level.cefr}</span>
+                    <span>·</span>
+                  </>
+                )}
+                <span>
+                  {isArabic
+                    ? level.levelNumber === 1
+                      ? 'المستوى ١ (البداية)'
+                      : `المستوى ${level.levelNumber}`
+                    : `Level ${level.levelNumber}`}
+                </span>
               </div>
               <h1 className="text-sm sm:text-base font-black truncate" style={{ color: 'var(--ink)' }}>
                 {isArabic ? level.titleAr : level.titleEn}
@@ -380,10 +452,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
               aria-label={isArabic ? `التلميحات المتاحة: ${economy.hintTokens}` : `Available hints: ${economy.hintTokens}`}
-              title={isArabic ? 'حزمة التلميحات من متجر الجسر' : 'Hint tokens from Bridge Shop'}
+              title={isArabic ? 'التلميحات المتاحة لمساعدتك داخل الدرس' : 'Available hints'}
             >
               <Lightbulb size={14} />
               <span className="tabular-nums">{economy.hintTokens}</span>
+              <span className="hidden sm:inline text-[11px]">{isArabic ? 'تلميحات' : 'hints'}</span>
             </div>
           </div>
 
@@ -429,9 +502,24 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {stage === 'mental_model' && (
           <div key="mental_model" className="space-y-4 tb-tab-panel">
             <div className="tb-card-elevated rounded-3xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
-                <Brain size={18} />
-                <span>{isArabic ? 'المرحلة ١ · سر التفكير' : 'Stage 1 · Mental Model Contrast'}</span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
+                  <Brain size={18} />
+                  <span>{isArabic ? 'المرحلة ١ · سر التفكير' : 'Stage 1 · Mental Model Contrast'}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="stage1-speak-explanation-btn"
+                  onClick={() => {
+                    haptics.tap();
+                    speakExplanation();
+                  }}
+                  className="min-h-[48px] px-3.5 rounded-2xl border font-black text-xs inline-flex items-center gap-1.5 cursor-pointer tb-pressable"
+                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                >
+                  <Volume2 size={16} />
+                  <span>{isArabic ? '🔊 اسمع الشرح والأمثلة' : '🔊 Hear Explanation'}</span>
+                </button>
               </div>
               <h2 className="text-lg sm:text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
                 {isArabic ? level.stage1.titleAr : level.stage1.titleEn}
@@ -439,6 +527,36 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? level.stage1.explanationAr : level.stage1.explanationEn}
               </p>
+
+              {isArabic && stage1InlineExamples.length > 0 && (
+                <div className="pt-1 space-y-1.5">
+                  <span className="text-[11px] font-black block" style={{ color: 'var(--gold)' }}>
+                    {isArabic ? 'اضغط على أي كلمة عشان تسمع نطقها:' : 'Tap any example to hear it:'}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {stage1InlineExamples.map((ex) => (
+                      <button
+                        key={ex.word}
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          speakTarget(ex.word, 0.9);
+                        }}
+                        className="min-h-[48px] px-3 py-1.5 rounded-2xl border flex items-center gap-2 cursor-pointer tb-pressable"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                      >
+                        <Volume2 size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
+                        <span dir="ltr" className="text-sm font-black" style={{ unicodeBidi: 'isolate' }}>
+                          {ex.word}
+                        </span>
+                        <span className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+                          ({ex.phoneticAr})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-3">
@@ -468,6 +586,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       <p dir="ltr" className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
                         {card.nativeTarget}
                       </p>
+                      {isArabic && level.lang === 'en' && (
+                        <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+                          ({getPhrasePhoneticAr(card.nativeTarget)})
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -479,6 +602,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 </div>
               ))}
             </div>
+
+            <button
+              type="button"
+              data-testid="stage1-inline-next-btn"
+              onClick={() => advanceToStage('micro_pattern')}
+              className="w-full min-h-[56px] px-6 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer tb-tactile-btn tb-btn-emerald shadow-lg"
+            >
+              <span>{isArabic ? 'التالي: البطاقات ←' : 'Next: Flashcards →'}</span>
+            </button>
           </div>
         )}
 
@@ -526,7 +658,31 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               const card = level.stage2.flashcards[cardIdx];
               return (
                 <div className="space-y-4 tb-tab-panel" key={card.id}>
-                  <div className="tb-flip-scene">
+                  <div
+                    className="tb-flip-scene"
+                    onTouchStart={(e) => {
+                      touchStartXRef.current = e.touches[0]?.clientX ?? null;
+                    }}
+                    onTouchEnd={(e) => {
+                      if (touchStartXRef.current === null) return;
+                      const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+                      const delta = endX - touchStartXRef.current;
+                      touchStartXRef.current = null;
+                      if (Math.abs(delta) < 48) return;
+                      const goNext = isArabic ? delta > 0 : delta < 0;
+                      if (goNext) {
+                        setCardFlipped(false);
+                        if (cardIdx + 1 < level.stage2.flashcards.length) {
+                          setCardIdx((i) => i + 1);
+                        } else {
+                          setDrillMode('builder');
+                        }
+                      } else if (cardIdx > 0) {
+                        setCardFlipped(false);
+                        setCardIdx((i) => Math.max(0, i - 1));
+                      }
+                    }}
+                  >
                     <button
                       type="button"
                       aria-pressed={cardFlipped}
@@ -584,26 +740,84 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </div>
 
                   <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
+
+                  {/* Explicit inline flashcard navigation so learners always see Prev / Next */}
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      data-testid="flashcard-prev-btn"
+                      disabled={cardIdx === 0}
+                      onClick={() => {
+                        haptics.tap();
+                        setCardIdx((i) => Math.max(0, i - 1));
+                        setCardFlipped(false);
+                      }}
+                      className="min-h-[54px] px-4 rounded-2xl border font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                    >
+                      <span>{isArabic ? '→ السابقة' : '← Previous'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="flashcard-next-btn"
+                      onClick={() => {
+                        haptics.tap();
+                        setCardFlipped(false);
+                        if (cardIdx + 1 < level.stage2.flashcards.length) {
+                          setCardIdx((i) => i + 1);
+                        } else {
+                          setDrillMode('builder');
+                        }
+                      }}
+                      className="min-h-[54px] px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn tb-btn-emerald"
+                    >
+                      <span>
+                        {cardIdx + 1 < level.stage2.flashcards.length
+                          ? isArabic
+                            ? 'البطاقة التالية ←'
+                            : 'Next Card →'
+                          : isArabic
+                            ? 'بناء الجملة ←'
+                            : 'Build Pattern →'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               );
             })()}
 
             {drillMode === 'builder' && currentDrill && (
               <div key={currentDrill.id} className="tb-card-elevated tb-tab-panel rounded-3xl p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-xs font-black" style={{ color: 'var(--accent)' }}>
-                    {isArabic ? 'رتّب الكلمات بالنمط الصحيح' : 'Build the Native Pattern'}
+                    {isArabic ? 'رتّب الكلمات بالنمط الصحيح (اضغط لسماع الكلمة)' : 'Build the Native Pattern'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleUseBuilderHint}
-                    disabled={drillCorrect}
-                    className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable disabled:opacity-40"
-                    style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
-                  >
-                    <Lightbulb size={14} />
-                    <span>{isArabic ? 'تلميح' : 'Hint'}</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {isArabic && level.lang === 'en' && (
+                      <button
+                        type="button"
+                        data-testid="toggle-arabic-phonetics-btn"
+                        onClick={() => {
+                          haptics.tap();
+                          setShowArabicPhonetics((v) => !v);
+                        }}
+                        className="min-h-[48px] px-3 rounded-xl border text-[11px] font-black cursor-pointer tb-pressable"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+                      >
+                        {showArabicPhonetics ? 'إخفاء النطق العربي' : 'إظهار النطق العربي'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleUseBuilderHint}
+                      disabled={drillCorrect}
+                      className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                    >
+                      <Lightbulb size={14} />
+                      <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
@@ -685,13 +899,14 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <div dir="ltr" className="flex flex-wrap gap-2 justify-center pt-1">
                   {shuffledChips.map((word, idx) => {
                     const used = placedChipIndices.includes(idx);
+                    const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
                     return (
                       <button
                         key={`${word}-${idx}`}
                         type="button"
                         disabled={used || drillCorrect}
                         onClick={() => handlePickChip(idx)}
-                        className={`min-h-[48px] px-4 py-2 rounded-2xl border font-bold text-sm tb-word-tile ${
+                        className={`min-h-[54px] px-4 py-2 rounded-2xl border font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile ${
                           used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
                         }`}
                         style={{
@@ -701,7 +916,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           color: used ? 'transparent' : 'var(--ink)',
                         }}
                       >
-                        {word}
+                        <span className="inline-flex items-center gap-1">
+                          <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: used ? 'transparent' : 'var(--accent)' }} />
+                          <span>{word}</span>
+                        </span>
+                        {phoneticAr && (
+                          <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: used ? 'transparent' : 'var(--gold)' }}>
+                            {phoneticAr}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -763,6 +986,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         <p dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
                           {turn.targetText}
                         </p>
+                        {isArabic && level.lang === 'en' && (
+                          <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+                            ({getPhrasePhoneticAr(turn.targetText)})
+                          </p>
+                        )}
                         <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
                           {turn.arabicMeaning}
                         </p>
@@ -834,6 +1062,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     {level.stage4.lightningPairs.map((pair) => {
                       const done = matchedPairIds.includes(pair.id);
                       const selected = selectedTargetPairId === pair.id;
+                      const phoneticAr = isArabic && level.lang === 'en' ? getPhrasePhoneticAr(pair.target) : '';
                       return (
                         <button
                           key={pair.id}
@@ -843,16 +1072,29 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           onClick={() => {
                             haptics.tap();
                             soundFX.playChipSelect();
+                            speakTarget(pair.target, 0.95);
                             setSelectedTargetPairId(pair.id);
                           }}
-                          className="w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-tactile-btn disabled:opacity-35"
+                          className="w-full min-h-[60px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-tactile-btn disabled:opacity-35 flex flex-col items-center justify-center gap-0.5"
                           style={
                             selected
                               ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
                               : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
                           }
                         >
-                          {pair.target}
+                          <span className="inline-flex items-center gap-1.5">
+                            <Volume2 size={14} className="shrink-0 opacity-85" />
+                            <span>{pair.target}</span>
+                          </span>
+                          {phoneticAr && (
+                            <span
+                              dir="rtl"
+                              className="text-[11px] font-bold"
+                              style={{ color: selected ? 'var(--accent-ink)' : 'var(--gold)' }}
+                            >
+                              ({phoneticAr})
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -891,8 +1133,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                     {isArabic
-                      ? `المرحلة ٤ب · الاسترجاع النشط (${recallIdx + 1}/${level.stage4.recallPrompts.length})`
-                      : `Stage 4B · Active Recall (${recallIdx + 1}/${level.stage4.recallPrompts.length})`}
+                      ? `المرحلة ٤ب · كوّن الجملة بنفسك (${recallIdx + 1}/${level.stage4.recallPrompts.length})`
+                      : `Stage 4B · Build the Sentence (${recallIdx + 1}/${level.stage4.recallPrompts.length})`}
                   </span>
                   <button
                     type="button"
@@ -924,32 +1166,132 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </p>
                 )}
 
-                <input
-                  type="text"
-                  dir="ltr"
-                  data-testid="active-recall-input"
-                  value={recallInput}
-                  onChange={(e) => {
-                    setRecallInput(e.target.value);
-                    if (recallChecked !== 'idle') setRecallChecked('idle');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    e.preventDefault();
-                    if (isRecallCorrect) {
-                      handleAdvanceRecallOrFinish();
-                    } else if (recallInput.trim()) {
-                      handleCheckRecall();
-                    }
-                  }}
-                  placeholder={isArabic ? 'اكتب الجملة باللغة المستهدفة...' : 'Type your answer...'}
-                  className="w-full min-h-[54px] px-4 rounded-2xl border text-base font-bold outline-none focus:ring-2"
-                  style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: isRecallCorrect ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
-                    color: 'var(--ink)',
-                  }}
-                />
+                {!recallUseKeyboard ? (
+                  <div className="space-y-3" data-testid="recall-tile-builder">
+                    {/* Assembled tray */}
+                    <div
+                      dir="ltr"
+                      className="min-h-[68px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: isRecallCorrect ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
+                      }}
+                    >
+                      {recallPlacedIndices.length === 0 ? (
+                        <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
+                          {isArabic ? 'اضغط على الكلمات تحت بالترتيب لتكوين الجملة...' : 'Tap words below in order...'}
+                        </span>
+                      ) : (
+                        recallPlacedIndices.map((tileIdx, pos) => (
+                          <button
+                            key={`${tileIdx}-${pos}`}
+                            type="button"
+                            disabled={isRecallCorrect}
+                            onClick={() => handleRemoveRecallTile(pos)}
+                            className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile"
+                            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                          >
+                            {recallTilePool[tileIdx]}
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    {/* Word tile pool */}
+                    <div dir="ltr" className="flex flex-wrap gap-2 justify-center">
+                      {recallTilePool.map((word, idx) => {
+                        const used = recallPlacedIndices.includes(idx);
+                        const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
+                        return (
+                          <button
+                            key={`${word}-${idx}`}
+                            type="button"
+                            disabled={used || isRecallCorrect}
+                            onClick={() => handlePickRecallTile(idx)}
+                            className={`min-h-[54px] px-4 py-2 rounded-2xl border font-bold text-sm flex flex-col items-center justify-center leading-tight ${
+                              used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
+                            }`}
+                            style={{
+                              backgroundColor: 'var(--surface-2)',
+                              borderColor: 'var(--border)',
+                              color: used ? 'transparent' : 'var(--ink)',
+                            }}
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: used ? 'transparent' : 'var(--accent)' }} />
+                              <span>{word}</span>
+                            </span>
+                            {phoneticAr && (
+                              <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: used ? 'transparent' : 'var(--gold)' }}>
+                                {phoneticAr}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex justify-center pt-1">
+                      <button
+                        type="button"
+                        data-testid="toggle-recall-keyboard-btn"
+                        onClick={() => {
+                          haptics.tap();
+                          setRecallUseKeyboard(true);
+                        }}
+                        className="min-h-[48px] px-4 rounded-xl border text-xs font-bold cursor-pointer tb-pressable"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+                      >
+                        {isArabic ? '⌨️ أو اكتب بالكيبورد لو حابب' : '⌨️ Or type with keyboard'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      data-testid="active-recall-input"
+                      value={recallInput}
+                      onChange={(e) => {
+                        setRecallInput(e.target.value);
+                        if (recallChecked !== 'idle') setRecallChecked('idle');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        e.preventDefault();
+                        if (isRecallCorrect) {
+                          handleAdvanceRecallOrFinish();
+                        } else if (recallInput.trim()) {
+                          handleCheckRecall();
+                        }
+                      }}
+                      placeholder={isArabic ? 'رتّب أو اكتب الجملة بالإنجليزي...' : 'Type your answer...'}
+                      className="w-full min-h-[54px] px-4 rounded-2xl border text-base font-bold outline-none focus:ring-2"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: isRecallCorrect ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
+                        color: 'var(--ink)',
+                      }}
+                    />
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          setRecallUseKeyboard(false);
+                          setRecallPlacedIndices([]);
+                          setRecallInput('');
+                          setRecallChecked('idle');
+                        }}
+                        className="min-h-[48px] px-4 rounded-xl border text-xs font-bold cursor-pointer tb-pressable"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+                      >
+                        {isArabic ? '🧩 رجوع لترتيب الكلمات بالضغط' : '🧩 Switch to word tiles'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {recallChecked === 'wrong' && (
                   <div

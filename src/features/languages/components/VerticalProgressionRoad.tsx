@@ -646,7 +646,7 @@ function LessonTimelineNode({
             <Lock size={Math.max(18, metrics.iconSize - 4)} />
           )}
           <span className="text-[10px] font-black leading-none mt-0.5 tabular-nums">
-            {lvl.cefr} · {lvl.levelNumber}
+            {isArabic ? `مستوى ${lvl.levelNumber}` : `${lvl.cefr} · ${lvl.levelNumber}`}
           </span>
         </button>
       </div>

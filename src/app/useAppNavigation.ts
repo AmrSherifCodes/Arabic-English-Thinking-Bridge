@@ -207,10 +207,10 @@ export function useAppNavigation() {
     return saved;
   }, []);
 
-  const showMainView = useCallback((next: MainView) => {
+  const showMainView = useCallback((next: MainView, options?: { preserveTab?: boolean }) => {
     pushPath(pathForMainView(next));
     setLaunchGateOpen(false);
-    if (next.name === 'shell') setActiveTab('path');
+    if (next.name === 'shell' && !options?.preserveTab) setActiveTab('path');
     setView(next);
   }, []);
 
@@ -250,14 +250,19 @@ export function useAppNavigation() {
     setView({ name: 'picker' });
   }, []);
 
-  /** Module header back: launcher when there is one, otherwise the "+ الأقسام" sheet. */
+  /** Module header back: launcher when 2+ modules, otherwise return cleanly to Home (Languages Path). */
   const backFromModule = useCallback(() => {
-    if (selectedRef.current.length > 1) goEntry();
-    else setLaunchGateOpen(true);
-  }, [goEntry]);
+    if (selectedRef.current.length > 1) {
+      goEntry();
+    } else if (view.name !== 'shell') {
+      showMainView({ name: 'shell' });
+    } else {
+      setLaunchGateOpen(true);
+    }
+  }, [goEntry, showMainView, view.name]);
 
-  /** Return from a sub-view (Settings, Flashcards, Story…) to the last workspace/entry view. */
-  const goHome = useCallback(() => showMainView(lastMainRef.current), [showMainView]);
+  /** Return from a sub-view (Settings, Dictionary, Story…) to the last workspace/entry view, preserving active tab. */
+  const goHome = useCallback(() => showMainView(lastMainRef.current, { preserveTab: true }), [showMainView]);
 
   // Android Capacitor hardware back button
   useEffect(() => {

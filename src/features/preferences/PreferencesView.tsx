@@ -496,7 +496,7 @@ export function PreferencesView({
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
-                  {isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android App (APK)'}
+                  {isArabic ? 'تحميل تطبيق الموبايل للأندرويد' : 'Download Android App'}
                 </h3>
                 <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                   <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
@@ -514,7 +514,7 @@ export function PreferencesView({
               className="min-h-[48px] px-4 py-2.5 rounded-2xl font-black text-xs inline-flex items-center justify-center gap-2 shrink-0 tb-btn-3d tb-btn-emerald"
             >
               <Download size={16} />
-              <span>{isArabic ? 'تحميل تطبيق أندرويد (APK)' : 'Download Android APK'}</span>
+              <span>{isArabic ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}</span>
             </a>
           </section>
         )}
@@ -591,15 +591,15 @@ export function PreferencesView({
           </div>
         </section>
 
-        {/* Theme & BYOK Key Card */}
+        {/* Appearance (Simple) */}
         <section className="pref-section">
           <h2 className="pref-section__title">
-            {isArabic ? 'المظهر ومفتاح الذكاء الاصطناعي (BYOK)' : 'Appearance & AI Key'}
+            {isArabic ? '🎨 ألوان التطبيق' : '🎨 App Colors'}
           </h2>
           <div className="pref-section__fields space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl bg-surface-2 border border-border gap-2.5">
               <span className="font-bold text-sm text-text">
-                {isArabic ? 'نمط المظهر والوسام (Theme Palette)' : 'Theme Palette'}
+                {isArabic ? 'اختار لون الخلفية المريح لعينك' : 'Choose your theme'}
               </span>
               <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
                 <button
@@ -612,7 +612,7 @@ export function PreferencesView({
                       : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
-                  🌌 {isArabic ? 'كحلي منتصف الليل' : 'Midnight Navy'}
+                  🌌 {isArabic ? 'كحلي هادئ' : 'Midnight Navy'}
                 </button>
                 <button
                   type="button"
@@ -624,76 +624,80 @@ export function PreferencesView({
                       : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
-                  🌑 {isArabic ? 'أوبسيديان OLED' : 'AMOLED Obsidian'}
+                  🌑 {isArabic ? 'أسود ليلي مريح' : 'Deep Night Black'}
                 </button>
               </div>
             </div>
 
-            {/* Custom Gemini API Key (BYOK) */}
-            <div className="p-4 rounded-2xl bg-surface-2 border border-border space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-text flex items-center gap-1.5">
-                  <Key size={16} className="text-primary" />
-                  <span>{isArabic ? 'مفتاح Gemini الخاص بك' : 'Personal Gemini API Key'}</span>
-                </span>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-success/20 text-success">
-                  {isArabic ? 'بلا حدود مجانية' : 'Unlimited Free'}
-                </span>
-              </div>
-              <p className="text-xs text-muted leading-relaxed">
-                {isArabic
-                  ? 'أدخل مفتاحك المجاني من Google AI Studio للحصول على أولوية استجابة فورية وبدون حدود يومية (يتجاوز الحد المجاني اليومي للـ IP).'
-                  : 'Enter your free key from Google AI Studio for priority instant access bypassing daily IP limits.'}
-              </p>
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
-                <input
-                  type="password"
-                  value={customGeminiKey}
-                  onChange={(e) => setCustomGeminiKey(e.target.value)}
-                  placeholder="AIzaSy..."
-                  className="flex-1 p-2.5 rounded-xl bg-surface border border-border text-text text-sm font-mono focus:outline-none focus:border-success w-full"
-                />
-                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveGeminiKey(customGeminiKey)}
-                    className="flex-1 sm:flex-none min-h-[48px] px-4 py-2.5 rounded-xl bg-primary text-on-primary font-black text-xs transition active:scale-95 shadow-md cursor-pointer"
+            {/* Collapsed Advanced Developer Settings Drawer (BYOK / Gemini API Key) */}
+            <details className="rounded-2xl bg-surface-2 border border-border overflow-hidden">
+              <summary className="min-h-[48px] px-4 py-3 font-black text-xs text-muted cursor-pointer select-none flex items-center justify-between">
+                <span>{isArabic ? '⚙️ إعدادات متقدمة (للمطورين)' : '⚙️ Advanced Settings (Developers)'}</span>
+              </summary>
+              <div className="p-4 pt-1 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-text flex items-center gap-1.5">
+                    <Key size={16} className="text-primary" />
+                    <span>{isArabic ? 'مفتاح الذكاء الاصطناعي الشخصي' : 'Personal Gemini API Key'}</span>
+                  </span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-success/20 text-success">
+                    {isArabic ? 'اختياري' : 'Optional'}
+                  </span>
+                </div>
+                <p className="text-xs text-muted leading-relaxed">
+                  {isArabic
+                    ? 'للمطورين فقط: يمكنك إضافة مفتاحك الشخصي لاستخدام الذكاء الاصطناعي بدون حدود يومية.'
+                    : 'For developers: enter your personal key for unlimited AI responses.'}
+                </p>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
+                  <input
+                    type="password"
+                    value={customGeminiKey}
+                    onChange={(e) => setCustomGeminiKey(e.target.value)}
+                    placeholder={isArabic ? 'أدخل المفتاح هنا...' : 'Enter API key...'}
+                    className="flex-1 p-2.5 rounded-xl bg-surface border border-border text-text text-sm font-mono focus:outline-none focus:border-success w-full"
+                  />
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveGeminiKey(customGeminiKey)}
+                      className="flex-1 sm:flex-none min-h-[48px] px-4 py-2.5 rounded-xl bg-primary text-on-primary font-black text-xs transition active:scale-95 shadow-md cursor-pointer"
+                    >
+                      {isArabic ? 'حفظ' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isTestingKey || !customGeminiKey.trim()}
+                      onClick={handleTestKey}
+                      className="flex-1 sm:flex-none min-h-[48px] px-4 py-2.5 rounded-xl bg-surface border border-border hover:border-success text-text font-bold text-xs transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {isTestingKey ? (
+                        <Loader2 size={14} className="animate-spin text-primary" />
+                      ) : (
+                        <span>{isArabic ? 'اختبار المفتاح 🧪' : 'Test Key 🧪'}</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {testResult && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                      testResult.status === 'success'
+                        ? 'bg-success/20 border-success text-success'
+                        : 'bg-danger/20 border-danger text-danger'
+                    }`}
                   >
-                    {isArabic ? 'حفظ' : 'Save'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isTestingKey || !customGeminiKey.trim()}
-                    onClick={handleTestKey}
-                    className="flex-1 sm:flex-none min-h-[48px] px-4 py-2.5 rounded-xl bg-surface border border-border hover:border-success text-text font-bold text-xs transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {isTestingKey ? (
-                      <Loader2 size={14} className="animate-spin text-primary" />
+                    {testResult.status === 'success' ? (
+                      <CheckCircle2 size={16} className="shrink-0" />
                     ) : (
-                      <span>{isArabic ? 'اختبار المفتاح 🧪' : 'Test Key 🧪'}</span>
+                      <XCircle size={16} className="shrink-0" />
                     )}
-                  </button>
-                </div>
+                    <span>{testResult.msg}</span>
+                  </div>
+                )}
               </div>
-
-              {testResult && (
-                <div
-                  className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
-                    testResult.status === 'success'
-                      ? 'bg-success/20 border-success text-success'
-                      : 'bg-danger/20 border-danger text-danger'
-                  }`}
-                >
-                  {testResult.status === 'success' ? (
-                    <CheckCircle2 size={16} className="shrink-0" />
-                  ) : (
-                    <XCircle size={16} className="shrink-0" />
-                  )}
-                  <span>{testResult.msg}</span>
-                </div>
-              )}
-            </div>
-
+            </details>
           </div>
         </section>
 

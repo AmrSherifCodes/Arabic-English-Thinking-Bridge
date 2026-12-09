@@ -142,38 +142,38 @@ export function DualSpeedAudio({
         onClick={handleNormal}
         data-speaking={isNormalSpeaking ? 'true' : 'false'}
         aria-pressed={isNormalSpeaking}
-        title={isArabic ? `اسمع النطق (${normalRate}x)` : `Listen (${normalRate}x)`}
+        title={isArabic ? 'اسمع عادي' : `Listen (${normalRate}x)`}
         className="px-3 py-2 rounded-2xl border transition-colors flex items-center justify-center gap-1.5 text-xs font-bold active:translate-y-0.5 whitespace-nowrap min-h-[48px] cursor-pointer"
         style={
           isNormalSpeaking
             ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
             : { backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }
         }
-        aria-label={isArabic ? `اسمع النطق (${normalRate}x)` : `Listen (${normalRate}x)`}
+        aria-label={isArabic ? 'اسمع عادي' : `Listen (${normalRate}x)`}
       >
         <Volume2
           size={16}
           className={`shrink-0 ${isNormalSpeaking ? 'animate-pulse scale-110' : ''}`}
           style={{ color: 'var(--accent)' }}
         />
-        {showLabels && <span>{isArabic ? `اسمع (${normalRate}x)` : `Listen (${normalRate}x)`}</span>}
+        {showLabels && <span>{isArabic ? 'اسمع عادي' : `Listen (${normalRate}x)`}</span>}
       </button>
       <button
         type="button"
         onClick={handleSlow}
         data-speaking={isSlowSpeaking ? 'true' : 'false'}
         aria-pressed={isSlowSpeaking}
-        title={isArabic ? `بطيء وواضح (${slowRate}x)` : `Slow (${slowRate}x)`}
+        title={isArabic ? 'اسمع بطيء وواضح' : `Slow (${slowRate}x)`}
         className="px-3 py-2 rounded-2xl border transition-colors flex items-center justify-center gap-1.5 text-xs font-bold active:translate-y-0.5 whitespace-nowrap min-h-[48px] cursor-pointer"
         style={
           isSlowSpeaking
             ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
             : { backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }
         }
-        aria-label={isArabic ? `بطيء وواضح (${slowRate}x)` : `Slow (${slowRate}x)`}
+        aria-label={isArabic ? 'اسمع بطيء' : `Slow (${slowRate}x)`}
       >
         <span aria-hidden="true" className={`text-sm leading-none ${isSlowSpeaking ? 'animate-pulse' : ''}`}>🐢</span>
-        <span>{showLabels ? (isArabic ? `بطيء (${slowRate}x)` : `Slow (${slowRate}x)`) : `${slowRate}x`}</span>
+        <span>{showLabels ? (isArabic ? 'اسمع بطيء' : `Slow (${slowRate}x)`) : (isArabic ? 'بطيء' : `${slowRate}x`)}</span>
       </button>
     </div>
   );
