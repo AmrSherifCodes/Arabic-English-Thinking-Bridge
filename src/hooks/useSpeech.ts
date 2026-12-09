@@ -74,6 +74,27 @@ export function resolveTargetLangAndNeuralVoice(
     };
   }
 
+  if (lower.startsWith('fr')) {
+    return {
+      targetLang: lower.startsWith('fr-') ? normLang : 'fr-FR',
+      neuralVoice: 'fr-FR-DeniseNeural',
+    };
+  }
+
+  if (lower.startsWith('es')) {
+    return {
+      targetLang: lower.startsWith('es-') ? normLang : 'es-ES',
+      neuralVoice: 'es-ES-ElviraNeural',
+    };
+  }
+
+  if (lower.startsWith('tr')) {
+    return {
+      targetLang: lower.startsWith('tr-') ? normLang : 'tr-TR',
+      neuralVoice: 'tr-TR-EmelNeural',
+    };
+  }
+
   return {
     targetLang: normLang || 'en-US',
     neuralVoice: lower === 'en-gb' ? 'en-GB-SoniaNeural' : 'en-US-AvaNeural',

@@ -2,10 +2,23 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DualSpeedAudio } from './DualSpeedAudio';
 import { haptics } from '../utils/haptics';
+import { getCachedLanguagePack } from '../features/languages/engine/languagePacks';
 
 interface NameForgeProps {
   onComplete: (forgedName: string) => void;
+  targetLang?: string;
 }
+
+const NAME_FORGE_LANG_CONFIG: Record<
+  string,
+  { introTemplate: string; labelAr: string; ttsLang: string }
+> = {
+  en: { introTemplate: 'My name is {name}', labelAr: 'بالإنجليزي', ttsLang: 'en-US' },
+  de: { introTemplate: 'Ich heiße {name}', labelAr: 'بالألماني', ttsLang: 'de-DE' },
+  fr: { introTemplate: 'Je m’appelle {name}', labelAr: 'بالفرنسي', ttsLang: 'fr-FR' },
+  es: { introTemplate: 'Me llamo {name}', labelAr: 'بالإسباني', ttsLang: 'es-ES' },
+  tr: { introTemplate: 'Benim adım {name}', labelAr: 'بالتركي', ttsLang: 'tr-TR' },
+};
 
 const COMMON_NAMES: Record<string, { en: string; chunks: string[] }> = {
   'محمد': { en: 'Mohamed', chunks: ['Mo', 'ha', 'med'] },
@@ -162,7 +175,15 @@ function resolveEnglishName(raw: string): { en: string; chunks: string[] } {
   return { en: capitalized || 'Friend', chunks };
 }
 
-export function NameForge({ onComplete }: NameForgeProps) {
+export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
+  const cachedPack = getCachedLanguagePack(targetLang);
+  const langCfg = cachedPack
+    ? {
+        introTemplate: cachedPack.nameForge.introTemplate,
+        labelAr: cachedPack.nameForge.labelAr,
+        ttsLang: cachedPack.bcp47,
+      }
+    : (NAME_FORGE_LANG_CONFIG[targetLang] ?? NAME_FORGE_LANG_CONFIG.en);
   const [nameInput, setNameInput] = useState('');
   const [step, setStep] = useState<1 | 2>(1);
   const [resolved, setResolved] = useState<{ en: string; chunks: string[] } | null>(null);
@@ -228,8 +249,8 @@ export function NameForge({ onComplete }: NameForgeProps) {
 
   return (
     <div className="w-full max-w-lg mx-auto bg-[#0B1C33] rounded-3xl p-6 border-2 border-amber-400/60 text-center shadow-2xl" dir="rtl">
-      <h2 className="text-xl font-black text-amber-400 mb-1">✨ مصنع الاسم بالإنجليزي</h2>
-      <p className="text-xs text-slate-300 mb-5">اكتب اسمك بالعربي وتعلّم تنطقه بالإنجليزي في ثوانٍ معدودة.</p>
+      <h2 className="text-xl font-black text-amber-400 mb-1">✨ مصنع الاسم {langCfg.labelAr}</h2>
+      <p className="text-xs text-slate-300 mb-5">اكتب اسمك بالعربي وتعلّم تنطقه {langCfg.labelAr} في ثوانٍ معدودة.</p>
 
       {step === 1 && (
         <div className="space-y-4">
@@ -254,18 +275,18 @@ export function NameForge({ onComplete }: NameForgeProps) {
 
           {resolved && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 to-teal-500/20 border border-amber-500/40 space-y-3">
-              <span className="text-xs text-amber-300 font-bold block">اسمك بالإنجليزي:</span>
+              <span className="text-xs text-amber-300 font-bold block">اسمك {langCfg.labelAr}:</span>
               <div className="text-2xl font-black text-white font-sans tracking-wide" dir="ltr">
                 {resolved.en}
               </div>
               <div className="flex justify-center">
-                <DualSpeedAudio text={resolved.en} targetLang="en" showLabels={true} />
+                <DualSpeedAudio text={resolved.en} targetLang={langCfg.ttsLang} showLabels={true} />
               </div>
               <button
                 onClick={startPuzzle}
                 className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg transition active:scale-95 cursor-pointer mt-2"
               >
-                يلا نركّب اسمك بالإنجليزي ←
+                يلا نركّب اسمك {langCfg.labelAr} ←
               </button>
             </motion.div>
           )}
@@ -319,12 +340,16 @@ export function NameForge({ onComplete }: NameForgeProps) {
             </div>
           ) : (
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="p-5 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 space-y-3">
-              <h3 className="text-lg font-black text-emerald-300">🎉 أول جملة إنجليزي ليك!</h3>
+              <h3 className="text-lg font-black text-emerald-300">🎉 أول جملة ليك {langCfg.labelAr}!</h3>
               <p className="text-base font-bold text-white font-sans" dir="ltr">
-                "My name is {resolved.en}"
+                "{langCfg.introTemplate.replace('{name}', resolved.en)}"
               </p>
               <div className="flex justify-center">
-                <DualSpeedAudio text={`My name is ${resolved.en}`} targetLang="en" showLabels={true} />
+                <DualSpeedAudio
+                  text={langCfg.introTemplate.replace('{name}', resolved.en)}
+                  targetLang={langCfg.ttsLang}
+                  showLabels={true}
+                />
               </div>
               <button
                 onClick={() => onComplete(resolved.en)}

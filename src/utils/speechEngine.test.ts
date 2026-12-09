@@ -228,4 +228,51 @@ describe('speechEngine 3-tier neural speech architecture', () => {
     const neural = { name: 'Microsoft Shakir Online (Natural) - Arabic (Egypt)', lang: 'ar-EG', localService: false };
     assert.ok(scoreSpeechVoice(neural, 'ar-EG') > scoreSpeechVoice(generic, 'ar-EG'));
   });
+
+  test('falls back to /api/tts when online and no matching Web Speech voice is installed for fr/es/tr', async () => {
+    setAudioManifestForTests({ version: 2, custom: {}, ar: { female: {}, male: {} }, en: {} });
+    let fetchedUrl = '';
+    let fetchedBody = '';
+    const mockFetch = (async (url: string, init?: RequestInit) => {
+      fetchedUrl = String(url);
+      fetchedBody = String(init?.body ?? '');
+      return {
+        ok: true,
+        blob: async () => new Blob(['fake-mp3'], { type: 'audio/mpeg' }),
+      };
+    }) as unknown as typeof fetch;
+
+    const mockSynth = {
+      cancel: () => {},
+      getVoices: () => [],
+      speak: () => {},
+    } as unknown as SpeechSynthesis;
+
+    const mockCreateAudio = () => {
+      const a: any = {
+        onplay: null,
+        onended: null,
+        onerror: null,
+        pause: () => {},
+        play: () => {
+          a.onplay?.();
+          a.onended?.();
+          return Promise.resolve();
+        },
+      };
+      return a;
+    };
+
+    const ok = await speakWithEngine(
+      { text: 'Merhaba', lang: 'tr', rate: 1.0 },
+      {
+        fetchImpl: mockFetch,
+        createAudio: mockCreateAudio,
+        getSpeechSynthesis: () => mockSynth,
+      }
+    );
+    assert.equal(ok, true);
+    assert.ok(fetchedUrl.endsWith('/api/tts'));
+    assert.ok(fetchedBody.includes('"lang":"tr-TR"'));
+  });
 });

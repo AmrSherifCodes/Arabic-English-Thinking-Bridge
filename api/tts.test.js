@@ -157,6 +157,9 @@ test('6. Invalid voice falls back to language default', () => {
   assert.equal(resolveEdgeVoice('en-US', 'en-GB-SoniaNeural'), 'en-GB-SoniaNeural');
   assert.equal(resolveEdgeVoice('ja-JP', 'ja-JP-NanamiNeural'), 'ja-JP-NanamiNeural');
   assert.equal(resolveEdgeVoice('es-ES'), 'es-ES-ElviraNeural');
+  assert.equal(resolveEdgeVoice('fr-FR'), 'fr-FR-DeniseNeural');
+  assert.equal(resolveEdgeVoice('tr-TR'), 'tr-TR-EmelNeural');
+  assert.equal(resolveEdgeVoice('tr-TR', 'tr-TR-AhmetNeural'), 'tr-TR-AhmetNeural');
   assert.equal(resolveEdgeVoice('de-DE'), 'de-DE-KatjaNeural');
 
   // Arbitrary or malicious voice string rejected and falls back

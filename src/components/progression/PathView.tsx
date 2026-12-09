@@ -1554,6 +1554,7 @@ export function PathView({
               ✕
             </button>
             <NameForge
+              targetLang={targetLang}
               onComplete={() => {
                 setNameForgeOpen(false);
                 if (onUpdateState) {

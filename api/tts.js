@@ -21,7 +21,9 @@ export const ALLOWED_EDGE_VOICES = new Set([
   'hi-IN-SwaraNeural',
   'ru-RU-SvetlanaNeural',
   'pt-BR-FranciscaNeural',
-  'it-IT-IsabellaNeural'
+  'it-IT-IsabellaNeural',
+  'tr-TR-EmelNeural',
+  'tr-TR-AhmetNeural'
 ]);
 
 const EDGE_VOICES_BY_LANGUAGE = {
@@ -35,6 +37,7 @@ const EDGE_VOICES_BY_LANGUAGE = {
   ru: 'ru-RU-SvetlanaNeural',
   pt: 'pt-BR-FranciscaNeural',
   it: 'it-IT-IsabellaNeural',
+  tr: 'tr-TR-EmelNeural',
 };
 
 export function resolveEdgeVoice(lang = 'en-US', requestedVoice = '') {

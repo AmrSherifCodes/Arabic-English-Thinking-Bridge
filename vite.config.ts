@@ -153,6 +153,16 @@ export default defineConfig(async ({ command, mode }) => {
             },
             {
               urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/packs\/.*\.json$/i.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'language-packs-cache',
+                expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 90 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: ({ url, sameOrigin }) =>
                 sameOrigin && /^\/assets\/.*\.(js|css)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {

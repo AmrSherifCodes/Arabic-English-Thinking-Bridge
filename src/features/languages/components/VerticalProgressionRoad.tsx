@@ -341,6 +341,25 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     return onLaunchLevel(node.anchorLevel, 'boss_recall');
   };
 
+  if (visibleCurriculum.length === 0) {
+    return (
+      <div
+        data-testid="cognitive-pack-loading"
+        className="w-full max-w-md mx-auto rounded-3xl border p-6 text-center space-y-2"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+      >
+        <div className="text-sm font-black">
+          {isArabic ? '⏳ جاري تجهيز حزمة اللغة...' : '⏳ Loading language pack...'}
+        </div>
+        <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+          {isArabic
+            ? 'تُحمَّل الحزمة مرة واحدة وتعمل بعدها أوفلاين بالكامل.'
+            : 'Loaded once and cached for full offline learning.'}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="vertical-progression-road" className="relative space-y-4">
       {/* 5-Second Clarity Hero Beacon */}

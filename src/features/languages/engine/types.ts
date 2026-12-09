@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-export type SupportedCognitiveLang = 'en' | 'ar' | 'de' | 'fr' | 'es' | 'it';
+export type SupportedCognitiveLang = 'en' | 'ar' | 'de' | 'fr' | 'es' | 'tr' | 'it';
 
 export type LanguageLevelStatus = 'ready' | 'under_construction';
 

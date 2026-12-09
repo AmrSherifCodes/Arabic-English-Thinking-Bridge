@@ -5,11 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { ENGLISH_COGNITIVE_CURRICULUM } from './englishCurriculum';
 import { ARABIC_COGNITIVE_CURRICULUM } from './arabicCurriculum';
 import {
-  FRENCH_COGNITIVE_CURRICULUM,
   GERMAN_COGNITIVE_CURRICULUM,
   ITALIAN_COGNITIVE_CURRICULUM,
-  SPANISH_COGNITIVE_CURRICULUM,
 } from './multiLangCurricula';
+import {
+  getCachedPackLevels,
+  isExperimentalPackLang,
+  loadLanguagePack,
+} from './languagePacks';
 import type {
   BossRecallPrompt,
   CognitiveLevelDefinition,
@@ -223,7 +226,7 @@ export function gradeActiveRecall(
 }
 
 export function isSupportedCognitiveLang(lang: string): lang is SupportedCognitiveLang {
-  return lang === 'en' || lang === 'ar' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'it';
+  return lang === 'en' || lang === 'ar' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'tr' || lang === 'it';
 }
 
 export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
@@ -233,9 +236,9 @@ export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefi
     case 'de':
       return GERMAN_COGNITIVE_CURRICULUM;
     case 'fr':
-      return FRENCH_COGNITIVE_CURRICULUM;
     case 'es':
-      return SPANISH_COGNITIVE_CURRICULUM;
+    case 'tr':
+      return getCachedPackLevels(lang);
     case 'it':
       return ITALIAN_COGNITIVE_CURRICULUM;
     case 'en':
@@ -512,6 +515,10 @@ export function getCompletedLevelCountForLang(state: CognitivePathState, lang: s
 
 export function useCognitivePath(lang: string) {
   const [pathState, setPathState] = useState<CognitivePathState>(() => loadCognitivePathState());
+  const [packVersion, setPackVersion] = useState(0);
+  const [isLoadingPack, setIsLoadingPack] = useState(
+    () => isExperimentalPackLang(lang) && getCachedPackLevels(lang).length === 0
+  );
 
   useEffect(() => {
     const refresh = () => setPathState(loadCognitivePathState());
@@ -523,6 +530,29 @@ export function useCognitivePath(lang: string) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isExperimentalPackLang(lang)) {
+      setIsLoadingPack(false);
+      return;
+    }
+    if (getCachedPackLevels(lang).length > 0) {
+      setIsLoadingPack(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingPack(true);
+    void loadLanguagePack(lang).then(() => {
+      if (!cancelled) {
+        setPackVersion((v) => v + 1);
+        setIsLoadingPack(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
+
+  void packVersion;
   const curriculum = getLanguageCurriculum(lang);
   const readyCurriculum = getReadyLanguageCurriculum(lang);
   const activeLevelNumber = getActiveLevelNumber(pathState, lang, curriculum);
@@ -550,6 +580,7 @@ export function useCognitivePath(lang: string) {
     curriculum,
     readyCurriculum,
     activeLevelNumber,
+    isLoadingPack,
     completeStage,
     submitBossGate,
     totalStars: getTotalStarsForLang(pathState, lang),

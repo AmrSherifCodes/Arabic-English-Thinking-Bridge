@@ -819,7 +819,7 @@ export function LessonRunner({
   if (showNameForge) {
     return (
       <div className="fixed inset-0 z-[100] bg-bg/90 backdrop-blur-xl flex items-center justify-center p-2 sm:p-6">
-        <NameForge onComplete={() => setShowNameForge(false)} />
+        <NameForge targetLang={activeTargetLang} onComplete={() => setShowNameForge(false)} />
       </div>
     );
   }

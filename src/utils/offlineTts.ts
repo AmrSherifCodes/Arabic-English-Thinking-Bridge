@@ -162,8 +162,8 @@ export function buildMissingVoiceMessage(
     arMsg = `💡 صوت ${langAr} (${lang}) غير متاح حالياً على هذا الجهاز — يمكنك متابعة التمرين باستخدام دليل النطق المكتوب.`;
     enMsg = `💡 ${langEn} (${lang}) voice is unavailable right now — you can continue using the visual guide.`;
   } else {
-    arMsg = `💡 صوت ${langAr} (${lang}) غير مثبّت على جهازك بعد — يمكنك المتابعة بدليل النطق المكتوب أو تنزيل الصوت من إعدادات الجهاز.`;
-    enMsg = `💡 ${langEn} (${lang}) voice is not installed on this device yet — continue with the visual guide or download the voice pack in device settings.`;
+    arMsg = `💡 صوت ${langAr} (${lang}) غير مثبّت أوفلاين على جهازك — لتنزيله في أندرويد: الإعدادات ← النظام أو الإدارة العامة ← تحويل النص إلى كلام (TTS) ← تثبيت بيانات الصوت.`;
+    enMsg = `💡 ${langEn} (${lang}) voice is not installed offline yet — on Android go to Settings → Text-to-speech output → Install voice data.`;
   }
 
   if (isArabic === true) return arMsg;

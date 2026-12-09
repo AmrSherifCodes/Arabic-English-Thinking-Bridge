@@ -21,6 +21,7 @@
     "build:android:win": "set CAPACITOR_BUILD=true && vite build",
     "preview": "vite preview",
     "test": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsx --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"api/*.test.js\"",
+    "verify-language-packs": "tsx --test src/features/languages/engine/verifyLanguagePacks.test.ts",
     "test:languages": "tsx scripts/verify-all-languages.mjs",
     "test:progression": "npx tsx --test src/progression/progression.test.ts src/progression/multiLanguagePairs.test.ts src/progression/modernization.test.ts src/progression/freeForever.test.ts src/progression/cefrSorter.test.ts src/progression/cefrHierarchy.test.ts src/progression/profileMatcherEngine.test.ts",
     "test:exam": "vitest run src/features/exam/__tests__/examEngine.spec.ts",

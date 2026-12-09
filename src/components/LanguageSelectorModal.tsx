@@ -18,29 +18,25 @@ interface LanguageSelectorModalProps {
 
 const CANONICAL_SOURCE_OPTIONS: SourceLanguage[] = ['ar', 'en'];
 
-// Top 5 Global Flagship Languages pinned first (complete Pre-A0 -> C1 + 21-Day Travel Sprint)
-const TOP5_GLOBAL_FLAGSHIP: TargetLanguage[] = ['en', 'de', 'es', 'it', 'fr'];
-// Additional Offline Flagship Courses preserved intact underneath
-const SECONDARY_OFFLINE_TARGETS: TargetLanguage[] = ['tr', 'ja', 'pt'];
-const UNIVERSAL_TARGETS: TargetLanguage[] = ['zh', 'hi', 'ru', 'el', 'he', 'nl', 'ar'];
-
-const isTop5FlagshipCourse = (source: SourceLanguage, target: TargetLanguage) => {
-  if (source === 'arz' || source === 'ar') {
-    return TOP5_GLOBAL_FLAGSHIP.includes(target);
-  }
-  if (source === 'en') {
-    return target === 'ar' || (target as string) === 'arz';
-  }
-  return false;
-};
+// Top Flagship Courses (complete Pre-A0 -> C1)
+const FLAGSHIP_AR_TARGETS: TargetLanguage[] = ['en', 'de'];
+const FLAGSHIP_EN_TARGETS: TargetLanguage[] = ['ar', 'de'];
+// Experimental LanguagePack Courses (lazy-loaded JSON packs)
+const EXPERIMENTAL_PACK_TARGETS: TargetLanguage[] = ['fr', 'es', 'tr'];
+// Additional Universal Mode targets (only shown when SHOW_WIP_LANGUAGES is enabled)
+const UNIVERSAL_TARGETS: TargetLanguage[] = ['it', 'ja', 'pt', 'zh', 'hi', 'ru', 'el', 'he', 'nl', 'ar'];
 
 const isFlagshipCourse = (source: SourceLanguage, target: TargetLanguage) => {
-  if (isTop5FlagshipCourse(source, target)) return true;
   if (source === 'arz' || source === 'ar') {
-    return SECONDARY_OFFLINE_TARGETS.includes(target);
+    return FLAGSHIP_AR_TARGETS.includes(target);
+  }
+  if (source === 'en') {
+    return FLAGSHIP_EN_TARGETS.includes(target);
   }
   return false;
 };
+
+const isExperimentalTarget = (target: TargetLanguage) => EXPERIMENTAL_PACK_TARGETS.includes(target);
 
 export function LanguageSelectorModal({
   isOpen,
@@ -66,27 +62,20 @@ export function LanguageSelectorModal({
 
   const isSourceArabic = selectedSource === 'arz' || selectedSource === 'ar';
 
-  // Auto-exclude Step 1 native language (including ar when arz is selected) from Step 2 targets
-  // Hide unfinished/WIP languages whenever RELEASE_FLAGS.SHOW_WIP_LANGUAGES is false (keep ar -> en/de & en -> ar/de active).
-  const candidateTargets: TargetLanguage[] = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
-    ? [...TOP5_GLOBAL_FLAGSHIP, ...SECONDARY_OFFLINE_TARGETS, ...UNIVERSAL_TARGETS]
-    : isSourceArabic
-      ? ['en', 'de']
-      : ['ar', 'de'];
+  const filterTarget = (code: TargetLanguage) => {
+    if (!TARGET_LANGUAGE_META[code]) return false;
+    if (isSourceArabic && (code === 'ar' || (code as string) === 'arz')) return false;
+    if (selectedSource === 'en' && code === 'en') return false;
+    return true;
+  };
 
-  const filteredTargets = candidateTargets
-    .filter((code, idx, arr) => arr.indexOf(code) === idx)
-    .filter((code) => {
-      if (!TARGET_LANGUAGE_META[code]) return false;
-      if (isSourceArabic && (code === 'ar' || (code as string) === 'arz')) return false;
-      if (selectedSource === 'en' && code === 'en') return false;
-      return true;
-    })
-    .sort((a, b) => {
-      const aTop5 = isTop5FlagshipCourse(selectedSource, a) ? 0 : isFlagshipCourse(selectedSource, a) ? 1 : 2;
-      const bTop5 = isTop5FlagshipCourse(selectedSource, b) ? 0 : isFlagshipCourse(selectedSource, b) ? 1 : 2;
-      return aTop5 - bTop5;
-    });
+  const flagshipTargets: TargetLanguage[] = (isSourceArabic ? FLAGSHIP_AR_TARGETS : FLAGSHIP_EN_TARGETS).filter(filterTarget);
+  const experimentalTargets: TargetLanguage[] = EXPERIMENTAL_PACK_TARGETS.filter(filterTarget);
+  const extraUniversalTargets: TargetLanguage[] = RELEASE_FLAGS.SHOW_WIP_LANGUAGES
+    ? UNIVERSAL_TARGETS.filter((code, idx, arr) => arr.indexOf(code) === idx)
+        .filter((code) => !flagshipTargets.includes(code) && !experimentalTargets.includes(code))
+        .filter(filterTarget)
+    : [];
 
   const activePairConfig = getPairConfig(selectedSource, selectedTarget);
 
@@ -207,59 +196,175 @@ export function LanguageSelectorModal({
           )}
 
           {step === 2 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-              {filteredTargets.map((code) => {
-                const meta = TARGET_LANGUAGE_META[code];
-                const isSelected = selectedTarget === code;
-                const isTop5 = isTop5FlagshipCourse(selectedSource, code);
-                const isFlagship = isFlagshipCourse(selectedSource, code);
-                const primaryLabel = isArabic ? meta.nameAr : meta.nameEn;
-                const secondaryLabel =
-                  meta.nameNative === meta.nameEn
-                    ? meta.nameEn
-                    : `${meta.nameNative} (${meta.nameEn})`;
+            <div className="space-y-4">
+              {/* Top Flagship Row: English & German (full A0 -> C1) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="lang-flagship-row">
+                {flagshipTargets.map((code) => {
+                  const meta = TARGET_LANGUAGE_META[code];
+                  const isSelected = selectedTarget === code;
+                  const isFlagship = isFlagshipCourse(selectedSource, code);
+                  const primaryLabel = isArabic ? meta.nameAr : meta.nameEn;
+                  const secondaryLabel =
+                    meta.nameNative === meta.nameEn
+                      ? meta.nameEn
+                      : `${meta.nameNative} (${meta.nameEn})`;
 
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    data-testid={`lang-target-${code}`}
-                    onClick={() => setSelectedTarget(code)}
-                    className="flex flex-col items-start p-3 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
-                    style={{
-                      backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
-                      borderColor: isSelected ? '#10B981' : isTop5 ? 'rgba(245, 158, 11, 0.45)' : 'var(--border)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between w-full mb-1.5">
-                      <LanguageFlag code={code} size={22} />
-                      {isSelected && <Check className="w-4 h-4 text-[#10B981] shrink-0" />}
-                    </div>
-                    <span className="font-black text-xs sm:text-sm block w-full break-words" style={{ color: 'var(--ink)' }}>
-                      {primaryLabel}
-                    </span>
-                    <span className="text-[10px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
-                      {secondaryLabel}
-                    </span>
-                    <span
-                      className="mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black border"
-                      style={
-                        isTop5
-                          ? { backgroundColor: 'rgba(245, 158, 11, 0.18)', color: '#FBBF24', borderColor: 'rgba(245, 158, 11, 0.5)' }
-                          : isFlagship
-                            ? { backgroundColor: 'rgba(16, 185, 129, 0.16)', color: '#10B981', borderColor: 'rgba(16, 185, 129, 0.4)' }
-                            : { backgroundColor: 'rgba(34, 211, 238, 0.14)', color: '#22D3EE', borderColor: 'rgba(34, 211, 238, 0.35)' }
-                      }
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      data-testid={`lang-target-${code}`}
+                      onClick={() => setSelectedTarget(code)}
+                      className="min-h-[88px] flex flex-col items-start p-3.5 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
+                      style={{
+                        backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
+                        borderColor: isSelected ? '#10B981' : isFlagship ? 'rgba(245, 158, 11, 0.5)' : 'var(--border)',
+                      }}
                     >
-                      {isTop5
-                        ? isArabic ? '★ مسار كامل A0 → C1' : '★ Full A0 → C1'
-                        : isFlagship
-                          ? isArabic ? '⭐ يعمل بدون إنترنت' : '⭐ Full Offline'
-                          : isArabic ? '🌐 الوضع العالمي' : '🌐 Universal Mode'}
-                    </span>
-                  </button>
-                );
-              })}
+                      <div className="flex items-center justify-between w-full mb-1.5 gap-2">
+                        <LanguageFlag code={code} size={24} />
+                        {isSelected && <Check className="w-4 h-4 text-[#10B981] shrink-0" />}
+                      </div>
+                      <span className="font-black text-sm sm:text-base block w-full break-words" style={{ color: 'var(--ink)' }}>
+                        {primaryLabel}
+                      </span>
+                      <span className="text-[11px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
+                        {secondaryLabel}
+                      </span>
+                      <span
+                        className="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border max-w-full break-words"
+                        style={{
+                          backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                          color: '#FBBF24',
+                          borderColor: 'rgba(245, 158, 11, 0.5)',
+                        }}
+                      >
+                        {isArabic ? '★ مسار كامل A0 → C1' : '★ Full A0 → C1'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Additional Languages (Experimental Mode) */}
+              <div className="space-y-2.5" data-testid="lang-experimental-section">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <h3 className="text-xs sm:text-sm font-black break-words" style={{ color: 'var(--ink)' }}>
+                    {isArabic ? '🌍 لغات إضافية (وضع تجريبي)' : '🌍 Additional Languages (Experimental)'}
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {experimentalTargets.map((code) => {
+                    const meta = TARGET_LANGUAGE_META[code];
+                    const isSelected = selectedTarget === code;
+                    const primaryLabel = isArabic ? meta.nameAr : meta.nameEn;
+                    const secondaryLabel =
+                      meta.nameNative === meta.nameEn
+                        ? meta.nameEn
+                        : `${meta.nameNative} (${meta.nameEn})`;
+
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        data-testid={`lang-target-${code}`}
+                        onClick={() => setSelectedTarget(code)}
+                        className="min-h-[84px] flex flex-col items-start p-3 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
+                        style={{
+                          backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
+                          borderColor: isSelected ? '#10B981' : isExperimentalTarget(code) ? 'rgba(56, 189, 248, 0.35)' : 'var(--border)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between w-full mb-1.5 gap-2">
+                          <LanguageFlag code={code} size={22} />
+                          {isSelected && <Check className="w-4 h-4 text-[#10B981] shrink-0" />}
+                        </div>
+                        <span className="font-black text-xs sm:text-sm block w-full break-words" style={{ color: 'var(--ink)' }}>
+                          {primaryLabel}
+                        </span>
+                        <span className="text-[10px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
+                          {secondaryLabel}
+                        </span>
+                        <span
+                          className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black border"
+                          style={{
+                            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                            color: '#38BDF8',
+                            borderColor: 'rgba(56, 189, 248, 0.4)',
+                          }}
+                        >
+                          {isArabic ? '🧪 تجريبي' : '🧪 Experimental'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Optional Universal Mode Languages when WIP flag is enabled */}
+              {extraUniversalTargets.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {extraUniversalTargets.map((code) => {
+                    const meta = TARGET_LANGUAGE_META[code];
+                    const isSelected = selectedTarget === code;
+                    const primaryLabel = isArabic ? meta.nameAr : meta.nameEn;
+                    const secondaryLabel =
+                      meta.nameNative === meta.nameEn
+                        ? meta.nameEn
+                        : `${meta.nameNative} (${meta.nameEn})`;
+
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        data-testid={`lang-target-${code}`}
+                        onClick={() => setSelectedTarget(code)}
+                        className="min-h-[80px] flex flex-col items-start p-3 rounded-2xl border text-start transition-[transform,background-color,border-color] duration-150 tb-pressable cursor-pointer"
+                        style={{
+                          backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg)',
+                          borderColor: isSelected ? '#10B981' : 'var(--border)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between w-full mb-1.5">
+                          <LanguageFlag code={code} size={22} />
+                          {isSelected && <Check className="w-4 h-4 text-[#10B981] shrink-0" />}
+                        </div>
+                        <span className="font-black text-xs sm:text-sm block w-full break-words" style={{ color: 'var(--ink)' }}>
+                          {primaryLabel}
+                        </span>
+                        <span className="text-[10px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
+                          {secondaryLabel}
+                        </span>
+                        <span
+                          className="mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black border"
+                          style={{
+                            backgroundColor: 'rgba(34, 211, 238, 0.14)',
+                            color: '#22D3EE',
+                            borderColor: 'rgba(34, 211, 238, 0.35)',
+                          }}
+                        >
+                          {isArabic ? '🌐 الوضع العالمي' : '🌐 Universal Mode'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Compact Non-Blocking Locked Teaser Banner */}
+              <div
+                data-testid="lang-youtube-teaser"
+                className="rounded-2xl border px-3.5 py-2.5 text-center text-[11px] sm:text-xs font-bold leading-relaxed break-words"
+                style={{
+                  backgroundColor: 'var(--surface-2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink-muted)',
+                }}
+              >
+                {isArabic
+                  ? '🔒 قريباً عند 10,000 مشترك على يوتيوب: الصينية • الإيطالية • اليابانية'
+                  : '🔒 Coming at 10,000 YouTube subscribers: Chinese • Italian • Japanese'}
+              </div>
             </div>
           )}
         </div>
@@ -310,7 +415,7 @@ export function LanguageSelectorModal({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 min-h-[46px] cursor-pointer shrink-0 whitespace-nowrap"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 min-h-[48px] cursor-pointer shrink-0 whitespace-nowrap"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <ArrowRight size={14} className={isArabic ? '' : 'rotate-180'} />

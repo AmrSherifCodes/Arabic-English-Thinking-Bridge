@@ -1981,7 +1981,12 @@ export function QuranSanctuaryView({
             <span className="truncate whitespace-nowrap">
               {currentSurahMeta
                 ? isArabic
-                  ? `سورة ${currentSurahMeta.nameAr}`
+                  ? (
+                      <>
+                        <span className="hidden sm:inline">سورة </span>
+                        {currentSurahMeta.nameAr}
+                      </>
+                    )
                   : currentSurahMeta.nameEn
                 : isArabic
                   ? 'القرآن الكريم'
@@ -2152,20 +2157,28 @@ export function QuranSanctuaryView({
               type="button"
               data-testid="quran-mode-mushaf"
               onClick={() => setReaderLayout('mushaf')}
-              className="min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              className="min-h-[48px] px-2.5 sm:px-3 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition"
               style={
                 readerLayout === 'mushaf'
                   ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }
                   : { color: 'var(--qs-ink-muted)' }
               }
             >
-              {isArabic ? '📖 مصحف المدينة (٦٠٤ ص)' : '📖 Madani Mushaf (604p)'}
+              {isArabic ? (
+                <>
+                  📖 مصحف المدينة <span className="hidden sm:inline">(٦٠٤ ص)</span>
+                </>
+              ) : (
+                <>
+                  📖 Madani Mushaf <span className="hidden sm:inline">(604p)</span>
+                </>
+              )}
             </button>
             <button
               type="button"
               data-testid="quran-mode-list"
               onClick={() => setReaderLayout('list')}
-              className="min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              className="min-h-[48px] px-2.5 sm:px-3 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition"
               style={
                 readerLayout === 'list'
                   ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }

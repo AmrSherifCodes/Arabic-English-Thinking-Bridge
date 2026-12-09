@@ -3,6 +3,8 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   calculateBossStars,
   completeBossGate,
@@ -12,6 +14,17 @@ import {
   isLevelUnlocked,
   normalizeRecallText,
 } from './cognitiveEngine';
+import {
+  EXPERIMENTAL_PACK_LANGS,
+  hydrateLanguagePackCache,
+  type LanguagePack,
+} from './languagePacks';
+
+for (const packLang of EXPERIMENTAL_PACK_LANGS) {
+  const packPath = path.join(process.cwd(), 'public', 'packs', `${packLang}.json`);
+  const parsed = JSON.parse(fs.readFileSync(packPath, 'utf8')) as LanguagePack;
+  hydrateLanguagePackCache(parsed);
+}
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -60,8 +73,8 @@ describe('Cognitive Rotation Engine v14', () => {
     }
   });
 
-  it('keeps FR, ES, IT with Levels 1-4 ready and Levels 5-10 marked under_construction', () => {
-    for (const lang of ['fr', 'es', 'it'] as const) {
+  it('keeps FR, ES, TR, IT with Levels 1-4 ready and Levels 5-10 marked under_construction', () => {
+    for (const lang of ['fr', 'es', 'tr', 'it'] as const) {
       const levels = getLanguageCurriculum(lang);
       assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
       for (const lvl of levels) {
