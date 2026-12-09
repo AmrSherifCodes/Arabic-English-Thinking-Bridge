@@ -363,7 +363,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }
                 }}
                 aria-label={isArabic ? 'رجوع' : 'Back'}
-                className="h-11 w-11 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                className="h-12 w-12 min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 {isArabic ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}
@@ -419,7 +419,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
           </div>
 
           {/* Row 2: Compact Reading Utility Strip (Font Size + Quick Nahw Tab + Optional English) */}
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-500/15">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-500/15">
             <div className="inline-flex items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">
                 {isArabic ? 'حجم الخط:' : 'Text size:'}
@@ -433,7 +433,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }))
                 }
                 aria-label={isArabic ? 'تصغير الخط' : 'Decrease font size'}
-                className="h-9 min-w-[40px] px-2.5 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
+                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
               >
                 {isArabic ? 'تصغير' : 'A-'}
               </button>
@@ -446,7 +446,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }))
                 }
                 aria-label={isArabic ? 'تكبير الخط' : 'Increase font size'}
-                className="h-9 min-w-[40px] px-2.5 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
+                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
               >
                 {isArabic ? 'تكبير' : 'A+'}
               </button>
@@ -458,7 +458,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   type="button"
                   data-testid="bukhari-quick-nahw-btn"
                   onClick={onOpenNahw}
-                  className="h-9 px-3 rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-200 text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[48px] px-3 rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-200 text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition"
                 >
                   <span aria-hidden="true">✍️</span>
                   <span>{isArabic ? 'النحو' : 'Nahw'}</span>
@@ -472,7 +472,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 onClick={handleToggleEnglish}
                 aria-pressed={library.showEnglish}
                 title={isArabic ? 'إظهار/إخفاء الترجمة الإنجليزية' : 'Toggle English Translation'}
-                className={`h-9 px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
+                className={`min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
                   library.showEnglish
                     ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
                     : 'border-slate-500/30 bg-[#131C31] text-slate-300'

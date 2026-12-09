@@ -861,7 +861,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
               type="button"
               data-testid="mushaf-mark-page-reviewed"
               onClick={() => markPageReviewed(safePage)}
-              className="min-h-[42px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[48px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer"
               style={
                 isPageReviewed
                   ? { backgroundColor: 'var(--qs-accent-soft)', borderColor: 'var(--qs-accent)', color: 'var(--qs-accent)' }
@@ -930,12 +930,12 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
             value={jumpInput}
             onChange={(e) => setJumpInput(e.target.value)}
             aria-label={isArabic ? 'رقم الصفحة' : 'Page number'}
-            className="w-16 min-h-[44px] px-2 rounded-xl border text-center text-xs font-black tabular-nums"
+            className="w-16 min-h-[48px] px-2 rounded-xl border text-center text-xs font-black tabular-nums"
             style={{ backgroundColor: 'var(--qs-bg)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
           />
           <button
             type="submit"
-            className="min-h-[44px] px-3 rounded-xl text-xs font-black cursor-pointer"
+            className="min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer"
             style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
           >
             {isArabic ? 'انتقال' : 'Go'}

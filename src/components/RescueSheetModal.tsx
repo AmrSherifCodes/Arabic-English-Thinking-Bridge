@@ -28,7 +28,7 @@ export const RescueHelpButton: React.FC<RescueHelpButtonProps> = ({
       onClick={onClick}
       aria-label={isArabic ? 'مساعدة سريعة' : 'Quick Help'}
       title={isArabic ? 'مساعدة' : 'Help'}
-      className="min-h-[42px] min-w-[42px] h-[42px] px-2.5 rounded-2xl border font-black text-sm flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-[0.98] transition"
+      className={`min-h-[48px] min-w-[48px] h-12 px-2.5 rounded-2xl border font-black text-sm flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-[0.98] transition ${className}`.trim()}
       style={{
         backgroundColor: 'var(--gold-soft)',
         borderColor: 'var(--gold)',

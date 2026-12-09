@@ -1950,7 +1950,7 @@ export function QuranSanctuaryView({
               onBack();
             }}
             aria-label={isArabic ? 'رجوع' : 'Back'}
-            className="h-10 min-w-[40px] sm:h-11 sm:min-w-[44px] px-2 sm:px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
+            className="h-12 min-h-[48px] min-w-[40px] sm:min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-surface-alt)',
               borderColor: 'var(--qs-border)',
@@ -1971,7 +1971,7 @@ export function QuranSanctuaryView({
               setJumpAyah(activeAyahNumber);
             }}
             aria-label={isArabic ? 'فهرس السور والبحث في الآيات' : 'Surah index & verse search'}
-            className="flex-1 min-w-0 h-10 sm:h-11 sm:max-w-xs px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
+            className="flex-1 min-w-0 h-12 min-h-[48px] sm:max-w-xs px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 whitespace-nowrap overflow-hidden cursor-pointer active:scale-95 transition"
             style={{
               backgroundColor: 'var(--qs-gold-soft)',
               borderColor: 'var(--qs-gold)',
@@ -2009,7 +2009,7 @@ export function QuranSanctuaryView({
                   onOpenModules();
                 }}
                 aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                className="h-10 min-w-[40px] sm:h-11 px-2 sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+                className="h-12 min-h-[48px] min-w-[40px] sm:min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
                 style={{
                   backgroundColor: 'var(--qs-surface-alt)',
                   borderColor: 'var(--qs-border)',
@@ -2028,7 +2028,7 @@ export function QuranSanctuaryView({
                 setLibraryOpen(true);
               }}
               aria-label={isArabic ? 'مكتبتي القرآنية' : 'My Library'}
-              className="h-10 w-10 sm:h-11 sm:w-auto sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 min-h-[48px] w-10 sm:w-auto sm:min-w-[48px] sm:px-2.5 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2045,7 +2045,7 @@ export function QuranSanctuaryView({
               onClick={handleHeaderThemeToggle}
               aria-label={isArabic ? (isDarkMushaf ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Light Mode' : 'Dark Mode')}
               title={isArabic ? (isDarkMushaf ? 'ورق المدينة النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Daylight Parchment' : 'Night Mode')}
-              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 min-h-[48px] w-10 sm:w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2060,7 +2060,7 @@ export function QuranSanctuaryView({
               data-testid="quran-settings-btn"
               onClick={() => setSettingsOpen(true)}
               aria-label={isArabic ? 'إعدادات المصحف والقارئ' : 'Mushaf & reciter settings'}
-              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
+              className="h-12 min-h-[48px] w-10 sm:w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2074,7 +2074,7 @@ export function QuranSanctuaryView({
               <RescueHelpButton
                 onClick={onOpenRescue}
                 isArabic={isArabic}
-                className={`!h-10 !min-h-[40px] !w-10 !min-w-[40px] !px-0 sm:!h-11 sm:!w-11 rounded-xl ${
+                className={`!h-12 !min-h-[48px] !w-10 !min-w-[40px] !px-0 sm:!w-12 sm:!min-w-[48px] rounded-xl ${
                   !isDarkMushaf
                     ? '!bg-[#F4E6CA] !border-[#B8863B] !text-[#7A4A0B]'
                     : ''
@@ -2152,7 +2152,7 @@ export function QuranSanctuaryView({
               type="button"
               data-testid="quran-mode-mushaf"
               onClick={() => setReaderLayout('mushaf')}
-              className="min-h-[40px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              className="min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
               style={
                 readerLayout === 'mushaf'
                   ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }
@@ -2165,7 +2165,7 @@ export function QuranSanctuaryView({
               type="button"
               data-testid="quran-mode-list"
               onClick={() => setReaderLayout('list')}
-              className="min-h-[40px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
+              className="min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer transition"
               style={
                 readerLayout === 'list'
                   ? { backgroundColor: 'var(--qs-accent)', color: 'var(--qs-accent-ink)' }

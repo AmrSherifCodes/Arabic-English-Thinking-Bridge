@@ -1,9 +1,12 @@
 apply plugin: 'com.android.application'
 
-def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keyPropertiesFile = rootProject.file("key.properties")
+if (!keyPropertiesFile.exists()) {
+    keyPropertiesFile = rootProject.file("keystore.properties")
+}
 def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+if (keyPropertiesFile.exists()) {
+    keyPropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
 def releaseStoreFilePath = keystoreProperties['storeFile'] ?: System.getenv('ANDROID_KEYSTORE_PATH')
@@ -81,15 +84,7 @@ android {
     }
     buildTypes {
         release {
-            def requestedPlayRelease = gradle.startParameter.taskNames.any {
-                def t = it.toLowerCase()
-                t.contains('playrelease') || t.endsWith('bundlerelease') || t.endsWith('assemblerelease')
-            }
-            if (hasReleaseSigning || requestedPlayRelease) {
-                signingConfig signingConfigs.release
-            } else {
-                signingConfig signingConfigs.debug
-            }
+            signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -101,23 +96,29 @@ android {
 }
 
 gradle.taskGraph.whenReady { taskGraph ->
-    def buildingPlayRelease = taskGraph.allTasks.any {
-        it.project == project && it.name.contains('PlayRelease')
+    def buildingRelease = taskGraph.allTasks.any {
+        if (it.project != project) return false
+        def n = it.name.toLowerCase()
+        (n.startsWith('bundle') || n.startsWith('assemble') || n.startsWith('package') || n.startsWith('validatesigning')) &&
+            n.contains('release')
     }
-    if (buildingPlayRelease && !hasReleaseSigning) {
+    if (buildingRelease && !hasReleaseSigning) {
         def missing = []
+        if (!keyPropertiesFile.exists() && !System.getenv('ANDROID_KEYSTORE_PATH')) {
+            missing << 'android/key.properties'
+        }
         if (!releaseStoreFilePath) {
             missing << 'storeFile / ANDROID_KEYSTORE_PATH'
         } else if (!releaseStoreFile.exists()) {
-            missing << "keystore file not found at ${releaseStoreFile.absolutePath}"
+            missing << "storeFile not found at ${releaseStoreFile.absolutePath}"
         }
         if (!releaseStorePassword) missing << 'storePassword / ANDROID_KEYSTORE_PASSWORD'
         if (!releaseKeyAlias) missing << 'keyAlias / ANDROID_KEY_ALIAS'
         if (!releaseKeyPassword) missing << 'keyPassword / ANDROID_KEY_PASSWORD'
         throw new GradleException(
-            "Refusing to build playRelease without a valid release keystore (debug fallback is disabled for Google Play). " +
+            "Refusing to run release build without a valid release keystore (debug signing fallback is disabled). " +
             "Missing: ${missing.join(', ')}. " +
-            "Create android/keystore.properties (gitignored) or set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD."
+            "Create android/key.properties (see android/key.properties.example) or set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD."
         )
     }
 }

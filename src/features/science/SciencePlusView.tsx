@@ -425,7 +425,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     type="button"
                     data-testid={`organic-family-${fam.id}`}
                     onClick={() => markExploredFamily(fam)}
-                    className="min-h-[42px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer tb-pressable"
+                    className="min-h-[48px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer tb-pressable"
                     style={
                       active
                         ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }

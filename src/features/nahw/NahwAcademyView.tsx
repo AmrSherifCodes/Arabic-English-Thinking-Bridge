@@ -405,7 +405,7 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                   aria-checked={freeReviewMode}
                   data-testid="nahw-free-review-toggle"
                   onClick={toggleFreeReviewMode}
-                  className={`min-h-[44px] px-4 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition active:scale-95 ${
+                  className={`min-h-[48px] px-4 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition active:scale-95 ${
                     freeReviewMode
                       ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
                       : 'bg-[#0B1120] border-slate-500/30 text-slate-300 hover:border-slate-400/50'

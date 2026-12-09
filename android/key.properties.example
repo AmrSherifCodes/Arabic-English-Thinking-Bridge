@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (gitignored) and fill in your real Play Upload Key values.
+# NEVER commit android/key.properties or any .jks / .keystore file to Git.
+storeFile=C:/Users/MSI/Desktop/thinking-bridge-upload.jks
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+keyPassword=YOUR_KEY_PASSWORD
