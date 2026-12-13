@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue_lesson"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_continue_short"
+        android:shortcutLongLabel="@string/shortcut_continue_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.amrsherif.thinkingbridge"
+            android:targetClass="com.amrsherif.thinkingenglish.MainActivity"
+            android:data="thinkingbridge://continue" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="madinah_mushaf"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_quran_short"
+        android:shortcutLongLabel="@string/shortcut_quran_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.amrsherif.thinkingbridge"
+            android:targetClass="com.amrsherif.thinkingenglish.MainActivity"
+            android:data="thinkingbridge://quran" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="offline_dictionary"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_dict_short"
+        android:shortcutLongLabel="@string/shortcut_dict_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.amrsherif.thinkingbridge"
+            android:targetClass="com.amrsherif.thinkingenglish.MainActivity"
+            android:data="thinkingbridge://dictionary" />
+    </shortcut>
+</shortcuts>

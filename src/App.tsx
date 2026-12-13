@@ -759,6 +759,7 @@ export default function App() {
                     onOpenTravelSprint={() => modals.setTravelSprintOpen(true)}
                     onOpenLiveTranslator={() => modals.setLiveTranslatorOpen(true)}
                     onOpenTravelScenarios={() => modals.setTravelScenariosOpen(true)}
+                    onOpenBridgeBuilder={() => setView({ name: 'bridge-builder' })}
                     travelReadinessPct={travelReadinessPct}
                     onXpEarned={(earned) => {
                       if (earned > 0) {

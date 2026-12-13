@@ -4,4 +4,10 @@
     <string name="title_activity_main">Thinking Bridge</string>
     <string name="package_name">com.amrsherif.thinkingbridge</string>
     <string name="custom_url_scheme">com.amrsherif.thinkingbridge</string>
+    <string name="shortcut_continue_short">Continue Lesson</string>
+    <string name="shortcut_continue_long">Continue Language Lesson</string>
+    <string name="shortcut_quran_short">Madinah Mushaf</string>
+    <string name="shortcut_quran_long">Open Holy Quran Mushaf</string>
+    <string name="shortcut_dict_short">Offline Dictionary</string>
+    <string name="shortcut_dict_long">Open Offline Dictionary</string>
 </resources>

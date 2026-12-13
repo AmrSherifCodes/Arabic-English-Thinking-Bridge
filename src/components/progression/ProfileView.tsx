@@ -5,6 +5,8 @@ import { UserProfile } from '../../types';
 import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench, Share2, Smartphone } from 'lucide-react';
 import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { buildLanguageFamilySharePayload, triggerFamilyShare } from '../../utils/familyShare';
+import { shareAchievementCard } from '../../utils/shareAchievementCard';
+import { getUnifiedXpStats } from '../../progression/xpSelector';
 import { buildDiagnosticPayload, loadErrorLog, sendApprovedErrorReport } from '../../utils/errorLogger';
 import { GlobalTutorBrain } from '../../utils/OnlineLearningEngine';
 import { useUiMode, useUiPreset, type UiPreset } from '../../utils/uiMode';
@@ -1353,34 +1355,73 @@ export function ProfileView({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="profile-family-share-btn"
-            onClick={async () => {
-              const outcome = await triggerFamilyShare(
-                buildLanguageFamilySharePayload({
-                  streakDays: state.streak,
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="profile-achievement-share-btn"
+              onClick={async () => {
+                const stats = getUnifiedXpStats(state);
+                const outcome = await shareAchievementCard({
+                  kind: 'level-up',
+                  titleAr: 'بطاقة إنجازي في جسر التفكير',
+                  titleEn: 'Thinking Bridge Milestone',
+                  headline: isArabic
+                    ? `المستوى ${stats.levelNumber} · ${stats.rankTitleAr}`
+                    : `Level ${stats.levelNumber} · ${stats.rankTitleEn}`,
+                  subtitle: isArabic
+                    ? `${stats.totalXp} XP · سلسلة ${state.streak} يوم`
+                    : `${stats.totalXp} XP · ${state.streak}-day streak`,
+                  badgeText: isArabic ? '100% مجاني وأوفلاين' : '100% Free & Offline',
                   isArabic,
-                })
-              );
-              if (outcome === 'copied') {
-                onToast?.(
-                  isArabic
-                    ? '✅ تم نسخ رابط التطبيق — ابعته للعائلة على واتساب!'
-                    : '✅ Link copied — ready to share with family!'
+                });
+                if (outcome === 'downloaded') {
+                  onToast?.(
+                    isArabic
+                      ? '🖼️ تم حفظ بطاقة الإنجاز كصورة — جاهزة للمشاركة!'
+                      : '🖼️ Milestone card saved as PNG — ready to share!'
+                  );
+                }
+              }}
+              aria-label={isArabic ? 'مشاركة بطاقة إنجازي كصورة' : 'Share achievement card as image'}
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--surface-2)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <Share2 size={15} />
+              <span>{isArabic ? 'بطاقة إنجازي' : 'Share Card'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="profile-family-share-btn"
+              onClick={async () => {
+                const outcome = await triggerFamilyShare(
+                  buildLanguageFamilySharePayload({
+                    streakDays: state.streak,
+                    isArabic,
+                  })
                 );
-              }
-            }}
-            className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
-            style={{
-              backgroundColor: 'var(--accent)',
-              borderColor: 'var(--accent)',
-              color: 'var(--accent-ink)',
-            }}
-          >
-            <Share2 size={15} />
-            <span>{isArabic ? 'شارك التطبيق مع العائلة' : 'Share with Family'}</span>
-          </button>
+                if (outcome === 'copied') {
+                  onToast?.(
+                    isArabic
+                      ? '✅ تم نسخ رابط التطبيق — ابعته للعائلة على واتساب!'
+                      : '✅ Link copied — ready to share with family!'
+                  );
+                }
+              }}
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--accent)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent-ink)',
+              }}
+            >
+              <Share2 size={15} />
+              <span>{isArabic ? 'شارك التطبيق مع العائلة' : 'Share with Family'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Direct Android APK Download Card */}

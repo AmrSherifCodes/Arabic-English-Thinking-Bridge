@@ -1,0 +1,56 @@
+{
+  "ru": {
+    "code": "ru",
+    "nameAr": "الروسية",
+    "nameEn": "Russian",
+    "entries": 25000,
+    "bytes": 2791048,
+    "sizeMb": 2.66,
+    "url": "/packs/dict-ru.json"
+  },
+  "el": {
+    "code": "el",
+    "nameAr": "اليونانية",
+    "nameEn": "Greek",
+    "entries": 25000,
+    "bytes": 2338204,
+    "sizeMb": 2.23,
+    "url": "/packs/dict-el.json"
+  },
+  "hi": {
+    "code": "hi",
+    "nameAr": "الهندية",
+    "nameEn": "Hindi",
+    "entries": 25000,
+    "bytes": 2004902,
+    "sizeMb": 1.91,
+    "url": "/packs/dict-hi.json"
+  },
+  "pt": {
+    "code": "pt",
+    "nameAr": "البرتغالية",
+    "nameEn": "Portuguese",
+    "entries": 25000,
+    "bytes": 2056115,
+    "sizeMb": 1.96,
+    "url": "/packs/dict-pt.json"
+  },
+  "zh": {
+    "code": "zh",
+    "nameAr": "الصينية",
+    "nameEn": "Chinese",
+    "entries": 25000,
+    "bytes": 1863171,
+    "sizeMb": 1.78,
+    "url": "/packs/dict-zh.json"
+  },
+  "ja": {
+    "code": "ja",
+    "nameAr": "اليابانية",
+    "nameEn": "Japanese",
+    "entries": 1515,
+    "bytes": 474972,
+    "sizeMb": 0.45,
+    "url": "/packs/dict-ja.json"
+  }
+}

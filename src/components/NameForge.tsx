@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DualSpeedAudio } from './DualSpeedAudio';
 import { haptics } from '../utils/haptics';
+import { shareAchievementCard } from '../utils/shareAchievementCard';
 import { fisherYatesShuffle } from '../utils/shuffle';
 import { getCachedLanguagePack } from '../features/languages/engine/languagePacks';
 
@@ -244,7 +245,7 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
 
   useEffect(() => {
     if (isCompleted) {
-      haptics.success();
+      haptics.celebrate();
     }
   }, [isCompleted]);
 
@@ -352,12 +353,33 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
                   showLabels={true}
                 />
               </div>
-              <button
-                onClick={() => onComplete(resolved.en)}
-                className="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm shadow-lg hover:bg-emerald-400 transition cursor-pointer mt-2"
-              >
-                كمل على الدرس الأول (+50 XP) 🚀
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void shareAchievementCard({
+                      kind: 'name-forge',
+                      titleAr: 'وسام مصنع الاسم',
+                      titleEn: 'Name Forge Badge',
+                      headline: resolved.en,
+                      subtitle: langCfg.introTemplate.replace('{name}', resolved.en),
+                      badgeText: '✨ أول جملة بنطق سليم',
+                      isArabic: true,
+                    })
+                  }
+                  aria-label="مشاركة وسام مصنع الاسم"
+                  className="flex-1 min-h-[48px] py-3 px-4 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-200 font-black text-sm hover:bg-amber-400/30 transition cursor-pointer"
+                >
+                  مشاركة الوسام 📤
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onComplete(resolved.en)}
+                  className="flex-1 min-h-[48px] py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm shadow-lg hover:bg-emerald-400 transition cursor-pointer"
+                >
+                  كمل على الدرس الأول (+50 XP) 🚀
+                </button>
+              </div>
             </motion.div>
           )}
         </div>

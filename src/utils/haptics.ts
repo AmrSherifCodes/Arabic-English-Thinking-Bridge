@@ -5,9 +5,10 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 /**
- * Lightweight Android/iOS Capacitor + Web Haptics Engine.
+ * Tactile Android/iOS Capacitor + Web Haptics Engine.
  * Uses native `@capacitor/haptics` on Capacitor platforms and safely falls back
- * to `navigator.vibrate?.()` on web browsers, with user-controlled persistence (default ON).
+ * to `navigator.vibrate?.()` on web browsers.
+ * Respects both user preference toggle (default ON) and `prefers-reduced-motion: reduce`.
  */
 
 export const HAPTICS_STORAGE_KEY = 'tb.haptics.enabled';
@@ -15,13 +16,31 @@ const PREFS_STORAGE_KEY = 'tb.preferences.v1';
 
 export const HAPTIC_PATTERNS = {
   tap: 10,
+  combo: [14, 24, 18] as number[],
+  warning: [22, 30, 18] as number[],
   success: [15, 35, 25] as number[],
   gentleNudge: [25, 25, 25] as number[],
   celebrate: [20, 40, 20, 40, 40] as number[],
 } as const;
 
+type HapticKind = 'tap' | 'combo' | 'warning' | 'success' | 'gentleNudge' | 'celebrate';
+
+export function prefersReducedMotion(): boolean {
+  try {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+  } catch {
+    // Ignore matchMedia errors
+  }
+  return false;
+}
+
 export function isHapticsEnabled(): boolean {
   try {
+    if (prefersReducedMotion()) {
+      return false;
+    }
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
       return true;
     }
@@ -52,13 +71,15 @@ export function setHapticsEnabled(enabled: boolean): void {
   }
 }
 
-function fireNativeHaptic(kind: 'tap' | 'success' | 'gentleNudge' | 'celebrate'): boolean {
+function fireNativeHaptic(kind: HapticKind): boolean {
   try {
     if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
       if (kind === 'tap') {
         void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
-      } else if (kind === 'gentleNudge') {
+      } else if (kind === 'combo' || kind === 'gentleNudge') {
         void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+      } else if (kind === 'warning') {
+        void Haptics.notification({ type: NotificationType.Warning }).catch(() => {});
       } else if (kind === 'success') {
         void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
       } else {
@@ -73,10 +94,7 @@ function fireNativeHaptic(kind: 'tap' | 'success' | 'gentleNudge' | 'celebrate')
   return false;
 }
 
-function firePattern(
-  pattern: number | number[],
-  kind: 'tap' | 'success' | 'gentleNudge' | 'celebrate'
-): boolean {
+function firePattern(pattern: number | number[], kind: HapticKind): boolean {
   if (!isHapticsEnabled()) return false;
   const nativeFired = fireNativeHaptic(kind);
   try {
@@ -90,9 +108,25 @@ function firePattern(
 }
 
 export const haptics = {
-  /** Crisp 10ms tap for letter tiles, word pills, card flips, nav tabs, and page turns. */
+  /** Subtle light impact for word-tile / letter-tile tap, card flips, and nav tabs. */
   tap(): boolean {
     return firePattern(HAPTIC_PATTERNS.tap, 'tap');
+  },
+
+  /** Medium tactile pulse on combo streaks (x2 / x3 / x5). */
+  combo(multiplier = 2): boolean {
+    const pattern =
+      multiplier >= 5
+        ? [18, 22, 24, 22, 28]
+        : multiplier >= 3
+          ? [16, 22, 22]
+          : HAPTIC_PATTERNS.combo;
+    return firePattern(pattern, 'combo');
+  },
+
+  /** Gentle warning tap on mistake. */
+  warning(): boolean {
+    return firePattern(HAPTIC_PATTERNS.warning, 'warning');
   },
 
   /** Encouraging double-pulse for correct answers, forged name, and saved stars. */
@@ -105,7 +139,7 @@ export const haptics = {
     return firePattern(HAPTIC_PATTERNS.gentleNudge, 'gentleNudge');
   },
 
-  /** Celebratory cascade for streak ignition, level-up, and milestone unlocks. */
+  /** Celebratory cascade for streak ignition, level-up, and Name Forge completion. */
   celebrate(): boolean {
     return firePattern(HAPTIC_PATTERNS.celebrate, 'celebrate');
   },

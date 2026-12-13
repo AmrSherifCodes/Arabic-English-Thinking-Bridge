@@ -22,7 +22,11 @@
       'royal-emerald': 'midnight-navy',
     };
     var savedV10 = localStorage.getItem('tb.theme.v10');
-    var theme = THEME_MAP[savedV10] || 'warm-daylight';
+    var prefersDark = false;
+    try {
+      prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch (e) { }
+    var theme = THEME_MAP[savedV10] || (prefersDark ? 'midnight-navy' : 'warm-daylight');
     var isLight = Boolean(LIGHT_THEMES[theme]);
 
     document.documentElement.classList.remove('light', 'dark', 'theme-emerald', 'theme-sapphire');

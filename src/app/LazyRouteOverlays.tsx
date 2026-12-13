@@ -33,6 +33,7 @@ const ExamPage = lazyWithRetry(() => import('../features/exam/ExamPage').then((m
 const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
 const NameForge = lazyWithRetry(() => import('../components/NameForge').then((m) => ({ default: m.NameForge })));
 const BubbleArcadeGame = lazyWithRetry(() => import('../components/BubbleArcadeGame').then((m) => ({ default: m.BubbleArcadeGame })));
+const BridgeBuilderGame = lazyWithRetry(() => import('../features/gamification/BridgeBuilderGame').then((m) => ({ default: m.BridgeBuilderGame })));
 const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
 const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
 const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
@@ -330,6 +331,16 @@ export function LazyRouteOverlays({
             />
           </div>
         </div>
+      )}
+
+      {view.name === 'bridge-builder' && (
+        <BridgeBuilderGame
+          progression={progression}
+          isArabic={isArabic}
+          onBack={goHome}
+          onXpEarned={onScenarioXpEarned}
+          onToast={onToast}
+        />
       )}
 
       {view.name === 'bubble-arcade' && (

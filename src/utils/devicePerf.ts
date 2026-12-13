@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import { useEffect, useState, useCallback } from 'react';
+import confetti from 'canvas-confetti';
 
 export type PerfModeSetting = 'auto' | 'rich' | 'lite';
 export type ResolvedPerfMode = 'rich' | 'lite';
@@ -151,7 +152,6 @@ export async function fireSafeConfetti(options?: {
   const particleCount = lite ? Math.min(14, Math.max(8, Math.round(baseCount * 0.25))) : baseCount;
 
   try {
-    const { default: confetti } = await import('canvas-confetti');
     confetti({
       spread: options?.spread ?? (lite ? 45 : 70),
       origin: options?.origin ?? { y: 0.65 },

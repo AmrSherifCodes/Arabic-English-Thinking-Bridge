@@ -32,6 +32,8 @@ import { speakUnified, TTS_RATE_NORMAL } from '../../utils/offlineTts';
 import { useGuidePreferences, type LearnerTrack as GuideLearnerTrack } from '../../utils/guideMode';
 import type { HighSchoolTrack } from './usePreferences';
 import type { ProgressionState } from '../../progression/types';
+import { OfflinePacksCard } from './OfflinePacksCard';
+import { StreakReminderCard } from './StreakReminderCard';
 import './preferences.css';
 
 interface PreferencesViewProps {
@@ -729,6 +731,9 @@ export function PreferencesView({
             </details>
           </div>
         </section>
+
+        <OfflinePacksCard isArabic={isArabic} onToast={onToast} />
+        <StreakReminderCard isArabic={isArabic} onToast={onToast} />
 
         {Array.from(grouped.entries()).map(([cat, fields]) => (
           <section key={cat} className="pref-section">

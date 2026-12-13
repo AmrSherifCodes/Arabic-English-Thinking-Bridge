@@ -1,10 +1,13 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const BASE = process.env.CAPACITOR_BUILD === 'true' ? './' : (process.env.VITE_BASE ?? '/');
+const isAndroidTarget =
+  process.env.BUILD_TARGET === 'android' || process.env.CAPACITOR_BUILD === 'true';
+const BASE = isAndroidTarget ? './' : (process.env.VITE_BASE ?? '/');
 
 export default defineConfig(async ({ command, mode }) => {
   const env = loadEnv(mode, '.', '');
@@ -36,11 +39,53 @@ export default defineConfig(async ({ command, mode }) => {
     );
   }
 
+  const androidPrunePlugin = isAndroidTarget
+    ? {
+        name: 'android-prune-heavy-web-assets',
+        closeBundle() {
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          if (!fs.existsSync(distDir)) return;
+          // Remove ort-wasm* (~14.8 MB) and optional expansion dictionary JSON packs from Android base bundle
+          // (optional packs stay hosted on tb-eg.vercel.app/packs/ for on-demand offline download).
+          const optionalPackNames = new Set([
+            'dict-ru.json',
+            'dict-el.json',
+            'dict-hi.json',
+            'dict-pt.json',
+            'dict-zh.json',
+            'dict-ja.json',
+          ]);
+          const walk = (dir: string) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else if (
+                entry.name.includes('ort-wasm') ||
+                (dir.endsWith(path.sep + 'packs') && optionalPackNames.has(entry.name))
+              ) {
+                try {
+                  fs.unlinkSync(full);
+                } catch {
+                  // Ignore cleanup race
+                }
+              }
+            }
+          };
+          walk(distDir);
+        },
+      }
+    : null;
+
   return {
     base: BASE,
+    define: {
+      'import.meta.env.VITE_BUILD_TARGET': JSON.stringify(isAndroidTarget ? 'android' : 'web'),
+    },
     plugins: [
       react(),
       ...devPlugins,
+      ...(androidPrunePlugin ? [androidPrunePlugin] : []),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
@@ -270,22 +315,32 @@ export default defineConfig(async ({ command, mode }) => {
                 return 'dict-arabic-dialects';
               }
               if (normId.includes('germanDictionary')) return 'dict-german';
-              if (normId.includes('japaneseDictionary')) return 'dict-japanese';
               if (normId.includes('spanishDictionary')) return 'dict-spanish';
               if (normId.includes('frenchDictionary')) return 'dict-french';
-              if (normId.includes('chineseDictionary')) return 'dict-chinese';
-              if (normId.includes('hindiDictionary')) return 'dict-hindi';
-              if (normId.includes('greekDictionary')) return 'dict-greek';
-              if (normId.includes('russianDictionary')) return 'dict-russian';
               if (normId.includes('italianDictionary')) return 'dict-italian';
-              if (normId.includes('portugueseDictionary')) return 'dict-portuguese';
               return 'dict-other';
             }
           },
         },
       },
     },
-    resolve: { alias: { '@': path.resolve(import.meta.dirname, '.') } },
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, '.'),
+        ...(isAndroidTarget
+          ? {
+              '@mintplex-labs/piper-tts-web': path.resolve(
+                import.meta.dirname,
+                'src/utils/androidTtsNoopStub.ts'
+              ),
+              'onnxruntime-web': path.resolve(
+                import.meta.dirname,
+                'src/utils/androidTtsNoopStub.ts'
+              ),
+            }
+          : {}),
+      },
+    },
     server: { port: 3000, strictPort: true },
   };
 });

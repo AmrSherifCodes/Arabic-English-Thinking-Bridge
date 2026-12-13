@@ -1,17 +1,24 @@
 package com.amrsherif.thinkingenglish;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Window;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+
+    private String pendingShortcutRoute = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -25,6 +32,18 @@ public class MainActivity extends BridgeActivity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+
+        // Android 16 (API 36) true Edge-to-Edge rendering with synchronized dark/parchment system bars
+        Window window = getWindow();
+        if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            WindowInsetsControllerCompat insetsController =
+                WindowCompat.getInsetsController(window, window.getDecorView());
+            if (insetsController != null) {
+                insetsController.setAppearanceLightStatusBars(false);
+                insetsController.setAppearanceLightNavigationBars(false);
+            }
+        }
 
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
@@ -45,11 +64,63 @@ public class MainActivity extends BridgeActivity {
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setDomStorageEnabled(true);
             settings.setAllowFileAccess(false);
-            settings.setAllowFileAccessFromFileURLs(false);
-            settings.setAllowUniversalAccessFromFileURLs(false);
             settings.setAllowContentAccess(false);
             settings.setGeolocationEnabled(false);
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
+
+        captureShortcutIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureShortcutIntent(intent);
+        dispatchPendingShortcutRoute();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        dispatchPendingShortcutRoute();
+    }
+
+    private void captureShortcutIntent(Intent intent) {
+        if (intent == null) return;
+        String extraRoute = intent.getStringExtra("tb_shortcut_route");
+        if (extraRoute != null && !extraRoute.isEmpty()) {
+            pendingShortcutRoute = extraRoute;
+            return;
+        }
+        Uri data = intent.getData();
+        if (data != null && "thinkingbridge".equalsIgnoreCase(data.getScheme())) {
+            String host = data.getHost();
+            String path = data.getPath();
+            if ("quran".equalsIgnoreCase(host) || "/quran".equalsIgnoreCase(path)) {
+                pendingShortcutRoute = "/quran";
+            } else if ("dictionary".equalsIgnoreCase(host) || "/dictionary".equalsIgnoreCase(path)) {
+                pendingShortcutRoute = "/dictionary";
+            } else if ("continue".equalsIgnoreCase(host) || "languages".equalsIgnoreCase(host) || "/languages".equalsIgnoreCase(path)) {
+                pendingShortcutRoute = "/languages";
+            } else if (path != null && path.startsWith("/")) {
+                pendingShortcutRoute = path;
+            }
+        }
+    }
+
+    private void dispatchPendingShortcutRoute() {
+        if (pendingShortcutRoute == null || this.bridge == null || this.bridge.getWebView() == null) {
+            return;
+        }
+        final String route = pendingShortcutRoute;
+        pendingShortcutRoute = null;
+        final String safeRoute = route.replace("\\", "").replace("'", "");
+        this.bridge.getWebView().post(() -> {
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                String js = "window.dispatchEvent(new CustomEvent('tb:shortcut-route', { detail: { path: '" + safeRoute + "' } }));";
+                this.bridge.getWebView().evaluateJavascript(js, null);
+            }
+        });
     }
 }

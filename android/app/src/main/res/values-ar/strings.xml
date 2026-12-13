@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">جسر التفكير</string>
+    <string name="title_activity_main">جسر التفكير</string>
+    <string name="shortcut_continue_short">متابعة الدرس</string>
+    <string name="shortcut_continue_long">متابعة درس اللغة</string>
+    <string name="shortcut_quran_short">المصحف الشريف</string>
+    <string name="shortcut_quran_long">فتح مصحف المدينة المنورة</string>
+    <string name="shortcut_dict_short">القاموس الأوفلاين</string>
+    <string name="shortcut_dict_long">فتح القاموس الأوفلاين</string>
+</resources>

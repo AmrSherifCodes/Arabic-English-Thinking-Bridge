@@ -116,6 +116,14 @@ async function createPiperAudioSlot(
   targetLang: TargetLanguage | 'ar',
   signal?: AbortSignal
 ): Promise<PlayableAudioSlot | null> {
+  // On Android native builds, route speech directly via @capacitor-community/text-to-speech
+  // so ~14.8 MB of ort-wasm is never bundled or loaded on mobile devices.
+  if (
+    Capacitor.isNativePlatform() ||
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_BUILD_TARGET === 'android')
+  ) {
+    return null;
+  }
   const voiceId = PIPER_VOICES[targetLang];
   if (!voiceId) return null;
 

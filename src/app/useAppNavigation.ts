@@ -39,6 +39,7 @@ export type AppView =
   | { name: 'dictionary' }
   | { name: 'name-forge' }
   | { name: 'bubble-arcade' }
+  | { name: 'bridge-builder' }
   | { name: 'quran' }
   | { name: 'hadith' }
   | { name: 'nahw' }
@@ -92,6 +93,7 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       if (path === '/dictionary') return { name: 'dictionary' };
       if (path === '/name-forge') return { name: 'name-forge' };
       if (path === '/bubble-arcade') return { name: 'bubble-arcade' };
+      if (path === '/bridge-builder') return { name: 'bridge-builder' };
       if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };
@@ -181,14 +183,65 @@ export function useAppNavigation() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync browser popstate with view state
+  // Sync browser popstate + Android App Shortcuts / Deep Links with view state
   useEffect(() => {
     const syncViewFromLocation = () => {
       setLaunchGateOpen(false);
       setView(resolveViewFromLocation(selectedRef.current));
     };
+
+    const routeToPath = (rawPath: string) => {
+      const normalized = normalizePath(rawPath);
+      setLaunchGateOpen(false);
+      if (normalized === '/quran') {
+        pushPath('/quran');
+        setView({ name: 'quran' });
+      } else if (normalized === '/dictionary') {
+        pushPath('/dictionary');
+        setView({ name: 'dictionary' });
+      } else if (normalized === '/languages' || normalized === '/continue') {
+        pushPath('/languages');
+        setActiveTab('path');
+        setView({ name: 'shell' });
+      } else if (normalized === '/bridge-builder') {
+        pushPath('/bridge-builder');
+        setView({ name: 'bridge-builder' });
+      } else {
+        pushPath(normalized);
+        setView(resolveViewFromLocation(selectedRef.current));
+      }
+    };
+
+    const onShortcutRoute = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+      if (path) routeToPath(path);
+    };
+
     window.addEventListener('popstate', syncViewFromLocation);
-    return () => window.removeEventListener('popstate', syncViewFromLocation);
+    window.addEventListener('tb:shortcut-route', onShortcutRoute);
+
+    let urlOpenListener: Promise<{ remove: () => Promise<void> }> | null = null;
+    if (Capacitor.isNativePlatform()) {
+      urlOpenListener = CapApp.addListener('appUrlOpen', ({ url }) => {
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol === 'thinkingbridge:') {
+            const target = parsed.host ? `/${parsed.host}` : parsed.pathname;
+            routeToPath(target);
+          } else if (parsed.pathname) {
+            routeToPath(parsed.pathname);
+          }
+        } catch {
+          // Ignore malformed deep link URLs
+        }
+      });
+    }
+
+    return () => {
+      window.removeEventListener('popstate', syncViewFromLocation);
+      window.removeEventListener('tb:shortcut-route', onShortcutRoute);
+      urlOpenListener?.then((l) => l.remove()).catch(() => {});
+    };
   }, []);
 
   // Reset scroll to top on tab/view switches so users never land mid-page

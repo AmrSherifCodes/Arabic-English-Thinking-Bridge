@@ -32,8 +32,8 @@ android {
         applicationId "com.amrsherif.thinkingbridge"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17600
-        versionName "17.6.0"
+        versionCode 18000
+        versionName "18.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a'
@@ -46,8 +46,8 @@ android {
     }
     packaging {
         jniLibs {
-            // Compress native .so libs (ML Kit Translate + LiteRT) inside APK for lean low-end Android distribution
-            useLegacyPackaging = true
+            // Uncompressed page-aligned native .so libs required for Android 15/16 16 KB page-size compliance
+            useLegacyPackaging = false
         }
     }
     lint {
@@ -89,7 +89,7 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk {
-                debugSymbolLevel = 'FULL'
+                debugSymbolLevel = 'SYMBOL_TABLE'
             }
         }
     }

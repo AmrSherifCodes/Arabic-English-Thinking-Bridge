@@ -32,6 +32,7 @@ interface PracticeHubViewProps {
   onOpenTravelSprint?: () => void;
   onOpenLiveTranslator?: () => void;
   onOpenTravelScenarios?: () => void;
+  onOpenBridgeBuilder?: () => void;
   travelReadinessPct?: number;
   onOpenActivateCode?: () => void;
   onXpEarned?: (xp: number) => void;
@@ -57,6 +58,7 @@ export function PracticeHubView({
   onOpenTravelSprint,
   onOpenLiveTranslator,
   onOpenTravelScenarios,
+  onOpenBridgeBuilder,
   travelReadinessPct = 0,
   onOpenActivateCode,
   onXpEarned,
@@ -214,6 +216,43 @@ export function PracticeHubView({
             : 'Interactive features unlock progressively as you advance through checkpoints'}
         </p>
       </div>
+
+      {/* Featured Pure-SVG 60fps Mini-Game: Bridge Builder (جسر الجملة) */}
+      {onOpenBridgeBuilder && (
+        <button
+          type="button"
+          data-testid="open-bridge-builder-btn"
+          onClick={onOpenBridgeBuilder}
+          aria-label={isArabic ? 'افتح لعبة جسر الجملة' : 'Open Bridge Builder mini-game'}
+          className="w-full min-h-[76px] p-4 rounded-3xl border-2 transition text-start shadow-xl flex items-center justify-between gap-3 cursor-pointer tb-btn-3d active:scale-[0.99]"
+          style={{
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(14, 165, 233, 0.18))',
+            borderColor: '#10B981',
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-3xl shrink-0">🌉</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-black text-sm sm:text-base leading-snug m-0" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'جسر الجملة — ابنِ الإنجليزي بدون ترجمة حرفية' : 'Bridge Builder — Build Sentences Live'}
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-400/40">
+                  {isArabic ? 'جديد v18' : 'New v18'}
+                </span>
+              </div>
+              <p className="text-[11px] leading-snug m-0 mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic
+                  ? 'رتّب ألواح الجسر وتجنب فخاخ الترجمة الحرفية قبل ما الفانوس ينطفي — أوفلاين 100%.'
+                  : 'Tap floating English bridge planks in order, dodge literal-translation traps, and earn XP offline.'}
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shrink-0">
+            {isArabic ? 'العب' : 'Play'}
+          </span>
+        </button>
+      )}
 
       {/* Prominent 1-Tap Face-to-Face Real-Time Local Translator & Stranger Roleplay (v10.3) */}
       {(onOpenLiveTranslator || onOpenTravelScenarios) && (

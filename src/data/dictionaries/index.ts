@@ -1,5 +1,6 @@
 import { SourceLanguage, TargetLanguage } from '../../types';
 import { normalizeTtsLang } from '../../utils/offlineTts';
+import { loadOptionalDictionaryPack } from '../../utils/offlinePackManager';
 
 export * from './types';
 import { DictWordEntry } from './types';
@@ -405,15 +406,15 @@ export const DICTIONARY_LOADERS: Record<string, () => Promise<DictWordEntry[]>> 
     })) as unknown as DictWordEntry[];
     return [...bridgeEntries, ...mainDict].map((e, idx) => normalizeDictEntry(e, 'de', idx));
   },
-  ja: async () => ((await import('./japaneseDictionary')).JAPANESE_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'ja', idx)),
+  ja: async () => (await loadOptionalDictionaryPack<DictWordEntry>('ja')).map((e, idx) => normalizeDictEntry(e, 'ja', idx)),
   es: async () => ((await import('./spanishDictionary')).SPANISH_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'es', idx)),
   fr: async () => ((await import('./frenchDictionary')).FRENCH_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'fr', idx)),
-  zh: async () => ((await import('./chineseDictionary')).CHINESE_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'zh', idx)),
-  hi: async () => ((await import('./hindiDictionary')).HINDI_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'hi', idx)),
-  ru: async () => ((await import('./russianDictionary')).RUSSIAN_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'ru', idx)),
-  pt: async () => ((await import('./portugueseDictionary')).PORTUGUESE_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'pt', idx)),
+  zh: async () => (await loadOptionalDictionaryPack<DictWordEntry>('zh')).map((e, idx) => normalizeDictEntry(e, 'zh', idx)),
+  hi: async () => (await loadOptionalDictionaryPack<DictWordEntry>('hi')).map((e, idx) => normalizeDictEntry(e, 'hi', idx)),
+  ru: async () => (await loadOptionalDictionaryPack<DictWordEntry>('ru')).map((e, idx) => normalizeDictEntry(e, 'ru', idx)),
+  pt: async () => (await loadOptionalDictionaryPack<DictWordEntry>('pt')).map((e, idx) => normalizeDictEntry(e, 'pt', idx)),
   it: async () => ((await import('./italianDictionary')).ITALIAN_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'it', idx)),
-  el: async () => ((await import('./greekDictionary')).GREEK_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'el', idx)),
+  el: async () => (await loadOptionalDictionaryPack<DictWordEntry>('el')).map((e, idx) => normalizeDictEntry(e, 'el', idx)),
   tr: async () => ((await import('./trDictionary')).trDictionary as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'tr', idx)),
   he: async () => ((await import('./hebrewDictionary')).HEBREW_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'he', idx)),
   nl: async () => ((await import('./dutchDictionary')).DUTCH_DICTIONARY as unknown as DictWordEntry[]).map((e, idx) => normalizeDictEntry(e, 'nl', idx)),
