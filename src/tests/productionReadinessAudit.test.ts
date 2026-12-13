@@ -81,12 +81,13 @@ describe('Production Readiness & Human-Use Audit Regressions (v6.0.0 V6 Edition)
     assert.ok(fs.statSync(qrPath).size > 1000, 'public/paypal-qr.png must be non-empty');
   });
 
-  it('5. LanguageSelectorModal honestly groups expanding languages with Universal Mode', () => {
+  it('5. LanguageSelectorModal exposes all 6 full A0-C1 Egypt languages cleanly without WIP stubs', () => {
     const modalSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/LanguageSelectorModal.tsx'),
       'utf8'
     );
-    assert.ok(modalSrc.includes('🌐 الوضع العالمي'));
+    assert.ok(modalSrc.includes("['en', 'fr', 'de', 'it', 'es', 'tr']"));
+    assert.ok(modalSrc.includes('A0 → C1'));
     assert.equal(modalSrc.includes('🚧 قريباً'), false);
   });
 

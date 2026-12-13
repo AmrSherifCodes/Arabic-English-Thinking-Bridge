@@ -777,15 +777,19 @@ html[dir='rtl'] .tb-amr-peek-in {
   animation: tb-amr-peek-in 260ms var(--ease-spring) both;
 }
 
-/* True 3D Flashcard Flip (zero layout shift via stacked CSS Grid) */
+/* True 3D Flashcard Flip (zero layout shift via stacked CSS Grid, no clipping) */
 .tb-flip-scene {
   perspective: 1100px;
+  -webkit-perspective: 1100px;
+  overflow: visible;
 }
 
 .tb-flip-card {
+  position: relative;
   display: grid;
   transform-style: preserve-3d;
-  transition: transform 260ms var(--ease-out);
+  -webkit-transform-style: preserve-3d;
+  transition: transform 280ms var(--ease-out);
   will-change: transform;
 }
 
@@ -805,10 +809,11 @@ html[dir='rtl'] .tb-amr-peek-in {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: translateZ(0.5px);
 }
 
 .tb-flip-face-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0.5px);
 }
 
 /* Word Tile Tap & Placement Physics */

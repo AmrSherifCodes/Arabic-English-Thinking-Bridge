@@ -4,7 +4,8 @@
 import { Map, User, BookmarkCheck, Trophy } from 'lucide-react';
 import { AmrGuide } from '../components/AmrGuide';
 import { LivingFlame, WeeklyStreakStrip } from '../components/StreakExperience';
-import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
+import type { ProgressionState } from '../progression/types';
+import { getUnifiedXpStats } from '../progression/xpSelector';
 import { useEconomy } from '../features/gamification/economy';
 import { getTimelineProgressSummary, useCommsTimeline } from '../features/commsTimeline/timelineEngine';
 import { haptics } from '../utils/haptics';
@@ -35,6 +36,7 @@ export function DesktopSidebar({
   const { economy } = useEconomy();
   const { timeline } = useCommsTimeline();
   const summary = getTimelineProgressSummary(timeline, economy);
+  const xpStats = getUnifiedXpStats(progression);
 
   return (
     <aside className="hidden lg:flex lg:col-span-4 flex-col gap-5 sticky top-[72px]">
@@ -79,22 +81,13 @@ export function DesktopSidebar({
               <Trophy size={14} style={{ color: 'var(--fever)' }} />
               <span>{isArabic ? 'النقاط' : 'XP'}</span>
             </div>
-            <div className="text-xl font-black mt-1 tabular-nums" style={{ color: 'var(--fever)' }}>{progression.xp || 0}</div>
+            <div className="text-xl font-black mt-1 tabular-nums" style={{ color: 'var(--fever)' }}>{xpStats.totalXp}</div>
           </div>
         </div>
         <div className="text-[11px] font-bold flex items-center justify-between" style={{ color: 'var(--ink-muted)' }}>
           <span>{isArabic ? 'المرحلة الحالية:' : 'Level:'}</span>
           <span className="font-black" style={{ color: 'var(--accent)' }}>
-            {isArabic
-              ? (() => {
-                  const raw = getActiveLevelLabel(progression);
-                  if (raw === 'Pre-A0' || raw === 'A0') return 'المستوى ١ (البداية)';
-                  if (raw === 'A1') return 'المستوى ١';
-                  if (raw === 'A1+' || raw === 'A2') return 'المستوى ٢';
-                  if (raw === 'B1' || raw === 'B1+') return 'متوسط';
-                  return 'متقدم';
-                })()
-              : getActiveLevelLabel(progression)}
+            {isArabic ? `${xpStats.arabicLevelLabel} · ${xpStats.rankTitleAr}` : `${xpStats.cefrLabel} · ${xpStats.rankTitleEn}`}
           </span>
         </div>
       </div>

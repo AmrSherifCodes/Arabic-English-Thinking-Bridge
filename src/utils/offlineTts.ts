@@ -104,6 +104,7 @@ const LANGUAGE_NAME_EN: Record<string, string> = {
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesReadyPromise: Promise<SpeechSynthesisVoice[]> | null = null;
 let lastToastAt = 0;
+let webTtsNoticeShown = false;
 let speakSequenceId = 0;
 let pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
 const activeUtterances = new Set<SpeechSynthesisUtterance>();
@@ -161,14 +162,17 @@ export function buildMissingVoiceMessage(
   let enMsg: string;
 
   if (reason === 'unsupported') {
-    arMsg = '💡 النطق الصوتي غير متاح في هذا المتصفح حالياً — يمكنك متابعة الدرس بقراءة النطق المكتوب.';
-    enMsg = '💡 Speech audio engine is unavailable on this browser/device — you can continue with the visual phonetic guide.';
+    arMsg = 'النطق الصوتي غير متاح في هذا المتصفح حالياً — يمكنك متابعة الدرس بدليل النطق المكتوب.';
+    enMsg = 'Speech audio engine is unavailable on this browser right now — you can continue with the visual guide.';
+  } else if (!isNativeTtsPlatform()) {
+    arMsg = `صوت ${langAr} (${lang}) غير متاح حالياً في المتصفح — تقدر تكمل التعلم بشكل طبيعي.`;
+    enMsg = `${langEn} (${lang}) voice is unavailable on this browser right now — you can keep learning visually.`;
   } else if (reason === 'failed') {
-    arMsg = `💡 صوت ${langAr} (${lang}) غير متاح حالياً على هذا الجهاز — يمكنك متابعة التمرين باستخدام دليل النطق المكتوب.`;
-    enMsg = `💡 ${langEn} (${lang}) voice is unavailable right now — you can continue using the visual guide.`;
+    arMsg = `صوت ${langAr} (${lang}) غير متاح حالياً على هذا الجهاز — يمكنك متابعة التمرين بدليل النطق المكتوب.`;
+    enMsg = `${langEn} (${lang}) voice is unavailable right now — you can continue using the visual guide.`;
   } else {
-    arMsg = `💡 صوت ${langAr} (${lang}) غير مثبّت أوفلاين على جهازك — لتنزيله في أندرويد: الإعدادات ← النظام أو الإدارة العامة ← تحويل النص إلى كلام (TTS) ← تثبيت بيانات الصوت.`;
-    enMsg = `💡 ${langEn} (${lang}) voice is not installed offline yet — on Android go to Settings → Text-to-speech output → Install voice data.`;
+    arMsg = `صوت ${langAr} (${lang}) غير مثبّت أوفلاين على جهازك — لتنزيله في أندرويد: الإعدادات ← النظام أو الإدارة العامة ← تحويل النص إلى كلام (TTS) ← تثبيت بيانات الصوت.`;
+    enMsg = `${langEn} (${lang}) voice is not installed offline yet — on Android go to Settings → Text-to-speech output → Install voice data.`;
   }
 
   if (isArabic === true) return arMsg;
@@ -182,6 +186,10 @@ export function showMissingVoiceToast(
   isArabic?: boolean
 ): void {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
+  if (!isNativeTtsPlatform()) {
+    if (webTtsNoticeShown) return;
+    webTtsNoticeShown = true;
+  }
   const now = Date.now();
   if (now - lastToastAt < 2000) return;
   lastToastAt = now;
@@ -199,8 +207,26 @@ function renderTtsToast(message: string, dir: 'rtl' | 'ltr', durationMs: number)
   toast.setAttribute('aria-live', 'polite');
   toast.setAttribute('dir', dir);
   toast.className =
-    'fixed bottom-24 inset-x-4 mx-auto w-fit z-[120] max-w-[calc(100vw-2rem)] sm:max-w-md px-4 py-3 rounded-2xl bg-[#0F172A]/95 text-slate-200 border border-slate-400/35 shadow-xl text-xs font-semibold text-center leading-relaxed backdrop-blur-md whitespace-pre-line break-words';
-  toast.textContent = message;
+    'fixed bottom-24 inset-x-4 mx-auto w-fit z-[120] max-w-[calc(100vw-2rem)] sm:max-w-md px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center gap-3 leading-relaxed whitespace-pre-line break-words';
+  toast.style.backgroundColor = 'var(--surface, #FFFDF8)';
+  toast.style.borderColor = 'var(--border, #E2DACB)';
+  toast.style.color = 'var(--ink, #1C1917)';
+
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toast.appendChild(msgSpan);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', dir === 'rtl' ? 'إغلاق' : 'Close');
+  closeBtn.className = 'shrink-0 w-7 h-7 rounded-lg font-black text-base cursor-pointer';
+  closeBtn.style.backgroundColor = 'var(--surface-2, #F3EEE3)';
+  closeBtn.style.color = 'var(--ink, #1C1917)';
+  closeBtn.onclick = () => {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  };
+  toast.appendChild(closeBtn);
 
   document.body.appendChild(toast);
   window.setTimeout(() => {
@@ -213,6 +239,7 @@ function renderTtsToast(message: string, dir: 'rtl' | 'ltr', durationMs: number)
  */
 export function resetTtsToastThrottle(): void {
   lastToastAt = 0;
+  webTtsNoticeShown = false;
 }
 
 function loadWebVoices(): Promise<SpeechSynthesisVoice[]> {

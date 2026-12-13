@@ -92,7 +92,16 @@
             "promptAr": "أهلاً، اسمي عمر وأنا من مصر.",
             "promptEn": "Hello, my name is Omar and I am from Egypt.",
             "targetSentence": "Hola, me llamo Omar y soy de Egipto",
-            "chips": ["Hola,", "me", "llamo", "Omar", "y", "soy", "de", "Egipto"],
+            "chips": [
+              "Hola,",
+              "me",
+              "llamo",
+              "Omar",
+              "y",
+              "soy",
+              "de",
+              "Egipto"
+            ],
             "cognitiveCoachHintAr": "تذكّر: me llamo (اسمي) و soy de (أنا من).",
             "cognitiveCoachHintEn": "Pair \"me llamo\" with \"soy de\"."
           },
@@ -101,7 +110,12 @@
             "promptAr": "شكراً جزيلاً، تشرفت بك.",
             "promptEn": "Thank you very much, nice to meet you.",
             "targetSentence": "Muchas gracias, mucho gusto",
-            "chips": ["Muchas", "gracias,", "mucho", "gusto"],
+            "chips": [
+              "Muchas",
+              "gracias,",
+              "mucho",
+              "gusto"
+            ],
             "cognitiveCoachHintAr": "gracias مؤنثة فتاخد muchas، و gusto مذكر فياخد mucho.",
             "cognitiveCoachHintEn": "Match \"muchas gracias\" and \"mucho gusto\"."
           }
@@ -140,10 +154,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "es1-p1", "target": "Buenos días", "arabic": "صباح الخير" },
-          { "id": "es1-p2", "target": "Me llamo", "arabic": "اسمي" },
-          { "id": "es1-p3", "target": "Mucho gusto", "arabic": "تشرفت بمعرفتك" },
-          { "id": "es1-p4", "target": "Soy de Egipto", "arabic": "أنا من مصر" }
+          {
+            "id": "es1-p1",
+            "target": "Buenos días",
+            "arabic": "صباح الخير"
+          },
+          {
+            "id": "es1-p2",
+            "target": "Me llamo",
+            "arabic": "اسمي"
+          },
+          {
+            "id": "es1-p3",
+            "target": "Mucho gusto",
+            "arabic": "تشرفت بمعرفتك"
+          },
+          {
+            "id": "es1-p4",
+            "target": "Soy de Egipto",
+            "arabic": "أنا من مصر"
+          }
         ],
         "recallPrompts": [
           {
@@ -244,8 +274,16 @@
             "promptAr": "أنا طالب في الإسكندرية.",
             "promptEn": "I am a student in Alexandria.",
             "targetSentence": "Soy estudiante en Alejandría",
-            "chips": ["Soy", "estudiante", "en", "Alejandría"],
-            "l1TrapPrefix": ["Estoy", "estudiante"],
+            "chips": [
+              "Soy",
+              "estudiante",
+              "en",
+              "Alejandría"
+            ],
+            "l1TrapPrefix": [
+              "Estoy",
+              "estudiante"
+            ],
             "cognitiveCoachHintAr": "الصفة الدائمة والمهنة تاخد Soy مش Estoy!",
             "cognitiveCoachHintEn": "Use \"Soy\" for student identity."
           },
@@ -254,8 +292,16 @@
             "promptAr": "نحن في المقهى الآن.",
             "promptEn": "We are at the cafe now.",
             "targetSentence": "Estamos en el café ahora",
-            "chips": ["Estamos", "en", "el", "café", "ahora"],
-            "l1TrapPrefix": ["Somos"],
+            "chips": [
+              "Estamos",
+              "en",
+              "el",
+              "café",
+              "ahora"
+            ],
+            "l1TrapPrefix": [
+              "Somos"
+            ],
             "cognitiveCoachHintAr": "تحديد المكان الفعلي دايماً ياخد estar (Estamos)!",
             "cognitiveCoachHintEn": "Location takes \"Estamos\" (estar)."
           }
@@ -294,10 +340,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "es2-p1", "target": "Soy estudiante", "arabic": "أنا طالب (هوية)" },
-          { "id": "es2-p2", "target": "Estoy bien", "arabic": "أنا بخير (حالة)" },
-          { "id": "es2-p3", "target": "Estoy en casa", "arabic": "أنا في البيت (مكان)" },
-          { "id": "es2-p4", "target": "Es importante", "arabic": "إنه مهم" }
+          {
+            "id": "es2-p1",
+            "target": "Soy estudiante",
+            "arabic": "أنا طالب (هوية)"
+          },
+          {
+            "id": "es2-p2",
+            "target": "Estoy bien",
+            "arabic": "أنا بخير (حالة)"
+          },
+          {
+            "id": "es2-p3",
+            "target": "Estoy en casa",
+            "arabic": "أنا في البيت (مكان)"
+          },
+          {
+            "id": "es2-p4",
+            "target": "Es importante",
+            "arabic": "إنه مهم"
+          }
         ],
         "recallPrompts": [
           {
@@ -398,7 +460,13 @@
             "promptAr": "أذاكر الإسبانية كل يوم.",
             "promptEn": "I study Spanish every day.",
             "targetSentence": "Estudio español todos los días",
-            "chips": ["Estudio", "español", "todos", "los", "días"],
+            "chips": [
+              "Estudio",
+              "español",
+              "todos",
+              "los",
+              "días"
+            ],
             "cognitiveCoachHintAr": "الفعل Estudio أولاً وبعده اللغة ثم الوقت.",
             "cognitiveCoachHintEn": "Start with \"Estudio\" + language + time."
           },
@@ -407,8 +475,13 @@
             "promptAr": "أنا لا أفهم.",
             "promptEn": "I do not understand.",
             "targetSentence": "No entiendo",
-            "chips": ["No", "entiendo"],
-            "l1TrapPrefix": ["entiendo"],
+            "chips": [
+              "No",
+              "entiendo"
+            ],
+            "l1TrapPrefix": [
+              "entiendo"
+            ],
             "cognitiveCoachHintAr": "النفي في الإسبانية يبدأ بـ No قبل الفعل.",
             "cognitiveCoachHintEn": "Put \"No\" before the verb."
           }
@@ -447,10 +520,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "es3-p1", "target": "No entiendo", "arabic": "لا أفهم" },
-          { "id": "es3-p2", "target": "Hablo español", "arabic": "أتحدث الإسبانية" },
-          { "id": "es3-p3", "target": "Estudio mucho", "arabic": "أذاكر كثيراً" },
-          { "id": "es3-p4", "target": "todos los días", "arabic": "كل يوم" }
+          {
+            "id": "es3-p1",
+            "target": "No entiendo",
+            "arabic": "لا أفهم"
+          },
+          {
+            "id": "es3-p2",
+            "target": "Hablo español",
+            "arabic": "أتحدث الإسبانية"
+          },
+          {
+            "id": "es3-p3",
+            "target": "Estudio mucho",
+            "arabic": "أذاكر كثيراً"
+          },
+          {
+            "id": "es3-p4",
+            "target": "todos los días",
+            "arabic": "كل يوم"
+          }
         ],
         "recallPrompts": [
           {
@@ -551,8 +640,17 @@
             "promptAr": "تعجبني القهوة كثيراً.",
             "promptEn": "I like coffee very much.",
             "targetSentence": "Me gusta mucho el café",
-            "chips": ["Me", "gusta", "mucho", "el", "café"],
-            "l1TrapPrefix": ["Yo", "gusta"],
+            "chips": [
+              "Me",
+              "gusta",
+              "mucho",
+              "el",
+              "café"
+            ],
+            "l1TrapPrefix": [
+              "Yo",
+              "gusta"
+            ],
             "cognitiveCoachHintAr": "تجنب Yo gusta! الترتيب الطبيعي: Me gusta mucho el café.",
             "cognitiveCoachHintEn": "Never say \"Yo gusta\"; use \"Me gusta\"."
           },
@@ -561,8 +659,17 @@
             "promptAr": "تعجبني الكتب الجديدة.",
             "promptEn": "I like the new books.",
             "targetSentence": "Me gustan los libros nuevos",
-            "chips": ["Me", "gustan", "los", "libros", "nuevos"],
-            "l1TrapPrefix": ["Me", "gusta"],
+            "chips": [
+              "Me",
+              "gustan",
+              "los",
+              "libros",
+              "nuevos"
+            ],
+            "l1TrapPrefix": [
+              "Me",
+              "gusta"
+            ],
             "cognitiveCoachHintAr": "los libros جمع! إذن لازم نستخدم gustan بدل gusta.",
             "cognitiveCoachHintEn": "Plural \"los libros\" needs \"gustan\"."
           }
@@ -601,10 +708,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "es4-p1", "target": "Me gusta el café", "arabic": "يعجبني القهوة (مفرد)" },
-          { "id": "es4-p2", "target": "Me gustan los libros", "arabic": "تعجبني الكتب (جمع)" },
-          { "id": "es4-p3", "target": "¿Te gusta?", "arabic": "هل يعجبك؟" },
-          { "id": "es4-p4", "target": "Por favor", "arabic": "من فضلك" }
+          {
+            "id": "es4-p1",
+            "target": "Me gusta el café",
+            "arabic": "يعجبني القهوة (مفرد)"
+          },
+          {
+            "id": "es4-p2",
+            "target": "Me gustan los libros",
+            "arabic": "تعجبني الكتب (جمع)"
+          },
+          {
+            "id": "es4-p3",
+            "target": "¿Te gusta?",
+            "arabic": "هل يعجبك؟"
+          },
+          {
+            "id": "es4-p4",
+            "target": "Por favor",
+            "arabic": "من فضلك"
+          }
         ],
         "recallPrompts": [
           {
@@ -612,7 +735,9 @@
             "promptAr": "اكتب: «يعجبني القهوة»",
             "promptEn": "Write: \"Me gusta el café\"",
             "targetAnswer": "Me gusta el cafe",
-            "acceptableAnswers": ["me gusta el café"],
+            "acceptableAnswers": [
+              "me gusta el café"
+            ],
             "hintAr": "Me gusta el...",
             "hintEn": "Singular uses \"gusta\""
           },
@@ -623,6 +748,1132 @@
             "targetAnswer": "Me gustan los libros",
             "hintAr": "للجمع نستخدم gustan",
             "hintEn": "Plural uses \"gustan\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-5",
+      "levelNumber": 5,
+      "lang": "es",
+      "cefr": "A2",
+      "status": "ready",
+      "titleAr": "الماضي البسيط وحكاية يومك",
+      "titleEn": "Pretérito Indefinido & Past Stories",
+      "subtitleAr": "احكي اللي عملته امبارح بأفعال الماضي الإسبانية بوضوح",
+      "subtitleEn": "Narrate completed past actions cleanly",
+      "stage1": {
+        "titleAr": "نهاية الفعل الإسباني بتقولك مين عمله وإمتى!",
+        "titleEn": "Verb Endings Carry Both Person & Past Time",
+        "explanationAr": "في الإسباني مش محتاج تكرر Yo كل مرة؛ نهاية الفعل زي hablé أو comí بتوضح لوحدها إنك بتتكلم عن نفسك في الماضي.",
+        "explanationEn": "Drop redundant subject pronouns—Spanish preterite endings encode both person and completed time.",
+        "contrastCards": [
+          {
+            "id": "es5-c1",
+            "arabicThought": "أنا أكلت مع صحابي امبارح",
+            "literalTrap": "Yo como con amigos ayer",
+            "nativeTarget": "Ayer comí con mis amigos.",
+            "noteAr": "comí هي الماضي المكتمل من comer.",
+            "noteEn": "Use preterite comí for completed actions."
+          },
+          {
+            "id": "es5-c2",
+            "arabicThought": "رحنا السوق الصبح",
+            "literalTrap": "Nosotros vamos mercado mañana",
+            "nativeTarget": "Fuimos al mercado por la mañana.",
+            "noteAr": "fuimos هي الماضي من ir (يذهب).",
+            "noteEn": "Fuimos is the preterite of ir."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es5-f1",
+            "frontTarget": "Comí",
+            "frontPhonetic": "كومي",
+            "backAr": "أكلت",
+            "backEn": "I ate",
+            "exampleTarget": "Comí paella en Madrid.",
+            "exampleAr": "أكلت باييّا في مدريد."
+          },
+          {
+            "id": "es5-f2",
+            "frontTarget": "Fuimos",
+            "frontPhonetic": "فويموس",
+            "backAr": "رحنا",
+            "backEn": "We went",
+            "exampleTarget": "Fuimos al museo ayer.",
+            "exampleAr": "رحنا المتحف امبارح."
+          },
+          {
+            "id": "es5-f3",
+            "frontTarget": "Ayer",
+            "frontPhonetic": "آيير",
+            "backAr": "امبارح",
+            "backEn": "Yesterday",
+            "exampleTarget": "Ayer estudié español.",
+            "exampleAr": "امبارح ذاكرت إسباني."
+          },
+          {
+            "id": "es5-f4",
+            "frontTarget": "La semana pasada",
+            "frontPhonetic": "لا سيمانا باسادا",
+            "backAr": "الأسبوع اللي فات",
+            "backEn": "Last week",
+            "exampleTarget": "Viajé la semana pasada.",
+            "exampleAr": "سافرت الأسبوع اللي فات."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es5-d1",
+            "promptAr": "امبارح أكلت مع صحابي",
+            "promptEn": "Yesterday I ate with my friends",
+            "targetSentence": "Ayer comí con mis amigos.",
+            "chips": [
+              "Ayer",
+              "comí",
+              "con",
+              "mis",
+              "amigos."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Ayer وبعدها الفعل comí.",
+            "cognitiveCoachHintEn": "Start with Ayer + comí."
+          },
+          {
+            "id": "es5-d2",
+            "promptAr": "رحنا المتحف امبارح",
+            "promptEn": "We went to the museum yesterday",
+            "targetSentence": "Fuimos al museo ayer.",
+            "chips": [
+              "Fuimos",
+              "al",
+              "museo",
+              "ayer."
+            ],
+            "cognitiveCoachHintAr": "a + el بتندمج وتبقى al.",
+            "cognitiveCoachHintEn": "Contract a + el into al."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "دردشة بعد الويك إند",
+        "sceneTitleEn": "Post-weekend chat",
+        "sceneSettingAr": "بتحكي لصاحبك قضيت الإجازة إزاي.",
+        "sceneSettingEn": "Sharing how you spent the weekend.",
+        "turns": [
+          {
+            "id": "es5-t1",
+            "speaker": "guide",
+            "speakerNameAr": "كارلوس",
+            "speakerNameEn": "Carlos",
+            "targetText": "¿Qué hiciste el fin de semana?",
+            "arabicMeaning": "عملت إيه في الويك إند؟"
+          },
+          {
+            "id": "es5-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Fui a la playa y descansé mucho.",
+            "arabicMeaning": "رحت البحر واستريحت كتير.",
+            "options": [
+              "Fui a la playa y descansé mucho.",
+              "Voy playa ayer.",
+              "Yo descansar playa."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ممتاز! الماضي البسيط مظبوط تماماً."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es5-p1",
+            "target": "Comí",
+            "arabic": "أكلت"
+          },
+          {
+            "id": "es5-p2",
+            "target": "Fuimos",
+            "arabic": "رحنا"
+          },
+          {
+            "id": "es5-p3",
+            "target": "Ayer",
+            "arabic": "امبارح"
+          },
+          {
+            "id": "es5-p4",
+            "target": "La semana pasada",
+            "arabic": "الأسبوع اللي فات"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es5-r1",
+            "promptAr": "امبارح أكلت مع صحابي",
+            "promptEn": "Yesterday I ate with my friends",
+            "targetAnswer": "Ayer comí con mis amigos.",
+            "acceptedAnswers": [
+              "Ayer comí con mis amigos"
+            ],
+            "hintAr": "استخدم comí.",
+            "hintEn": "Use comí."
+          },
+          {
+            "id": "es5-r2",
+            "promptAr": "رحنا المتحف امبارح",
+            "promptEn": "We went to the museum yesterday",
+            "targetAnswer": "Fuimos al museo ayer.",
+            "acceptedAnswers": [
+              "Fuimos al museo ayer"
+            ],
+            "hintAr": "استخدم Fuimos al.",
+            "hintEn": "Use Fuimos al."
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-6",
+      "levelNumber": 6,
+      "lang": "es",
+      "cefr": "B1",
+      "status": "ready",
+      "titleAr": "الفرق بين Ser و Estar والماضي المستمر",
+      "titleEn": "Imperfecto & Nuances of Ser/Estar",
+      "subtitleAr": "احكي ذكرياتك ووصّف المشاهد بدقة طبيعية",
+      "subtitleEn": "Describe past scenes and states naturally",
+      "stage1": {
+        "titleAr": "Imperfecto للحكاية والوصف، و Indefinido للحدث السريع",
+        "titleEn": "Imperfecto Sets the Scene; Indefinido Moves the Plot",
+        "explanationAr": "لما تحكي إنك كنت متعود تعمل حاجة أو توصف المكان زمان، استخدم imperfecto زي vivía أو trabajaba.",
+        "explanationEn": "Use imperfecto for habits, descriptions, and ongoing background actions.",
+        "contrastCards": [
+          {
+            "id": "es6-c1",
+            "arabicThought": "لما كنت صغير كنت ساكن في القاهرة",
+            "literalTrap": "Cuando fui niño viví en El Cairo",
+            "nativeTarget": "Cuando era niño, vivía en El Cairo.",
+            "noteAr": "الوصف في الطفولة ياخد imperfecto: era و vivía.",
+            "noteEn": "Childhood states use imperfecto."
+          },
+          {
+            "id": "es6-c2",
+            "arabicThought": "كنت بذاكر لما وصلت",
+            "literalTrap": "Estudié cuando llegaste",
+            "nativeTarget": "Estaba estudiando cuando llegaste.",
+            "noteAr": "الحدث المستمر بياخد estaba + gerundio.",
+            "noteEn": "Use estaba + -ndo for ongoing past actions."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es6-f1",
+            "frontTarget": "Cuando era niño",
+            "frontPhonetic": "كواندو إيرا نينيو",
+            "backAr": "لما كنت صغير",
+            "backEn": "When I was a child",
+            "exampleTarget": "Cuando era niño, jugaba al fútbol.",
+            "exampleAr": "لما كنت صغير كنت بلعب كورة."
+          },
+          {
+            "id": "es6-f2",
+            "frontTarget": "Estaba estudiando",
+            "frontPhonetic": "إستابا إستوديندو",
+            "backAr": "كنت بذاكر",
+            "backEn": "I was studying",
+            "exampleTarget": "Estaba estudiando en la biblioteca.",
+            "exampleAr": "كنت بذاكر في المكتبة."
+          },
+          {
+            "id": "es6-f3",
+            "frontTarget": "Mientras",
+            "frontPhonetic": "مينتراس",
+            "backAr": "أثناء / بينما",
+            "backEn": "While",
+            "exampleTarget": "Mientras cocinaba, escuchaba música.",
+            "exampleAr": "وأنا بطبخ كنت بسمع مزيكا."
+          },
+          {
+            "id": "es6-f4",
+            "frontTarget": "Siempre",
+            "frontPhonetic": "سييمبري",
+            "backAr": "دايماً",
+            "backEn": "Always",
+            "exampleTarget": "Siempre íbamos al mar en verano.",
+            "exampleAr": "كنا دايماً بنروح البحر في الصيف."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es6-d1",
+            "promptAr": "لما كنت صغير كنت ساكن في القاهرة",
+            "promptEn": "When I was a child I lived in Cairo",
+            "targetSentence": "Cuando era niño, vivía en El Cairo.",
+            "chips": [
+              "Cuando",
+              "era",
+              "niño,",
+              "vivía",
+              "en",
+              "El",
+              "Cairo."
+            ],
+            "cognitiveCoachHintAr": "استخدم era و vivía للوصف الماضي.",
+            "cognitiveCoachHintEn": "Use era and vivía."
+          },
+          {
+            "id": "es6-d2",
+            "promptAr": "كنت بذاكر لما وصلت",
+            "promptEn": "I was studying when you arrived",
+            "targetSentence": "Estaba estudiando cuando llegaste.",
+            "chips": [
+              "Estaba",
+              "estudiando",
+              "cuando",
+              "llegaste."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بالفعل المستمر Estaba estudiando.",
+            "cognitiveCoachHintEn": "Start with Estaba estudiando."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "حكاية ذكريات",
+        "sceneTitleEn": "Sharing memories",
+        "sceneSettingAr": "بتتكلم عن مدينتك وإنت صغير.",
+        "sceneSettingEn": "Talking about your hometown growing up.",
+        "turns": [
+          {
+            "id": "es6-t1",
+            "speaker": "guide",
+            "speakerNameAr": "لوسيا",
+            "speakerNameEn": "Lucía",
+            "targetText": "¿Cómo era tu ciudad cuando eras niño?",
+            "arabicMeaning": "مدينتك كانت عاملة إزاي وإنت صغير؟"
+          },
+          {
+            "id": "es6-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Era muy tranquila y siempre caminábamos junto al mar.",
+            "arabicMeaning": "كانت هادية جداً وكنا دايماً نتمشى على البحر.",
+            "options": [
+              "Era muy tranquila y siempre caminábamos junto al mar.",
+              "Fue tranquila siempre caminar.",
+              "Es tranquila ayer."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "وصف رائع بـ imperfecto!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es6-p1",
+            "target": "Cuando era niño",
+            "arabic": "لما كنت صغير"
+          },
+          {
+            "id": "es6-p2",
+            "target": "Mientras",
+            "arabic": "بينما"
+          },
+          {
+            "id": "es6-p3",
+            "target": "Estaba estudiando",
+            "arabic": "كنت بذاكر"
+          },
+          {
+            "id": "es6-p4",
+            "target": "Siempre",
+            "arabic": "دايماً"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es6-r1",
+            "promptAr": "لما كنت صغير كنت ساكن في القاهرة",
+            "promptEn": "When I was a child I lived in Cairo",
+            "targetAnswer": "Cuando era niño, vivía en El Cairo.",
+            "acceptedAnswers": [
+              "Cuando era niño vivía en El Cairo"
+            ],
+            "hintAr": "استخدم era و vivía.",
+            "hintEn": "Use era and vivía."
+          },
+          {
+            "id": "es6-r2",
+            "promptAr": "كنت بذاكر لما وصلت",
+            "promptEn": "I was studying when you arrived",
+            "targetAnswer": "Estaba estudiando cuando llegaste.",
+            "acceptedAnswers": [
+              "Estaba estudiando cuando llegaste"
+            ],
+            "hintAr": "استخدم Estaba estudiando.",
+            "hintEn": "Use Estaba estudiando."
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-7",
+      "levelNumber": 7,
+      "lang": "es",
+      "cefr": "B1+",
+      "status": "ready",
+      "titleAr": "الروابط والتعبير عن الرأي",
+      "titleEn": "Connectors & Expressing Opinions",
+      "subtitleAr": "اربط جملك بـ aunque و sin embargo و por lo tanto",
+      "subtitleEn": "Build cohesive arguments with natural connectors",
+      "stage1": {
+        "titleAr": "الروابط الإسبانية تخلي كلامك انسيابي ومقنع",
+        "titleEn": "Cohesive Connectors Elevate Everyday Spanish",
+        "explanationAr": "استخدم sin embargo (ومع ذلك)، por lo tanto (ولذلك)، و además (بالإضافة لكده) لربط أفكارك زي أهل اللغة.",
+        "explanationEn": "Use sin embargo, por lo tanto, and además to structure clear spoken and written ideas.",
+        "contrastCards": [
+          {
+            "id": "es7-c1",
+            "arabicThought": "المشروع صعب، ومع ذلك هننجح",
+            "literalTrap": "El proyecto difícil pero sí ganamos",
+            "nativeTarget": "El proyecto es difícil; sin embargo, tendremos éxito.",
+            "noteAr": "sin embargo رابط استدراك أنيق وواضح.",
+            "noteEn": "Use sin embargo for formal contrast."
+          },
+          {
+            "id": "es7-c2",
+            "arabicThought": "بسبب المطر، أجّلنا الرحلة",
+            "literalTrap": "Por lluvia no viaje",
+            "nativeTarget": "Debido a la lluvia, aplazamos el viaje.",
+            "noteAr": "debido a تعني «بسبب».",
+            "noteEn": "Use debido a + noun."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es7-f1",
+            "frontTarget": "Sin embargo",
+            "frontPhonetic": "سين إمبارجو",
+            "backAr": "ومع ذلك",
+            "backEn": "However",
+            "exampleTarget": "Estaba cansado; sin embargo, terminó el trabajo.",
+            "exampleAr": "كان تعبان، ومع ذلك خلص الشغل."
+          },
+          {
+            "id": "es7-f2",
+            "frontTarget": "Además",
+            "frontPhonetic": "آديماس",
+            "backAr": "بالإضافة إلى ذلك",
+            "backEn": "Moreover / Besides",
+            "exampleTarget": "Es rápido y, además, muy económico.",
+            "exampleAr": "سريع وكمان اقتصادي جداً."
+          },
+          {
+            "id": "es7-f3",
+            "frontTarget": "Por lo tanto",
+            "frontPhonetic": "بور لو تانتو",
+            "backAr": "وبالتالي / لذلك",
+            "backEn": "Therefore",
+            "exampleTarget": "Practicamos mucho; por lo tanto, mejoramos.",
+            "exampleAr": "اتدربنا كتير، وبالتالي اتحسنا."
+          },
+          {
+            "id": "es7-f4",
+            "frontTarget": "Aunque",
+            "frontPhonetic": "آونكي",
+            "backAr": "بالرغم من أن",
+            "backEn": "Although",
+            "exampleTarget": "Aunque hace frío, salimos a caminar.",
+            "exampleAr": "رغم إن الجو برد، خرجنا نتمشى."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es7-d1",
+            "promptAr": "رغم إن الجو برد خرجنا نتمشى",
+            "promptEn": "Although it is cold we went out for a walk",
+            "targetSentence": "Aunque hace frío, salimos a caminar.",
+            "chips": [
+              "Aunque",
+              "hace",
+              "frío,",
+              "salimos",
+              "a",
+              "caminar."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Aunque.",
+            "cognitiveCoachHintEn": "Start with Aunque."
+          },
+          {
+            "id": "es7-d2",
+            "promptAr": "اتدربنا كتير وبالتالي اتحسنا",
+            "promptEn": "We practiced a lot therefore we improved",
+            "targetSentence": "Practicamos mucho; por lo tanto, mejoramos.",
+            "chips": [
+              "Practicamos",
+              "mucho;",
+              "por",
+              "lo",
+              "tanto,",
+              "mejoramos."
+            ],
+            "cognitiveCoachHintAr": "اربط النتيجة بـ por lo tanto.",
+            "cognitiveCoachHintEn": "Link the result with por lo tanto."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "مناقشة خطة سفر",
+        "sceneTitleEn": "Planning a trip",
+        "sceneSettingAr": "بتقارن بين اختيارين مع صاحبك.",
+        "sceneSettingEn": "Comparing two travel options.",
+        "turns": [
+          {
+            "id": "es7-t1",
+            "speaker": "guide",
+            "speakerNameAr": "دييجو",
+            "speakerNameEn": "Diego",
+            "targetText": "¿Preferimos ir en tren o en avión?",
+            "arabicMeaning": "نفضل نروح بالقطر ولا بالطيارة؟"
+          },
+          {
+            "id": "es7-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "El tren es más cómodo y, además, llega al centro.",
+            "arabicMeaning": "القطر أريح وكمان بيوصل وسط البلد.",
+            "options": [
+              "El tren es más cómodo y, además, llega al centro.",
+              "Tren bueno centro.",
+              "Avión caro no."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ربط ممتاز باستخدام además!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es7-p1",
+            "target": "Sin embargo",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "es7-p2",
+            "target": "Además",
+            "arabic": "بالإضافة لكده"
+          },
+          {
+            "id": "es7-p3",
+            "target": "Por lo tanto",
+            "arabic": "وبالتالي"
+          },
+          {
+            "id": "es7-p4",
+            "target": "Aunque",
+            "arabic": "بالرغم من"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es7-r1",
+            "promptAr": "رغم إن الجو برد خرجنا نتمشى",
+            "promptEn": "Although it is cold we went out to walk",
+            "targetAnswer": "Aunque hace frío, salimos a caminar.",
+            "acceptedAnswers": [
+              "Aunque hace frío salimos a caminar"
+            ],
+            "hintAr": "ابدأ بـ Aunque.",
+            "hintEn": "Start with Aunque."
+          },
+          {
+            "id": "es7-r2",
+            "promptAr": "القطر أريح وكمان أسرع",
+            "promptEn": "The train is more comfortable and also faster",
+            "targetAnswer": "El tren es más cómodo y además más rápido.",
+            "acceptedAnswers": [
+              "El tren es más cómodo y, además, más rápido."
+            ],
+            "hintAr": "استخدم además.",
+            "hintEn": "Use además."
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-8",
+      "levelNumber": 8,
+      "lang": "es",
+      "cefr": "B2",
+      "status": "ready",
+      "titleAr": "الشرط وصيغة Subjuntivo",
+      "titleEn": "Conditionals & Subjunctive Mastery",
+      "subtitleAr": "عبّر عن التمني والنصيحة والافتراض بأسلوب إسباني أصيل",
+      "subtitleEn": "Express wishes, advice, and hypotheses authentically",
+      "stage1": {
+        "titleAr": "بعد Espero que و Recomiendo que الفعل بيدخل Subjuntivo",
+        "titleEn": "Wishes & Recommendations Trigger Subjuntivo",
+        "explanationAr": "لما تتمنى حاجة لحد أو تنصحه (Espero que tengas... / Te recomiendo que vayas...)، الإسباني بيغير حرف العلة في نهاية الفعل للدلالة على التمني أو الاحتمال.",
+        "explanationEn": "Use present subjunctive after wishes, doubts, and recommendations.",
+        "contrastCards": [
+          {
+            "id": "es8-c1",
+            "arabicThought": "أتمنى لك يوم جميل",
+            "literalTrap": "Espero que tienes un buen día",
+            "nativeTarget": "Espero que tengas un buen día.",
+            "noteAr": "بعد Espero que بنستخدم tengas مش tienes.",
+            "noteEn": "Subjunctive of tener is tengas."
+          },
+          {
+            "id": "es8-c2",
+            "arabicThought": "لو كان عندي وقت كنت هتعلم طبخ",
+            "literalTrap": "Si tengo tiempo aprendería cocinar",
+            "nativeTarget": "Si tuviera tiempo, aprendería a cocinar.",
+            "noteAr": "الافتراض غير الواقعي ياخد Si + imperfecto de subjuntivo.",
+            "noteEn": "Hypothetical clauses use si + imperfect subjunctive."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es8-f1",
+            "frontTarget": "Espero que",
+            "frontPhonetic": "إسبيرو كي",
+            "backAr": "أتمنى إن...",
+            "backEn": "I hope that",
+            "exampleTarget": "Espero que todo salga bien.",
+            "exampleAr": "أتمنى كل حاجة تطلع تمام."
+          },
+          {
+            "id": "es8-f2",
+            "frontTarget": "Ojalá",
+            "frontPhonetic": "أوخالا",
+            "backAr": "يا ريت / إن شاء الله",
+            "backEn": "Hopefully / I wish",
+            "exampleTarget": "Ojalá podamos vernos pronto.",
+            "exampleAr": "يا ريت نقدر نتقابل قريب."
+          },
+          {
+            "id": "es8-f3",
+            "frontTarget": "Te recomiendo que",
+            "frontPhonetic": "تي ريكوميندو كي",
+            "backAr": "أنصحك إنك...",
+            "backEn": "I recommend that you",
+            "exampleTarget": "Te recomiendo que leas este libro.",
+            "exampleAr": "أنصحك تقرأ الكتاب ده."
+          },
+          {
+            "id": "es8-f4",
+            "frontTarget": "Si tuviera tiempo",
+            "frontPhonetic": "سي توبييرا تييمبو",
+            "backAr": "لو كان عندي وقت",
+            "backEn": "If I had time",
+            "exampleTarget": "Si tuviera tiempo, viajaría más.",
+            "exampleAr": "لو كان عندي وقت كنت هسافر أكتر."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es8-d1",
+            "promptAr": "أتمنى لك يوم جميل",
+            "promptEn": "I hope you have a good day",
+            "targetSentence": "Espero que tengas un buen día.",
+            "chips": [
+              "Espero",
+              "que",
+              "tengas",
+              "un",
+              "buen",
+              "día."
+            ],
+            "cognitiveCoachHintAr": "تذكر tengas بعد Espero que.",
+            "cognitiveCoachHintEn": "Use tengas after Espero que."
+          },
+          {
+            "id": "es8-d2",
+            "promptAr": "يا ريت نقدر نتقابل قريب",
+            "promptEn": "Hopefully we can meet soon",
+            "targetSentence": "Ojalá podamos vernos pronto.",
+            "chips": [
+              "Ojalá",
+              "podamos",
+              "vernos",
+              "pronto."
+            ],
+            "cognitiveCoachHintAr": "كلمة Ojalá أصلها عربي (لو شاء الله) وبيجي بعدها subjuntivo!",
+            "cognitiveCoachHintEn": "Ojalá always takes subjunctive."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "نصيحة لصديق مسافر",
+        "sceneTitleEn": "Advising a traveling friend",
+        "sceneSettingAr": "صاحبك مسافر إسبانيا لأول مرة.",
+        "sceneSettingEn": "Your friend is visiting Spain for the first time.",
+        "turns": [
+          {
+            "id": "es8-t1",
+            "speaker": "guide",
+            "speakerNameAr": "مريم",
+            "speakerNameEn": "Mariam",
+            "targetText": "Viajo a Sevilla la próxima semana. ¿Algún consejo?",
+            "arabicMeaning": "مسافرة إشبيلية الأسبوع الجاي، عندك نصيحة؟"
+          },
+          {
+            "id": "es8-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Te recomiendo que camines por el centro histórico al atardecer.",
+            "arabicMeaning": "أنصحك تتمشي في وسط البلد التاريخي وقت الغروب.",
+            "options": [
+              "Te recomiendo que camines por el centro histórico al atardecer.",
+              "Recomiendo caminas centro.",
+              "Camina centro por favor."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "استخدام مثالي لـ subjuntivo!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es8-p1",
+            "target": "Ojalá",
+            "arabic": "يا ريت / إن شاء الله"
+          },
+          {
+            "id": "es8-p2",
+            "target": "Espero que",
+            "arabic": "أتمنى إن"
+          },
+          {
+            "id": "es8-p3",
+            "target": "Te recomiendo que",
+            "arabic": "أنصحك إنك"
+          },
+          {
+            "id": "es8-p4",
+            "target": "Si tuviera",
+            "arabic": "لو كان عندي"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es8-r1",
+            "promptAr": "أتمنى لك يوم جميل",
+            "promptEn": "I hope you have a good day",
+            "targetAnswer": "Espero que tengas un buen día.",
+            "acceptedAnswers": [
+              "Espero que tengas un buen día"
+            ],
+            "hintAr": "استخدم tengas.",
+            "hintEn": "Use tengas."
+          },
+          {
+            "id": "es8-r2",
+            "promptAr": "يا ريت نقدر نتقابل قريب",
+            "promptEn": "Hopefully we can meet soon",
+            "targetAnswer": "Ojalá podamos vernos pronto.",
+            "acceptedAnswers": [
+              "Ojalá podamos vernos pronto"
+            ],
+            "hintAr": "ابدأ بـ Ojalá podamos.",
+            "hintEn": "Start with Ojalá podamos."
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-9",
+      "levelNumber": 9,
+      "lang": "es",
+      "cefr": "C1",
+      "status": "ready",
+      "titleAr": "الطلاقة المهنية والحوار المقنع",
+      "titleEn": "Professional & Academic Fluency",
+      "subtitleAr": "قدّم عروضك وأفكارك بلغة إسبانية دقيقة ومقنعة",
+      "subtitleEn": "Deliver persuasive arguments and professional summaries",
+      "stage1": {
+        "titleAr": "التراكيب المنظمة تمنح خطابك ثقة مستوى C1",
+        "titleEn": "Structured Discourse Signals C1 Command",
+        "explanationAr": "استخدم تعبيرات زي Cabe destacar que (جدير بالذكر إن) و En definitiva (باختصار/في الختام) عشان تقدم فكرتك بوضوح مهني.",
+        "explanationEn": "Frame key takeaways with cabe destacar que and en definitiva.",
+        "contrastCards": [
+          {
+            "id": "es9-c1",
+            "arabicThought": "جدير بالذكر إن النتايج اتحسنت",
+            "literalTrap": "Es importante decir resultados mejor",
+            "nativeTarget": "Cabe destacar que los resultados mejoraron notablemente.",
+            "noteAr": "Cabe destacar que من أرقى تعبيرات العرض.",
+            "noteEn": "Use cabe destacar que to highlight points."
+          },
+          {
+            "id": "es9-c2",
+            "arabicThought": "في النهاية، التعاون هو الحل",
+            "literalTrap": "Al final ayudar es bueno",
+            "nativeTarget": "En definitiva, la colaboración es la clave del éxito.",
+            "noteAr": "En definitiva تلخص الفكرة بقوة.",
+            "noteEn": "Use en definitiva for crisp conclusions."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es9-f1",
+            "frontTarget": "Cabe destacar que",
+            "frontPhonetic": "كابي ديستاكار كي",
+            "backAr": "جدير بالذكر أن",
+            "backEn": "It is worth noting that",
+            "exampleTarget": "Cabe destacar que el proyecto es gratuito.",
+            "exampleAr": "جدير بالذكر إن المشروع مجاني."
+          },
+          {
+            "id": "es9-f2",
+            "frontTarget": "En definitiva",
+            "frontPhonetic": "إن ديفينيتيبا",
+            "backAr": "في الختام / خلاصة القول",
+            "backEn": "Ultimately / In short",
+            "exampleTarget": "En definitiva, la práctica constante funciona.",
+            "exampleAr": "خلاصة القول، الممارسة المستمرة بتنجح."
+          },
+          {
+            "id": "es9-f3",
+            "frontTarget": "A pesar de que",
+            "frontPhonetic": "آ بيسار دي كي",
+            "backAr": "على الرغم من أن",
+            "backEn": "Despite the fact that",
+            "exampleTarget": "A pesar de que hubo obstáculos, lo logramos.",
+            "exampleAr": "رغم وجود عقبات، قدرنا نحققها."
+          },
+          {
+            "id": "es9-f4",
+            "frontTarget": "Llegar a un acuerdo",
+            "frontPhonetic": "ييغار آ أون أكويردو",
+            "backAr": "يتوصل لاتفاق",
+            "backEn": "To reach an agreement",
+            "exampleTarget": "Logramos llegar a un acuerdo justo.",
+            "exampleAr": "نجحنا نوصل لاتفاق عادل."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es9-d1",
+            "promptAr": "جدير بالذكر إن المشروع مجاني",
+            "promptEn": "It is worth noting that the project is free",
+            "targetSentence": "Cabe destacar que el proyecto es gratuito.",
+            "chips": [
+              "Cabe",
+              "destacar",
+              "que",
+              "el",
+              "proyecto",
+              "es",
+              "gratuito."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Cabe destacar que.",
+            "cognitiveCoachHintEn": "Begin with Cabe destacar que."
+          },
+          {
+            "id": "es9-d2",
+            "promptAr": "نجحنا نوصل لاتفاق عادل",
+            "promptEn": "We managed to reach a fair agreement",
+            "targetSentence": "Logramos llegar a un acuerdo justo.",
+            "chips": [
+              "Logramos",
+              "llegar",
+              "a",
+              "un",
+              "acuerdo",
+              "justo."
+            ],
+            "cognitiveCoachHintAr": "استخدم llegar a un acuerdo.",
+            "cognitiveCoachHintEn": "Use llegar a un acuerdo."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "عرض نتائج فريق",
+        "sceneTitleEn": "Team results presentation",
+        "sceneSettingAr": "بتعرض خلاصة نتائج الربع السنوي.",
+        "sceneSettingEn": "Presenting quarterly outcomes.",
+        "turns": [
+          {
+            "id": "es9-t1",
+            "speaker": "guide",
+            "speakerNameAr": "المديرة",
+            "speakerNameEn": "Director",
+            "targetText": "¿Cuál es la conclusión principal de su informe?",
+            "arabicMeaning": "إيه الخلاصة الأساسية في تقريرك؟"
+          },
+          {
+            "id": "es9-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "En definitiva, cabe destacar que la calidad aumentó sin elevar costos.",
+            "arabicMeaning": "خلاصة القول، جدير بالذكر إن الجودة زادت من غير ما التكلفة تزيد.",
+            "options": [
+              "En definitiva, cabe destacar que la calidad aumentó sin elevar costos.",
+              "Calidad bien y precio igual.",
+              "Todo mejor ahora."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "عرض C1 متماسك جداً!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es9-p1",
+            "target": "Cabe destacar que",
+            "arabic": "جدير بالذكر أن"
+          },
+          {
+            "id": "es9-p2",
+            "target": "En definitiva",
+            "arabic": "خلاصة القول"
+          },
+          {
+            "id": "es9-p3",
+            "target": "A pesar de que",
+            "arabic": "على الرغم من أن"
+          },
+          {
+            "id": "es9-p4",
+            "target": "Llegar a un acuerdo",
+            "arabic": "يتوصل لاتفاق"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es9-r1",
+            "promptAr": "جدير بالذكر إن المشروع مجاني",
+            "promptEn": "It is worth noting the project is free",
+            "targetAnswer": "Cabe destacar que el proyecto es gratuito.",
+            "acceptedAnswers": [
+              "Cabe destacar que el proyecto es gratuito"
+            ],
+            "hintAr": "ابدأ بـ Cabe destacar que.",
+            "hintEn": "Start with Cabe destacar que."
+          },
+          {
+            "id": "es9-r2",
+            "promptAr": "نجحنا نوصل لاتفاق عادل",
+            "promptEn": "We managed to reach a fair agreement",
+            "targetAnswer": "Logramos llegar a un acuerdo justo.",
+            "acceptedAnswers": [
+              "Logramos llegar a un acuerdo justo"
+            ],
+            "hintAr": "استخدم llegar a un acuerdo.",
+            "hintEn": "Use llegar a un acuerdo."
+          }
+        ]
+      }
+    },
+    {
+      "id": "es-lvl-10",
+      "levelNumber": 10,
+      "lang": "es",
+      "cefr": "C1+",
+      "status": "ready",
+      "titleAr": "بلاغة وإتقان القمة الإسبانية",
+      "titleEn": "C1+ Rhetoric & Precision",
+      "subtitleAr": "تحكم كامل في التعبيرات الاصطلاحية والدقة الأسلوبية",
+      "subtitleEn": "Idiomatic fluency and rhetorical precision",
+      "stage1": {
+        "titleAr": "البلاغة تعني وضوحاً وعمقاً بأقل كلمات",
+        "titleEn": "Rhetorical Precision Means Clarity With Depth",
+        "explanationAr": "في C1+ بنستعمل متلازمات لفظية دقيقة زي desempeñar un papel clave (يلعب دوراً محورياً) و no obstante (ومع ذلك) لتقديم فكر ناضج.",
+        "explanationEn": "Use high-register collocations like desempeñar un papel clave and no obstante.",
+        "contrastCards": [
+          {
+            "id": "es10-c1",
+            "arabicThought": "التعليم بيلعب دور محوري في المستقبل",
+            "literalTrap": "La educación hace parte grande en futuro",
+            "nativeTarget": "La educación desempeña un papel clave en el futuro.",
+            "noteAr": "desempeñar un papel clave متلازمة إسبانية راقية.",
+            "noteEn": "Use desempeñar un papel clave."
+          },
+          {
+            "id": "es10-c2",
+            "arabicThought": "الموضوع يستحق التفكير العميق",
+            "literalTrap": "El tema necesita pensar mucho",
+            "nativeTarget": "El asunto merece una reflexión profunda.",
+            "noteAr": "merecer una reflexión profunda صياغة بليغة.",
+            "noteEn": "Use merecer una reflexión profunda."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "es10-f1",
+            "frontTarget": "Desempeñar un papel clave",
+            "frontPhonetic": "ديسيمبنيار أون بابيل كلابي",
+            "backAr": "يلعب دوراً محورياً",
+            "backEn": "To play a key role",
+            "exampleTarget": "La cultura desempeña un papel clave.",
+            "exampleAr": "الثقافة بتلعب دور محوري."
+          },
+          {
+            "id": "es10-f2",
+            "frontTarget": "No obstante",
+            "frontPhonetic": "نو أوبستانتي",
+            "backAr": "ومع ذلك / غير أن",
+            "backEn": "Nonetheless",
+            "exampleTarget": "El reto es complejo; no obstante, es viable.",
+            "exampleAr": "التحدي معقد؛ ومع ذلك ممكن تنفيذه."
+          },
+          {
+            "id": "es10-f3",
+            "frontTarget": "Merecer una reflexión",
+            "frontPhonetic": "ميريسير أونا ريفليكسيون",
+            "backAr": "يستحق التأمل والتفكير",
+            "backEn": "To deserve reflection",
+            "exampleTarget": "Esta propuesta merece una reflexión seria.",
+            "exampleAr": "الاقتراح ده يستحق تفكير جاد."
+          },
+          {
+            "id": "es10-f4",
+            "frontTarget": "Poner de relieve",
+            "frontPhonetic": "بونير دي ريلييبي",
+            "backAr": "يسلّط الضوء على",
+            "backEn": "To highlight / underscore",
+            "exampleTarget": "El estudio pone de relieve este avance.",
+            "exampleAr": "الدراسة بتسلط الضوء على التقدم ده."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "es10-d1",
+            "promptAr": "التعليم بيلعب دور محوري في المستقبل",
+            "promptEn": "Education plays a key role in the future",
+            "targetSentence": "La educación desempeña un papel clave en el futuro.",
+            "chips": [
+              "La",
+              "educación",
+              "desempeña",
+              "un",
+              "papel",
+              "clave",
+              "en",
+              "el",
+              "futuro."
+            ],
+            "cognitiveCoachHintAr": "استخدم desempeña un papel clave.",
+            "cognitiveCoachHintEn": "Use desempeña un papel clave."
+          },
+          {
+            "id": "es10-d2",
+            "promptAr": "الاقتراح ده يستحق تفكير جاد",
+            "promptEn": "This proposal deserves serious reflection",
+            "targetSentence": "Esta propuesta merece una reflexión seria.",
+            "chips": [
+              "Esta",
+              "propuesta",
+              "merece",
+              "una",
+              "reflexión",
+              "seria."
+            ],
+            "cognitiveCoachHintAr": "استخدم merece una reflexión.",
+            "cognitiveCoachHintEn": "Use merece una reflexión."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "ندوة ثقافية",
+        "sceneTitleEn": "Cultural panel",
+        "sceneSettingAr": "بتلقي مداخلة ختامية في ندوة.",
+        "sceneSettingEn": "Giving a closing panel statement.",
+        "turns": [
+          {
+            "id": "es10-t1",
+            "speaker": "guide",
+            "speakerNameAr": "مدير الندوة",
+            "speakerNameEn": "Moderator",
+            "targetText": "¿Cómo resumiría el impacto de la educación abierta?",
+            "arabicMeaning": "إزاي تلخص أثر التعليم المفتوح؟"
+          },
+          {
+            "id": "es10-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "La educación abierta desempeña un papel clave y pone de relieve el talento humano.",
+            "arabicMeaning": "التعليم المفتوح بيلعب دور محوري وبيسلط الضوء على الموهبة الإنسانية.",
+            "options": [
+              "La educación abierta desempeña un papel clave y pone de relieve el talento humano.",
+              "Educación abierta ayuda a todos.",
+              "Es muy buena para el futuro."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "إتقان C1+ ممتاز!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "es10-p1",
+            "target": "Desempeñar un papel clave",
+            "arabic": "يلعب دوراً محورياً"
+          },
+          {
+            "id": "es10-p2",
+            "target": "No obstante",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "es10-p3",
+            "target": "Poner de relieve",
+            "arabic": "يسلّط الضوء على"
+          },
+          {
+            "id": "es10-p4",
+            "target": "Reflexión",
+            "arabic": "تأمل / تفكير"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "es10-r1",
+            "promptAr": "التعليم بيلعب دور محوري في المستقبل",
+            "promptEn": "Education plays a key role in the future",
+            "targetAnswer": "La educación desempeña un papel clave en el futuro.",
+            "acceptedAnswers": [
+              "La educación desempeña un papel clave en el futuro"
+            ],
+            "hintAr": "استخدم desempeña un papel clave.",
+            "hintEn": "Use desempeña un papel clave."
+          },
+          {
+            "id": "es10-r2",
+            "promptAr": "الاقتراح ده يستحق تفكير جاد",
+            "promptEn": "This proposal deserves serious reflection",
+            "targetAnswer": "Esta propuesta merece una reflexión seria.",
+            "acceptedAnswers": [
+              "Esta propuesta merece una reflexión seria"
+            ],
+            "hintAr": "استخدم merece una reflexión.",
+            "hintEn": "Use merece una reflexión."
           }
         ]
       }

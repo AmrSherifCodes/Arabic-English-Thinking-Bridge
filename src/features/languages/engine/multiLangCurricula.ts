@@ -757,7 +757,7 @@ export const GERMAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = 
 // =========================================================================
 // ITALIAN (it)
 // =========================================================================
-export const ITALIAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = buildStarterLevels('it', [
+export const ITALIAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] = buildFullLevels('it', [
   {
     id: 'it-lvl-1',
     levelNumber: 1,
@@ -1011,6 +1011,324 @@ export const ITALIAN_COGNITIVE_CURRICULUM: readonly CognitiveLevelDefinition[] =
       recallPrompts: [
         { id: 'it4-r1', promptAr: 'اكتب بالإيطالية: «لا أفهم»', promptEn: 'Write: "Non capisco"', targetAnswer: 'Non capisco', hintAr: 'Non ...', hintEn: 'Use "Non capisco"' },
         { id: 'it4-r2', promptAr: 'اكتب بالإيطالية: «يعجبني»', promptEn: 'Write: "Mi piace"', targetAnswer: 'Mi piace', hintAr: 'Mi ...', hintEn: 'Use "Mi piace"' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-5',
+    levelNumber: 5,
+    cefr: 'A2',
+    titleAr: 'الماضي المركب وحكاية يومك',
+    titleEn: 'Passato Prossimo & Past Stories',
+    subtitleAr: 'احكي اللي عملته امبارح باستخدام avere و essere',
+    subtitleEn: 'Narrate completed past events naturally',
+    stage1: {
+      titleAr: 'الماضي في الإيطالي فعلين: مساعد (avere/essere) + اسم مفعول',
+      titleEn: 'Past Tense = Auxiliary + Past Participle',
+      explanationAr: 'لما تحكي اللي عملته امبارح، استخدم avere للأفعال العادية (Ho mangiato) و essere لأفعال الحركة (Sono andato).',
+      explanationEn: 'Use avere for most verbs and essere for movement verbs.',
+      contrastCards: [
+        { id: 'it5-c1', arabicThought: 'أنا أكلت بيتزا امبارح', literalTrap: 'Io mangio pizza ieri', nativeTarget: 'Ieri ho mangiato la pizza.', noteAr: 'ho mangiato = أكلت.', noteEn: 'Use passato prossimo: ho mangiato.' },
+        { id: 'it5-c2', arabicThought: 'رحنا روما الأسبوع اللي فات', literalTrap: 'Abbiamo andato a Roma', nativeTarget: 'Siamo andati a Roma la settimana scorsa.', noteAr: 'فعل andare بياخد essere مش avere.', noteEn: 'Movement verb andare takes essere.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it5-f1', frontTarget: 'Ho finito', frontPhonetic: 'أو فينيتو', backAr: 'خلصت', backEn: 'I finished', exampleTarget: 'Ho finito il lavoro.', exampleAr: 'خلصت الشغل.' },
+        { id: 'it5-f2', frontTarget: 'Sono andato', frontPhonetic: 'سونو أنداتو', backAr: 'رحت', backEn: 'I went', exampleTarget: 'Sono andato al mercato.', exampleAr: 'رحت السوق.' },
+        { id: 'it5-f3', frontTarget: 'Ieri', frontPhonetic: 'إييري', backAr: 'امبارح', backEn: 'Yesterday', exampleTarget: 'Ieri ha piovuto.', exampleAr: 'امبارح الدنيا مطرت.' },
+        { id: 'it5-f4', frontTarget: 'La settimana scorsa', frontPhonetic: 'لا سيتّيمانا سكورسا', backAr: 'الأسبوع اللي فات', backEn: 'Last week', exampleTarget: 'Siamo partiti la settimana scorsa.', exampleAr: 'سافرنا الأسبوع اللي فات.' },
+      ],
+      sentenceDrills: [
+        { id: 'it5-d1', promptAr: 'امبارح أكلت بيتزا', promptEn: 'Yesterday I ate pizza', targetSentence: 'Ieri ho mangiato la pizza.', chips: ['Ieri', 'ho', 'mangiato', 'la', 'pizza.'], cognitiveCoachHintAr: 'ابدأ بـ Ieri ثم ho mangiato.', cognitiveCoachHintEn: 'Start with Ieri + ho mangiato.' },
+        { id: 'it5-d2', promptAr: 'خلصت الشغل', promptEn: 'I finished work', targetSentence: 'Ho finito il lavoro.', chips: ['Ho', 'finito', 'il', 'lavoro.'], cognitiveCoachHintAr: 'استخدم Ho finito.', cognitiveCoachHintEn: 'Use Ho finito.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'في الكافيه مع صاحبك',
+      sceneTitleEn: 'At the café with a friend',
+      sceneSettingAr: 'بتحكي لصاحبك قضيت امبارح إزاي.',
+      sceneSettingEn: 'Telling a friend about yesterday.',
+      turns: [
+        { id: 'it5-t1', speaker: 'guide', speakerNameAr: 'ماركو', speakerNameEn: 'Marco', targetText: 'Che cosa hai fatto ieri?', arabicMeaning: 'عملت إيه امبارح؟' },
+        { id: 'it5-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'Sono andato al museo e ho mangiato con gli amici.', arabicMeaning: 'رحت المتحف وأكلت مع صحابي.', options: ['Sono andato al museo e ho mangiato con gli amici.', 'Vado museo ieri.', 'Ho andato museo.'], correctOptionIndex: 0, coachNoteAr: 'ممتاز! استخدام سليم لـ essere و avere.' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it5-p1', target: 'Ho finito', arabic: 'خلصت' },
+        { id: 'it5-p2', target: 'Sono andato', arabic: 'رحت' },
+        { id: 'it5-p3', target: 'Ieri', arabic: 'امبارح' },
+        { id: 'it5-p4', target: 'Al mercato', arabic: 'في السوق' },
+      ],
+      recallPrompts: [
+        { id: 'it5-r1', promptAr: 'خلصت الشغل', promptEn: 'I finished work', targetAnswer: 'Ho finito il lavoro.', acceptedAnswers: ['Ho finito il lavoro'], hintAr: 'استخدم Ho finito.', hintEn: 'Use Ho finito.' },
+        { id: 'it5-r2', promptAr: 'امبارح أكلت بيتزا', promptEn: 'Yesterday I ate pizza', targetAnswer: 'Ieri ho mangiato la pizza.', acceptedAnswers: ['Ieri ho mangiato la pizza'], hintAr: 'ابدأ بـ Ieri ho mangiato.', hintEn: 'Start with Ieri ho mangiato.' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-6',
+    levelNumber: 6,
+    cefr: 'B1',
+    titleAr: 'الماضي المستمر والذكريات (Imperfetto)',
+    titleEn: 'Imperfetto & Past Habits',
+    subtitleAr: 'اوصف العادات القديمة والمشاهد في الماضي بسلاسة',
+    subtitleEn: 'Describe past habits and background scenes',
+    stage1: {
+      titleAr: 'Imperfetto للعادة والخلفية، و Passato Prossimo للحدث القاطع',
+      titleEn: 'Imperfetto Sets the Scene',
+      explanationAr: 'لما تحكي عن عادة قديمة أو وصف مستمر في الماضي، استخدم imperfetto زي leggevo (كنت بقرأ) أو abitavo (كنت ساكن).',
+      explanationEn: 'Use imperfetto for ongoing past descriptions and habits.',
+      contrastCards: [
+        { id: 'it6-c1', arabicThought: 'كنت بقرأ لما التليفون رن', literalTrap: 'Ho letto quando il telefono suona', nativeTarget: 'Leggevo quando il telefono ha squillato.', noteAr: 'Leggevo للخلفية و ha squillato للحدث المفاجئ.', noteEn: 'Pair imperfetto with passato prossimo.' },
+        { id: 'it6-c2', arabicThought: 'زمان كنت ساكن في إسكندرية', literalTrap: 'Prima ho abitato Alessandria', nativeTarget: 'Prima abitavo ad Alessandria.', noteAr: 'abitavo للعادة والسكن المستمر زمان.', noteEn: 'Use imperfetto abitavo.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it6-f1', frontTarget: 'Leggevo', frontPhonetic: 'ليدجيفو', backAr: 'كنت بقرأ', backEn: 'I was reading', exampleTarget: 'Leggevo un bel libro.', exampleAr: 'كنت بقرأ كتاب جميل.' },
+        { id: 'it6-f2', frontTarget: 'Abitavo', frontPhonetic: 'أبيتافو', backAr: 'كنت ساكن', backEn: 'I used to live', exampleTarget: 'Abitavo vicino al mare.', exampleAr: 'كنت ساكن جنب البحر.' },
+        { id: 'it6-f3', frontTarget: 'Mentre', frontPhonetic: 'مينتري', backAr: 'أثناء ما', backEn: 'While', exampleTarget: 'Mentre studiavo, ascoltavo musica.', exampleAr: 'وأنا بذاكر كنت بسمع مزيكا.' },
+        { id: 'it6-f4', frontTarget: 'Sempre', frontPhonetic: 'سيمبري', backAr: 'دايماً', backEn: 'Always', exampleTarget: 'Andavamo sempre al parco.', exampleAr: 'كنا دايماً بنروح الجنينة.' },
+      ],
+      sentenceDrills: [
+        { id: 'it6-d1', promptAr: 'زمان كنت ساكن جنب البحر', promptEn: 'Before I lived near the sea', targetSentence: 'Prima abitavo vicino al mare.', chips: ['Prima', 'abitavo', 'vicino', 'al', 'mare.'], cognitiveCoachHintAr: 'استخدم abitavo.', cognitiveCoachHintEn: 'Use abitavo.' },
+        { id: 'it6-d2', promptAr: 'كنت بقرأ كتاب جميل', promptEn: 'I was reading a nice book', targetSentence: 'Leggevo un bel libro.', chips: ['Leggevo', 'un', 'bel', 'libro.'], cognitiveCoachHintAr: 'ابدأ بـ Leggevo.', cognitiveCoachHintEn: 'Start with Leggevo.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'حكاية عن الطفولة',
+      sceneTitleEn: 'Childhood memories',
+      sceneSettingAr: 'بتتكلم مع صديق إيطالي عن مدينتك زمان.',
+      sceneSettingEn: 'Talking about your hometown growing up.',
+      turns: [
+        { id: 'it6-t1', speaker: 'guide', speakerNameAr: 'جوليا', speakerNameEn: 'Giulia', targetText: 'Com’era la tua città da bambino?', arabicMeaning: 'مدينتك كانت عاملة إزاي وإنت صغير؟' },
+        { id: 'it6-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'Era molto tranquilla e camminavamo sempre vicino al mare.', arabicMeaning: 'كانت هادية جداً وكنا دايماً نتمشى جنب البحر.', options: ['Era molto tranquilla e camminavamo sempre vicino al mare.', 'È tranquilla ieri.', 'Cammino sempre mare.'], correctOptionIndex: 0, coachNoteAr: 'وصف رائع بـ imperfetto!' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it6-p1', target: 'Leggevo', arabic: 'كنت بقرأ' },
+        { id: 'it6-p2', target: 'Abitavo', arabic: 'كنت ساكن' },
+        { id: 'it6-p3', target: 'Mentre', arabic: 'أثناء ما' },
+        { id: 'it6-p4', target: 'Sempre', arabic: 'دايماً' },
+      ],
+      recallPrompts: [
+        { id: 'it6-r1', promptAr: 'زمان كنت ساكن جنب البحر', promptEn: 'Before I lived near the sea', targetAnswer: 'Prima abitavo vicino al mare.', acceptedAnswers: ['Prima abitavo vicino al mare'], hintAr: 'استخدم abitavo.', hintEn: 'Use abitavo.' },
+        { id: 'it6-r2', promptAr: 'كنت بقرأ كتاب جميل', promptEn: 'I was reading a nice book', targetAnswer: 'Leggevo un bel libro.', acceptedAnswers: ['Leggevo un bel libro'], hintAr: 'استخدم Leggevo.', hintEn: 'Use Leggevo.' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-7',
+    levelNumber: 7,
+    cefr: 'B1+',
+    titleAr: 'الروابط والجمل المركبة بالإيطالي',
+    titleEn: 'Connectors & Complex Clauses',
+    subtitleAr: 'اربط أفكارك بـ tuttavia و quindi و inoltre بسلاسة',
+    subtitleEn: 'Connect ideas naturally with Italian discourse markers',
+    stage1: {
+      titleAr: 'الروابط بتخلي كلامك متماسك وطبيعي',
+      titleEn: 'Connectors Build Cohesive Italian',
+      explanationAr: 'استخدم quindi (فبالتالي)، tuttavia (ومع ذلك)، و inoltre (وكمان) لربط أفكارك زي أهل اللغة.',
+      explanationEn: 'Use quindi, tuttavia, and inoltre to connect causes, contrasts, and additions.',
+      contrastCards: [
+        { id: 'it7-c1', arabicThought: 'الجو برد، ومع ذلك خرجنا', literalTrap: 'Fa freddo ma ancora usciamo', nativeTarget: 'Fa freddo; tuttavia, siamo usciti.', noteAr: 'tuttavia تعادل «ومع ذلك».', noteEn: 'Use tuttavia for contrast.' },
+        { id: 'it7-c2', arabicThought: 'اتدربنا كويس فبالتالي اتحسنا', literalTrap: 'Praticato bene allora meglio', nativeTarget: 'Abbiamo praticato molto, quindi siamo migliorati.', noteAr: 'quindi للنتيجة المنطقية.', noteEn: 'Use quindi for consequence.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it7-f1', frontTarget: 'Quindi', frontPhonetic: 'كويندي', backAr: 'فبالتالي / لذلك', backEn: 'Therefore / So', exampleTarget: 'Sono pronto, quindi iniziamo.', exampleAr: 'أنا جاهز، يلا نبدأ.' },
+        { id: 'it7-f2', frontTarget: 'Tuttavia', frontPhonetic: 'توتّافيا', backAr: 'ومع ذلك', backEn: 'However', exampleTarget: 'È difficile; tuttavia, ci riusciamo.', exampleAr: 'صعب؛ ومع ذلك هننجح.' },
+        { id: 'it7-f3', frontTarget: 'Inoltre', frontPhonetic: 'إنولتري', backAr: 'بالإضافة لكده', backEn: 'Moreover', exampleTarget: 'È veloce e inoltre gratuito.', exampleAr: 'سريع وكمان مجاني.' },
+        { id: 'it7-f4', frontTarget: 'Secondo me', frontPhonetic: 'سيكوندو مي', backAr: 'في رأيي', backEn: 'In my opinion', exampleTarget: 'Secondo me è una buona idea.', exampleAr: 'في رأيي دي فكرة كويسة.' },
+      ],
+      sentenceDrills: [
+        { id: 'it7-d1', promptAr: 'في رأيي دي فكرة كويسة', promptEn: 'In my opinion it is a good idea', targetSentence: 'Secondo me è una buona idea.', chips: ['Secondo', 'me', 'è', 'una', 'buona', 'idea.'], cognitiveCoachHintAr: 'ابدأ بـ Secondo me.', cognitiveCoachHintEn: 'Start with Secondo me.' },
+        { id: 'it7-d2', promptAr: 'أنا جاهز لذلك يلا نبدأ', promptEn: 'I am ready so let us begin', targetSentence: 'Sono pronto, quindi iniziamo.', chips: ['Sono', 'pronto,', 'quindi', 'iniziamo.'], cognitiveCoachHintAr: 'اربط النتيجة بـ quindi.', cognitiveCoachHintEn: 'Connect with quindi.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'تخطيط رحلة بالقطار',
+      sceneTitleEn: 'Planning a train trip',
+      sceneSettingAr: 'بتقارن اختيارين مع صاحبك.',
+      sceneSettingEn: 'Comparing two options with a friend.',
+      turns: [
+        { id: 'it7-t1', speaker: 'guide', speakerNameAr: 'لوكا', speakerNameEn: 'Luca', targetText: 'Preferisci il treno o l’auto?', arabicMeaning: 'تفضل القطر ولا العربية؟' },
+        { id: 'it7-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'Secondo me il treno è più comodo e inoltre arriva in centro.', arabicMeaning: 'في رأيي القطر أريح وكمان بيوصل وسط البلد.', options: ['Secondo me il treno è più comodo e inoltre arriva in centro.', 'Treno bene centro.', 'Auto no buono.'], correctOptionIndex: 0, coachNoteAr: 'ربط ممتاز بـ secondo me و inoltre!' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it7-p1', target: 'Quindi', arabic: 'فبالتالي' },
+        { id: 'it7-p2', target: 'Tuttavia', arabic: 'ومع ذلك' },
+        { id: 'it7-p3', target: 'Inoltre', arabic: 'بالإضافة لكده' },
+        { id: 'it7-p4', target: 'Secondo me', arabic: 'في رأيي' },
+      ],
+      recallPrompts: [
+        { id: 'it7-r1', promptAr: 'في رأيي دي فكرة كويسة', promptEn: 'In my opinion it is a good idea', targetAnswer: 'Secondo me è una buona idea.', acceptedAnswers: ['Secondo me è una buona idea'], hintAr: 'ابدأ بـ Secondo me.', hintEn: 'Start with Secondo me.' },
+        { id: 'it7-r2', promptAr: 'أنا جاهز لذلك يلا نبدأ', promptEn: 'I am ready so let us start', targetAnswer: 'Sono pronto, quindi iniziamo.', acceptedAnswers: ['Sono pronto quindi iniziamo'], hintAr: 'استخدم quindi.', hintEn: 'Use quindi.' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-8',
+    levelNumber: 8,
+    cefr: 'B2',
+    titleAr: 'الشرط وصيغة Congiuntivo',
+    titleEn: 'Conditionals & Subjunctive Nuance',
+    subtitleAr: 'عبّر عن الرأي والافتراض والتمني بأسلوب إيطالي راقي',
+    subtitleEn: 'Express opinions, wishes, and hypotheses smoothly',
+    stage1: {
+      titleAr: 'بعد Penso che و Spero che الإيطالي بيستخدم Congiuntivo',
+      titleEn: 'Opinions & Wishes Trigger Congiuntivo',
+      explanationAr: 'في مستوى B2 لما تبدأ جملتك بـ Penso che أو Spero che، الفعل اللي بعدها بياخد صيغة Congiuntivo (زي sia بدل è).',
+      explanationEn: 'Use congiuntivo after opinion and wish triggers like penso che and spero che.',
+      contrastCards: [
+        { id: 'it8-c1', arabicThought: 'أعتقد إن الفكرة دي ممتازة', literalTrap: 'Penso che questa idea è ottima', nativeTarget: 'Penso che questa idea sia ottima.', noteAr: 'بعد Penso che نستخدم sia مش è.', noteEn: 'Subjunctive of essere is sia.' },
+        { id: 'it8-c2', arabicThought: 'لو كان عندي وقت كنت هسافر', literalTrap: 'Se avrei tempo viaggio', nativeTarget: 'Se avessi tempo, viaggerei di più.', noteAr: 'بعد Se بيجي Congiuntivo imperfetto ثم Condizionale.', noteEn: 'Use se + imperfect subjunctive + conditional.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it8-f1', frontTarget: 'Penso che sia', frontPhonetic: 'بينسو كي سيا', backAr: 'أعتقد إنه...', backEn: 'I think it is', exampleTarget: 'Penso che sia utile.', exampleAr: 'أعتقد إنه مفيد.' },
+        { id: 'it8-f2', frontTarget: 'Spero che', frontPhonetic: 'سبيرو كي', backAr: 'أتمنى إن...', backEn: 'I hope that', exampleTarget: 'Spero che tutto vada bene.', exampleAr: 'أتمنى كل حاجة تمشي تمام.' },
+        { id: 'it8-f3', frontTarget: 'Se avessi tempo', frontPhonetic: 'سي أفيسّي تيمبو', backAr: 'لو كان عندي وقت', backEn: 'If I had time', exampleTarget: 'Se avessi tempo, studierei musica.', exampleAr: 'لو كان عندي وقت كنت هدرس مزيكا.' },
+        { id: 'it8-f4', frontTarget: 'Vorrei proporre', frontPhonetic: 'فورّي بروبورّي', backAr: 'حابب أقترح', backEn: 'I would like to propose', exampleTarget: 'Vorrei proporre una soluzione.', exampleAr: 'حابب أقترح حل.' },
+      ],
+      sentenceDrills: [
+        { id: 'it8-d1', promptAr: 'أعتقد إن الفكرة دي ممتازة', promptEn: 'I think this idea is excellent', targetSentence: 'Penso che questa idea sia ottima.', chips: ['Penso', 'che', 'questa', 'idea', 'sia', 'ottima.'], cognitiveCoachHintAr: 'استخدم sia بعد Penso che.', cognitiveCoachHintEn: 'Use sia after Penso che.' },
+        { id: 'it8-d2', promptAr: 'حابب أقترح حل', promptEn: 'I would like to propose a solution', targetSentence: 'Vorrei proporre una soluzione.', chips: ['Vorrei', 'proporre', 'una', 'soluzione.'], cognitiveCoachHintAr: 'ابدأ بـ Vorrei proporre.', cognitiveCoachHintEn: 'Start with Vorrei proporre.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'اجتماع عمل',
+      sceneTitleEn: 'Work meeting',
+      sceneSettingAr: 'بتقترح تحسين خطة الفريق بلباقة.',
+      sceneSettingEn: 'Suggesting a team improvement politely.',
+      turns: [
+        { id: 'it8-t1', speaker: 'guide', speakerNameAr: 'كيارا', speakerNameEn: 'Chiara', targetText: 'Che ne pensi della nuova proposta?', arabicMeaning: 'إيه رأيك في الاقتراح الجديد؟' },
+        { id: 'it8-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'Penso che sia chiara, ma vorrei proporre un piccolo miglioramento.', arabicMeaning: 'أعتقد إنها واضحة، بس حابب أقترح تحسين بسيط.', options: ['Penso che sia chiara, ma vorrei proporre un piccolo miglioramento.', 'Proposta è buona.', 'Io voglio cambiare tutto.'], correctOptionIndex: 0, coachNoteAr: 'أسلوب B2 مهذب ومقنع جداً!' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it8-p1', target: 'Penso che sia', arabic: 'أعتقد إنه' },
+        { id: 'it8-p2', target: 'Spero che', arabic: 'أتمنى إن' },
+        { id: 'it8-p3', target: 'Se avessi tempo', arabic: 'لو كان عندي وقت' },
+        { id: 'it8-p4', target: 'Vorrei proporre', arabic: 'حابب أقترح' },
+      ],
+      recallPrompts: [
+        { id: 'it8-r1', promptAr: 'أعتقد إن الفكرة دي ممتازة', promptEn: 'I think this idea is excellent', targetAnswer: 'Penso che questa idea sia ottima.', acceptedAnswers: ['Penso che questa idea sia ottima'], hintAr: 'تذكر sia.', hintEn: 'Remember sia.' },
+        { id: 'it8-r2', promptAr: 'حابب أقترح حل', promptEn: 'I would like to propose a solution', targetAnswer: 'Vorrei proporre una soluzione.', acceptedAnswers: ['Vorrei proporre una soluzione'], hintAr: 'استخدم Vorrei proporre.', hintEn: 'Use Vorrei proporre.' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-9',
+    levelNumber: 9,
+    cefr: 'C1',
+    titleAr: 'الطلاقة المهنية والأكاديمية بالإيطالي',
+    titleEn: 'Academic & Professional Italian',
+    subtitleAr: 'اعرض نتائجك وأفكارك بأسلوب إيطالي رصين ومنظم',
+    subtitleEn: 'Present structured proposals and summaries in C1 Italian',
+    stage1: {
+      titleAr: 'تعبيرات التأطير تمنح خطابك وزن مستوى C1',
+      titleEn: 'Structured Framing Defines C1 Fluency',
+      explanationAr: 'استخدم تعبيرات زي Vale la pena sottolineare (جدير بالتأكيد على) و In sintesi (باختصار) لتقديم عرض منظم ومقنع.',
+      explanationEn: 'Use vale la pena sottolineare and in sintesi for crisp professional communication.',
+      contrastCards: [
+        { id: 'it9-c1', arabicThought: 'جدير بالتأكيد إن النتايج اتحسنت', literalTrap: 'È bene dire risultati meglio', nativeTarget: 'Vale la pena sottolineare che i risultati sono migliorati.', noteAr: 'Vale la pena sottolineare = جدير بالتأكيد.', noteEn: 'Use vale la pena sottolineare.' },
+        { id: 'it9-c2', arabicThought: 'وصلنا لأرضية مشتركة', literalTrap: 'Abbiamo trovato stesso posto', nativeTarget: 'Abbiamo trovato un punto d’incontro.', noteAr: 'un punto d’incontro = نقطة التقاء / أرضية مشتركة.', noteEn: 'Use un punto d’incontro.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it9-f1', frontTarget: 'In sintesi', frontPhonetic: 'إن سينتيزي', backAr: 'باختصار / خلاصة القول', backEn: 'In summary', exampleTarget: 'In sintesi, abbiamo raggiunto l’obiettivo.', exampleAr: 'باختصار، حققنا الهدف.' },
+        { id: 'it9-f2', frontTarget: 'Vale la pena', frontPhonetic: 'فالي لا بينا', backAr: 'يستحق / جدير بـ', backEn: 'It is worth', exampleTarget: 'Vale la pena provare.', exampleAr: 'يستاهل التجربة.' },
+        { id: 'it9-f3', frontTarget: 'Un punto d’incontro', frontPhonetic: 'أون بونتو دينكونترو', backAr: 'أرضية مشتركة', backEn: 'Common ground', exampleTarget: 'Abbiamo trovato un punto d’incontro.', exampleAr: 'وصلنا لأرضية مشتركة.' },
+        { id: 'it9-f4', frontTarget: 'Nonostante', frontPhonetic: 'نونستانتي', backAr: 'بالرغم من', backEn: 'Despite', exampleTarget: 'Nonostante le sfide, continuiamo.', exampleAr: 'رغم التحديات مكملين.' },
+      ],
+      sentenceDrills: [
+        { id: 'it9-d1', promptAr: 'وصلنا لأرضية مشتركة', promptEn: 'We found common ground', targetSentence: 'Abbiamo trovato un punto d’incontro.', chips: ['Abbiamo', 'trovato', 'un', 'punto', 'd’incontro.'], cognitiveCoachHintAr: 'استخدم un punto d’incontro.', cognitiveCoachHintEn: 'Use un punto d’incontro.' },
+        { id: 'it9-d2', promptAr: 'باختصار حققنا الهدف', promptEn: 'In summary we reached the goal', targetSentence: 'In sintesi, abbiamo raggiunto l’obiettivo.', chips: ['In', 'sintesi,', 'abbiamo', 'raggiunto', 'l’obiettivo.'], cognitiveCoachHintAr: 'ابدأ بـ In sintesi.', cognitiveCoachHintEn: 'Start with In sintesi.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'ختام مفاوضة شراكة',
+      sceneTitleEn: 'Closing a partnership meeting',
+      sceneSettingAr: 'بتلخص الاتفاق مع فريق إيطالي.',
+      sceneSettingEn: 'Summarizing agreement with an Italian team.',
+      turns: [
+        { id: 'it9-t1', speaker: 'guide', speakerNameAr: 'المدير', speakerNameEn: 'Director', targetText: 'Possiamo concludere l’accordo oggi?', arabicMeaning: 'نقدر نتمم الاتفاق النهاردة؟' },
+        { id: 'it9-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'Sì, in sintesi abbiamo trovato un punto d’incontro vantaggioso per tutti.', arabicMeaning: 'أيوه، باختصار وصلنا لأرضية مشتركة مفيدة للجميع.', options: ['Sì, in sintesi abbiamo trovato un punto d’incontro vantaggioso per tutti.', 'Sì accordo bene.', 'Tutto finito bene.'], correctOptionIndex: 0, coachNoteAr: 'تلخيص C1 ممتاز!' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it9-p1', target: 'In sintesi', arabic: 'باختصار' },
+        { id: 'it9-p2', target: 'Vale la pena', arabic: 'جدير بـ / يستاهل' },
+        { id: 'it9-p3', target: 'Un punto d’incontro', arabic: 'أرضية مشتركة' },
+        { id: 'it9-p4', target: 'Nonostante', arabic: 'بالرغم من' },
+      ],
+      recallPrompts: [
+        { id: 'it9-r1', promptAr: 'وصلنا لأرضية مشتركة', promptEn: 'We found common ground', targetAnswer: 'Abbiamo trovato un punto d’incontro.', acceptedAnswers: ["Abbiamo trovato un punto d'incontro"], hintAr: 'استخدم un punto d’incontro.', hintEn: 'Use un punto d’incontro.' },
+        { id: 'it9-r2', promptAr: 'باختصار حققنا الهدف', promptEn: 'In summary we reached the goal', targetAnswer: 'In sintesi, abbiamo raggiunto l’obiettivo.', acceptedAnswers: ["In sintesi abbiamo raggiunto l'obiettivo"], hintAr: 'ابدأ بـ In sintesi.', hintEn: 'Start with In sintesi.' },
+      ],
+    },
+  },
+  {
+    id: 'it-lvl-10',
+    levelNumber: 10,
+    cefr: 'C1+',
+    titleAr: 'بلاغة وإتقان القمة الإيطالية',
+    titleEn: 'C1+ Rhetoric & Precision',
+    subtitleAr: 'تحكم كامل في المتلازمات اللفظية والخطاب البليغ',
+    subtitleEn: 'Idiomatic fluency and high-register precision',
+    stage1: {
+      titleAr: 'الدقة الأسلوبية هي علامة مستوى C1+',
+      titleEn: 'Precision & Collocations Define C1+',
+      explanationAr: 'استعمل متلازمات أصيلة زي svolgere un ruolo chiave (يلعب دوراً محورياً) و suscitare grande interesse (يثير اهتماماً كبيراً).',
+      explanationEn: 'Use high-register collocations like svolgere un ruolo chiave and suscitare grande interesse.',
+      contrastCards: [
+        { id: 'it10-c1', arabicThought: 'التعليم بيلعب دور محوري في المستقبل', literalTrap: 'L’educazione fa parte grande nel futuro', nativeTarget: 'L’istruzione svolge un ruolo chiave per il futuro.', noteAr: 'svolgere un ruolo chiave = يلعب دوراً محورياً.', noteEn: 'Use svolgere un ruolo chiave.' },
+        { id: 'it10-c2', arabicThought: 'المشروع أثار اهتمام كبير', literalTrap: 'Il progetto ha fatto molto interesse', nativeTarget: 'Il progetto ha suscitato grande interesse.', noteAr: 'suscitare grande interesse = يثير اهتماماً كبيراً.', noteEn: 'Use suscitare grande interesse.' },
+      ],
+    },
+    stage2: {
+      flashcards: [
+        { id: 'it10-f1', frontTarget: 'Svolgere un ruolo chiave', frontPhonetic: 'سفولجيري أون روولو كيافي', backAr: 'يلعب دوراً محورياً', backEn: 'To play a key role', exampleTarget: 'La cultura svolge un ruolo chiave.', exampleAr: 'الثقافة بتلعب دور محوري.' },
+        { id: 'it10-f2', frontTarget: 'Suscitare grande interesse', frontPhonetic: 'سوشيتاري جراندي إنتيريسّي', backAr: 'يثير اهتماماً كبيراً', backEn: 'To spark great interest', exampleTarget: 'Il progetto ha suscitato grande interesse.', exampleAr: 'المشروع أثار اهتمام كبير.' },
+        { id: 'it10-f3', frontTarget: 'Nondimeno', frontPhonetic: 'نونديمينو', backAr: 'ومع ذلك / غير أن', backEn: 'Nevertheless', exampleTarget: 'La sfida è grande; nondimeno, ce la faremo.', exampleAr: 'التحدي كبير؛ ومع ذلك هنقدر.' },
+        { id: 'it10-f4', frontTarget: 'Indispensabile', frontPhonetic: 'إنديسپينسابيلي', backAr: 'لا غنى عنه', backEn: 'Indispensable', exampleTarget: 'Il dialogo rimane indispensabile.', exampleAr: 'الحوار يظل لا غنى عنه.' },
+      ],
+      sentenceDrills: [
+        { id: 'it10-d1', promptAr: 'المشروع أثار اهتمام كبير', promptEn: 'The project sparked great interest', targetSentence: 'Il progetto ha suscitato grande interesse.', chips: ['Il', 'progetto', 'ha', 'suscitato', 'grande', 'interesse.'], cognitiveCoachHintAr: 'استخدم ha suscitato grande interesse.', cognitiveCoachHintEn: 'Use ha suscitato grande interesse.' },
+        { id: 'it10-d2', promptAr: 'الحوار يظل لا غنى عنه', promptEn: 'Dialogue remains indispensable', targetSentence: 'Il dialogo rimane indispensabile.', chips: ['Il', 'dialogo', 'rimane', 'indispensabile.'], cognitiveCoachHintAr: 'استخدم rimane indispensabile.', cognitiveCoachHintEn: 'Use rimane indispensabile.' },
+      ],
+    },
+    stage3: {
+      sceneTitleAr: 'كلمة ختامية في ندوة',
+      sceneTitleEn: 'Closing panel remark',
+      sceneSettingAr: 'بتلقي كلمة ختامية موجزة بالإيطالي.',
+      sceneSettingEn: 'Delivering a concise closing remark.',
+      turns: [
+        { id: 'it10-t1', speaker: 'guide', speakerNameAr: 'المقدمة', speakerNameEn: 'Host', targetText: 'Qual è il Suo messaggio finale per i partecipanti?', arabicMeaning: 'إيه رسالتك الأخيرة للمشاركين؟' },
+        { id: 'it10-t2', speaker: 'learner', speakerNameAr: 'أنت', speakerNameEn: 'You', targetText: 'L’istruzione aperta svolge un ruolo chiave e il dialogo rimane indispensabile.', arabicMeaning: 'التعليم المفتوح بيلعب دور محوري والحوار يظل لا غنى عنه.', options: ['L’istruzione aperta svolge un ruolo chiave e il dialogo rimane indispensabile.', 'Studiare è molto bello.', 'Grazie a tutti quanti.'], correctOptionIndex: 0, coachNoteAr: 'إتقان C1+ يشرّف!' },
+      ],
+    },
+    stage4: {
+      lightningPairs: [
+        { id: 'it10-p1', target: 'Ruolo chiave', arabic: 'دور محوري' },
+        { id: 'it10-p2', target: 'Grande interesse', arabic: 'اهتمام كبير' },
+        { id: 'it10-p3', target: 'Nondimeno', arabic: 'ومع ذلك' },
+        { id: 'it10-p4', target: 'Indispensabile', arabic: 'لا غنى عنه' },
+      ],
+      recallPrompts: [
+        { id: 'it10-r1', promptAr: 'المشروع أثار اهتمام كبير', promptEn: 'The project sparked great interest', targetAnswer: 'Il progetto ha suscitato grande interesse.', acceptedAnswers: ['Il progetto ha suscitato grande interesse'], hintAr: 'استخدم ha suscitato.', hintEn: 'Use ha suscitato.' },
+        { id: 'it10-r2', promptAr: 'الحوار يظل لا غنى عنه', promptEn: 'Dialogue remains indispensable', targetAnswer: 'Il dialogo rimane indispensabile.', acceptedAnswers: ['Il dialogo rimane indispensabile'], hintAr: 'استخدم rimane indispensabile.', hintEn: 'Use rimane indispensabile.' },
       ],
     },
   },

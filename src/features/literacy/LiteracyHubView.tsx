@@ -375,28 +375,34 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                   <section
                     key={stage.id}
                     data-testid={`literacy-stage-card-${stage.id}`}
-                    className={`w-full rounded-3xl bg-[#131C31] border p-4 flex flex-col gap-3.5 ${isDone ? 'border-emerald-400/40' : 'border-slate-400/20'
-                      }`}
-                    style={{ boxShadow: '0 10px 26px rgba(2, 6, 23, 0.36)' }}
+                    className="w-full rounded-3xl border p-4 flex flex-col gap-3.5"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: isDone ? 'var(--accent)' : 'var(--border)',
+                      color: 'var(--ink)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 ${isDone
-                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
-                            : 'bg-amber-500/12 border-amber-400/25 text-amber-300'
-                            }`}
+                          className="w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0"
+                          style={
+                            isDone
+                              ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                              : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                          }
                         >
                           {isDone ? <CheckCircle2 size={28} /> : <StageIcon id={stage.id} />}
                         </div>
                         <div className="min-w-0 text-start">
-                          <div className="text-xs font-bold text-amber-300">
+                          <div className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
                             المرحلة {stage.id}
                           </div>
-                          <h3 className="text-lg sm:text-xl font-black text-[#F8FAFC] leading-snug">
+                          <h3 className="text-lg sm:text-xl font-black leading-snug" style={{ color: 'var(--ink)' }}>
                             {stage.title}
                           </h3>
-                          <p className="text-sm text-[#CBD5E1] leading-relaxed mt-0.5">
+                          <p className="text-sm leading-relaxed mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                             {stage.subtitle}
                           </p>
                         </div>
@@ -408,7 +414,8 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                         onClick={() =>
                           void speakCoach(`المرحلة ${stage.id}: ${stage.title}. ${stage.subtitle}`)
                         }
-                        className="min-h-[48px] min-w-[48px] rounded-2xl bg-[#1B2742] text-emerald-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                        className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition-transform shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
                       >
                         <Volume2 size={20} />
                       </button>
@@ -418,10 +425,12 @@ export const LiteracyHubView: React.FC<LiteracyHubViewProps> = ({
                       type="button"
                       data-testid={`literacy-open-stage-${stage.id}`}
                       onClick={() => handleOpenStage(stage.id)}
-                      className={`w-full min-h-[56px] px-5 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition ${isDone
-                        ? 'bg-[#1B2742] hover:bg-[#233254] border border-emerald-400/35 text-emerald-200'
-                        : 'bg-[#10B981] hover:bg-[#0ea572] text-[#071318]'
-                        }`}
+                      className="w-full min-h-[56px] px-5 rounded-2xl border font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-transform"
+                      style={
+                        isDone
+                          ? { backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                          : { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                      }
                     >
                       <span>{isDone ? 'راجع المرحلة تاني' : 'ابدأ المرحلة'}</span>
                     </button>

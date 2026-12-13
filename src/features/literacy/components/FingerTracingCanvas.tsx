@@ -105,63 +105,21 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Faint guide outline for the letter or name
-        const cleanGuide = (guideText || '').trim();
-        if (cleanGuide) {
-          const isSingleChar = cleanGuide.length <= 2;
-          let fontSize = isSingleChar
-            ? Math.min(width * 0.52, usableH * 0.72)
-            : Math.max(34, Math.min(72, (width * 0.8) / Math.max(2.5, cleanGuide.length * 0.65)));
-
-          ctx.font = `800 ${Math.round(fontSize)}px "Readex Pro", "Segoe UI", Tahoma, sans-serif`;
+        // Faint guide outline is rendered via a crisp DOM SVG layer behind this canvas
+        // so Arabic glyphs (أ، ب، ت...) use full HarfBuzz shaping and bundled Amiri Quran font
+        // without ever falling back to a missing-glyph tofu box on Canvas 2D.
+        if (showStartDot && (guideText || '').trim()) {
+          const dotX = direction === 'rtl' ? width * 0.5 + Math.min(24, width * 0.07) : width * 0.5;
+          const dotY = Math.max(24, padY + usableH * 0.14);
+          ctx.fillStyle = '#C2572A';
+          ctx.beginPath();
+          ctx.arc(dotX, dotY, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFDF8';
+          ctx.font = '900 11px "Cairo", "Segoe UI", Tahoma, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.direction = direction;
-
-          // Center slightly below midpoint so tall hamzas & diacritics have extra top clearance
-          let centerY = logicalHeight * 0.54;
-          const metrics = ctx.measureText(cleanGuide);
-          if (
-            typeof metrics.actualBoundingBoxAscent === 'number' &&
-            typeof metrics.actualBoundingBoxDescent === 'number' &&
-            metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent > 0
-          ) {
-            const glyphH = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-            if (glyphH > usableH) {
-              fontSize = Math.max(28, fontSize * (usableH / glyphH) * 0.94);
-              ctx.font = `800 ${Math.round(fontSize)}px "Readex Pro", "Segoe UI", Tahoma, sans-serif`;
-            }
-            const m2 = ctx.measureText(cleanGuide);
-            const ascent = m2.actualBoundingBoxAscent || glyphH * 0.6;
-            const descent = m2.actualBoundingBoxDescent || glyphH * 0.4;
-            // Place glyph vertically centered inside [padY, logicalHeight - padY]
-            centerY = padY + (usableH - (ascent + descent)) / 2 + ascent;
-          }
-
-          const isLightTheme =
-            typeof document !== 'undefined' && document.documentElement.classList.contains('light');
-          ctx.fillStyle = isLightTheme ? 'rgba(22, 27, 38, 0.22)' : 'rgba(248, 250, 252, 0.24)';
-          ctx.fillText(cleanGuide, width / 2, centerY);
-
-          ctx.strokeStyle = isLightTheme ? 'rgba(22, 27, 38, 0.48)' : 'rgba(248, 250, 252, 0.52)';
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([5, 5]);
-          ctx.strokeText(cleanGuide, width / 2, centerY);
-          ctx.setLineDash([]);
-
-          if (showStartDot) {
-            const dotX = direction === 'rtl' ? width * 0.5 + Math.min(24, width * 0.07) : width * 0.5;
-            const dotY = Math.max(18, centerY - usableH * 0.32);
-            ctx.fillStyle = '#F59E0B';
-            ctx.beginPath();
-            ctx.arc(dotX, dotY, 9, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#0B1120';
-            ctx.font = '900 11px "Readex Pro", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('1', dotX, dotY + 0.5);
-          }
+          ctx.fillText('1', dotX, dotY + 0.5);
         }
 
         // Redraw all recorded user strokes
@@ -224,18 +182,18 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       [drawGuideAndStrokes, height, notifyStrokeCount, studioMode]
     );
 
-    // Reset strokes when guideText changes; await document.fonts.ready before initial draw so Arabic glyphs never render as tofu
+    // Reset strokes when guideText changes; explicitly load bundled Amiri Quran font + document.fonts.ready before draw
     useEffect(() => {
       let cancelled = false;
       const drawNow = () => {
         if (!cancelled) resizeCanvas(true);
       };
-      if (typeof document !== 'undefined' && document.fonts?.ready) {
-        if (document.fonts.status === 'loaded') {
-          drawNow();
-        } else {
-          void document.fonts.ready.then(drawNow);
-        }
+      if (typeof document !== 'undefined' && document.fonts) {
+        const fontLoad =
+          typeof document.fonts.load === 'function'
+            ? document.fonts.load('400 72px "Amiri Quran"').catch(() => [])
+            : Promise.resolve([]);
+        void Promise.all([fontLoad, document.fonts.ready]).then(drawNow);
       } else {
         drawNow();
       }
@@ -368,11 +326,46 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
       currentStrokeRef.current = null;
     };
 
+    const cleanGuide = (guideText || '').trim();
+    const isSingleGuideChar = cleanGuide.length <= 2;
+    const svgGuideLayer = cleanGuide ? (
+      <svg
+        aria-hidden="true"
+        data-testid="literacy-tracing-glyph"
+        viewBox="0 0 320 220"
+        preserveAspectRatio="xMidYMid meet"
+        className="pointer-events-none absolute inset-0 w-full h-full select-none"
+      >
+        <text
+          x="160"
+          y={direction === 'rtl' ? '132' : '128'}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          direction={direction}
+          lang={direction === 'rtl' ? 'ar' : 'en'}
+          style={{
+            fontFamily:
+              direction === 'rtl'
+                ? '"Amiri Quran", "Cairo", "Noto Naskh Arabic", "Tahoma", sans-serif'
+                : '"Cairo", "Segoe UI", system-ui, sans-serif',
+            fontSize: isSingleGuideChar ? '138px' : `${Math.max(40, Math.min(82, Math.round(240 / Math.max(2, cleanGuide.length * 0.7))))}px`,
+            fontWeight: direction === 'rtl' ? 400 : 800,
+            fill: 'rgba(28, 25, 23, 0.14)',
+            stroke: 'rgba(28, 25, 23, 0.42)',
+            strokeWidth: '1.6px',
+            strokeDasharray: '5 4',
+          }}
+        >
+          {cleanGuide}
+        </text>
+      </svg>
+    ) : null;
+
     if (studioMode) {
       return (
         <div
           ref={containerRef}
-          className="flex-1 min-h-0 w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
+          className="relative flex-1 min-h-0 w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--accent)',
@@ -381,11 +374,12 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
             WebkitUserSelect: 'none',
           }}
         >
+          {svgGuideLayer}
           <canvas
             ref={canvasRef}
             data-testid="literacy-tracing-canvas"
             aria-label={`لوحة رسم ${guideText}`}
-            className="block touch-none select-none cursor-crosshair w-full h-full"
+            className="relative z-10 block touch-none select-none cursor-crosshair w-full h-full"
             style={{ touchAction: 'none' }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -414,7 +408,7 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
 
         <div
           ref={containerRef}
-          className="w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
+          className="relative w-full rounded-2xl border-2 border-dashed overflow-hidden flex items-center justify-center select-none"
           style={{
             backgroundColor: 'var(--bg)',
             borderColor: 'var(--accent)',
@@ -423,11 +417,12 @@ export const FingerTracingCanvas = forwardRef<FingerTracingCanvasHandle, FingerT
             WebkitUserSelect: 'none',
           }}
         >
+          {svgGuideLayer}
           <canvas
             ref={canvasRef}
             data-testid="literacy-tracing-canvas"
             aria-label={`لوحة رسم ${guideText}`}
-            className="block touch-none select-none cursor-crosshair max-w-full"
+            className="relative z-10 block touch-none select-none cursor-crosshair max-w-full"
             style={{ touchAction: 'none' }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

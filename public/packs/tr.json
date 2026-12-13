@@ -92,7 +92,12 @@
             "promptAr": "مرحباً، اسمي كريم.",
             "promptEn": "Hello, my name is Karim.",
             "targetSentence": "Merhaba, benim adım Karim",
-            "chips": ["Merhaba,", "benim", "adım", "Karim"],
+            "chips": [
+              "Merhaba,",
+              "benim",
+              "adım",
+              "Karim"
+            ],
             "cognitiveCoachHintAr": "ابدأ بالتحية Merhaba ثم benim adım وبعدها الاسم.",
             "cognitiveCoachHintEn": "Start with \"Merhaba\", then \"benim adım\" + name."
           },
@@ -101,7 +106,10 @@
             "promptAr": "صباح الخير، كيف حالك؟",
             "promptEn": "Good morning, how are you?",
             "targetSentence": "Günaydın, nasılsın?",
-            "chips": ["Günaydın,", "nasılsın?"],
+            "chips": [
+              "Günaydın,",
+              "nasılsın?"
+            ],
             "cognitiveCoachHintAr": "Günaydın (صباح الخير) وبعدها مباشرة nasılsın (كيف حالك).",
             "cognitiveCoachHintEn": "Pair \"Günaydın\" with \"nasılsın?\"."
           }
@@ -140,10 +148,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "tr1-p1", "target": "Günaydın", "arabic": "صباح الخير" },
-          { "id": "tr1-p2", "target": "Benim adım", "arabic": "اسمي" },
-          { "id": "tr1-p3", "target": "Hoş geldiniz", "arabic": "أهلاً وسهلاً" },
-          { "id": "tr1-p4", "target": "Çok teşekkür ederim", "arabic": "شكراً جزيلاً" }
+          {
+            "id": "tr1-p1",
+            "target": "Günaydın",
+            "arabic": "صباح الخير"
+          },
+          {
+            "id": "tr1-p2",
+            "target": "Benim adım",
+            "arabic": "اسمي"
+          },
+          {
+            "id": "tr1-p3",
+            "target": "Hoş geldiniz",
+            "arabic": "أهلاً وسهلاً"
+          },
+          {
+            "id": "tr1-p4",
+            "target": "Çok teşekkür ederim",
+            "arabic": "شكراً جزيلاً"
+          }
         ],
         "recallPrompts": [
           {
@@ -151,7 +175,9 @@
             "promptAr": "اكتب بالتركية: «اسمي علي»",
             "promptEn": "Write: \"Benim adım Ali\"",
             "targetAnswer": "Benim adim Ali",
-            "acceptableAnswers": ["benim adım ali"],
+            "acceptableAnswers": [
+              "benim adım ali"
+            ],
             "hintAr": "Benim adım ...",
             "hintEn": "Use \"Benim adım\""
           },
@@ -160,7 +186,9 @@
             "promptAr": "اكتب بالتركية: «شكراً جزيلاً»",
             "promptEn": "Write: \"Çok teşekkür ederim\"",
             "targetAnswer": "Cok tesekkur ederim",
-            "acceptableAnswers": ["çok teşekkür ederim"],
+            "acceptableAnswers": [
+              "çok teşekkür ederim"
+            ],
             "hintAr": "Çok teşekkür ...",
             "hintEn": "Use \"Çok teşekkür ederim\""
           }
@@ -246,8 +274,17 @@
             "promptAr": "أنا أريد قهوة من فضلك.",
             "promptEn": "I want a coffee, please.",
             "targetSentence": "Ben bir kahve istiyorum lütfen",
-            "chips": ["Ben", "bir", "kahve", "istiyorum", "lütfen"],
-            "l1TrapPrefix": ["Ben", "istiyorum"],
+            "chips": [
+              "Ben",
+              "bir",
+              "kahve",
+              "istiyorum",
+              "lütfen"
+            ],
+            "l1TrapPrefix": [
+              "Ben",
+              "istiyorum"
+            ],
             "cognitiveCoachHintAr": "في التركي الفعل istiyorum يجي بعد bir kahve مش قبله!",
             "cognitiveCoachHintEn": "Place \"bir kahve\" before \"istiyorum\" (SOV)."
           },
@@ -256,7 +293,12 @@
             "promptAr": "الشاي التركي رائع جداً.",
             "promptEn": "Turkish tea is very nice.",
             "targetSentence": "Türk çayı çok güzel",
-            "chips": ["Türk", "çayı", "çok", "güzel"],
+            "chips": [
+              "Türk",
+              "çayı",
+              "çok",
+              "güzel"
+            ],
             "cognitiveCoachHintAr": "ابدأ بـ Türk çayı ثم الصفة çok güzel.",
             "cognitiveCoachHintEn": "Start with \"Türk çayı\" + \"çok güzel\"."
           }
@@ -295,10 +337,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "tr2-p1", "target": "bir kahve", "arabic": "قهوة" },
-          { "id": "tr2-p2", "target": "Soğuk su", "arabic": "ماء بارد" },
-          { "id": "tr2-p3", "target": "Hesap lütfen", "arabic": "الحساب من فضلك" },
-          { "id": "tr2-p4", "target": "çok güzel", "arabic": "رائع جداً" }
+          {
+            "id": "tr2-p1",
+            "target": "bir kahve",
+            "arabic": "قهوة"
+          },
+          {
+            "id": "tr2-p2",
+            "target": "Soğuk su",
+            "arabic": "ماء بارد"
+          },
+          {
+            "id": "tr2-p3",
+            "target": "Hesap lütfen",
+            "arabic": "الحساب من فضلك"
+          },
+          {
+            "id": "tr2-p4",
+            "target": "çok güzel",
+            "arabic": "رائع جداً"
+          }
         ],
         "recallPrompts": [
           {
@@ -306,7 +364,9 @@
             "promptAr": "اكتب بالتركية: «الحساب من فضلك»",
             "promptEn": "Write: \"Hesap lütfen\"",
             "targetAnswer": "Hesap lutfen",
-            "acceptableAnswers": ["hesap lütfen"],
+            "acceptableAnswers": [
+              "hesap lütfen"
+            ],
             "hintAr": "Hesap ...",
             "hintEn": "Use \"Hesap lütfen\""
           },
@@ -315,7 +375,9 @@
             "promptAr": "اكتب بالتركية: «ماء بارد من فضلك»",
             "promptEn": "Write: \"Soğuk su lütfen\"",
             "targetAnswer": "Soguk su lutfen",
-            "acceptableAnswers": ["soğuk su lütfen"],
+            "acceptableAnswers": [
+              "soğuk su lütfen"
+            ],
             "hintAr": "Soğuk su ...",
             "hintEn": "Use \"Soğuk su lütfen\""
           }
@@ -401,8 +463,14 @@
             "promptAr": "أين محطة الحافلات؟",
             "promptEn": "Where is the bus stop?",
             "targetSentence": "Otobüs durağı nerede?",
-            "chips": ["Otobüs", "durağı", "nerede?"],
-            "l1TrapPrefix": ["nerede?"],
+            "chips": [
+              "Otobüs",
+              "durağı",
+              "nerede?"
+            ],
+            "l1TrapPrefix": [
+              "nerede?"
+            ],
             "cognitiveCoachHintAr": "في التركي نذكر المكان أولاً (Otobüs durağı) ثم نسأل nerede في الآخر!",
             "cognitiveCoachHintEn": "Place the noun first, then \"nerede?\" at the end."
           },
@@ -411,8 +479,15 @@
             "promptAr": "عائلتي تعيش هنا.",
             "promptEn": "My family lives here.",
             "targetSentence": "Ailem burada yaşıyor",
-            "chips": ["Ailem", "burada", "yaşıyor"],
-            "l1TrapPrefix": ["Ailem", "yaşıyor"],
+            "chips": [
+              "Ailem",
+              "burada",
+              "yaşıyor"
+            ],
+            "l1TrapPrefix": [
+              "Ailem",
+              "yaşıyor"
+            ],
             "cognitiveCoachHintAr": "الفاعل Ailem ثم المكان burada ثم الفعل yaşıyor في النهاية.",
             "cognitiveCoachHintEn": "Order: Subject + Location + Verb."
           }
@@ -451,10 +526,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "tr3-p1", "target": "Bu ne kadar?", "arabic": "بكم هذا؟" },
-          { "id": "tr3-p2", "target": "Nerede?", "arabic": "أين؟" },
-          { "id": "tr3-p3", "target": "Burada", "arabic": "هنا" },
-          { "id": "tr3-p4", "target": "Evde", "arabic": "في البيت" }
+          {
+            "id": "tr3-p1",
+            "target": "Bu ne kadar?",
+            "arabic": "بكم هذا؟"
+          },
+          {
+            "id": "tr3-p2",
+            "target": "Nerede?",
+            "arabic": "أين؟"
+          },
+          {
+            "id": "tr3-p3",
+            "target": "Burada",
+            "arabic": "هنا"
+          },
+          {
+            "id": "tr3-p4",
+            "target": "Evde",
+            "arabic": "في البيت"
+          }
         ],
         "recallPrompts": [
           {
@@ -462,7 +553,9 @@
             "promptAr": "اكتب بالتركية: «بكم هذا؟»",
             "promptEn": "Write: \"Bu ne kadar?\"",
             "targetAnswer": "Bu ne kadar",
-            "acceptableAnswers": ["bu ne kadar?"],
+            "acceptableAnswers": [
+              "bu ne kadar?"
+            ],
             "hintAr": "Bu ne ...",
             "hintEn": "Use \"Bu ne kadar?\""
           },
@@ -556,7 +649,10 @@
             "promptAr": "آسف، أنا لا أفهم.",
             "promptEn": "Sorry, I do not understand.",
             "targetSentence": "Üzgünüm, anlamıyorum",
-            "chips": ["Üzgünüm,", "anlamıyorum"],
+            "chips": [
+              "Üzgünüm,",
+              "anlamıyorum"
+            ],
             "cognitiveCoachHintAr": "ابدأ بالاعتذار Üzgünüm ثم فعل النفي anlamıyorum.",
             "cognitiveCoachHintEn": "Combine \"Üzgünüm\" with \"anlamıyorum\"."
           },
@@ -565,8 +661,15 @@
             "promptAr": "أنا أذهب إلى المدرسة.",
             "promptEn": "I am going to school.",
             "targetSentence": "Ben okula gidiyorum",
-            "chips": ["Ben", "okula", "gidiyorum"],
-            "l1TrapPrefix": ["Ben", "gidiyorum"],
+            "chips": [
+              "Ben",
+              "okula",
+              "gidiyorum"
+            ],
+            "l1TrapPrefix": [
+              "Ben",
+              "gidiyorum"
+            ],
             "cognitiveCoachHintAr": "الوجهة okula تيجي قبل الفعل gidiyorum!",
             "cognitiveCoachHintEn": "Place destination \"okula\" before verb \"gidiyorum\"."
           }
@@ -605,10 +708,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "tr4-p1", "target": "Anlamıyorum", "arabic": "لا أفهم" },
-          { "id": "tr4-p2", "target": "Bilmiyorum", "arabic": "لا أعرف" },
-          { "id": "tr4-p3", "target": "Okula gidiyorum", "arabic": "أذهب إلى المدرسة" },
-          { "id": "tr4-p4", "target": "Yakında görüşürüz", "arabic": "أراك قريباً" }
+          {
+            "id": "tr4-p1",
+            "target": "Anlamıyorum",
+            "arabic": "لا أفهم"
+          },
+          {
+            "id": "tr4-p2",
+            "target": "Bilmiyorum",
+            "arabic": "لا أعرف"
+          },
+          {
+            "id": "tr4-p3",
+            "target": "Okula gidiyorum",
+            "arabic": "أذهب إلى المدرسة"
+          },
+          {
+            "id": "tr4-p4",
+            "target": "Yakında görüşürüz",
+            "arabic": "أراك قريباً"
+          }
         ],
         "recallPrompts": [
           {
@@ -616,7 +735,9 @@
             "promptAr": "اكتب بالتركية: «لا أفهم»",
             "promptEn": "Write: \"Anlamıyorum\"",
             "targetAnswer": "Anlamiyorum",
-            "acceptableAnswers": ["anlamıyorum"],
+            "acceptableAnswers": [
+              "anlamıyorum"
+            ],
             "hintAr": "Anla + mı + yorum",
             "hintEn": "Use \"Anlamıyorum\""
           },
@@ -625,9 +746,1108 @@
             "promptAr": "اكتب بالتركية: «أذهب إلى المدرسة»",
             "promptEn": "Write: \"Okula gidiyorum\"",
             "targetAnswer": "Okula gidiyorum",
-            "acceptableAnswers": ["ben okula gidiyorum"],
+            "acceptableAnswers": [
+              "ben okula gidiyorum"
+            ],
             "hintAr": "Okula ...",
             "hintEn": "Use \"Okula gidiyorum\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-5",
+      "levelNumber": 5,
+      "lang": "tr",
+      "cefr": "A2",
+      "status": "ready",
+      "titleAr": "الماضي وحكاية يومك بالتركي",
+      "titleEn": "Past Tense (-di) & Daily Stories",
+      "subtitleAr": "احكي اللي عملته امبارح باستخدام لاحقة الماضي والتوافق الصوتي",
+      "subtitleEn": "Narrate completed past events using the -di suffix",
+      "stage1": {
+        "titleAr": "الماضي في التركي لاحقة واحدة في آخر الفعل: -di / -dı / -du / -dü",
+        "titleEn": "Past Tense = Verb Root + -di (Vowel Harmony) + Person",
+        "explanationAr": "عشان تحكي حاجة حصلت وشفتها بنفسك، ضيف لاحقة الماضي لآخر جذر الفعل: gel (تعالى) ← geldim (جيت)، git (روح) ← gittim (رحت).",
+        "explanationEn": "Attach the witnessed past suffix (-di/-dı/-du/-dü) plus the personal ending directly to the verb stem.",
+        "contrastCards": [
+          {
+            "id": "tr5-c1",
+            "arabicThought": "أنا رحت السوق امبارح",
+            "literalTrap": "Ben gitmek çarşı dün",
+            "nativeTarget": "Dün çarşıya gittim.",
+            "noteAr": "الفعل دايماً في آخر الجملة التركية، و gittim = رحت.",
+            "noteEn": "Keep the verb at the end: gittim."
+          },
+          {
+            "id": "tr5-c2",
+            "arabicThought": "شربنا شاي مع صحابنا",
+            "literalTrap": "Biz içmek çay arkadaş",
+            "nativeTarget": "Arkadaşlarımızla çay içtik.",
+            "noteAr": "içtik معناها «شربنا».",
+            "noteEn": "içtik means we drank."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr5-f1",
+            "frontTarget": "Gittim",
+            "frontPhonetic": "جيتّيم",
+            "backAr": "رحت",
+            "backEn": "I went",
+            "exampleTarget": "Dün okula gittim.",
+            "exampleAr": "امبارح رحت المدرسة."
+          },
+          {
+            "id": "tr5-f2",
+            "frontTarget": "Geldim",
+            "frontPhonetic": "جيلديم",
+            "backAr": "جيت",
+            "backEn": "I came",
+            "exampleTarget": "Eve erken geldim.",
+            "exampleAr": "جيت البيت بدري."
+          },
+          {
+            "id": "tr5-f3",
+            "frontTarget": "Dün",
+            "frontPhonetic": "دون",
+            "backAr": "امبارح",
+            "backEn": "Yesterday",
+            "exampleTarget": "Dün çok güzel bir gündü.",
+            "exampleAr": "امبارح كان يوم جميل جداً."
+          },
+          {
+            "id": "tr5-f4",
+            "frontTarget": "Yaptım",
+            "frontPhonetic": "يابتِم",
+            "backAr": "عملت",
+            "backEn": "I did / made",
+            "exampleTarget": "Ödevimi yaptım.",
+            "exampleAr": "عملت واجبي."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr5-d1",
+            "promptAr": "امبارح رحت السوق",
+            "promptEn": "Yesterday I went to the market",
+            "targetSentence": "Dün çarşıya gittim.",
+            "chips": [
+              "Dün",
+              "çarşıya",
+              "gittim."
+            ],
+            "cognitiveCoachHintAr": "الزمن الأول، المكان، وبعدين الفعل gittim في الآخر.",
+            "cognitiveCoachHintEn": "Time + place + verb at the end."
+          },
+          {
+            "id": "tr5-d2",
+            "promptAr": "جيت البيت بدري",
+            "promptEn": "I came home early",
+            "targetSentence": "Eve erken geldim.",
+            "chips": [
+              "Eve",
+              "erken",
+              "geldim."
+            ],
+            "cognitiveCoachHintAr": "Eve = إلى البيت، و geldim في الآخر.",
+            "cognitiveCoachHintEn": "Put geldim at the end."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في القهوة في إسطنبول",
+        "sceneTitleEn": "At a café in Istanbul",
+        "sceneSettingAr": "بتحكي لصاحبك عملت إيه امبارح.",
+        "sceneSettingEn": "Telling a friend what you did yesterday.",
+        "turns": [
+          {
+            "id": "tr5-t1",
+            "speaker": "guide",
+            "speakerNameAr": "أحمد",
+            "speakerNameEn": "Ahmet",
+            "targetText": "Dün ne yaptın?",
+            "arabicMeaning": "عملت إيه امبارح؟"
+          },
+          {
+            "id": "tr5-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Dün müzeye gittim ve çay içtim.",
+            "arabicMeaning": "امبارح رحت المتحف وشربت شاي.",
+            "options": [
+              "Dün müzeye gittim ve çay içtim.",
+              "Ben gitmek müze dün.",
+              "Çay içiyorum dün."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ممتاز! ترتيب الجملة التركية والماضي مظبوطين."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr5-p1",
+            "target": "Gittim",
+            "arabic": "رحت"
+          },
+          {
+            "id": "tr5-p2",
+            "target": "Geldim",
+            "arabic": "جيت"
+          },
+          {
+            "id": "tr5-p3",
+            "target": "Dün",
+            "arabic": "امبارح"
+          },
+          {
+            "id": "tr5-p4",
+            "target": "Yaptım",
+            "arabic": "عملت"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr5-r1",
+            "promptAr": "امبارح رحت السوق",
+            "promptEn": "Yesterday I went to the market",
+            "targetAnswer": "Dün çarşıya gittim.",
+            "acceptedAnswers": [
+              "Dün çarşıya gittim"
+            ],
+            "hintAr": "ابدأ بـ Dün واختم بـ gittim.",
+            "hintEn": "Start with Dün, end with gittim."
+          },
+          {
+            "id": "tr5-r2",
+            "promptAr": "عملت واجبي",
+            "promptEn": "I did my homework",
+            "targetAnswer": "Ödevimi yaptım.",
+            "acceptedAnswers": [
+              "Ödevimi yaptım"
+            ],
+            "hintAr": "استخدم yaptım.",
+            "hintEn": "Use yaptım."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-6",
+      "levelNumber": 6,
+      "lang": "tr",
+      "cefr": "B1",
+      "status": "ready",
+      "titleAr": "المستقبل والخطط والقدرة (-ecek / -ebil)",
+      "titleEn": "Future Plans & Ability (-ecek / -ebil)",
+      "subtitleAr": "احكي عن خططك الجاية وقدرتك على الفعل بوضوح",
+      "subtitleEn": "Talk about future plans and abilities smoothly",
+      "stage1": {
+        "titleAr": "القدرة (-ebil) والمستقبل (-ecek) بيتلزقوا في الفعل مباشرة",
+        "titleEn": "Stack Ability (-ebil) & Future (-ecek) Suffixes",
+        "explanationAr": "في التركي تقدر تقول «أقدر أتكلم» في كلمة واحدة: konuşabilirim! والمستقبل بـ -ecek / -acak زي gideceğim (هروح).",
+        "explanationEn": "Express ability with -(y)abil/-(y)ebil and future plans with -(y)acak/-(y)ecek.",
+        "contrastCards": [
+          {
+            "id": "tr6-c1",
+            "arabicThought": "بكرة هروح إسكندرية",
+            "literalTrap": "Yarın ben gitmek İskenderiye",
+            "nativeTarget": "Yarın İskenderiye’ye gideceğim.",
+            "noteAr": "gideceğim = هروح (المستقبل من gitmek).",
+            "noteEn": "Use future suffix -eceğim."
+          },
+          {
+            "id": "tr6-c2",
+            "arabicThought": "أقدر أتكلم تركي شوية",
+            "literalTrap": "Ben güç konuşmak Türkçe",
+            "nativeTarget": "Biraz Türkçe konuşabiliyorum.",
+            "noteAr": "-abil تعني القدرة (أقدر).",
+            "noteEn": "Attach -abil for ability."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr6-f1",
+            "frontTarget": "Gideceğim",
+            "frontPhonetic": "جيديجييم",
+            "backAr": "هروح",
+            "backEn": "I will go",
+            "exampleTarget": "Yarın Ankara’ya gideceğim.",
+            "exampleAr": "بكرة هروح أنقرة."
+          },
+          {
+            "id": "tr6-f2",
+            "frontTarget": "Yapabilirim",
+            "frontPhonetic": "يابابيليريم",
+            "backAr": "أقدر أعمل",
+            "backEn": "I can do",
+            "exampleTarget": "Bunu kolayca yapabilirim.",
+            "exampleAr": "أقدر أعمل ده بسهولة."
+          },
+          {
+            "id": "tr6-f3",
+            "frontTarget": "Yarın",
+            "frontPhonetic": "يارِن",
+            "backAr": "بكرة",
+            "backEn": "Tomorrow",
+            "exampleTarget": "Yarın görüşeceğiz.",
+            "exampleAr": "بكرة هنتقابل."
+          },
+          {
+            "id": "tr6-f4",
+            "frontTarget": "Çünkü",
+            "frontPhonetic": "تشونكو",
+            "backAr": "عشان / لأن",
+            "backEn": "Because",
+            "exampleTarget": "Mutluyum çünkü başardım.",
+            "exampleAr": "مبسوط عشان نجحت."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr6-d1",
+            "promptAr": "أقدر أعمل ده بسهولة",
+            "promptEn": "I can do this easily",
+            "targetSentence": "Bunu kolayca yapabilirim.",
+            "chips": [
+              "Bunu",
+              "kolayca",
+              "yapabilirim."
+            ],
+            "cognitiveCoachHintAr": "الفعل yapabilirim في آخر الجملة.",
+            "cognitiveCoachHintEn": "Place yapabilirim at the end."
+          },
+          {
+            "id": "tr6-d2",
+            "promptAr": "بكرة هنتقابل",
+            "promptEn": "Tomorrow we will meet",
+            "targetSentence": "Yarın görüşeceğiz.",
+            "chips": [
+              "Yarın",
+              "görüşeceğiz."
+            ],
+            "cognitiveCoachHintAr": "görüşeceğiz = هنتقابل.",
+            "cognitiveCoachHintEn": "görüşeceğiz means we will meet."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "تخطيط رحلة",
+        "sceneTitleEn": "Planning a trip",
+        "sceneSettingAr": "بترتب خطة بكرة مع صاحبك.",
+        "sceneSettingEn": "Coordinating tomorrow’s plan.",
+        "turns": [
+          {
+            "id": "tr6-t1",
+            "speaker": "guide",
+            "speakerNameAr": "زينب",
+            "speakerNameEn": "Zeynep",
+            "targetText": "Yarın ne yapacaksın?",
+            "arabicMeaning": "هتعمل إيه بكرة؟"
+          },
+          {
+            "id": "tr6-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Sabah çalışacağım, akşam buluşabiliriz.",
+            "arabicMeaning": "الصبح هشتغل، وبالليل نقدر نتقابل.",
+            "options": [
+              "Sabah çalışacağım, akşam buluşabiliriz.",
+              "Yarın çalışma ve buluşma.",
+              "Ben gitmek yarın."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "دمج ممتاز بين المستقبل والقدرة!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr6-p1",
+            "target": "Gideceğim",
+            "arabic": "هروح"
+          },
+          {
+            "id": "tr6-p2",
+            "target": "Yapabilirim",
+            "arabic": "أقدر أعمل"
+          },
+          {
+            "id": "tr6-p3",
+            "target": "Yarın",
+            "arabic": "بكرة"
+          },
+          {
+            "id": "tr6-p4",
+            "target": "Çünkü",
+            "arabic": "عشان / لأن"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr6-r1",
+            "promptAr": "بكرة هنتقابل",
+            "promptEn": "Tomorrow we will meet",
+            "targetAnswer": "Yarın görüşeceğiz.",
+            "acceptedAnswers": [
+              "Yarın görüşeceğiz"
+            ],
+            "hintAr": "استخدم görüşeceğiz.",
+            "hintEn": "Use görüşeceğiz."
+          },
+          {
+            "id": "tr6-r2",
+            "promptAr": "أقدر أعمل ده بسهولة",
+            "promptEn": "I can do this easily",
+            "targetAnswer": "Bunu kolayca yapabilirim.",
+            "acceptedAnswers": [
+              "Bunu kolayca yapabilirim"
+            ],
+            "hintAr": "استخدم yapabilirim.",
+            "hintEn": "Use yapabilirim."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-7",
+      "levelNumber": 7,
+      "lang": "tr",
+      "cefr": "B1+",
+      "status": "ready",
+      "titleAr": "الروابط والجمل المركبة بالتركي",
+      "titleEn": "Connectors & Complex Turkish Clauses",
+      "subtitleAr": "اربط جملك بـ ancak و bu yüzden و rağmen بطبيعية",
+      "subtitleEn": "Connect ideas with natural Turkish discourse markers",
+      "stage1": {
+        "titleAr": "الروابط التركية بتخلي كلامك مترابط ومنطقي",
+        "titleEn": "Link Cause, Contrast, and Consequence Smoothly",
+        "explanationAr": "استخدم bu yüzden (عشان كده)، ancak (لكن / ومع ذلك)، و ayrıca (وكمان) عشان توصل أفكارك بثقة.",
+        "explanationEn": "Use bu yüzden, ancak, and ayrıca to build natural connected speech.",
+        "contrastCards": [
+          {
+            "id": "tr7-c1",
+            "arabicThought": "الجو كان برد ومع ذلك خرجنا",
+            "literalTrap": "Hava soğuk ama gitmek dışarı",
+            "nativeTarget": "Hava soğuktu, ancak dışarı çıktık.",
+            "noteAr": "ancak تعني «لكن / ومع ذلك».",
+            "noteEn": "Use ancak for clear contrast."
+          },
+          {
+            "id": "tr7-c2",
+            "arabicThought": "ذاكرت كويس عشان كده نجحت",
+            "literalTrap": "Çalıştım iyi için başardım",
+            "nativeTarget": "İyi çalıştım, bu yüzden başardım.",
+            "noteAr": "bu yüzden تعني «عشان كده / لذلك».",
+            "noteEn": "Use bu yüzden for consequence."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr7-f1",
+            "frontTarget": "Bu yüzden",
+            "frontPhonetic": "بو يوزدين",
+            "backAr": "عشان كده / لذلك",
+            "backEn": "Therefore / So",
+            "exampleTarget": "Yağmur yağdı, bu yüzden evde kaldık.",
+            "exampleAr": "الدنيا مطرت، عشان كده قعدنا في البيت."
+          },
+          {
+            "id": "tr7-f2",
+            "frontTarget": "Ancak",
+            "frontPhonetic": "أنجاك",
+            "backAr": "لكن / ومع ذلك",
+            "backEn": "However",
+            "exampleTarget": "Zor bir görevdi, ancak başardık.",
+            "exampleAr": "كانت مهمة صعبة، ومع ذلك نجحنا."
+          },
+          {
+            "id": "tr7-f3",
+            "frontTarget": "Ayrıca",
+            "frontPhonetic": "آيريجا",
+            "backAr": "بالإضافة لكده / وكمان",
+            "backEn": "Moreover / Also",
+            "exampleTarget": "Hızlı ve ayrıca çok güvenilir.",
+            "exampleAr": "سريع وكمان موثوق جداً."
+          },
+          {
+            "id": "tr7-f4",
+            "frontTarget": "Bence",
+            "frontPhonetic": "بنجي",
+            "backAr": "في رأيي",
+            "backEn": "In my opinion",
+            "exampleTarget": "Bence bu plan çok mantıklı.",
+            "exampleAr": "في رأيي الخطة دي منطقية جداً."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr7-d1",
+            "promptAr": "ذاكرت كويس عشان كده نجحت",
+            "promptEn": "I studied well so I succeeded",
+            "targetSentence": "İyi çalıştım, bu yüzden başardım.",
+            "chips": [
+              "İyi",
+              "çalıştım,",
+              "bu",
+              "yüzden",
+              "başardım."
+            ],
+            "cognitiveCoachHintAr": "اربط النتيجة بـ bu yüzden.",
+            "cognitiveCoachHintEn": "Connect with bu yüzden."
+          },
+          {
+            "id": "tr7-d2",
+            "promptAr": "في رأيي الخطة دي منطقية جداً",
+            "promptEn": "In my opinion this plan is very logical",
+            "targetSentence": "Bence bu plan çok mantıklı.",
+            "chips": [
+              "Bence",
+              "bu",
+              "plan",
+              "çok",
+              "mantıklı."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Bence.",
+            "cognitiveCoachHintEn": "Start with Bence."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "نقاش مشروع مع زميل",
+        "sceneTitleEn": "Project discussion",
+        "sceneSettingAr": "بتشرح رأيك في خطة عمل.",
+        "sceneSettingEn": "Sharing your view on a work plan.",
+        "turns": [
+          {
+            "id": "tr7-t1",
+            "speaker": "guide",
+            "speakerNameAr": "عمر",
+            "speakerNameEn": "Ömer",
+            "targetText": "Bu proje hakkında ne düşünüyorsun?",
+            "arabicMeaning": "إيه رأيك في المشروع ده؟"
+          },
+          {
+            "id": "tr7-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Bence çok faydalı, ayrıca uygulaması kolay.",
+            "arabicMeaning": "في رأيي مفيد جداً وكمان تطبيقه سهل.",
+            "options": [
+              "Bence çok faydalı, ayrıca uygulaması kolay.",
+              "Proje iyi çok.",
+              "Ben düşünmek güzel."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "تركيب طبيعي وممتاز!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr7-p1",
+            "target": "Bu yüzden",
+            "arabic": "عشان كده"
+          },
+          {
+            "id": "tr7-p2",
+            "target": "Ancak",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "tr7-p3",
+            "target": "Ayrıca",
+            "arabic": "وكمان"
+          },
+          {
+            "id": "tr7-p4",
+            "target": "Bence",
+            "arabic": "في رأيي"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr7-r1",
+            "promptAr": "في رأيي الخطة دي منطقية جداً",
+            "promptEn": "In my opinion this plan is very logical",
+            "targetAnswer": "Bence bu plan çok mantıklı.",
+            "acceptedAnswers": [
+              "Bence bu plan çok mantıklı"
+            ],
+            "hintAr": "ابدأ بـ Bence.",
+            "hintEn": "Start with Bence."
+          },
+          {
+            "id": "tr7-r2",
+            "promptAr": "ذاكرت كويس عشان كده نجحت",
+            "promptEn": "I studied well so I succeeded",
+            "targetAnswer": "İyi çalıştım, bu yüzden başardım.",
+            "acceptedAnswers": [
+              "İyi çalıştım bu yüzden başardım"
+            ],
+            "hintAr": "استخدم bu yüzden.",
+            "hintEn": "Use bu yüzden."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-8",
+      "levelNumber": 8,
+      "lang": "tr",
+      "cefr": "B2",
+      "status": "ready",
+      "titleAr": "الشرط (-se/-sa) والنقاش المنظم",
+      "titleEn": "Conditionals (-se/-sa) & Debate",
+      "subtitleAr": "عبّر عن الافتراض والنصيحة والضرورة (-meli) بطلاقة",
+      "subtitleEn": "Use conditional and necessity suffixes with confidence",
+      "stage1": {
+        "titleAr": "الشرط بـ -se/-sa والضرورة بـ -meli/-malı",
+        "titleEn": "Conditionals (-se/-sa) & Obligation (-meli/-malı)",
+        "explanationAr": "عشان تقول «لو كان عندي وقت» ضيف -sa لآخر الفعل (zamanım olsa)، وعشان تقول «لازم نبدأ» ضيف -meli (başlamalıyız).",
+        "explanationEn": "Attach -se/-sa for if-clauses and -meli/-malı for strong recommendations.",
+        "contrastCards": [
+          {
+            "id": "tr8-c1",
+            "arabicThought": "لو كان عندي وقت هسافر أكتر",
+            "literalTrap": "Eğer ben zaman seyahat etmek",
+            "nativeTarget": "Zamanım olsa daha çok seyahat ederim.",
+            "noteAr": "olsa = لو كان، و daha çok = أكتر.",
+            "noteEn": "Use conditional -sa on olmak."
+          },
+          {
+            "id": "tr8-c2",
+            "arabicThought": "لازم نجهّز بدري",
+            "literalTrap": "Lazım biz hazır erken",
+            "nativeTarget": "Erken hazırlanmalıyız.",
+            "noteAr": "-malıyız تعني «لازم نـ...».",
+            "noteEn": "Use -malı + personal suffix."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr8-f1",
+            "frontTarget": "Olsa",
+            "frontPhonetic": "أولسا",
+            "backAr": "لو كان",
+            "backEn": "If there were / If I had",
+            "exampleTarget": "Vaktim olsa sana yardım ederim.",
+            "exampleAr": "لو عندي وقت هساعدك."
+          },
+          {
+            "id": "tr8-f2",
+            "frontTarget": "Gitmeliyiz",
+            "frontPhonetic": "جيتميلييز",
+            "backAr": "لازم نروح",
+            "backEn": "We must go",
+            "exampleTarget": "Şimdi gitmeliyiz.",
+            "exampleAr": "لازم نروح دلوقتي."
+          },
+          {
+            "id": "tr8-f3",
+            "frontTarget": "Rağmen",
+            "frontPhonetic": "راغمين",
+            "backAr": "بالرغم من",
+            "backEn": "Despite",
+            "exampleTarget": "Zorluklara rağmen devam ettik.",
+            "exampleAr": "رغم الصعوبات كملنا."
+          },
+          {
+            "id": "tr8-f4",
+            "frontTarget": "Keşke",
+            "frontPhonetic": "كيشكي",
+            "backAr": "يا ريت",
+            "backEn": "I wish",
+            "exampleTarget": "Keşke daha önce başlasaydım.",
+            "exampleAr": "يا ريتني بدأت بدري أكتر."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr8-d1",
+            "promptAr": "رغم الصعوبات كملنا",
+            "promptEn": "Despite difficulties we continued",
+            "targetSentence": "Zorluklara rağmen devam ettik.",
+            "chips": [
+              "Zorluklara",
+              "rağmen",
+              "devam",
+              "ettik."
+            ],
+            "cognitiveCoachHintAr": "rağmen بتيجي بعد الاسم المضاف لـ -a/-e.",
+            "cognitiveCoachHintEn": "Use dative + rağmen."
+          },
+          {
+            "id": "tr8-d2",
+            "promptAr": "لازم نروح دلوقتي",
+            "promptEn": "We must go now",
+            "targetSentence": "Şimdi gitmeliyiz.",
+            "chips": [
+              "Şimdi",
+              "gitmeliyiz."
+            ],
+            "cognitiveCoachHintAr": "استخدم gitmeliyiz.",
+            "cognitiveCoachHintEn": "Use gitmeliyiz."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "اتخاذ قرار مهم",
+        "sceneTitleEn": "Making an important decision",
+        "sceneSettingAr": "بتناقش خطة طوارئ مع فريقك.",
+        "sceneSettingEn": "Discussing a contingency plan.",
+        "turns": [
+          {
+            "id": "tr8-t1",
+            "speaker": "guide",
+            "speakerNameAr": "سلين",
+            "speakerNameEn": "Selin",
+            "targetText": "Bu sorunu çözmek için ne yapmalıyız?",
+            "arabicMeaning": "لازم نعمل إيه عشان نحل المشكلة دي؟"
+          },
+          {
+            "id": "tr8-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Birlikte çalışırsak kısa sürede çözebiliriz.",
+            "arabicMeaning": "لو اشتغلنا سوا هنقدر نحلها في وقت قصير.",
+            "options": [
+              "Birlikte çalışırsak kısa sürede çözebiliriz.",
+              "Çalışmak iyi çözüm.",
+              "Biz çözmek hızlı."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "شرط وقدرة في جملة واحدة سليمة 100%!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr8-p1",
+            "target": "Olsa",
+            "arabic": "لو كان"
+          },
+          {
+            "id": "tr8-p2",
+            "target": "Gitmeliyiz",
+            "arabic": "لازم نروح"
+          },
+          {
+            "id": "tr8-p3",
+            "target": "Rağmen",
+            "arabic": "بالرغم من"
+          },
+          {
+            "id": "tr8-p4",
+            "target": "Keşke",
+            "arabic": "يا ريت"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr8-r1",
+            "promptAr": "رغم الصعوبات كملنا",
+            "promptEn": "Despite difficulties we continued",
+            "targetAnswer": "Zorluklara rağmen devam ettik.",
+            "acceptedAnswers": [
+              "Zorluklara rağmen devam ettik"
+            ],
+            "hintAr": "استخدم rağmen.",
+            "hintEn": "Use rağmen."
+          },
+          {
+            "id": "tr8-r2",
+            "promptAr": "لازم نروح دلوقتي",
+            "promptEn": "We must go now",
+            "targetAnswer": "Şimdi gitmeliyiz.",
+            "acceptedAnswers": [
+              "Şimdi gitmeliyiz"
+            ],
+            "hintAr": "استخدم gitmeliyiz.",
+            "hintEn": "Use gitmeliyiz."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-9",
+      "levelNumber": 9,
+      "lang": "tr",
+      "cefr": "C1",
+      "status": "ready",
+      "titleAr": "الطلاقة المهنية والأكاديمية بالتركي",
+      "titleEn": "Professional & Academic Turkish",
+      "subtitleAr": "اعرض نتائجك وأفكارك بأسلوب رسمي واضح ومقنع",
+      "subtitleEn": "Present structured proposals in formal Turkish",
+      "stage1": {
+        "titleAr": "التراكيب الرسمية بالتركي تعتمد على الأسماء المصدرية والروابط الدقيقة",
+        "titleEn": "Formal Turkish Uses Nominalizations & Crisp Framing",
+        "explanationAr": "استخدم تعبيرات زي Özetle (باختصار)، Sonuç olarak (ونتيجة لذلك)، و özellikle (خصوصاً) عشان كلامك يطلع منظم ومقنع.",
+        "explanationEn": "Structure formal arguments with özetle, sonuç olarak, and özellikle.",
+        "contrastCards": [
+          {
+            "id": "tr9-c1",
+            "arabicThought": "ونتيجة لذلك، الجودة اتحسنت بشكل واضح",
+            "literalTrap": "Sonunda kalite iyi oldu",
+            "nativeTarget": "Sonuç olarak kalite belirgin biçimde arttı.",
+            "noteAr": "belirgin biçimde = بشكل واضح وملموس.",
+            "noteEn": "Use sonuç olarak + belirgin biçimde."
+          },
+          {
+            "id": "tr9-c2",
+            "arabicThought": "وصلنا لنقطة اتفاق مشتركة",
+            "literalTrap": "Biz bulduk aynı fikir",
+            "nativeTarget": "Ortak bir noktada buluştuk.",
+            "noteAr": "ortak bir noktada buluşmak = الالتقاء عند نقطة مشتركة.",
+            "noteEn": "Use the idiom ortak bir noktada buluşmak."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr9-f1",
+            "frontTarget": "Sonuç olarak",
+            "frontPhonetic": "سونوتش أولاراك",
+            "backAr": "ونتيجة لذلك",
+            "backEn": "As a result",
+            "exampleTarget": "Sonuç olarak verimlilik arttı.",
+            "exampleAr": "ونتيجة لذلك الكفاءة زادت."
+          },
+          {
+            "id": "tr9-f2",
+            "frontTarget": "Özetle",
+            "frontPhonetic": "أوزيتلي",
+            "backAr": "باختصار / خلاصة القول",
+            "backEn": "In summary",
+            "exampleTarget": "Özetle, hedefimize ulaştık.",
+            "exampleAr": "باختصار، وصلنا لهدفنا."
+          },
+          {
+            "id": "tr9-f3",
+            "frontTarget": "Ortak bir nokta",
+            "frontPhonetic": "أورتاك بير نوكتا",
+            "backAr": "نقطة مشتركة",
+            "backEn": "Common ground",
+            "exampleTarget": "Ortak bir noktada buluştuk.",
+            "exampleAr": "وصلنا لنقطة مشتركة."
+          },
+          {
+            "id": "tr9-f4",
+            "frontTarget": "Özellikle",
+            "frontPhonetic": "أوزيليكلي",
+            "backAr": "خصوصاً / على وجه الخصوص",
+            "backEn": "Especially",
+            "exampleTarget": "Özellikle eğitim alanında ilerledik.",
+            "exampleAr": "تقدمنا خصوصاً في مجال التعليم."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr9-d1",
+            "promptAr": "باختصار وصلنا لهدفنا",
+            "promptEn": "In summary we reached our goal",
+            "targetSentence": "Özetle, hedefimize ulaştık.",
+            "chips": [
+              "Özetle,",
+              "hedefimize",
+              "ulaştık."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Özetle.",
+            "cognitiveCoachHintEn": "Start with Özetle."
+          },
+          {
+            "id": "tr9-d2",
+            "promptAr": "وصلنا لنقطة مشتركة",
+            "promptEn": "We found common ground",
+            "targetSentence": "Ortak bir noktada buluştuk.",
+            "chips": [
+              "Ortak",
+              "bir",
+              "noktada",
+              "buluştuk."
+            ],
+            "cognitiveCoachHintAr": "استخدم buluştuk في الآخر.",
+            "cognitiveCoachHintEn": "End with buluştuk."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "اجتماع شراكة",
+        "sceneTitleEn": "Partnership meeting",
+        "sceneSettingAr": "بتختم اجتماع عمل مهم في إسطنبول.",
+        "sceneSettingEn": "Wrapping up a key business meeting.",
+        "turns": [
+          {
+            "id": "tr9-t1",
+            "speaker": "guide",
+            "speakerNameAr": "المدير",
+            "speakerNameEn": "Director",
+            "targetText": "Toplantıyı nasıl özetlersiniz?",
+            "arabicMeaning": "إزاي تلخص الاجتماع؟"
+          },
+          {
+            "id": "tr9-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Özetle, ortak bir noktada buluştuk ve net bir plan oluşturduk.",
+            "arabicMeaning": "باختصار، وصلنا لنقطة مشتركة وعملنا خطة واضحة.",
+            "options": [
+              "Özetle, ortak bir noktada buluştuk ve net bir plan oluşturduk.",
+              "Toplantı iyi bitti.",
+              "Biz anlaştık tamam."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ملخص C1 احترافي جداً!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr9-p1",
+            "target": "Sonuç olarak",
+            "arabic": "ونتيجة لذلك"
+          },
+          {
+            "id": "tr9-p2",
+            "target": "Özetle",
+            "arabic": "باختصار"
+          },
+          {
+            "id": "tr9-p3",
+            "target": "Özellikle",
+            "arabic": "خصوصاً"
+          },
+          {
+            "id": "tr9-p4",
+            "target": "Ortak bir nokta",
+            "arabic": "نقطة مشتركة"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr9-r1",
+            "promptAr": "باختصار وصلنا لهدفنا",
+            "promptEn": "In summary we reached our goal",
+            "targetAnswer": "Özetle, hedefimize ulaştık.",
+            "acceptedAnswers": [
+              "Özetle hedefimize ulaştık"
+            ],
+            "hintAr": "استخدم Özetle.",
+            "hintEn": "Use Özetle."
+          },
+          {
+            "id": "tr9-r2",
+            "promptAr": "وصلنا لنقطة مشتركة",
+            "promptEn": "We found common ground",
+            "targetAnswer": "Ortak bir noktada buluştuk.",
+            "acceptedAnswers": [
+              "Ortak bir noktada buluştuk"
+            ],
+            "hintAr": "استخدم ortak bir noktada.",
+            "hintEn": "Use ortak bir noktada."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tr-lvl-10",
+      "levelNumber": 10,
+      "lang": "tr",
+      "cefr": "C1+",
+      "status": "ready",
+      "titleAr": "بلاغة وإتقان القمة التركية",
+      "titleEn": "C1+ Rhetoric & Idiomatic Mastery",
+      "subtitleAr": "تحكم كامل في التعبيرات الراقية والدقة الأسلوبية",
+      "subtitleEn": "Articulate expression with high-register Turkish idioms",
+      "stage1": {
+        "titleAr": "المتلازمات اللفظية الدقيقة تصنع فارق الإتقان في C1+",
+        "titleEn": "High-Register Collocations Define C1+ Precision",
+        "explanationAr": "استخدم تعبيرات زي kilit rol oynamak (يلعب دوراً محورياً) و büyük ilgi görmek (يلقى اهتماماً كبيراً) للحديث بطلاقة متكاملة.",
+        "explanationEn": "Use natural collocations such as kilit rol oynamak and büyük ilgi görmek.",
+        "contrastCards": [
+          {
+            "id": "tr10-c1",
+            "arabicThought": "التعليم بيلعب دور محوري في المجتمع",
+            "literalTrap": "Eğitim büyük parça yapmak toplum",
+            "nativeTarget": "Eğitim toplumda kilit bir rol oynar.",
+            "noteAr": "kilit bir rol oynamak = يلعب دوراً محورياً.",
+            "noteEn": "Use kilit bir rol oynamak."
+          },
+          {
+            "id": "tr10-c2",
+            "arabicThought": "المشروع لقى اهتمام كبير",
+            "literalTrap": "Proje çok bakmak gördü",
+            "nativeTarget": "Proje büyük ilgi gördü.",
+            "noteAr": "büyük ilgi görmek = يلقى اهتماماً كبيراً.",
+            "noteEn": "Use büyük ilgi görmek."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "tr10-f1",
+            "frontTarget": "Kilit bir rol oynamak",
+            "frontPhonetic": "كيليت بير رول أويناماك",
+            "backAr": "يلعب دوراً محورياً",
+            "backEn": "To play a key role",
+            "exampleTarget": "Dil öğrenimi kilit bir rol oynar.",
+            "exampleAr": "تعلم اللغات بيلعب دور محوري."
+          },
+          {
+            "id": "tr10-f2",
+            "frontTarget": "Büyük ilgi görmek",
+            "frontPhonetic": "بويوك إيلجي جورميك",
+            "backAr": "يلقى اهتماماً كبيراً",
+            "backEn": "To attract great interest",
+            "exampleTarget": "Yeni uygulama büyük ilgi gördü.",
+            "exampleAr": "التطبيق الجديد لقى اهتمام كبير."
+          },
+          {
+            "id": "tr10-f3",
+            "frontTarget": "Bununla birlikte",
+            "frontPhonetic": "بونونلا بيرليكتي",
+            "backAr": "ومع ذلك / إلى جانب هذا",
+            "backEn": "Nevertheless / Alongside this",
+            "exampleTarget": "Bununla birlikte, sürekli gelişim şarttır.",
+            "exampleAr": "ومع ذلك، التطوير المستمر ضروري."
+          },
+          {
+            "id": "tr10-f4",
+            "frontTarget": "Vazgeçilmez",
+            "frontPhonetic": "فازجيتشيلميز",
+            "backAr": "لا غنى عنه",
+            "backEn": "Indispensable",
+            "exampleTarget": "Açık iletişim vazgeçilmezdir.",
+            "exampleAr": "التواصل الواضح لا غنى عنه."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "tr10-d1",
+            "promptAr": "المشروع لقى اهتمام كبير",
+            "promptEn": "The project attracted great interest",
+            "targetSentence": "Proje büyük ilgi gördü.",
+            "chips": [
+              "Proje",
+              "büyük",
+              "ilgi",
+              "gördü."
+            ],
+            "cognitiveCoachHintAr": "استخدم büyük ilgi gördü.",
+            "cognitiveCoachHintEn": "Use büyük ilgi gördü."
+          },
+          {
+            "id": "tr10-d2",
+            "promptAr": "التواصل الواضح لا غنى عنه",
+            "promptEn": "Clear communication is indispensable",
+            "targetSentence": "Açık iletişim vazgeçilmezdir.",
+            "chips": [
+              "Açık",
+              "iletişim",
+              "vazgeçilmezdir."
+            ],
+            "cognitiveCoachHintAr": "استخدم vazgeçilmezdir.",
+            "cognitiveCoachHintEn": "Use vazgeçilmezdir."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "كلمة ختامية في مؤتمر",
+        "sceneTitleEn": "Conference closing remark",
+        "sceneSettingAr": "بتلقي رسالة ختامية ملهمة بالتركي.",
+        "sceneSettingEn": "Delivering an inspiring closing note.",
+        "turns": [
+          {
+            "id": "tr10-t1",
+            "speaker": "guide",
+            "speakerNameAr": "المذيعة",
+            "speakerNameEn": "Host",
+            "targetText": "Kapanış için ne söylemek istersiniz?",
+            "arabicMeaning": "تحب تقول إيه في الختام؟"
+          },
+          {
+            "id": "tr10-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Açık iletişim ve sürekli öğrenme geleceğimiz için vazgeçilmezdir.",
+            "arabicMeaning": "التواصل الواضح والتعلم المستمر لا غنى عنهم لمستقبلنا.",
+            "options": [
+              "Açık iletişim ve sürekli öğrenme geleceğimiz için vazgeçilmezdir.",
+              "Öğrenmek çok güzel.",
+              "Herkese teşekkürler."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "إتقان C1+ يشرّف!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "tr10-p1",
+            "target": "Kilit bir rol",
+            "arabic": "دور محوري"
+          },
+          {
+            "id": "tr10-p2",
+            "target": "Büyük ilgi",
+            "arabic": "اهتمام كبير"
+          },
+          {
+            "id": "tr10-p3",
+            "target": "Bununla birlikte",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "tr10-p4",
+            "target": "Vazgeçilmez",
+            "arabic": "لا غنى عنه"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "tr10-r1",
+            "promptAr": "المشروع لقى اهتمام كبير",
+            "promptEn": "The project attracted great interest",
+            "targetAnswer": "Proje büyük ilgi gördü.",
+            "acceptedAnswers": [
+              "Proje büyük ilgi gördü"
+            ],
+            "hintAr": "استخدم büyük ilgi gördü.",
+            "hintEn": "Use büyük ilgi gördü."
+          },
+          {
+            "id": "tr10-r2",
+            "promptAr": "التواصل الواضح لا غنى عنه",
+            "promptEn": "Clear communication is indispensable",
+            "targetAnswer": "Açık iletişim vazgeçilmezdir.",
+            "acceptedAnswers": [
+              "Açık iletişim vazgeçilmezdir"
+            ],
+            "hintAr": "استخدم vazgeçilmezdir.",
+            "hintEn": "Use vazgeçilmezdir."
           }
         ]
       }

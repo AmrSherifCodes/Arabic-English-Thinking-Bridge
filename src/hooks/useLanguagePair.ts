@@ -78,7 +78,9 @@ function getInitialPair(): LanguagePair {
         target = SUPPORTED_PAIRS.find((pair) => pair.source === source)?.target || 'en';
       }
       if (!RELEASE_FLAGS.SHOW_WIP_LANGUAGES) {
-        const allowedTargets: TargetLanguage[] = isArabicSource(source) ? ['en', 'de'] : ['ar', 'de'];
+        const allowedTargets: TargetLanguage[] = isArabicSource(source)
+          ? ['en', 'fr', 'de', 'it', 'es', 'tr']
+          : ['ar', 'fr', 'de', 'it', 'es', 'tr'];
         if (!allowedTargets.includes(target)) {
           target = isArabicSource(source) ? 'en' : 'ar';
         }

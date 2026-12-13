@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, Lock, Share2, Copy, Check, Shield, Crown, Sparkles } from 'lucide-react';
+import { Trophy, Lock, Share2, Copy, Check, Shield, Sparkles } from 'lucide-react';
 import {
   AchievementRarity,
   GAMIFICATION_UPDATED_EVENT,
@@ -11,6 +11,7 @@ import {
   GamificationStore,
 } from './achievements';
 import { ProgressionState } from '../../progression/types';
+import { getUnifiedXpStats } from '../../progression/xpSelector';
 import { ParentGateLink } from '../../components/ParentGateLink';
 
 interface TrophyCabinetProps {
@@ -25,26 +26,30 @@ interface TrophyCabinetProps {
 
 const RARITY_CARD_STYLES: Record<
   AchievementRarity,
-  { unlocked: string; pill: string; labelAr: string }
+  { unlockedBorder: string; pillBg: string; pillText: string; labelAr: string }
 > = {
   Common: {
-    unlocked: 'border-slate-400/50',
-    pill: 'bg-[var(--surface-2)] text-[var(--ink-muted)] border-[var(--border)]',
+    unlockedBorder: 'var(--border)',
+    pillBg: 'var(--surface-2)',
+    pillText: 'var(--ink-muted)',
     labelAr: 'شائع',
   },
   Rare: {
-    unlocked: 'border-[var(--fever)]',
-    pill: 'bg-[var(--fever-soft)] text-[var(--fever)] border-[var(--fever)]',
+    unlockedBorder: 'var(--accent)',
+    pillBg: 'var(--accent-soft)',
+    pillText: 'var(--accent)',
     labelAr: 'نادر',
   },
   Epic: {
-    unlocked: 'border-purple-500/60',
-    pill: 'bg-purple-500/15 text-purple-600 dark:text-purple-200 border-purple-500/40',
+    unlockedBorder: 'var(--fever)',
+    pillBg: 'var(--gold-soft)',
+    pillText: 'var(--ink)',
     labelAr: 'ملحمي',
   },
   Legendary: {
-    unlocked: 'border-[var(--gold)]',
-    pill: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]',
+    unlockedBorder: 'var(--gold)',
+    pillBg: 'var(--gold-soft)',
+    pillText: 'var(--gold)',
     labelAr: 'أسطوري',
   },
 };
@@ -55,7 +60,6 @@ export function TrophyCabinet({
   hasCustomName = false,
   isPro,
   isArabic = true,
-  onOpenActivateCode,
   onToast,
 }: TrophyCabinetProps) {
   const [store, setStore] = useState<GamificationStore>(() => loadGamificationStore());
@@ -92,13 +96,14 @@ export function TrophyCabinet({
     return () => window.removeEventListener(GAMIFICATION_UPDATED_EVENT, handleUpdate);
   }, []);
 
-  const totalXp = (state.xp || 0) + store.bonusXp;
-  const rank = getRpgRankProgress(totalXp);
+  // Single source of truth for XP, Level, and Rank across HUD, Sidebar, Path, and Profile
+  const xpStats = getUnifiedXpStats(state);
+  const shareRank = getRpgRankProgress(xpStats.totalXp);
   const unlockedCount = STEAM_ACHIEVEMENTS.filter((a) => Boolean(store.unlocked[a.id])).length;
 
   const shareText = buildTrophyShareText({
     playerName: playerName || (isArabic ? 'بطل جسر التفكير' : 'Thinking Bridge Learner'),
-    rank,
+    rank: shareRank,
     unlockedCount,
     totalCount: STEAM_ACHIEVEMENTS.length,
     streak: state.streak || 0,
@@ -110,7 +115,7 @@ export function TrophyCabinet({
     try {
       await navigator.clipboard.writeText(shareText);
       setCopiedCard(true);
-      onToast?.(isArabic ? '✅ تم نسخ بطاقة الإنجازات!' : '✅ Trophy Card copied!');
+      onToast?.(isArabic ? 'تم نسخ بطاقة الإنجازات!' : 'Trophy Card copied!');
       window.setTimeout(() => setCopiedCard(false), 2400);
     } catch {
       onToast?.(shareText);
@@ -121,33 +126,68 @@ export function TrophyCabinet({
 
   return (
     <section
-      className="p-5 rounded-3xl bg-stone-900 border border-stone-800 space-y-5 shadow-xl text-start"
+      data-testid="trophy-cabinet"
+      className="p-5 rounded-3xl border space-y-5 text-start"
+      style={{
+        backgroundColor: 'var(--surface)',
+        borderColor: 'var(--border)',
+        color: 'var(--ink)',
+        boxShadow: 'var(--shadow-card)',
+      }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      {/* RPG Rank Header */}
-      <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0B1C33] via-stone-950 to-stone-900 border border-amber-500/35 space-y-3">
+      {/* Unified XP & Rank Header (Warm Parchment) */}
+      <div
+        className="p-4 rounded-2xl border space-y-3"
+        style={{
+          backgroundColor: 'var(--bg)',
+          borderColor: 'var(--border)',
+        }}
+      >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center font-black text-amber-300 text-base">
-              L{rank.level}
+            <div
+              className="w-11 h-11 rounded-2xl border flex items-center justify-center font-black text-base tabular-nums"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent)',
+              }}
+            >
+              <span dir="ltr">L{xpStats.levelNumber}</span>
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
-                {isArabic ? 'سلم الرتب (Level 1 → 50)' : 'RPG Rank Progression (Lv 1 → 50)'}
+              <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic ? 'الرتبة الحالية' : 'Current Rank'}
               </span>
-              <h4 className={`text-base font-black ${rank.tierColor}`}>
-                {isArabic ? rank.titleAr : rank.titleEn}
+              <h4 className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                {isArabic ? xpStats.rankTitleAr : xpStats.rankTitleEn}
               </h4>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-200 border border-amber-500/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              {rank.totalXp.toLocaleString()} XP
+            <span
+              data-testid="profile-unified-xp"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border tabular-nums"
+              style={{
+                backgroundColor: 'var(--gold-soft)',
+                color: 'var(--ink)',
+                borderColor: 'var(--gold)',
+              }}
+            >
+              <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+              <span dir="ltr" className="[unicode-bidi:isolate]">{xpStats.totalXp.toLocaleString()} XP</span>
             </span>
             {isPro && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-cyan-500/15 text-cyan-200 border border-cyan-500/35">
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent)',
+                  borderColor: 'var(--accent)',
+                }}
+              >
                 <Shield className="w-3.5 h-3.5" />
                 {isArabic
                   ? `${store.streakFreezeShields} درع`
@@ -157,24 +197,31 @@ export function TrophyCabinet({
           </div>
         </div>
 
-        {/* XP Bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-stone-300">
+        {/* Unified XP Progress Bar with LTR-isolated numeric ratio */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
             <span>
-              {isArabic ? `المستوى ${rank.level}` : `Level ${rank.level}`}
+              {isArabic ? `المستوى ${xpStats.levelNumber}` : `Level ${xpStats.levelNumber}`}
             </span>
-            <span className="font-mono text-amber-300">
-              {rank.level >= 50
-                ? isArabic
-                  ? 'الحد الأقصى 🏆'
-                  : 'MAX RANK 🏆'
-                : `${rank.xpIntoLevel} / ${rank.xpRequiredForNext} XP (${rank.progressPercent}%)`}
+            <span
+              data-testid="profile-xp-ratio"
+              dir="ltr"
+              className="font-mono font-black tabular-nums inline-block [unicode-bidi:isolate]"
+              style={{ color: 'var(--accent)' }}
+            >
+              {`${xpStats.xpIntoLevel} / ${xpStats.xpForNextLevel} XP (${xpStats.levelProgressPct}%)`}
             </span>
           </div>
-          <div className="w-full h-2.5 rounded-full bg-stone-950 border border-stone-800 overflow-hidden">
+          <div
+            className="w-full h-2.5 rounded-full border overflow-hidden"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+          >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-500 via-teal-400 to-emerald-400 transition-all duration-500"
-              style={{ width: `${rank.progressPercent}%` }}
+              className="h-full rounded-full transition-[width] duration-300"
+              style={{
+                width: `${xpStats.levelProgressPct}%`,
+                backgroundColor: 'var(--accent)',
+              }}
             />
           </div>
         </div>
@@ -183,17 +230,18 @@ export function TrophyCabinet({
       {/* Trophy Cabinet Title & Share Actions */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
+          <Trophy className="w-5 h-5 shrink-0" style={{ color: 'var(--gold)' }} />
           <div>
-            <h4 className="text-sm font-black text-white">
-              {isArabic
-                ? `خزانة الجوائز (${unlockedCount} / ${STEAM_ACHIEVEMENTS.length})`
-                : `Steam-Style Trophy Cabinet (${unlockedCount} / ${STEAM_ACHIEVEMENTS.length})`}
+            <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+              {isArabic ? 'خزانة الجوائز ' : 'Trophy Cabinet '}
+              <span dir="ltr" className="inline-block [unicode-bidi:isolate] tabular-nums">
+                ({unlockedCount} / {STEAM_ACHIEVEMENTS.length})
+              </span>
             </h4>
-            <p className="text-[11px] text-stone-400">
+            <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
               {isArabic
-                ? 'كل الإنجازات الـ 18 ودروع السلسلة مفتوحة 100% مجاناً للجميع!'
-                : 'All 18 achievements & streak shields are 100% free and unlocked for everyone!'}
+                ? 'كل الإنجازات مفتوحة ١٠٠٪ مجاناً للجميع!'
+                : 'All achievements are 100% free for everyone!'}
             </p>
           </div>
         </div>
@@ -202,7 +250,12 @@ export function TrophyCabinet({
           <ParentGateLink
             href={whatsappUrl}
             isArabic={isArabic}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold inline-flex items-center gap-1.5 transition"
+            className="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent)',
+            }}
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{isArabic ? 'مشاركة واتساب' : 'WhatsApp Card'}</span>
@@ -210,62 +263,70 @@ export function TrophyCabinet({
           <button
             type="button"
             onClick={handleCopyTrophyCard}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--surface-2)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
           >
-            {copiedCard ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedCard ? <Check className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedCard ? (isArabic ? 'تم النسخ' : 'Copied') : isArabic ? 'نسخ البطاقة' : 'Copy Card'}</span>
           </button>
         </div>
       </div>
 
-      {/* Achievements Grid */}
+      {/* Achievements Grid (Warm Parchment Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {STEAM_ACHIEVEMENTS.map((ach) => {
           const isUnlocked = Boolean(store.unlocked[ach.id]);
-          const isProLocked = ach.proOnly && !isPro && !isUnlocked;
           const style = RARITY_CARD_STYLES[ach.rarity];
 
           return (
             <div
               key={ach.id}
-              className={`p-3 rounded-2xl border flex items-start gap-3 transition ${
-                isUnlocked
-                  ? style.unlocked
-                  : 'bg-stone-950/70 border-stone-800/80 opacity-65'
-              }`}
+              className="p-3 rounded-2xl border flex items-start gap-3 transition-opacity"
+              style={{
+                backgroundColor: isUnlocked ? 'var(--bg)' : 'var(--surface-2)',
+                borderColor: isUnlocked ? style.unlockedBorder : 'var(--border)',
+                opacity: isUnlocked ? 1 : 0.78,
+              }}
             >
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 border ${
-                  isUnlocked
-                    ? 'bg-stone-900 border-white/15'
-                    : 'bg-stone-950 border-stone-800 grayscale opacity-60'
-                }`}
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 border"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                }}
               >
-                {isProLocked ? <Lock className="w-4 h-4 text-amber-400" /> : ach.icon}
+                {isUnlocked ? ach.icon : <Lock className="w-4 h-4" style={{ color: 'var(--ink-muted)' }} />}
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-black text-white truncate">
+                  <span className="text-xs font-black truncate" style={{ color: 'var(--ink)' }}>
                     {isArabic ? ach.titleAr : ach.titleEn}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border shrink-0 ${style.pill}`}>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full text-[9px] font-black border shrink-0"
+                    style={{
+                      backgroundColor: style.pillBg,
+                      color: style.pillText,
+                      borderColor: 'var(--border)',
+                    }}
+                  >
                     {isArabic ? style.labelAr : ach.rarity}
                   </span>
                 </div>
-                <p className="text-[11px] text-stone-400 leading-snug">
+                <p className="text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
                   {isArabic ? ach.descAr : ach.descEn}
                 </p>
                 <div className="flex items-center justify-between pt-0.5 text-[10px] font-bold">
-                  <span className="text-emerald-300">+{ach.xpReward} XP</span>
+                  <span dir="ltr" className="tabular-nums" style={{ color: 'var(--accent)' }}>+{ach.xpReward} XP</span>
                   {isUnlocked ? (
-                    <span className="text-teal-300">{isArabic ? '✅ مفتوح' : '✅ Unlocked'}</span>
-                  ) : isProLocked ? (
-                    <span className="text-amber-300 inline-flex items-center gap-1">
-                      <Crown className="w-3 h-3" /> Pro
-                    </span>
+                    <span style={{ color: 'var(--accent)' }}>{isArabic ? 'مفتوح' : 'Unlocked'}</span>
                   ) : (
-                    <span className="text-stone-500">{isArabic ? '🔒 مغلق' : '🔒 Locked'}</span>
+                    <span style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'مغلق' : 'Locked'}</span>
                   )}
                 </div>
               </div>
@@ -273,24 +334,6 @@ export function TrophyCabinet({
           );
         })}
       </div>
-
-      {/* Pro Upsell Banner for Free Users */}
-      {!isPro && onOpenActivateCode && (
-        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-stone-950 to-teal-500/15 border border-amber-500/35 flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs font-bold text-amber-100">
-            {isArabic
-              ? 'افتح الـ 14 إنجاز النادر والأسطوري + 3 دروع حماية للسلسلة بداية من 50 ج.م/شهر.'
-              : 'Unlock all 14 Rare/Epic/Legendary badges + 3 Streak-Freeze Shields starting at 50 EGP/mo.'}
-          </p>
-          <button
-            type="button"
-            onClick={onOpenActivateCode}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black cursor-pointer transition shrink-0"
-          >
-            {isArabic ? 'افتح خزانة Pro 👑' : 'Unlock Pro Cabinet 👑'}
-          </button>
-        </div>
-      )}
     </section>
   );
 }

@@ -73,25 +73,17 @@ describe('Cognitive Rotation Engine v14', () => {
     }
   });
 
-  it('keeps FR, ES, TR, IT with Levels 1-4 ready and Levels 5-10 marked under_construction', () => {
+  it('exposes all 10 ready levels (Pre-A0 to C1+) for FR, ES, TR, IT', () => {
     for (const lang of ['fr', 'es', 'tr', 'it'] as const) {
       const levels = getLanguageCurriculum(lang);
       assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
       for (const lvl of levels) {
-        if (lvl.levelNumber <= 4) {
-          assert.equal(lvl.status, 'ready', `${lang} level ${lvl.levelNumber} should be ready`);
-          assert.ok(lvl.stage1.contrastCards.length >= 1);
-          assert.ok(lvl.stage2.flashcards.length >= 1);
-          assert.ok(lvl.stage2.sentenceDrills.length >= 1);
-          assert.ok(lvl.stage3.turns.length >= 2);
-          assert.ok(lvl.stage4.recallPrompts.length >= 1);
-        } else {
-          assert.equal(
-            lvl.status,
-            'under_construction',
-            `${lang} level ${lvl.levelNumber} should be under_construction`
-          );
-        }
+        assert.equal(lvl.status, 'ready', `${lang} level ${lvl.levelNumber} should be ready`);
+        assert.ok(lvl.stage1.contrastCards.length >= 1);
+        assert.ok(lvl.stage2.flashcards.length >= 1);
+        assert.ok(lvl.stage2.sentenceDrills.length >= 1);
+        assert.ok(lvl.stage3.turns.length >= 2);
+        assert.ok(lvl.stage4.recallPrompts.length >= 1);
       }
     }
   });

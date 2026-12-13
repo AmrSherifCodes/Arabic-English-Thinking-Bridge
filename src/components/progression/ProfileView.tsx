@@ -19,6 +19,7 @@ import {
 import { EntitlementState, EntitlementTier } from '../../types/entitlement';
 import { getOrCreateDeviceId, hasProAccess, saveCachedEntitlement } from '../../services/entitlementService';
 import { TrophyCabinet } from '../../features/gamification/TrophyCabinet';
+import { LanguageFlag } from '../LanguageFlag';
 import { PerfModeSetting, usePerfMode } from '../../utils/devicePerf';
 import { AVATAR_FRAME_MAP, EconomyState, loadEconomyState, saveEconomyState, useEconomy } from '../../features/gamification/economy';
 import { loadUserProgress, saveUserProgress } from '../../utils/storage';
@@ -856,14 +857,14 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* 3-Mode Guidance Selector (uniform single-line buttons) */}
+      {/* 3-Mode Guidance Selector (uniform single-line buttons with inline SVG flags) */}
       <div className="grid grid-cols-3 gap-2">
         {(
           [
-            { id: 'egyptian_ar', icon: '🇪🇬', ar: 'مصري', en: 'Egyptian' },
-            { id: 'standard_ar', icon: '📖', ar: 'فصحى', en: 'Standard' },
-            { id: 'english_guided', icon: '🇬🇧', ar: 'English', en: 'English' },
-          ] as Array<{ id: GuideMode; icon: string; ar: string; en: string }>
+            { id: 'egyptian_ar', flagCode: 'ar', ar: 'مصري', en: 'Egyptian' },
+            { id: 'standard_ar', flagCode: 'msa', ar: 'فصحى', en: 'Standard' },
+            { id: 'english_guided', flagCode: 'en', ar: 'English', en: 'English' },
+          ] as Array<{ id: GuideMode; flagCode: string; ar: string; en: string }>
         ).map((opt) => {
           const selected = guideMode === opt.id;
           return (
@@ -874,13 +875,13 @@ export function ProfileView({
                 setGuideMode(opt.id);
                 onToast?.(
                   opt.id === 'english_guided'
-                    ? '🇬🇧 Switched to English'
+                    ? 'Switched to English'
                     : opt.id === 'standard_ar'
-                    ? '📖 تم التبديل إلى العربية الفصحى'
-                    : '🇪🇬 تم التبديل إلى المصري'
+                    ? 'تم التبديل إلى العربية الفصحى'
+                    : 'تم التبديل إلى المصري'
                 );
               }}
-              className="h-12 px-2 rounded-xl text-xs font-black border cursor-pointer transition flex items-center justify-center gap-1 whitespace-nowrap"
+              className="h-12 px-2 rounded-xl text-xs font-black border cursor-pointer transition flex items-center justify-center gap-1.5 whitespace-nowrap"
               style={
                 selected
                   ? {
@@ -895,7 +896,7 @@ export function ProfileView({
                     }
               }
             >
-              <span>{opt.icon}</span>
+              <LanguageFlag code={opt.flagCode} size={15} />
               <span>{isArabic ? opt.ar : opt.en}</span>
             </button>
           );
@@ -1200,18 +1201,28 @@ export function ProfileView({
     return (
       <div className="flex flex-col gap-4 max-w-md mx-auto w-full pb-12 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 text-start space-y-4"
-          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          className="rounded-3xl p-5 border text-start space-y-4"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+            boxShadow: 'var(--shadow-card)',
+          }}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-[22px] font-bold text-[#F8FAFC] leading-relaxed">
+            <h3 className="text-[22px] font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'ملفي وإنجازاتي' : 'My Progress'}
             </h3>
             {onOpenPreferences && (
               <button
                 type="button"
                 onClick={onOpenPreferences}
-                className="h-11 px-4 rounded-full border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+                className="h-11 px-4 rounded-full border text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent)',
+                  color: 'var(--accent)',
+                }}
               >
                 <Settings size={16} />
                 <span>{isArabic ? 'الإعدادات' : 'Settings'}</span>
@@ -1219,17 +1230,17 @@ export function ProfileView({
             )}
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
-              <span className="text-2xl font-bold text-amber-300 block">{state?.streak || 0}</span>
-              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'السلسلة' : 'Streak'}</span>
+            <div className="p-3.5 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <span className="text-2xl font-bold block tabular-nums" style={{ color: 'var(--gold)' }}>{state?.streak || 0}</span>
+              <span className="text-sm font-medium block mt-0.5" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'السلسلة' : 'Streak'}</span>
             </div>
-            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
-              <span className="text-2xl font-bold text-amber-300 block">{economy.coins}</span>
-              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'العملات' : 'Coins'}</span>
+            <div className="p-3.5 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <span className="text-2xl font-bold block tabular-nums" style={{ color: 'var(--gold)' }}>{economy.coins}</span>
+              <span className="text-sm font-medium block mt-0.5" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'العملات' : 'Coins'}</span>
             </div>
-            <div className="p-3.5 rounded-2xl border border-slate-400/15 bg-[#0B1120]/60 text-center">
-              <span className="text-2xl font-bold text-emerald-400 block">{state?.completedLessonIds?.length || 0}</span>
-              <span className="text-sm font-medium block text-[#CBD5E1] mt-0.5">{isArabic ? 'الدروس' : 'Lessons'}</span>
+            <div className="p-3.5 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
+              <span className="text-2xl font-bold block tabular-nums" style={{ color: 'var(--accent)' }}>{state?.completedLessonIds?.length || 0}</span>
+              <span className="text-sm font-medium block mt-0.5" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'الدروس' : 'Lessons'}</span>
             </div>
           </div>
         </section>
@@ -1240,10 +1251,15 @@ export function ProfileView({
 
         {/* Consolidated Backup & Sync Card */}
         <section
-          className="rounded-3xl p-5 bg-[#131C31] border border-slate-400/15 space-y-4 text-start"
-          style={{ boxShadow: '0 10px 28px rgba(2, 6, 23, 0.36)' }}
+          className="rounded-3xl p-5 border space-y-4 text-start"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+            boxShadow: 'var(--shadow-card)',
+          }}
         >
-          <h4 className="text-[20px] font-bold text-[#F8FAFC] leading-relaxed">
+          <h4 className="text-[20px] font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
             {isArabic ? 'النسخ الاحتياطي والخصوصية' : 'Backup & Privacy'}
           </h4>
           <div className="flex flex-col gap-3">
@@ -1251,7 +1267,8 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={onExportData}
-                className="w-full min-h-[56px] px-5 rounded-full border border-slate-400/20 bg-[#1B2742] text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer text-[#F8FAFC]"
+                className="w-full min-h-[56px] px-5 rounded-full border text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <Download size={18} /> {isArabic ? 'حفظ نسخة من تقدمك' : 'Export Progress'}
               </button>
@@ -1260,7 +1277,8 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={onOpenPrivacyPolicy}
-                className="w-full min-h-[56px] px-5 rounded-full border border-slate-400/20 bg-[#1B2742] text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer text-[#F8FAFC]"
+                className="w-full min-h-[56px] px-5 rounded-full border text-[18px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <Shield size={18} /> {isArabic ? 'عن التطبيق والخصوصية' : 'About & Privacy'}
               </button>

@@ -74,25 +74,38 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
 
   const speakKg = (text: string, lang: 'ar' | 'en') => {
     unlockAudio();
+    const cleanText = text.replace(/[\u064B-\u0652]/g, '').trim() || text;
     if (Capacitor.isNativePlatform()) {
       void speakUnified({
-        text,
+        text: cleanText,
         lang: lang === 'ar' ? 'ar-EG' : 'en-US',
         rate: 0.86,
         onError: () => {
-          soundFX.playChipSelect();
+          if (lang === 'ar') {
+            void speakUnified({ text: cleanText, lang: 'ar-SA', rate: 0.86, onError: () => soundFX.playChipSelect() });
+          } else {
+            soundFX.playChipSelect();
+          }
         },
       });
       return;
     }
 
     void speakWithEngine({
-      text,
+      text: cleanText,
       lang: lang === 'ar' ? 'ar-EG' : 'en-US',
       rate: 0.86,
-      onError: (reason) => {
-        soundFX.playChipSelect();
-        onToast?.(reason, 'Audio unavailable on this browser');
+      onError: () => {
+        if (lang === 'ar') {
+          void speakWithEngine({
+            text: cleanText,
+            lang: 'ar-SA',
+            rate: 0.86,
+            onError: () => soundFX.playChipSelect(),
+          });
+        } else {
+          soundFX.playChipSelect();
+        }
       },
     });
   };
@@ -105,7 +118,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
   const handleTabSwitch = (nextTab: 'arabic' | 'english' | 'cards' | 'match') => {
     setKgTab(nextTab);
     if (nextTab === 'arabic') speakKg('حروف العربي الجميلة', 'ar');
-    if (nextTab === 'english') speakKg('English ABC letters', 'en');
+    if (nextTab === 'english') speakKg('حروف الإنجليزي', 'ar');
     if (nextTab === 'cards') speakKg('بطاقات الأصوات والصور', 'ar');
     if (nextTab === 'match') speakKg('لعبة التوصيل، اسمع الصوت واختار الصورة', 'ar');
   };
@@ -209,7 +222,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
         {(
           [
             { id: 'arabic', icon: 'أ', label: 'حروف العربي' },
-            { id: 'english', icon: 'A', label: 'English ABC' },
+            { id: 'english', icon: 'A', label: 'حروف الإنجليزي' },
             { id: 'cards', icon: '🦁', label: 'الأصوات' },
             { id: 'match', icon: '🎯', label: 'التوصيل' },
           ] as const
@@ -323,7 +336,7 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
                 className="min-h-[60px] px-6 rounded-2xl font-black text-base flex items-center gap-2.5 cursor-pointer tb-btn-3d tb-btn-gold"
               >
                 <Volume2 size={22} />
-                <span>{isEnglishTab ? 'Listen' : 'اسمع'}</span>
+                <span>اسمع الصوت</span>
               </button>
             </div>
 
@@ -334,8 +347,8 @@ export const KindergartenStudio: React.FC<KindergartenStudioProps> = ({
               showStartDot
               height={240}
               strokeWidth={15}
-              title={isEnglishTab ? 'Start at dot 1 and trace' : 'تتبّع النقطة البرتقالية ١ بإصبعك'}
-              completeLabel={isEnglishTab ? 'Save Star ⭐' : 'احفظ النجمة ⭐'}
+              title="ابدأ من نقطة ١ وامشي بإيدك"
+              completeLabel="احفظ النجمة ⭐"
               onPracticeComplete={() => handleTraceSuccess(activeLetter)}
             />
           </div>

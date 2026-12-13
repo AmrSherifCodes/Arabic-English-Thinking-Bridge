@@ -33,6 +33,7 @@ const PlacementTestModal = lazy(() =>
 import { CapstoneRunnerModal } from './CapstoneRunnerModal';
 import { NameForge } from '../NameForge';
 import { AmrGuide } from '../AmrGuide';
+import { LanguageFlag } from '../LanguageFlag';
 import { useUiMode, useUiPreset } from '../../utils/uiMode';
 import { GuideMode, LearnerTrack, getLearnerTrackMeta } from '../../utils/guideMode';
 import { ChestTier, StarRating, useEconomy } from '../../features/gamification/economy';
@@ -914,16 +915,19 @@ export function PathView({
                     <span className="leading-none mt-0.5">{activeLevelDisplay}</span>
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5 flex-wrap">
-                      <span>{TARGET_LANGUAGE_META[targetLang]?.flag || '🇬🇧'}</span>
+                    <div className="text-[11px] font-bold flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--accent)' }}>
+                      <LanguageFlag code={targetLang} size={16} />
                       <span>
                         {isArabic
                           ? langNamesAr[targetLang] || 'الإنجليزية'
                           : TARGET_LANGUAGE_META[targetLang]?.nameEn || 'English'}
                       </span>
                       <span>·</span>
-                      <span>{levelProgressPct}%</span>
-                      <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-[10px] font-black">
+                      <span dir="ltr" className="tabular-nums">{levelProgressPct}%</span>
+                      <span
+                        className="px-2 py-0.5 rounded-full border text-[10px] font-black"
+                        style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+                      >
                         {isArabic ? storyChapter.tierBadgeAr : storyChapter.tierBadgeEn}
                       </span>
                     </div>
@@ -949,15 +953,18 @@ export function PathView({
               </div>
 
               {/* Live NPC Mission Briefing */}
-              <div className="rounded-2xl px-3 py-2 bg-[#0B1120]/65 border border-slate-500/25 flex items-center gap-2.5">
+              <div
+                className="rounded-2xl px-3 py-2 border flex items-center gap-2.5"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+              >
                 <span aria-hidden="true" className="text-xl leading-none shrink-0">
                   {storyChapter.npcEmoji}
                 </span>
                 <div className="min-w-0 text-xs leading-snug">
-                  <span className="font-black text-amber-300">
+                  <span className="font-black" style={{ color: 'var(--gold)' }}>
                     {isArabic ? `${storyChapter.npcRoleAr}: ` : `${storyChapter.npcRoleEn}: `}
                   </span>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold" style={{ color: 'var(--ink)' }}>
                     {isArabic ? storyChapter.missionAr : storyChapter.missionEn}
                   </span>
                 </div>

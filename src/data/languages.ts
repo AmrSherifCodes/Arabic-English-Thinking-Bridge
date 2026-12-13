@@ -23,13 +23,13 @@ export interface LanguageConfig {
 export const SOURCE_LANGUAGES: Record<SourceLanguage, LanguageMeta> = {
   ar: {
     code: 'ar',
-    nameEn: 'Arabic (MSA)',
-    nameNative: 'العربية الفصحى',
-    nameAr: 'العربية (الفصحى)',
-    flag: '🇸🇦',
+    nameEn: 'Arabic (Egypt)',
+    nameNative: 'العربية',
+    nameAr: 'العربية',
+    flag: '🇪🇬',
     direction: 'rtl',
-    descriptionEn: 'Modern Standard Arabic',
-    descriptionAr: 'العربية الفصحى لغة التفكير والتواصل الرسمية',
+    descriptionEn: 'Arabic — Thinking & Communication',
+    descriptionAr: 'العربية لغة التفكير والتواصل',
     badge: 'الأم'
   },
   arz: {

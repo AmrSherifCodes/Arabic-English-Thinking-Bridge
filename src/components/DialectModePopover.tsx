@@ -7,6 +7,7 @@ import { GuideMode } from '../utils/guideMode';
 import { UiMode, useUiMode } from '../utils/uiMode';
 import { useThemeStore } from '../features/gamification/themeStore';
 import { isSoundMuted, setSoundMuted } from '../utils/wordBank';
+import { LanguageFlag } from './LanguageFlag';
 
 export interface DialectModePopoverProps {
   isOpen: boolean;
@@ -75,9 +76,9 @@ export const DialectModePopover: React.FC<DialectModePopoverProps> = ({
           <div className="grid grid-cols-3 gap-1.5">
             {(
               [
-                { id: 'egyptian_ar' as GuideMode, label: '🇪🇬 مصري' },
-                { id: 'standard_ar' as GuideMode, label: '🌍 فصحى' },
-                { id: 'english_guided' as GuideMode, label: '🇬🇧 English' },
+                { id: 'egyptian_ar' as GuideMode, flagCode: 'ar', label: 'مصري' },
+                { id: 'standard_ar' as GuideMode, flagCode: 'msa', label: 'فصحى' },
+                { id: 'english_guided' as GuideMode, flagCode: 'en', label: 'English' },
               ]
             ).map((item) => {
               const active = guideMode === item.id;
@@ -86,14 +87,15 @@ export const DialectModePopover: React.FC<DialectModePopoverProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onChangeGuideMode(item.id)}
-                  className={`${btnH} px-2 rounded-xl border text-xs font-black whitespace-nowrap flex items-center justify-center cursor-pointer transition`}
+                  className={`${btnH} px-2 rounded-xl border text-xs font-black whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer transition`}
                   style={{
-                    backgroundColor: active ? '#10B981' : 'var(--bg)',
-                    borderColor: active ? '#10B981' : 'var(--border)',
-                    color: active ? '#0B1120' : '#F8FAFC',
+                    backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    color: active ? 'var(--accent-ink)' : 'var(--ink)',
                   }}
                 >
-                  {item.label}
+                  <LanguageFlag code={item.flagCode} size={15} />
+                  <span>{item.label}</span>
                 </button>
               );
             })}

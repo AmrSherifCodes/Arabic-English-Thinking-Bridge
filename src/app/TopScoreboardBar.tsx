@@ -1,13 +1,16 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { ChevronDown, Coins, LayoutGrid, Settings } from 'lucide-react';
+import { ChevronDown, Coins, HelpCircle, LayoutGrid, Settings } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
-import { getActiveLevelLabel, type ProgressionState } from '../progression/types';
+import type { ProgressionState } from '../progression/types';
+import { getUnifiedXpStats } from '../progression/xpSelector';
 import { useEconomy } from '../features/gamification/economy';
 import { WORKSPACE_META, type WorkspaceId } from './workspaceStore';
+import { MODULE_META, type ModuleId } from './modules';
 import { LivingFlame } from '../components/StreakExperience';
+import { LanguageFlag } from '../components/LanguageFlag';
 import { haptics } from '../utils/haptics';
 
 export interface GuideBadgeInfo {
@@ -23,6 +26,7 @@ export interface TopScoreboardBarProps {
   progression: ProgressionState;
   guideBadge: GuideBadgeInfo;
   activeWorkspace?: WorkspaceId;
+  activeModule?: ModuleId | null;
   onBack?: () => void;
   onOpenLevelSwitcher: () => void;
   onOpenLanguageSelector?: () => void;
@@ -33,17 +37,20 @@ export interface TopScoreboardBarProps {
   onOpenRescue?: () => void;
   onOpenShop?: () => void;
   onOpenSettings?: () => void;
+  onOpenManual?: () => void;
 }
 
 /**
  * Clean single-row header optimized for 360px+ Android widths:
- * Workspace Switcher, prominent Change Language button, compact Level badge, Theme toggle, and Settings.
+ * Live Workspace Switcher, inline SVG Language button, unified Level badge,
+ * Arabic User Manual button, Streak/Coins, and Settings.
  */
 export function TopScoreboardBar({
   isArabic,
   targetLang,
   progression,
   activeWorkspace = 'english',
+  activeModule = null,
   onOpenLevelSwitcher,
   onOpenLanguageSelector,
   onOpenScoreboard,
@@ -52,24 +59,29 @@ export function TopScoreboardBar({
   onOpenWorkspaceSwitcher,
   onOpenShop,
   onOpenSettings,
+  onOpenManual,
 }: TopScoreboardBarProps) {
   const { economy } = useEconomy();
+  const xpStats = getUnifiedXpStats(progression);
 
-  const activeLevelLabel = (() => {
-    const raw = getActiveLevelLabel(progression);
-    if (!isArabic) return raw;
-    if (raw === 'Pre-A0' || raw === 'A0' || raw === 'A1') return 'المستوى ١';
-    if (raw === 'A1+' || raw === 'A2') return 'المستوى ٢';
-    if (raw === 'B1' || raw === 'B1+') return 'متوسط';
-    if (raw === 'B2' || raw === 'C1' || raw === 'C1+') return 'متقدم';
-    return 'المستوى ١';
-  })();
+  const activeLevelLabel = isArabic ? xpStats.arabicLevelLabel : xpStats.cefrLabel;
   const handleSwitchMode = onOpenWorkspaceSwitcher ?? onOpenHomeDoor;
-  const workspaceMeta = WORKSPACE_META[activeWorkspace];
   const targetMeta = TARGET_LANGUAGE_META[targetLang];
   const targetLangLabel = isArabic
     ? targetMeta?.nameAr || targetLang.toUpperCase()
     : targetMeta?.nameEn || targetLang.toUpperCase();
+
+  const liveSectionShort = (() => {
+    if (activeModule && activeModule !== 'languages') {
+      const mod = MODULE_META[activeModule];
+      return isArabic ? mod.ar : mod.en;
+    }
+    if (activeWorkspace !== 'english') {
+      const ws = WORKSPACE_META[activeWorkspace];
+      return isArabic ? ws.shortAr : ws.shortEn;
+    }
+    return targetLangLabel;
+  })();
 
   return (
     <header
@@ -82,7 +94,7 @@ export function TopScoreboardBar({
       }}
     >
       <div className="min-h-[60px] py-1.5 max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1.5">
-        {/* Start: Compact Switcher + Prominent Change Language + Minimal Level Badge */}
+        {/* Start: Live Workspace Switcher + Inline SVG Language Button + Minimal Level Badge */}
         <div className="flex items-center gap-1.5 min-w-0">
           {handleSwitchMode && (
             <button
@@ -92,7 +104,7 @@ export function TopScoreboardBar({
                 haptics.tap();
                 handleSwitchMode();
               }}
-              aria-label={isArabic ? 'الأقسام' : 'Sections'}
+              aria-label={isArabic ? `الأقسام — ${liveSectionShort}` : `Sections — ${liveSectionShort}`}
               className="min-h-[48px] min-w-[48px] h-12 px-2.5 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
@@ -103,10 +115,11 @@ export function TopScoreboardBar({
               <LayoutGrid size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
               <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
               <span
-                className="hidden md:inline text-[11px] font-bold opacity-75"
+                data-testid="workspace-switcher-live-label"
+                className="hidden sm:inline text-[11px] font-bold opacity-80"
                 style={{ color: 'var(--ink-muted)' }}
               >
-                · {isArabic ? workspaceMeta.shortAr : workspaceMeta.shortEn}
+                · {liveSectionShort}
               </span>
             </button>
           )}
@@ -115,27 +128,15 @@ export function TopScoreboardBar({
             type="button"
             data-testid="hud-language-btn"
             onClick={onOpenLanguageSelector ?? onOpenLevelSwitcher}
-            aria-label={isArabic ? 'تغيير اللغة' : 'Change Language'}
-            className="min-h-[48px] h-12 px-3 sm:px-4 rounded-2xl border-2 inline-flex items-center gap-1.5 text-sm font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            aria-label={isArabic ? `تغيير اللغة (${targetLangLabel})` : `Change Language (${targetLangLabel})`}
+            className="min-h-[48px] h-12 px-2.5 sm:px-3.5 rounded-2xl border-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--accent-soft)',
               color: 'var(--ink)',
               borderColor: 'var(--accent)',
             }}
           >
-            {!isArabic && (
-              <span
-                aria-hidden="true"
-                dir="ltr"
-                className="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shrink-0"
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  color: 'var(--accent-ink)',
-                }}
-              >
-                {targetLang.toUpperCase()}
-              </span>
-            )}
+            <LanguageFlag code={targetLang} size={18} />
             <span>{targetLangLabel}</span>
             <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
           </button>
@@ -147,8 +148,8 @@ export function TopScoreboardBar({
               haptics.tap();
               onOpenLevelSwitcher();
             }}
-            aria-label={isArabic ? 'المستوى الحالي' : 'Current Level'}
-            className="min-h-[48px] min-w-[48px] h-12 px-1 inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+            aria-label={isArabic ? `المستوى الحالي: ${activeLevelLabel}` : `Current Level: ${activeLevelLabel}`}
+            className="hidden min-[390px]:inline-flex min-h-[48px] min-w-[48px] h-12 px-1 items-center justify-center shrink-0 cursor-pointer tb-pressable"
           >
             <span
               className="px-2 py-1 rounded-lg border text-[11px] font-black leading-none whitespace-nowrap"
@@ -163,7 +164,7 @@ export function TopScoreboardBar({
           </button>
         </div>
 
-        {/* End: Living Streak + Coins (wider screens) + Theme Toggle + Settings */}
+        {/* End: Living Streak + Coins + Arabic Manual + Settings */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
@@ -173,7 +174,7 @@ export function TopScoreboardBar({
               onOpenScoreboard();
             }}
             aria-label={isArabic ? `السلسلة اليومية: ${progression.streak || 0}` : `Daily streak: ${progression.streak || 0}`}
-            className="hidden min-[400px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            className="hidden min-[420px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -193,7 +194,7 @@ export function TopScoreboardBar({
                 onOpenShop();
               }}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="hidden min-[480px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="hidden min-[520px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -203,6 +204,30 @@ export function TopScoreboardBar({
               <Coins size={15} aria-hidden="true" className="shrink-0" />
               <span className="tabular-nums">{economy.coins}</span>
               <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
+            </button>
+          )}
+
+          {onOpenManual && (
+            <button
+              type="button"
+              data-testid="hud-manual-btn"
+              onClick={() => {
+                haptics.tap();
+                onOpenManual();
+              }}
+              aria-label={isArabic ? 'دليل الاستخدام' : 'User Guide'}
+              title={isArabic ? 'دليل الاستخدام' : 'User Guide'}
+              className="min-h-[48px] min-w-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black shrink-0 cursor-pointer tb-pressable"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <HelpCircle size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
+              <span className="hidden lg:inline whitespace-nowrap">
+                {isArabic ? 'دليل الاستخدام' : 'Guide'}
+              </span>
             </button>
           )}
 

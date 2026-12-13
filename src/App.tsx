@@ -51,9 +51,9 @@ import { useAmrClickEasterEgg } from './utils/easterEgg';
 import { setUiMode, setUiPreset, syncUiModeClass, syncUiPresetClass, useUiMode } from './utils/uiMode';
 import { syncLearnerModeClass } from './utils/learnerMode';
 import { RescueSheetModal } from './components/RescueSheetModal';
-import { SmartGuidanceLayer } from './components/SmartGuidanceLayer';
+import { QuickHelpPrompt } from './components/QuickHelpPrompt';
+import { TabTutorialModal } from './components/TabTutorialModal';
 import { setAudioGuideAutoEnabled } from './utils/smartGuidance';
-import { AmrGuideDock } from './components/AmrGuide';
 import {
   getTravelReadinessPercent,
   loadCompletedTravelDays,
@@ -204,6 +204,7 @@ export default function App() {
   });
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(false);
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [pathResetSignal, setPathResetSignal] = useState(0);
 
   const handleSelectTab = (tab: AppTab) => {
@@ -543,13 +544,7 @@ export default function App() {
           {view.name === 'android' && <AndroidLandingPage />}
           {view.name === 'admin-console' && <AdminConsoleView onBack={openLanding} isArabic={isArabic} />}
           {view.name === 'verify' && <CertificateVerifyView initialCode={view.code} onBack={openLanding} isArabic={isArabic} />}
-          <SmartGuidanceLayer
-        screenKey={activeLessonNode ? 'lesson' : view.name}
-        isArabic={isArabic}
-        disabled={onboardingOpen}
-      />
-
-      <ErrorReportPrompt isArabic={isArabic} />
+          <ErrorReportPrompt isArabic={isArabic} />
         </Suspense>
       </GlobalErrorBoundary>
     );
@@ -677,6 +672,7 @@ export default function App() {
             progression={progression}
             guideBadge={guideBadge}
             activeWorkspace={activeWorkspace}
+            activeModule={moduleForView(view)}
             onBack={backFromModule}
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
             onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
@@ -687,6 +683,7 @@ export default function App() {
             onOpenRescue={() => modals.setRescueOpen(true)}
             onOpenShop={() => modals.setShopOpen(true)}
             onOpenSettings={() => setView({ name: 'preferences' })}
+            onOpenManual={() => setManualOpen(true)}
           />
 
           <main className="flex-1 min-h-0 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12 overflow-x-clip">
@@ -1069,15 +1066,17 @@ export default function App() {
         onClose={() => setSyllabusModalOpen(false)}
       />
 
-      <AmrGuideDock
-        visible={view.name === 'shell' && !modals.launchGateOpen && !isSimpleMode && !toastMsg && modals.showSettingsPointer}
-        mood="pointSettings"
-        messageAr="تقدر تغيّر شكل الواجهة أو الوضع في أي وقت من الإعدادات!"
-        messageEn="You can adjust your UI mode anytime in Settings!"
+      <TabTutorialModal
+        isOpen={manualOpen}
+        onClose={() => setManualOpen(false)}
+        language={isArabic ? 'arabic' : 'english'}
+        initialTab="lesson"
+      />
+
+      <QuickHelpPrompt
+        enabled={view.name === 'shell' && !modals.launchGateOpen && !onboardingOpen && !manualOpen}
         isArabic={isArabic}
-        pointToSettings
-        onDismiss={() => modals.setShowSettingsPointer(false)}
-        onAction={() => setView({ name: 'preferences' })}
+        onAccept={() => setManualOpen(true)}
       />
 
       <MutahEasterEggModal isOpen={showPoemModal} onClose={closePoemModal} clickCount={clickCount} onIncrementClick={registerClick} />
@@ -1193,12 +1192,6 @@ export default function App() {
           </div>
         </div>
       )}
-
-      <SmartGuidanceLayer
-        screenKey={activeLessonNode ? 'lesson' : view.name}
-        isArabic={isArabic}
-        disabled={onboardingOpen}
-      />
 
       <ErrorReportPrompt isArabic={isArabic} />
     </GlobalErrorBoundary>

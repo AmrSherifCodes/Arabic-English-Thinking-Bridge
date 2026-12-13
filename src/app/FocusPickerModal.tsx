@@ -128,7 +128,7 @@ export function FocusPickerModal({
     >
       <div
         aria-hidden="true"
-        className="tb-modal-backdrop absolute inset-0 bg-black/55 backdrop-blur-xs"
+        className="tb-modal-backdrop absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={() => {
           if (dismissible && onClose) onClose();
         }}
@@ -137,7 +137,7 @@ export function FocusPickerModal({
       <div
         className="tb-android-sheet relative w-full sm:max-w-2xl max-h-[90dvh] min-h-0 overflow-y-auto overflow-x-clip overscroll-y-contain tb-touch-scroll rounded-t-3xl sm:rounded-3xl border-t sm:border p-4 sm:p-6 shadow-xl space-y-4"
         style={{
-          backgroundColor: 'var(--bg)',
+          backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
           color: 'var(--ink)',
           paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))',

@@ -92,7 +92,12 @@
             "promptAr": "أهلاً، اسمي طارق.",
             "promptEn": "Hello, my name is Tarek.",
             "targetSentence": "Bonjour, je m’appelle Tarek",
-            "chips": ["Bonjour,", "je", "m’appelle", "Tarek"],
+            "chips": [
+              "Bonjour,",
+              "je",
+              "m’appelle",
+              "Tarek"
+            ],
             "cognitiveCoachHintAr": "التركيبة الثابتة في الفرنسي هي je m’appelle قبل الاسم مباشرة.",
             "cognitiveCoachHintEn": "Use \"je m’appelle\" before the name."
           },
@@ -101,7 +106,11 @@
             "promptAr": "أنا من مصر.",
             "promptEn": "I am from Egypt.",
             "targetSentence": "Je viens d’Égypte",
-            "chips": ["Je", "viens", "d’Égypte"],
+            "chips": [
+              "Je",
+              "viens",
+              "d’Égypte"
+            ],
             "cognitiveCoachHintAr": "نبدأ بالفاعل Je ثم الفعل viens ثم d’Égypte.",
             "cognitiveCoachHintEn": "Start with \"Je viens d’Égypte\"."
           }
@@ -140,10 +149,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "fr1-p1", "target": "Bonjour", "arabic": "أهلاً" },
-          { "id": "fr1-p2", "target": "Je m’appelle", "arabic": "اسمي" },
-          { "id": "fr1-p3", "target": "Enchanté", "arabic": "تشرفت" },
-          { "id": "fr1-p4", "target": "Merci beaucoup", "arabic": "شكراً جزيلاً" }
+          {
+            "id": "fr1-p1",
+            "target": "Bonjour",
+            "arabic": "أهلاً"
+          },
+          {
+            "id": "fr1-p2",
+            "target": "Je m’appelle",
+            "arabic": "اسمي"
+          },
+          {
+            "id": "fr1-p3",
+            "target": "Enchanté",
+            "arabic": "تشرفت"
+          },
+          {
+            "id": "fr1-p4",
+            "target": "Merci beaucoup",
+            "arabic": "شكراً جزيلاً"
+          }
         ],
         "recallPrompts": [
           {
@@ -151,7 +176,10 @@
             "promptAr": "اكتب بالفرنسية: «أهلاً، اسمي سارة»",
             "promptEn": "Write: \"Bonjour, je m’appelle Sara\"",
             "targetAnswer": "Bonjour, je m'appelle Sara",
-            "acceptableAnswers": ["bonjour je mappelle sara", "bonjour, je m’appelle sara"],
+            "acceptableAnswers": [
+              "bonjour je mappelle sara",
+              "bonjour, je m’appelle sara"
+            ],
             "hintAr": "Bonjour, je m'appelle...",
             "hintEn": "Use je m'appelle"
           },
@@ -245,7 +273,16 @@
             "promptAr": "أريد قهوة ساخنة من فضلك.",
             "promptEn": "I would like a hot coffee, please.",
             "targetSentence": "Je voudrais un café chaud, s’il vous plaît",
-            "chips": ["Je", "voudrais", "un", "café", "chaud,", "s’il", "vous", "plaît"],
+            "chips": [
+              "Je",
+              "voudrais",
+              "un",
+              "café",
+              "chaud,",
+              "s’il",
+              "vous",
+              "plaît"
+            ],
             "cognitiveCoachHintAr": "الفاعل Je ثم voudrais ثم un café chaud.",
             "cognitiveCoachHintEn": "Subject + voudrais + un café chaud."
           },
@@ -254,8 +291,15 @@
             "promptAr": "الماء بارد.",
             "promptEn": "The water is cold.",
             "targetSentence": "L’eau est froide",
-            "chips": ["L’eau", "est", "froide"],
-            "l1TrapPrefix": ["L’eau", "froide"],
+            "chips": [
+              "L’eau",
+              "est",
+              "froide"
+            ],
+            "l1TrapPrefix": [
+              "L’eau",
+              "froide"
+            ],
             "cognitiveCoachHintAr": "لا تنسَ فعل الربط est قبل الصفة froide.",
             "cognitiveCoachHintEn": "Include \"est\" before \"froide\"."
           }
@@ -294,10 +338,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "fr2-p1", "target": "un café chaud", "arabic": "قهوة ساخنة" },
-          { "id": "fr2-p2", "target": "s’il vous plaît", "arabic": "من فضلك" },
-          { "id": "fr2-p3", "target": "le livre", "arabic": "الكتاب" },
-          { "id": "fr2-p4", "target": "est froide", "arabic": "باردة" }
+          {
+            "id": "fr2-p1",
+            "target": "un café chaud",
+            "arabic": "قهوة ساخنة"
+          },
+          {
+            "id": "fr2-p2",
+            "target": "s’il vous plaît",
+            "arabic": "من فضلك"
+          },
+          {
+            "id": "fr2-p3",
+            "target": "le livre",
+            "arabic": "الكتاب"
+          },
+          {
+            "id": "fr2-p4",
+            "target": "est froide",
+            "arabic": "باردة"
+          }
         ],
         "recallPrompts": [
           {
@@ -305,7 +365,9 @@
             "promptAr": "اكتب: «أود قهوة ساخنة»",
             "promptEn": "Write: \"Je voudrais un café chaud\"",
             "targetAnswer": "Je voudrais un cafe chaud",
-            "acceptableAnswers": ["je voudrais un café chaud"],
+            "acceptableAnswers": [
+              "je voudrais un café chaud"
+            ],
             "hintAr": "Je voudrais un...",
             "hintEn": "Use \"Je voudrais un café chaud\""
           },
@@ -314,7 +376,9 @@
             "promptAr": "اكتب: «الماء بارد»",
             "promptEn": "Write: \"L’eau est froide\"",
             "targetAnswer": "L'eau est froide",
-            "acceptableAnswers": ["l’eau est froide"],
+            "acceptableAnswers": [
+              "l’eau est froide"
+            ],
             "hintAr": "L'eau est ...",
             "hintEn": "Use est + froide"
           }
@@ -400,8 +464,16 @@
             "promptAr": "أنا جاهز الآن.",
             "promptEn": "I am ready now.",
             "targetSentence": "Je suis prêt maintenant",
-            "chips": ["Je", "suis", "prêt", "maintenant"],
-            "l1TrapPrefix": ["Je", "prêt"],
+            "chips": [
+              "Je",
+              "suis",
+              "prêt",
+              "maintenant"
+            ],
+            "l1TrapPrefix": [
+              "Je",
+              "prêt"
+            ],
             "cognitiveCoachHintAr": "لا تنسَ فعل الكينونة suis بين Je و prêt!",
             "cognitiveCoachHintEn": "Include \"suis\" after \"Je\"."
           },
@@ -410,8 +482,19 @@
             "promptAr": "أنا جائع وأحتاج ماءً.",
             "promptEn": "I am hungry and I need water.",
             "targetSentence": "J’ai faim et j’ai besoin d’eau",
-            "chips": ["J’ai", "faim", "et", "j’ai", "besoin", "d’eau"],
-            "l1TrapPrefix": ["Je", "suis", "faim"],
+            "chips": [
+              "J’ai",
+              "faim",
+              "et",
+              "j’ai",
+              "besoin",
+              "d’eau"
+            ],
+            "l1TrapPrefix": [
+              "Je",
+              "suis",
+              "faim"
+            ],
             "cognitiveCoachHintAr": "في الفرنسي الجوع ياخد J’ai مش Je suis!",
             "cognitiveCoachHintEn": "Use \"J’ai faim\", not \"Je suis faim\"."
           }
@@ -450,10 +533,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "fr3-p1", "target": "J’ai faim", "arabic": "أنا جائع" },
-          { "id": "fr3-p2", "target": "J’ai soif", "arabic": "أنا عطشان" },
-          { "id": "fr3-p3", "target": "Je suis prêt", "arabic": "أنا جاهز" },
-          { "id": "fr3-p4", "target": "Il est étudiant", "arabic": "هو طالب" }
+          {
+            "id": "fr3-p1",
+            "target": "J’ai faim",
+            "arabic": "أنا جائع"
+          },
+          {
+            "id": "fr3-p2",
+            "target": "J’ai soif",
+            "arabic": "أنا عطشان"
+          },
+          {
+            "id": "fr3-p3",
+            "target": "Je suis prêt",
+            "arabic": "أنا جاهز"
+          },
+          {
+            "id": "fr3-p4",
+            "target": "Il est étudiant",
+            "arabic": "هو طالب"
+          }
         ],
         "recallPrompts": [
           {
@@ -461,7 +560,9 @@
             "promptAr": "اكتب بالفرنسية: «أنا جائع»",
             "promptEn": "Write: \"J’ai faim\"",
             "targetAnswer": "J'ai faim",
-            "acceptableAnswers": ["j’ai faim"],
+            "acceptableAnswers": [
+              "j’ai faim"
+            ],
             "hintAr": "J'ai ...",
             "hintEn": "Use avoir: J'ai faim"
           },
@@ -470,7 +571,9 @@
             "promptAr": "اكتب بالفرنسية: «أنا جاهز»",
             "promptEn": "Write: \"Je suis prêt\"",
             "targetAnswer": "Je suis pret",
-            "acceptableAnswers": ["je suis prêt"],
+            "acceptableAnswers": [
+              "je suis prêt"
+            ],
             "hintAr": "Je suis ...",
             "hintEn": "Use être: Je suis prêt"
           }
@@ -556,8 +659,18 @@
             "promptAr": "عذراً، أنا لا أفهم.",
             "promptEn": "Sorry, I do not understand.",
             "targetSentence": "Désolé, je ne comprends pas",
-            "chips": ["Désolé,", "je", "ne", "comprends", "pas"],
-            "l1TrapPrefix": ["Désolé,", "je", "pas"],
+            "chips": [
+              "Désolé,",
+              "je",
+              "ne",
+              "comprends",
+              "pas"
+            ],
+            "l1TrapPrefix": [
+              "Désolé,",
+              "je",
+              "pas"
+            ],
             "cognitiveCoachHintAr": "افتح الكماشة بـ ne قبل comprends وأغلقها بـ pas بعده!",
             "cognitiveCoachHintEn": "Wrap \"comprends\" with \"ne ... pas\"."
           },
@@ -566,7 +679,14 @@
             "promptAr": "هل تتحدث الفرنسية؟",
             "promptEn": "Do you speak French?",
             "targetSentence": "Est-ce que tu parles français ?",
-            "chips": ["Est-ce", "que", "tu", "parles", "français", "?"],
+            "chips": [
+              "Est-ce",
+              "que",
+              "tu",
+              "parles",
+              "français",
+              "?"
+            ],
             "cognitiveCoachHintAr": "ابدأ بأداة السؤال Est-ce que ثم الفاعل والفعل.",
             "cognitiveCoachHintEn": "Start with \"Est-ce que\" + subject + verb."
           }
@@ -605,10 +725,26 @@
       },
       "stage4": {
         "lightningPairs": [
-          { "id": "fr4-p1", "target": "Je ne comprends pas", "arabic": "لا أفهم" },
-          { "id": "fr4-p2", "target": "Je ne sais pas", "arabic": "لا أعرف" },
-          { "id": "fr4-p3", "target": "Est-ce que", "arabic": "هل" },
-          { "id": "fr4-p4", "target": "pas encore", "arabic": "ليس بعد" }
+          {
+            "id": "fr4-p1",
+            "target": "Je ne comprends pas",
+            "arabic": "لا أفهم"
+          },
+          {
+            "id": "fr4-p2",
+            "target": "Je ne sais pas",
+            "arabic": "لا أعرف"
+          },
+          {
+            "id": "fr4-p3",
+            "target": "Est-ce que",
+            "arabic": "هل"
+          },
+          {
+            "id": "fr4-p4",
+            "target": "pas encore",
+            "arabic": "ليس بعد"
+          }
         ],
         "recallPrompts": [
           {
@@ -626,6 +762,1136 @@
             "targetAnswer": "Je ne sais pas",
             "hintAr": "Je ne sais ...",
             "hintEn": "Use \"sais\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-5",
+      "levelNumber": 5,
+      "lang": "fr",
+      "cefr": "A2",
+      "status": "ready",
+      "titleAr": "الماضي المركب وحكاية يومك",
+      "titleEn": "Passé Composé & Everyday Stories",
+      "subtitleAr": "احكي اللي حصل امبارح بطبيعية باستخدام avoir و être",
+      "subtitleEn": "Narrate past events naturally with avoir and être",
+      "stage1": {
+        "titleAr": "الماضي في الفرنسي فعلين مع بعض: مساعد + اسم مفعول",
+        "titleEn": "Past Tense = Auxiliary + Past Participle",
+        "explanationAr": "لما تحكي اللي عملته امبارح، الفرنسي بيستخدم فعل مساعد (غالباً avoir) وبعده شكل الفعل في الماضي: J’ai mangé.",
+        "explanationEn": "Use avoir (or être for movement verbs) plus the past participle to narrate completed actions.",
+        "contrastCards": [
+          {
+            "id": "fr5-c1",
+            "arabicThought": "أنا أكلت في المطعم امبارح",
+            "literalTrap": "Je mange hier restaurant",
+            "nativeTarget": "J'ai mangé au restaurant hier.",
+            "noteAr": "استخدم J'ai mangé للماضي المكتمل.",
+            "noteEn": "Use passé composé: J'ai mangé."
+          },
+          {
+            "id": "fr5-c2",
+            "arabicThought": "هي راحت باريس الأسبوع اللي فات",
+            "literalTrap": "Elle a allé à Paris",
+            "nativeTarget": "Elle est allée à Paris la semaine dernière.",
+            "noteAr": "أفعال الحركة زي aller بتاخد être مش avoir.",
+            "noteEn": "Movement verbs like aller use être."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr5-f1",
+            "frontTarget": "J'ai fini",
+            "frontPhonetic": "جيه فيني",
+            "backAr": "خلصت",
+            "backEn": "I finished",
+            "exampleTarget": "J'ai fini mon travail.",
+            "exampleAr": "خلصت شغلي."
+          },
+          {
+            "id": "fr5-f2",
+            "frontTarget": "Je suis allé",
+            "frontPhonetic": "جو سوي أليه",
+            "backAr": "رحت",
+            "backEn": "I went",
+            "exampleTarget": "Je suis allé au marché.",
+            "exampleAr": "رحت السوق."
+          },
+          {
+            "id": "fr5-f3",
+            "frontTarget": "Hier",
+            "frontPhonetic": "إيير",
+            "backAr": "امبارح",
+            "backEn": "Yesterday",
+            "exampleTarget": "Hier, il a plu.",
+            "exampleAr": "امبارح الدنيا مطّرت."
+          },
+          {
+            "id": "fr5-f4",
+            "frontTarget": "La semaine dernière",
+            "frontPhonetic": "لا سومان ديرنيير",
+            "backAr": "الأسبوع اللي فات",
+            "backEn": "Last week",
+            "exampleTarget": "Nous avons voyagé la semaine dernière.",
+            "exampleAr": "سافرنا الأسبوع اللي فات."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr5-d1",
+            "promptAr": "أنا خلصت شغلي امبارح",
+            "promptEn": "I finished my work yesterday",
+            "targetSentence": "J'ai fini mon travail hier.",
+            "chips": [
+              "J'ai",
+              "fini",
+              "mon",
+              "travail",
+              "hier."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ J'ai fini وبعدها المفعول ثم الزمن.",
+            "cognitiveCoachHintEn": "Start with J'ai fini followed by the object."
+          },
+          {
+            "id": "fr5-d2",
+            "promptAr": "هي راحت باريس",
+            "promptEn": "She went to Paris",
+            "targetSentence": "Elle est allée à Paris.",
+            "chips": [
+              "Elle",
+              "est",
+              "allée",
+              "à",
+              "Paris."
+            ],
+            "cognitiveCoachHintAr": "فعل aller بياخد être مع تأنيث allée.",
+            "cognitiveCoachHintEn": "Use être + feminine agreement allée."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "في الكافيه مع صاحبك",
+        "sceneTitleEn": "At the café with a friend",
+        "sceneSettingAr": "بتحكي لصاحبك قضيت الويك إند إزاي.",
+        "sceneSettingEn": "Telling a friend about your weekend.",
+        "turns": [
+          {
+            "id": "fr5-t1",
+            "speaker": "guide",
+            "speakerNameAr": "كريم",
+            "speakerNameEn": "Karim",
+            "targetText": "Qu'est-ce que tu as fait hier ?",
+            "arabicMeaning": "عملت إيه امبارح؟"
+          },
+          {
+            "id": "fr5-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "J'ai visité un musée et j'ai mangé avec mes amis.",
+            "arabicMeaning": "زرت متحف وأكلت مع صحابي.",
+            "options": [
+              "J'ai visité un musée et j'ai mangé avec mes amis.",
+              "Je visite hier musée.",
+              "Moi manger amis."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ممتاز! الماضي المركب واضح وسلس."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr5-p1",
+            "target": "J'ai fini",
+            "arabic": "خلصت"
+          },
+          {
+            "id": "fr5-p2",
+            "target": "Hier",
+            "arabic": "امبارح"
+          },
+          {
+            "id": "fr5-p3",
+            "target": "Je suis allé",
+            "arabic": "رحت"
+          },
+          {
+            "id": "fr5-p4",
+            "target": "Au restaurant",
+            "arabic": "في المطعم"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr5-r1",
+            "promptAr": "أنا خلصت شغلي",
+            "promptEn": "I finished my work",
+            "targetAnswer": "J'ai fini mon travail.",
+            "acceptedAnswers": [
+              "J'ai fini mon travail"
+            ],
+            "hintAr": "استخدم J'ai fini.",
+            "hintEn": "Use J'ai fini."
+          },
+          {
+            "id": "fr5-r2",
+            "promptAr": "هي راحت باريس",
+            "promptEn": "She went to Paris",
+            "targetAnswer": "Elle est allée à Paris.",
+            "acceptedAnswers": [
+              "Elle est allée à Paris"
+            ],
+            "hintAr": "تذكر être مع aller.",
+            "hintEn": "Remember être with aller."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-6",
+      "levelNumber": 6,
+      "lang": "fr",
+      "cefr": "B1",
+      "status": "ready",
+      "titleAr": "ربط الأزمنة والخبرات اليومية",
+      "titleEn": "Imparfait vs Passé Composé",
+      "subtitleAr": "فرّق بين العادة القديمة والحدث المفاجئ في الماضي",
+      "subtitleEn": "Distinguish background habits from completed events",
+      "stage1": {
+        "titleAr": "الخلفية بـ Imparfait والحدث القاطع بـ Passé Composé",
+        "titleEn": "Background (Imparfait) vs Event (Passé Composé)",
+        "explanationAr": "لما توصف عادة زمان أو الجو كان عامل إزاي استخدم imparfait، ولما يحصل حدث مفاجئ استخدم passé composé.",
+        "explanationEn": "Use imparfait for ongoing background or habits and passé composé for interrupting actions.",
+        "contrastCards": [
+          {
+            "id": "fr6-c1",
+            "arabicThought": "كنت بقرأ لما التليفون رن",
+            "literalTrap": "J'ai lu quand le téléphone sonne",
+            "nativeTarget": "Je lisais quand le téléphone a sonné.",
+            "noteAr": "Je lisais للخلفية المستمرة، و a sonné للحدث المفاجئ.",
+            "noteEn": "Use imparfait + passé composé."
+          },
+          {
+            "id": "fr6-c2",
+            "arabicThought": "زمان كنت ساكن في إسكندرية",
+            "literalTrap": "Avant j'ai habité Alexandrie",
+            "nativeTarget": "Avant, j'habitais à Alexandrie.",
+            "noteAr": "العادة القديمة تاخد imparfait.",
+            "noteEn": "Past states/habits use imparfait."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr6-f1",
+            "frontTarget": "Je lisais",
+            "frontPhonetic": "جو ليزيه",
+            "backAr": "كنت بقرأ",
+            "backEn": "I was reading",
+            "exampleTarget": "Je lisais un livre calme.",
+            "exampleAr": "كنت بقرأ كتاب هادي."
+          },
+          {
+            "id": "fr6-f2",
+            "frontTarget": "Soudain",
+            "frontPhonetic": "سودان",
+            "backAr": "فجأة",
+            "backEn": "Suddenly",
+            "exampleTarget": "Soudain, la porte s’est ouverte.",
+            "exampleAr": "فجأة الباب اتفتح."
+          },
+          {
+            "id": "fr6-f3",
+            "frontTarget": "Depuis",
+            "frontPhonetic": "دوبوي",
+            "backAr": "منذ / بقالي",
+            "backEn": "Since / For",
+            "exampleTarget": "J'apprends le français depuis deux ans.",
+            "exampleAr": "بتعلم فرنسي بقالي سنتين."
+          },
+          {
+            "id": "fr6-f4",
+            "frontTarget": "Pendant que",
+            "frontPhonetic": "بوندون كو",
+            "backAr": "أثناء ما",
+            "backEn": "While",
+            "exampleTarget": "Pendant que je travaillais, il pleuvait.",
+            "exampleAr": "وأنا شغال الدنيا كانت بتمطر."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr6-d1",
+            "promptAr": "كنت بقرأ لما التليفون رن",
+            "promptEn": "I was reading when the phone rang",
+            "targetSentence": "Je lisais quand le téléphone a sonné.",
+            "chips": [
+              "Je",
+              "lisais",
+              "quand",
+              "le",
+              "téléphone",
+              "a",
+              "sonné."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بالفعل المستمر Je lisais.",
+            "cognitiveCoachHintEn": "Start with Je lisais."
+          },
+          {
+            "id": "fr6-d2",
+            "promptAr": "بتعلم فرنسي بقالي سنتين",
+            "promptEn": "I have been learning French for two years",
+            "targetSentence": "J'apprends le français depuis deux ans.",
+            "chips": [
+              "J'apprends",
+              "le",
+              "français",
+              "depuis",
+              "deux",
+              "ans."
+            ],
+            "cognitiveCoachHintAr": "في الفرنسي بنستخدم المضارع مع depuis.",
+            "cognitiveCoachHintEn": "Use present tense + depuis."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "مقابلة تعريفية",
+        "sceneTitleEn": "Introductory interview",
+        "sceneSettingAr": "بتحكي عن خبرتك السابقة في الشغل.",
+        "sceneSettingEn": "Talking about your previous experience.",
+        "turns": [
+          {
+            "id": "fr6-t1",
+            "speaker": "guide",
+            "speakerNameAr": "نادية",
+            "speakerNameEn": "Nadia",
+            "targetText": "Depuis combien de temps travaillez-vous dans ce domaine ?",
+            "arabicMeaning": "بقالك قد إيه شغال في المجال ده؟"
+          },
+          {
+            "id": "fr6-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Je travaille dans ce domaine depuis trois ans.",
+            "arabicMeaning": "شغال في المجال ده بقالي ٣ سنين.",
+            "options": [
+              "Je travaille dans ce domaine depuis trois ans.",
+              "J'ai travaillé depuis trois ans.",
+              "Travail trois ans."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "رائع! المضارع مع depuis هو التركيب الفرنسي الأصيل."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr6-p1",
+            "target": "Je lisais",
+            "arabic": "كنت بقرأ"
+          },
+          {
+            "id": "fr6-p2",
+            "target": "Depuis",
+            "arabic": "منذ / بقالي"
+          },
+          {
+            "id": "fr6-p3",
+            "target": "Soudain",
+            "arabic": "فجأة"
+          },
+          {
+            "id": "fr6-p4",
+            "target": "Pendant que",
+            "arabic": "أثناء ما"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr6-r1",
+            "promptAr": "زمان كنت ساكن في إسكندرية",
+            "promptEn": "Before, I lived in Alexandria",
+            "targetAnswer": "Avant, j'habitais à Alexandrie.",
+            "acceptedAnswers": [
+              "J'habitais à Alexandrie"
+            ],
+            "hintAr": "استخدم j'habitais.",
+            "hintEn": "Use j'habitais."
+          },
+          {
+            "id": "fr6-r2",
+            "promptAr": "بتعلم فرنسي بقالي سنتين",
+            "promptEn": "I have been learning French for two years",
+            "targetAnswer": "J'apprends le français depuis deux ans.",
+            "acceptedAnswers": [
+              "J'apprends le français depuis 2 ans"
+            ],
+            "hintAr": "استخدم depuis مع المضارع.",
+            "hintEn": "Use present + depuis."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-7",
+      "levelNumber": 7,
+      "lang": "fr",
+      "cefr": "B1+",
+      "status": "ready",
+      "titleAr": "الروابط والجمل المركبة",
+      "titleEn": "Connectors & Complex Clauses",
+      "subtitleAr": "اربط أفكارك بسلاسة باستخدام parce que و donc و pourtant",
+      "subtitleEn": "Link ideas smoothly with natural French connectors",
+      "stage1": {
+        "titleAr": "الروابط هي اللي بتخلي كلامك متماسك مش جمل مقطّعة",
+        "titleEn": "Connectors Turn Short Sentences Into Fluent Speech",
+        "explanationAr": "استخدم parce que للسبب، donc للنتيجة، و pourtant للاستدراك عشان كلامك يطلع طبيعي ومنطقي.",
+        "explanationEn": "Combine cause, consequence, and contrast connectors to speak in cohesive paragraphs.",
+        "contrastCards": [
+          {
+            "id": "fr7-c1",
+            "arabicThought": "الجو كان برد ومع ذلك خرجنا",
+            "literalTrap": "Il fait froid mais encore nous sortons",
+            "nativeTarget": "Il faisait froid, pourtant nous sommes sortis.",
+            "noteAr": "pourtant معناها «ومع ذلك».",
+            "noteEn": "Use pourtant for strong contrast."
+          },
+          {
+            "id": "fr7-c2",
+            "arabicThought": "اتأخرت عشان المواصلات",
+            "literalTrap": "Je suis tard pour le trafic",
+            "nativeTarget": "Je suis en retard à cause des embouteillages.",
+            "noteAr": "à cause de بيجي بعدها اسم السبب السلبي.",
+            "noteEn": "Use à cause de + noun."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr7-f1",
+            "frontTarget": "Pourtant",
+            "frontPhonetic": "بورتون",
+            "backAr": "ومع ذلك",
+            "backEn": "Yet / However",
+            "exampleTarget": "Il est fatigué, pourtant il continue.",
+            "exampleAr": "تعبان ومع ذلك مكمل."
+          },
+          {
+            "id": "fr7-f2",
+            "frontTarget": "Donc",
+            "frontPhonetic": "دونك",
+            "backAr": "لذلك / فبالتالي",
+            "backEn": "Therefore / So",
+            "exampleTarget": "J'ai bien révisé, donc je suis prêt.",
+            "exampleAr": "راجعت كويس، فبالتالي أنا جاهز."
+          },
+          {
+            "id": "fr7-f3",
+            "frontTarget": "À cause de",
+            "frontPhonetic": "آ كوز دو",
+            "backAr": "بسبب (سلبي)",
+            "backEn": "Because of",
+            "exampleTarget": "Le vol est retardé à cause de la pluie.",
+            "exampleAr": "الرحلة اتأخرت بسبب المطر."
+          },
+          {
+            "id": "fr7-f4",
+            "frontTarget": "Grâce à",
+            "frontPhonetic": "جراس آ",
+            "backAr": "بفضل (إيجابي)",
+            "backEn": "Thanks to",
+            "exampleTarget": "Grâce à ton aide, j’ai réussi.",
+            "exampleAr": "بفضل مساعدتك نجحت."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr7-d1",
+            "promptAr": "بفضل مساعدتك نجحت",
+            "promptEn": "Thanks to your help, I succeeded",
+            "targetSentence": "Grâce à ton aide, j'ai réussi.",
+            "chips": [
+              "Grâce",
+              "à",
+              "ton",
+              "aide,",
+              "j'ai",
+              "réussi."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ Grâce à للسبب الإيجابي.",
+            "cognitiveCoachHintEn": "Use Grâce à for positive causes."
+          },
+          {
+            "id": "fr7-d2",
+            "promptAr": "أنا جاهز لذلك هبدأ دلوقتي",
+            "promptEn": "I am ready so I will start now",
+            "targetSentence": "Je suis prêt, donc je commence maintenant.",
+            "chips": [
+              "Je",
+              "suis",
+              "prêt,",
+              "donc",
+              "je",
+              "commence",
+              "maintenant."
+            ],
+            "cognitiveCoachHintAr": "اربط النتيجة بـ donc.",
+            "cognitiveCoachHintEn": "Connect the result with donc."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "نقاش مشروع",
+        "sceneTitleEn": "Project discussion",
+        "sceneSettingAr": "بتشرح سبب تأخير بسيط وخطة الحل.",
+        "sceneSettingEn": "Explaining a minor delay and solution.",
+        "turns": [
+          {
+            "id": "fr7-t1",
+            "speaker": "guide",
+            "speakerNameAr": "سارة",
+            "speakerNameEn": "Sara",
+            "targetText": "Pourquoi la livraison a-t-elle pris plus de temps ?",
+            "arabicMeaning": "ليه التسليم أخد وقت أطول؟"
+          },
+          {
+            "id": "fr7-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "À cause du trafic, mais grâce à notre équipe tout est prêt.",
+            "arabicMeaning": "بسبب الزحمة، بس بفضل فريقنا كل حاجة جاهزة.",
+            "options": [
+              "À cause du trafic, mais grâce à notre équipe tout est prêt.",
+              "Parce que trafic tout prêt.",
+              "Trafic difficile donc non."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "توظيف ممتاز لـ à cause de و grâce à."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr7-p1",
+            "target": "Pourtant",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "fr7-p2",
+            "target": "Donc",
+            "arabic": "لذلك"
+          },
+          {
+            "id": "fr7-p3",
+            "target": "Grâce à",
+            "arabic": "بفضل"
+          },
+          {
+            "id": "fr7-p4",
+            "target": "À cause de",
+            "arabic": "بسبب"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr7-r1",
+            "promptAr": "بفضل مساعدتك نجحت",
+            "promptEn": "Thanks to your help I succeeded",
+            "targetAnswer": "Grâce à ton aide, j'ai réussi.",
+            "acceptedAnswers": [
+              "Grâce à ton aide j'ai réussi"
+            ],
+            "hintAr": "ابدأ بـ Grâce à.",
+            "hintEn": "Start with Grâce à."
+          },
+          {
+            "id": "fr7-r2",
+            "promptAr": "أنا متأخر بسبب الزحمة",
+            "promptEn": "I am late because of traffic",
+            "targetAnswer": "Je suis en retard à cause du trafic.",
+            "acceptedAnswers": [
+              "Je suis en retard à cause des embouteillages."
+            ],
+            "hintAr": "استخدم en retard و à cause de.",
+            "hintEn": "Use en retard + à cause de."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-8",
+      "levelNumber": 8,
+      "lang": "fr",
+      "cefr": "B2",
+      "status": "ready",
+      "titleAr": "التفكير الشرطي وصيغة Subjonctif",
+      "titleEn": "Conditionals & Subjunctive Nuance",
+      "subtitleAr": "عبّر عن الرأي والاحتمالات والضرورة بأسلوب راقي",
+      "subtitleEn": "Express opinions, hypotheses, and necessity with nuance",
+      "stage1": {
+        "titleAr": "بعد Il faut que و Bien que الفعل بيدخل Subjonctif",
+        "titleEn": "Necessity & Concession Trigger Subjonctif",
+        "explanationAr": "في مستوى B2 الفرنسي بيستخدم صيغة Subjonctif للتعبير عن الضرورة أو الاستدراك، والشرطي (Conditionnel) للطلب المهذب والافتراض.",
+        "explanationEn": "Use subjonctif after necessity/concession triggers and conditionnel for polite requests and hypotheses.",
+        "contrastCards": [
+          {
+            "id": "fr8-c1",
+            "arabicThought": "لازم نكون جاهزين بكرة",
+            "literalTrap": "Il faut que nous sommes prêts",
+            "nativeTarget": "Il faut que nous soyons prêts demain.",
+            "noteAr": "بعد Il faut que بنستخدم soyons مش sommes.",
+            "noteEn": "Subjonctif of être is soyons."
+          },
+          {
+            "id": "fr8-c2",
+            "arabicThought": "لو كان عندي وقت كنت هسافر",
+            "literalTrap": "Si j’aurais le temps je voyage",
+            "nativeTarget": "Si j'avais le temps, je voyagerais.",
+            "noteAr": "بعد Si بيجي Imparfait مش Conditionnel.",
+            "noteEn": "Never put conditionnel right after si."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr8-f1",
+            "frontTarget": "Il faut que",
+            "frontPhonetic": "إيل فو كو",
+            "backAr": "لازم إن...",
+            "backEn": "It is necessary that",
+            "exampleTarget": "Il faut que tu fasses attention.",
+            "exampleAr": "لازم تاخد بالك."
+          },
+          {
+            "id": "fr8-f2",
+            "frontTarget": "Bien que",
+            "frontPhonetic": "بيان كو",
+            "backAr": "بالرغم من إن",
+            "backEn": "Although",
+            "exampleTarget": "Bien que ce soit difficile, nous essayons.",
+            "exampleAr": "رغم إنه صعب، بنحاول."
+          },
+          {
+            "id": "fr8-f3",
+            "frontTarget": "Je voudrais",
+            "frontPhonetic": "جو فودريه",
+            "backAr": "كنت حابب / أودّ",
+            "backEn": "I would like",
+            "exampleTarget": "Je voudrais proposer une idée.",
+            "exampleAr": "حابب أقترح فكرة."
+          },
+          {
+            "id": "fr8-f4",
+            "frontTarget": "À mon avis",
+            "frontPhonetic": "آ مون أفي",
+            "backAr": "في رأيي",
+            "backEn": "In my opinion",
+            "exampleTarget": "À mon avis, cette approche est efficace.",
+            "exampleAr": "في رأيي الطريقة دي فعالة."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr8-d1",
+            "promptAr": "لازم نكون جاهزين بكرة",
+            "promptEn": "We must be ready tomorrow",
+            "targetSentence": "Il faut que nous soyons prêts demain.",
+            "chips": [
+              "Il",
+              "faut",
+              "que",
+              "nous",
+              "soyons",
+              "prêts",
+              "demain."
+            ],
+            "cognitiveCoachHintAr": "تذكر صيغة soyons بعد Il faut que.",
+            "cognitiveCoachHintEn": "Use soyons after Il faut que."
+          },
+          {
+            "id": "fr8-d2",
+            "promptAr": "لو كان عندي وقت كنت هسافر",
+            "promptEn": "If I had time I would travel",
+            "targetSentence": "Si j'avais le temps, je voyagerais.",
+            "chips": [
+              "Si",
+              "j'avais",
+              "le",
+              "temps,",
+              "je",
+              "voyagerais."
+            ],
+            "cognitiveCoachHintAr": "Si + Imparfait ثم Conditionnel.",
+            "cognitiveCoachHintEn": "Si + imparfait, then conditionnel."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "اجتماع عمل",
+        "sceneTitleEn": "Team meeting",
+        "sceneSettingAr": "بتقترح خطة بديلة بلباقة.",
+        "sceneSettingEn": "Proposing an alternative plan politely.",
+        "turns": [
+          {
+            "id": "fr8-t1",
+            "speaker": "guide",
+            "speakerNameAr": "مدير المشروع",
+            "speakerNameEn": "Project Lead",
+            "targetText": "Que proposez-vous pour améliorer les résultats ?",
+            "arabicMeaning": "بتقترح إيه لتحسين النتايج؟"
+          },
+          {
+            "id": "fr8-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "À mon avis, il faut que nous simplifiions le processus.",
+            "arabicMeaning": "في رأيي لازم نبسّط الخطوات.",
+            "options": [
+              "À mon avis, il faut que nous simplifiions le processus.",
+              "Je pense nous devons simple.",
+              "Simplifier est bon."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "صياغة B2 احترافية جداً."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr8-p1",
+            "target": "Il faut que",
+            "arabic": "لازم إن"
+          },
+          {
+            "id": "fr8-p2",
+            "target": "Bien que",
+            "arabic": "بالرغم من إن"
+          },
+          {
+            "id": "fr8-p3",
+            "target": "À mon avis",
+            "arabic": "في رأيي"
+          },
+          {
+            "id": "fr8-p4",
+            "target": "Je voudrais",
+            "arabic": "أودّ"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr8-r1",
+            "promptAr": "لو كان عندي وقت كنت هسافر",
+            "promptEn": "If I had time I would travel",
+            "targetAnswer": "Si j'avais le temps, je voyagerais.",
+            "acceptedAnswers": [
+              "Si j'avais le temps je voyagerais"
+            ],
+            "hintAr": "ابدأ بـ Si j'avais.",
+            "hintEn": "Start with Si j'avais."
+          },
+          {
+            "id": "fr8-r2",
+            "promptAr": "في رأيي الفكرة دي ممتازة",
+            "promptEn": "In my opinion this idea is excellent",
+            "targetAnswer": "À mon avis, cette idée est excellente.",
+            "acceptedAnswers": [
+              "À mon avis cette idée est excellente"
+            ],
+            "hintAr": "ابدأ بـ À mon avis.",
+            "hintEn": "Start with À mon avis."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-9",
+      "levelNumber": 9,
+      "lang": "fr",
+      "cefr": "C1",
+      "status": "ready",
+      "titleAr": "الطلاقة المهنية والأكاديمية",
+      "titleEn": "Academic & Professional Fluency",
+      "subtitleAr": "اعرض الحجج والنتائج بأسلوب فرنسي رصين ومقنع",
+      "subtitleEn": "Present structured arguments and professional proposals",
+      "stage1": {
+        "titleAr": "التراكيب الإقناعية ترفع أسلوبك لمستوى C1",
+        "titleEn": "Persuasive Framing Elevates C1 Discourse",
+        "explanationAr": "استخدم تعبيرات زي Non seulement... mais encore و En revanche لبناء خطاب متوازن ومقنع في الاجتماعات أو المقالات.",
+        "explanationEn": "Balance pros and cons using formal discourse markers like non seulement and en revanche.",
+        "contrastCards": [
+          {
+            "id": "fr9-c1",
+            "arabicThought": "مش بس سريع، لكنه كمان دقيق",
+            "literalTrap": "Pas seulement vite mais aussi exact",
+            "nativeTarget": "Non seulement il est rapide, mais il est également précis.",
+            "noteAr": "Non seulement... mais également تركيب C1 راقي.",
+            "noteEn": "Use non seulement... mais également."
+          },
+          {
+            "id": "fr9-c2",
+            "arabicThought": "من ناحية تانية، التكلفة أقل",
+            "literalTrap": "De autre côté le prix est petit",
+            "nativeTarget": "En revanche, le coût reste nettement inférieur.",
+            "noteAr": "En revanche تعادل «في المقابل».",
+            "noteEn": "Use en revanche for formal contrast."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr9-f1",
+            "frontTarget": "En revanche",
+            "frontPhonetic": "أون روفونش",
+            "backAr": "في المقابل",
+            "backEn": "On the other hand",
+            "exampleTarget": "Le délai est court ; en revanche, la qualité est élevée.",
+            "exampleAr": "المدة قصيرة؛ في المقابل الجودة عالية."
+          },
+          {
+            "id": "fr9-f2",
+            "frontTarget": "Non seulement",
+            "frontPhonetic": "نون سولمون",
+            "backAr": "ليس فقط",
+            "backEn": "Not only",
+            "exampleTarget": "Non seulement il écoute, mais il agit.",
+            "exampleAr": "مش بس بيسمع، ده كمان بيتحرك."
+          },
+          {
+            "id": "fr9-f3",
+            "frontTarget": "Mettre en valeur",
+            "frontPhonetic": "ميتر أون فالور",
+            "backAr": "يُبرز قيمة شيء",
+            "backEn": "To highlight / showcase",
+            "exampleTarget": "Ce rapport met en valeur nos progrès.",
+            "exampleAr": "التقرير ده بيبرز تقدمنا."
+          },
+          {
+            "id": "fr9-f4",
+            "frontTarget": "Un terrain d’entente",
+            "frontPhonetic": "آن تيران دونتونت",
+            "backAr": "أرضية مشتركة",
+            "backEn": "Common ground",
+            "exampleTarget": "Nous avons trouvé un terrain d'entente.",
+            "exampleAr": "وصلنا لأرضية مشتركة."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr9-d1",
+            "promptAr": "وصلنا لأرضية مشتركة",
+            "promptEn": "We found common ground",
+            "targetSentence": "Nous avons trouvé un terrain d'entente.",
+            "chips": [
+              "Nous",
+              "avons",
+              "trouvé",
+              "un",
+              "terrain",
+              "d'entente."
+            ],
+            "cognitiveCoachHintAr": "التعبير الاصطلاحي هو un terrain d'entente.",
+            "cognitiveCoachHintEn": "Use the idiom un terrain d'entente."
+          },
+          {
+            "id": "fr9-d2",
+            "promptAr": "في المقابل التكلفة أقل",
+            "promptEn": "On the other hand the cost is lower",
+            "targetSentence": "En revanche, le coût est inférieur.",
+            "chips": [
+              "En",
+              "revanche,",
+              "le",
+              "coût",
+              "est",
+              "inférieur."
+            ],
+            "cognitiveCoachHintAr": "ابدأ بـ En revanche.",
+            "cognitiveCoachHintEn": "Begin with En revanche."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "مفاوضة شراكة",
+        "sceneTitleEn": "Partnership negotiation",
+        "sceneSettingAr": "بتلخص نقاط الاتفاق مع شريك فرنسي.",
+        "sceneSettingEn": "Summarizing points of agreement with a partner.",
+        "turns": [
+          {
+            "id": "fr9-t1",
+            "speaker": "guide",
+            "speakerNameAr": "المدير",
+            "speakerNameEn": "Director",
+            "targetText": "Pensez-vous que nous puissions conclure cet accord ?",
+            "arabicMeaning": "شايف إننا نقدر نتمم الاتفاق ده؟"
+          },
+          {
+            "id": "fr9-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Oui, nous avons trouvé un terrain d'entente bénéfique pour tous.",
+            "arabicMeaning": "أيوه، وصلنا لأرضية مشتركة مفيدة للجميع.",
+            "options": [
+              "Oui, nous avons trouvé un terrain d'entente bénéfique pour tous.",
+              "Oui nous sommes d’accord tous.",
+              "Accord bon pour nous."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "تعبير دبلوماسي ومهني بامتياز."
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr9-p1",
+            "target": "En revanche",
+            "arabic": "في المقابل"
+          },
+          {
+            "id": "fr9-p2",
+            "target": "Non seulement",
+            "arabic": "ليس فقط"
+          },
+          {
+            "id": "fr9-p3",
+            "target": "Mettre en valeur",
+            "arabic": "يُبرز قيمة"
+          },
+          {
+            "id": "fr9-p4",
+            "target": "Un terrain d'entente",
+            "arabic": "أرضية مشتركة"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr9-r1",
+            "promptAr": "وصلنا لأرضية مشتركة",
+            "promptEn": "We found common ground",
+            "targetAnswer": "Nous avons trouvé un terrain d'entente.",
+            "acceptedAnswers": [
+              "Nous avons trouvé un terrain d'entente"
+            ],
+            "hintAr": "تذكر terrain d'entente.",
+            "hintEn": "Remember terrain d'entente."
+          },
+          {
+            "id": "fr9-r2",
+            "promptAr": "التقرير ده بيبرز تقدمنا",
+            "promptEn": "This report highlights our progress",
+            "targetAnswer": "Ce rapport met en valeur nos progrès.",
+            "acceptedAnswers": [
+              "Ce rapport met en valeur nos progrès"
+            ],
+            "hintAr": "استخدم met en valeur.",
+            "hintEn": "Use met en valeur."
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr-lvl-10",
+      "levelNumber": 10,
+      "lang": "fr",
+      "cefr": "C1+",
+      "status": "ready",
+      "titleAr": "بلاغة وإتقان القمة الفرنسية",
+      "titleEn": "C1+ Rhetoric & Precision",
+      "subtitleAr": "صياغة دقيقة وتعبيرات أصيلة للخطاب الرفيع",
+      "subtitleEn": "Idiomatic mastery and rhetorical precision",
+      "stage1": {
+        "titleAr": "الدقة في اختيار الفعل والتعبير تصنع الفرق في C1+",
+        "titleEn": "Lexical Precision Defines C1+ Mastery",
+        "explanationAr": "بدل الأفعال العامة زي faire، استبدلها بأفعال دقيقة زي mener, susciter, عنى ذلك قوة ووضوحاً فورياً في أسلوبك.",
+        "explanationEn": "Replace generic verbs with precise French collocations to sound articulate and effortless.",
+        "contrastCards": [
+          {
+            "id": "fr10-c1",
+            "arabicThought": "الفكرة دي أثارت اهتمام كبير",
+            "literalTrap": "Cette idée a fait beaucoup intérêt",
+            "nativeTarget": "Cette idée a suscité un vif intérêt.",
+            "noteAr": "susciter un vif intérêt هي المتلازمة اللفظية الأصيلة.",
+            "noteEn": "Use the collocation susciter un vif intérêt."
+          },
+          {
+            "id": "fr10-c2",
+            "arabicThought": "لا غنى عن التخطيط الجيد",
+            "literalTrap": "On ne peut pas sans bon plan",
+            "nativeTarget": "Une planification rigoureuse demeure indispensable.",
+            "noteAr": "demeurer indispensable أرقى من rester nécessaire.",
+            "noteEn": "Use demeurer indispensable."
+          }
+        ]
+      },
+      "stage2": {
+        "flashcards": [
+          {
+            "id": "fr10-f1",
+            "frontTarget": "Susciter un vif intérêt",
+            "frontPhonetic": "سوسيتيه آن فيف أنتيريه",
+            "backAr": "يثير اهتماماً كبيراً",
+            "backEn": "To spark keen interest",
+            "exampleTarget": "Votre conférence a suscité un vif intérêt.",
+            "exampleAr": "محاضرتك أثارت اهتماماً كبيراً."
+          },
+          {
+            "id": "fr10-f2",
+            "frontTarget": "Néanmoins",
+            "frontPhonetic": "نيانموان",
+            "backAr": "ومع ذلك / بيد أن",
+            "backEn": "Nevertheless",
+            "exampleTarget": "Le défi est grand ; néanmoins, il reste surmontable.",
+            "exampleAr": "التحدي كبير؛ ومع ذلك يمكن تجاوزه."
+          },
+          {
+            "id": "fr10-f3",
+            "frontTarget": "Faire preuve de",
+            "frontPhonetic": "فير بروف دو",
+            "backAr": "يُظهر قدراً من...",
+            "backEn": "To demonstrate / show",
+            "exampleTarget": "Elle a fait preuve de persévérance.",
+            "exampleAr": "أظهرت إصراراً ومثابرة."
+          },
+          {
+            "id": "fr10-f4",
+            "frontTarget": "Demeurer indispensable",
+            "frontPhonetic": "دوموريه أنديسپونسابل",
+            "backAr": "يبقى لا غنى عنه",
+            "backEn": "To remain indispensable",
+            "exampleTarget": "La clarté demeure indispensable.",
+            "exampleAr": "الوضوح يبقى لا غنى عنه."
+          }
+        ],
+        "sentenceDrills": [
+          {
+            "id": "fr10-d1",
+            "promptAr": "الفكرة دي أثارت اهتمام كبير",
+            "promptEn": "This idea sparked keen interest",
+            "targetSentence": "Cette idée a suscité un vif intérêt.",
+            "chips": [
+              "Cette",
+              "idée",
+              "a",
+              "suscité",
+              "un",
+              "vif",
+              "intérêt."
+            ],
+            "cognitiveCoachHintAr": "استخدم المتلازمة susciter un vif intérêt.",
+            "cognitiveCoachHintEn": "Use susciter un vif intérêt."
+          },
+          {
+            "id": "fr10-d2",
+            "promptAr": "أظهرت إصراراً ومثابرة",
+            "promptEn": "She demonstrated perseverance",
+            "targetSentence": "Elle a fait preuve de persévérance.",
+            "chips": [
+              "Elle",
+              "a",
+              "fait",
+              "preuve",
+              "de",
+              "persévérance."
+            ],
+            "cognitiveCoachHintAr": "استخدم faire preuve de.",
+            "cognitiveCoachHintEn": "Use faire preuve de."
+          }
+        ]
+      },
+      "stage3": {
+        "sceneTitleAr": "ختام مؤتمر دولي",
+        "sceneTitleEn": "International conference closing",
+        "sceneSettingAr": "بتلقي كلمة ختامية موجزة وراقية.",
+        "sceneSettingEn": "Delivering a concise closing remark.",
+        "turns": [
+          {
+            "id": "fr10-t1",
+            "speaker": "guide",
+            "speakerNameAr": "المقدم",
+            "speakerNameEn": "Host",
+            "targetText": "Quel message souhaitez-vous laisser à notre public ?",
+            "arabicMeaning": "إيه الرسالة اللي تحب تسيبها لجمهورنا؟"
+          },
+          {
+            "id": "fr10-t2",
+            "speaker": "learner",
+            "speakerNameAr": "أنت",
+            "speakerNameEn": "You",
+            "targetText": "Faisons preuve de curiosité ; le dialogue demeure indispensable.",
+            "arabicMeaning": "خلينا نتحلى بالفضول؛ الحوار يظل لا غنى عنه.",
+            "options": [
+              "Faisons preuve de curiosité ; le dialogue demeure indispensable.",
+              "Soyons curieux et parlons.",
+              "Le dialogue est très bien."
+            ],
+            "correctOptionIndex": 0,
+            "coachNoteAr": "ختام بليغ يليق بمستوى C1+!"
+          }
+        ]
+      },
+      "stage4": {
+        "lightningPairs": [
+          {
+            "id": "fr10-p1",
+            "target": "Néanmoins",
+            "arabic": "ومع ذلك"
+          },
+          {
+            "id": "fr10-p2",
+            "target": "Faire preuve de",
+            "arabic": "يُظهر قدراً من"
+          },
+          {
+            "id": "fr10-p3",
+            "target": "Susciter",
+            "arabic": "يُثير / يبعث"
+          },
+          {
+            "id": "fr10-p4",
+            "target": "Indispensable",
+            "arabic": "لا غنى عنه"
+          }
+        ],
+        "recallPrompts": [
+          {
+            "id": "fr10-r1",
+            "promptAr": "الفكرة دي أثارت اهتمام كبير",
+            "promptEn": "This idea sparked keen interest",
+            "targetAnswer": "Cette idée a suscité un vif intérêt.",
+            "acceptedAnswers": [
+              "Cette idée a suscité un vif intérêt"
+            ],
+            "hintAr": "تذكر suscité un vif intérêt.",
+            "hintEn": "Remember suscité un vif intérêt."
+          },
+          {
+            "id": "fr10-r2",
+            "promptAr": "الوضوح يبقى لا غنى عنه",
+            "promptEn": "Clarity remains indispensable",
+            "targetAnswer": "La clarté demeure indispensable.",
+            "acceptedAnswers": [
+              "La clarté demeure indispensable"
+            ],
+            "hintAr": "استخدم demeure indispensable.",
+            "hintEn": "Use demeure indispensable."
           }
         ]
       }
