@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import { soundFX } from '../utils/soundFX';
+import { fisherYatesShuffle } from '../utils/shuffle';
 import { speakUnified } from '../utils/offlineTts';
 import { ArabicPhraseAssist } from './ArabicPhraseAssist';
 
@@ -41,7 +42,7 @@ export function LandingPhoneMockup({ isArabic = true }: { isArabic?: boolean }) 
   const currentDrill = DEMO_DRILLS[drillIndex];
 
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
-  const [availableChips, setAvailableChips] = useState<string[]>(() => [...currentDrill.chips].sort(() => Math.random() - 0.5));
+  const [availableChips, setAvailableChips] = useState<string[]>(() => fisherYatesShuffle(currentDrill.chips));
   const [isSuccess, setIsSuccess] = useState(false);
 
   const handleChipClick = (chip: string, index: number) => {
@@ -70,7 +71,7 @@ export function LandingPhoneMockup({ isArabic = true }: { isArabic?: boolean }) 
   const handleReset = () => {
     soundFX.playChipSelect();
     setSelectedChips([]);
-    setAvailableChips([...currentDrill.chips].sort(() => Math.random() - 0.5));
+    setAvailableChips(fisherYatesShuffle(currentDrill.chips));
     setIsSuccess(false);
   };
 
@@ -79,7 +80,7 @@ export function LandingPhoneMockup({ isArabic = true }: { isArabic?: boolean }) 
     const nextIdx = (drillIndex + 1) % DEMO_DRILLS.length;
     setDrillIndex(nextIdx);
     setSelectedChips([]);
-    setAvailableChips([...DEMO_DRILLS[nextIdx].chips].sort(() => Math.random() - 0.5));
+    setAvailableChips(fisherYatesShuffle(DEMO_DRILLS[nextIdx].chips));
     setIsSuccess(false);
   };
 

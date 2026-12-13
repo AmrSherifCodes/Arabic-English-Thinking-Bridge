@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { fisherYatesShuffle, shuffleMcqOptions } from '../../utils/shuffle';
 import {
   ArrowLeft,
   Crown,
@@ -465,6 +466,16 @@ export function ProArcadeView({
   const [store, setStore] = useState(() => loadGamificationStore());
 
   // --- Mode A: 60s L1 Trap Blitz state ---
+  const [blitzDeck, setBlitzDeck] = useState<BlitzTrap[]>(() =>
+    fisherYatesShuffle(BLITZ_TRAPS).map((trap) => {
+      const shuffled = shuffleMcqOptions(trap.options, trap.correctIndex);
+      return {
+        ...trap,
+        options: shuffled.options as [string, string, string],
+        correctIndex: shuffled.correctIndex as 0 | 1 | 2,
+      };
+    })
+  );
   const [blitzTimeLeft, setBlitzTimeLeft] = useState(60);
   const [blitzScore, setBlitzScore] = useState(0);
   const [blitzShields, setBlitzShields] = useState(3);
@@ -549,6 +560,16 @@ export function ProArcadeView({
 
   const startBlitz = () => {
     if (!canPlayRound) return;
+    setBlitzDeck(
+      fisherYatesShuffle(BLITZ_TRAPS).map((trap) => {
+        const shuffled = shuffleMcqOptions(trap.options, trap.correctIndex);
+        return {
+          ...trap,
+          options: shuffled.options as [string, string, string],
+          correctIndex: shuffled.correctIndex as 0 | 1 | 2,
+        };
+      })
+    );
     setBlitzTimeLeft(60);
     setBlitzScore(0);
     setBlitzShields(3);
@@ -564,7 +585,7 @@ export function ProArcadeView({
 
   const handleBlitzAnswer = (optionIdx: number) => {
     if (blitzFinished) return;
-    const trap = BLITZ_TRAPS[blitzIndex % BLITZ_TRAPS.length];
+    const trap = blitzDeck[blitzIndex % blitzDeck.length];
     const isCorrect = optionIdx === trap.correctIndex;
 
     if (isCorrect) {
@@ -602,7 +623,18 @@ export function ProArcadeView({
 
   const startBossDuel = (boss: BossDefinition) => {
     if (!canPlayRound) return;
-    setActiveBoss(boss);
+    const shuffledBoss: BossDefinition = {
+      ...boss,
+      questions: fisherYatesShuffle(boss.questions).map((q) => {
+        const shuffled = shuffleMcqOptions(q.options, q.correctIndex);
+        return {
+          ...q,
+          options: shuffled.options as [string, string, string],
+          correctIndex: shuffled.correctIndex as 0 | 1 | 2,
+        };
+      }),
+    };
+    setActiveBoss(shuffledBoss);
     setBossHp(boss.maxHp);
     setPlayerHp(100);
     setBossQIndex(0);
@@ -889,7 +921,7 @@ export function ProArcadeView({
 
             {!blitzFinished ? (
               (() => {
-                const trap = BLITZ_TRAPS[blitzIndex % BLITZ_TRAPS.length];
+                const trap = blitzDeck[blitzIndex % blitzDeck.length];
                 return (
                   <div
                     className="tb-card-surface p-5 rounded-3xl border-2 space-y-4 shadow-xl"

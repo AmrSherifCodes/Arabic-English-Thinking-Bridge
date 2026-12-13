@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Flame, RotateCcw, Share2, Trophy, X, Zap } from 'lucide-react';
 import { AmrGuide } from '../../components/AmrGuide';
+import { fisherYatesShuffle } from '../../utils/shuffle';
 import { loadGamificationStore, recordArcadeResult } from './achievements';
 import {
   getSavedLeaderboardDisplayName,
@@ -176,15 +177,6 @@ const BLITZ_BANK: readonly BlitzRound[] = [
   },
 ];
 
-function shuffleArray<T>(items: readonly T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 const TOTAL_SECONDS = 60;
 const RING_RADIUS = 30;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -197,7 +189,7 @@ export function LightningBlitzModal({
   onClose,
   onXpEarned,
 }: LightningBlitzModalProps) {
-  const [deck, setDeck] = useState<BlitzRound[]>(() => shuffleArray(BLITZ_BANK));
+  const [deck, setDeck] = useState<BlitzRound[]>(() => fisherYatesShuffle(BLITZ_BANK));
   const [roundIdx, setRoundIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
   const [score, setScore] = useState(0);
@@ -219,7 +211,7 @@ export function LightningBlitzModal({
   const currentRound = deck[roundIdx % deck.length];
   const options = useMemo(() => {
     if (!currentRound) return [];
-    return shuffleArray([currentRound.correct, ...currentRound.distractors]);
+    return fisherYatesShuffle([currentRound.correct, ...currentRound.distractors]);
   }, [currentRound, roundIdx]);
 
   const multiplier = Math.min(5, comboStreak >= 8 ? 5 : comboStreak >= 6 ? 4 : comboStreak >= 4 ? 3 : comboStreak >= 2 ? 2 : 1);
@@ -313,7 +305,7 @@ export function LightningBlitzModal({
 
   const handleRestart = () => {
     finalizedRef.current = false;
-    setDeck(shuffleArray(BLITZ_BANK));
+    setDeck(fisherYatesShuffle(BLITZ_BANK));
     setRoundIdx(0);
     setTimeLeft(TOTAL_SECONDS);
     setScore(0);

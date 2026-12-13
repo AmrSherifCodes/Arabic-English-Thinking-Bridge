@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DualSpeedAudio } from './DualSpeedAudio';
 import { haptics } from '../utils/haptics';
+import { fisherYatesShuffle } from '../utils/shuffle';
 import { getCachedLanguagePack } from '../features/languages/engine/languagePacks';
 
 interface NameForgeProps {
@@ -211,7 +212,7 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
     const tiles = resolved.chunks.map((c, i) => ({ id: i, chunk: c }));
     const decoyChunk = resolved.chunks.some(c => c.toLowerCase() === 'ka') ? 'zo' : 'ka';
     const decoy = { id: 99, chunk: decoyChunk };
-    const scrambled = [...tiles, decoy].sort(() => Math.random() - 0.5);
+    const scrambled = fisherYatesShuffle([...tiles, decoy]);
     setScrambledTiles(scrambled);
     setAssembledTiles([]);
     setStep(2);
@@ -235,7 +236,7 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
     const tiles = resolved.chunks.map((c, i) => ({ id: i, chunk: c }));
     const decoyChunk = resolved.chunks.some(c => c.toLowerCase() === 'ka') ? 'zo' : 'ka';
     const decoy = { id: 99, chunk: decoyChunk };
-    setScrambledTiles([...tiles, decoy].sort(() => Math.random() - 0.5));
+    setScrambledTiles(fisherYatesShuffle([...tiles, decoy]));
     setAssembledTiles([]);
   };
 

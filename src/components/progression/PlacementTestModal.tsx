@@ -17,6 +17,7 @@ import { AmrGuide } from '../AmrGuide';
 import { speakUnified } from '../../utils/offlineTts';
 import { unlockAudio } from '../../utils/audio';
 import { useUiMode } from '../../utils/uiMode';
+import { fisherYatesShuffle } from '../../utils/shuffle';
 import { getCefrLevelHierarchy } from '../../progression/courseData';
 import {
   ALL_SKILL_DOMAINS,
@@ -88,6 +89,11 @@ export function PlacementTestModal({
   const currentItem = useMemo(
     () => (result ? null : selectNextDiagnosticItem(session)),
     [session, result]
+  );
+
+  const shuffledOptions = useMemo(
+    () => (currentItem ? fisherYatesShuffle(currentItem.options) : []),
+    [currentItem]
   );
 
   useEffect(() => {
@@ -346,7 +352,7 @@ export function PlacementTestModal({
 
             {/* Oversized Thumb-Zone Options */}
             <div className="space-y-3" role="radiogroup" aria-label={isArabic ? 'الاختيارات' : 'Options'}>
-              {currentItem.options.map((opt) => {
+              {shuffledOptions.map((opt) => {
                 const isSelected = selectedOptionId === opt.id;
                 return (
                   <button

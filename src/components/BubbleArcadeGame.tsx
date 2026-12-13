@@ -4,6 +4,7 @@ import { Sparkles, Volume2, Flame, Award, ArrowRight } from 'lucide-react';
 import { soundFX } from '../utils/soundFX';
 import { speakWithRate } from '../utils/audio';
 import type { FlashcardItemData } from './uiConstants';
+import { fisherYatesShuffle } from '../utils/shuffle';
 
 interface BubbleArcadeGameProps {
   cards: FlashcardItemData[];
@@ -36,7 +37,7 @@ export function BubbleArcadeGame({
 
     // Generate 3 choices (1 correct, 2 distractors)
     const otherCards = cards.filter((c, i) => i !== index);
-    const shuffledOthers = [...otherCards].sort(() => 0.5 - Math.random());
+    const shuffledOthers = fisherYatesShuffle(otherCards);
     const distractors = shuffledOthers.slice(0, 2).map((c) => c.en);
 
     // Fallback if not enough cards
@@ -44,7 +45,7 @@ export function BubbleArcadeGame({
       distractors.push(distractors.length === 0 ? 'Good morning' : 'Thank you');
     }
 
-    const options = [current.en, ...distractors].sort(() => 0.5 - Math.random());
+    const options = fisherYatesShuffle([current.en, ...distractors]);
     setBubbles(options);
   }, [index, current, preferredVoice]);
 

@@ -42,7 +42,7 @@ import { getGermanArticleShield, getStoryWorldChapter } from '../../features/gam
 import { NameForge } from '../NameForge';
 import { DualSpeedAudio } from '../DualSpeedAudio';
 import { useUiMode } from '../../utils/uiMode';
-import { AmrGuide, AmrHintPeek } from '../AmrGuide';
+import { AmrGuide } from '../AmrGuide';
 import { NewWordPopup } from '../NewWordPopup';
 import { MascotMood } from '../../constants/mascotMap';
 import {
@@ -951,7 +951,7 @@ export function LessonRunner({
         : 'Hero Mode! 🔥';
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg/90 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 md:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="fixed inset-0 z-[130] bg-bg/90 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 md:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
       <div
         ref={runnerFrameRef}
         className={`w-full h-full max-h-[100dvh] flex flex-col sm:h-auto sm:max-h-[88dvh] sm:max-w-xl md:max-w-2xl lg:max-w-4xl sm:rounded-3xl bg-bg border-2 shadow-2xl overflow-hidden relative transition-all duration-300 ${isGoldFever
@@ -1259,10 +1259,11 @@ export function LessonRunner({
               ) : (
                 <span
                   data-testid="lesson-step-counter"
-                  className="inline-flex items-center gap-1 text-[11px] font-black text-[#F8FAFC] tabular-nums whitespace-nowrap px-2 py-0.5 rounded-lg bg-[#0B1120] border border-slate-600/40"
+                  className="inline-flex items-center gap-1 text-[11px] font-black tabular-nums whitespace-nowrap px-2.5 py-0.5 rounded-lg border shrink-0"
+                  style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }}
                   dir="ltr"
                 >
-                  <Timer size={12} className="text-[#22D3EE] shrink-0" />
+                  <Timer size={12} className="shrink-0" style={{ color: 'var(--accent)' }} />
                   <span>{currentIndex + 1}/{exercises.length}</span>
                 </span>
               )}
@@ -1362,18 +1363,42 @@ export function LessonRunner({
                 }}
               >
                 {uiMode !== 'simple' && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#10B981]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className="text-[11px] font-black uppercase tracking-wider"
+                      style={{ color: 'var(--accent-teal)' }}
+                    >
                       {isArabic
                         ? `عَبّر عن الفكرة ${TARGET_LANG_LABEL_AR[activeTargetLang] || 'باللغة الهدف'}:`
                         : `Express the thought in ${TARGET_LANG_LABEL_EN[activeTargetLang] || 'the target language'}:`}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        data-testid="lesson-inline-hint-trigger"
+                        onClick={() => setHintDrawerOpen((open) => !open)}
+                        aria-expanded={hintDrawerOpen}
+                        className="px-2.5 py-1.5 min-h-[44px] rounded-xl text-xs font-bold border-[1.5px] inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                        style={{
+                          backgroundColor: hintDrawerOpen ? 'var(--gold-soft)' : 'var(--surface-2)',
+                          color: hintDrawerOpen ? 'var(--gold)' : 'var(--ink)',
+                          borderColor: hintDrawerOpen ? 'var(--gold)' : 'rgba(28, 25, 23, 0.25)',
+                        }}
+                      >
+                        <Brain size={14} className="shrink-0" />
+                        <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                      </button>
                       {inputMode === 'tiles' && (
                         <button
                           type="button"
+                          data-testid="toggle-glosses-btn"
                           onClick={() => setShowGlosses((v) => !v)}
-                          className="px-2.5 py-1.5 min-h-[48px] min-w-[48px] justify-center rounded-xl bg-surface-2 text-[#F8FAFC] text-xs font-bold border border-border flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[44px] min-w-[44px] justify-center rounded-xl text-xs font-bold border-[1.5px] flex items-center gap-1 cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                          style={{
+                            backgroundColor: 'var(--surface-2)',
+                            color: 'var(--ink)',
+                            borderColor: 'rgba(28, 25, 23, 0.25)',
+                          }}
                           title={showGlosses ? (isArabic ? 'إخفاء المعاني' : 'Hide Glosses') : (isArabic ? 'إظهار المعاني' : 'Show Glosses')}
                           aria-label={showGlosses ? (isArabic ? 'إخفاء المعاني' : 'Hide Glosses') : (isArabic ? 'إظهار المعاني' : 'Show Glosses')}
                         >
@@ -1384,7 +1409,12 @@ export function LessonRunner({
                         type="button"
                         data-testid="toggle-input-mode"
                         onClick={() => setInputMode((m) => (m === 'tiles' ? 'keyboard' : 'tiles'))}
-                        className="px-3 py-1.5 min-h-[48px] rounded-xl bg-surface-2 text-[#F8FAFC] text-xs font-bold border border-border shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 min-h-[44px] rounded-xl text-xs font-bold border-[1.5px] shrink-0 cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                        style={{
+                          backgroundColor: 'var(--surface-2)',
+                          color: 'var(--ink)',
+                          borderColor: 'rgba(28, 25, 23, 0.25)',
+                        }}
                       >
                         {inputMode === 'tiles' ? (isArabic ? '⌨️ كيبورد' : 'Keyboard') : (isArabic ? '🧩 كلمات' : 'Word Tiles')}
                       </button>
@@ -1416,14 +1446,33 @@ export function LessonRunner({
                       </span>
                     )}
                     {uiMode === 'simple' && (
-                      <span className="text-[15px] font-bold text-emerald-300/90 block">
-                        {isArabic
-                          ? `رتّب الجملة ${TARGET_LANG_LABEL_AR[activeTargetLang] || 'باللغة الهدف'}:`
-                          : `Build in ${TARGET_LANG_LABEL_EN[activeTargetLang] || 'the target language'}:`}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[15px] font-bold block" style={{ color: 'var(--accent-teal)' }}>
+                          {isArabic
+                            ? `رتّب الجملة ${TARGET_LANG_LABEL_AR[activeTargetLang] || 'باللغة الهدف'}:`
+                            : `Build in ${TARGET_LANG_LABEL_EN[activeTargetLang] || 'the target language'}:`}
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="lesson-inline-hint-trigger"
+                          onClick={() => setHintDrawerOpen((open) => !open)}
+                          aria-expanded={hintDrawerOpen}
+                          className="px-2.5 py-1 min-h-[40px] rounded-xl text-xs font-bold border-[1.5px] inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                          style={{
+                            backgroundColor: hintDrawerOpen ? 'var(--gold-soft)' : 'var(--surface-2)',
+                            color: hintDrawerOpen ? 'var(--gold)' : 'var(--ink)',
+                            borderColor: hintDrawerOpen ? 'var(--gold)' : 'rgba(28, 25, 23, 0.25)',
+                          }}
+                        >
+                          <Brain size={14} className="shrink-0" />
+                          <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                        </button>
+                      </div>
                     )}
                     <h2
-                      className={`${uiMode === 'simple' ? 'text-[22px] sm:text-[24px] font-bold leading-relaxed' : 'text-lg sm:text-xl font-black leading-snug'} text-[#F8FAFC] break-words`}
+                      data-testid="lesson-prompt-heading"
+                      className={`${uiMode === 'simple' ? 'text-[22px] sm:text-[24px] font-bold leading-relaxed' : 'text-lg sm:text-xl font-black leading-snug'} break-words`}
+                      style={{ color: 'var(--ink)' }}
                       dir={!isArabic ? 'ltr' : 'auto'}
                     >
                       {isArabic ? currentExercise.promptAr : (currentExercise.promptEn || currentExercise.promptAr)}
@@ -1844,15 +1893,6 @@ export function LessonRunner({
           </div>
         )}
       </div>
-      <AmrHintPeek
-        active={!isAnswered && !showSummary && !showNameForge}
-        resetKey={`${lesson.id}:${currentExercise.id}:${currentIndex}`}
-        isArabic={isArabic}
-        inactivityMs={5000}
-        hintAr={getSmartGrammarClue(currentExercise, true, activeTargetLang)}
-        hintEn={getSmartGrammarClue(currentExercise, false, activeTargetLang)}
-        onApplyHint={!pendingNewWord ? () => { triggerAutoHelper(); } : undefined}
-      />
     </div>
   );
 }

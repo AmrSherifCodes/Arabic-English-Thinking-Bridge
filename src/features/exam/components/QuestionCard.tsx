@@ -3,11 +3,12 @@
  * Pedagogy inspired by Mihalis Eleftheriou & Language Transfer. Built in Alexandria. CC0.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Volume2, Forward } from 'lucide-react';
 import { ExamQuestion } from '../types';
 import { useSpeech } from '../hooks/useSpeech';
 import { ExplanationPanel } from './ExplanationPanel';
+import { fisherYatesShuffle } from '../../../utils/shuffle';
 
 interface QuestionCardProps {
   question: ExamQuestion;
@@ -27,6 +28,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const { speak, isPlaying, isSupported } = useSpeech();
 
+  const shuffledOptions = useMemo(
+    () =>
+      fisherYatesShuffle(
+        question.options.map((text, originalIndex) => ({ text, originalIndex }))
+      ),
+    [question.id, question.options]
+  );
+
   useEffect(() => {
     setSelectedIndex(null);
     setShowExplanation(false);
@@ -41,12 +50,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
       if (['1', '2', '3', '4'].includes(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
-        if (idx < question.options.length) {
+        if (idx < shuffledOptions.length) {
           setSelectedIndex(idx);
         }
       } else if (e.key === 'Enter' && selectedIndex !== null && !hasSubmitted) {
         setHasSubmitted(true);
-        onAnswer(selectedIndex);
+        onAnswer(shuffledOptions[selectedIndex].originalIndex);
       } else if (e.key === ' ' && question.audioText) {
         e.preventDefault();
         speak(question.audioText, question.lang);
@@ -55,7 +64,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [question, selectedIndex, hasSubmitted, onAnswer, speak]);
+  }, [question, shuffledOptions, selectedIndex, hasSubmitted, onAnswer, speak]);
 
   const handleSelectOption = (index: number) => {
     if (hasSubmitted) return;
@@ -65,7 +74,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const handleConfirm = () => {
     if (selectedIndex === null || hasSubmitted) return;
     setHasSubmitted(true);
-    onAnswer(selectedIndex);
+    onAnswer(shuffledOptions[selectedIndex].originalIndex);
   };
 
   return (
@@ -137,9 +146,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
       {/* Options List (Enlarged Touch Targets: Min 56px Height) */}
       <div className="flex flex-col gap-3 my-1">
-        {question.options.map((option, index) => {
+        {shuffledOptions.map(({ text: option, originalIndex }, index) => {
           const isSelected = selectedIndex === index;
-          const isCorrect = question.correctIndex === index;
+          const isCorrect = question.correctIndex === originalIndex;
 
           let btnStyle =
             'bg-stone-800/90 border-stone-700/80 text-stone-100 hover:bg-stone-800 hover:border-amber-400/60';

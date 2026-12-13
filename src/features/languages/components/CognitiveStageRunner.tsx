@@ -19,7 +19,12 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
-import { AmrGuide, AmrHintPeek } from '../../../components/AmrGuide';
+import { AmrGuide } from '../../../components/AmrGuide';
+import {
+  buildDerangedMatchingColumns,
+  fisherYatesShuffle,
+  shuffleMcqOptions,
+} from '../../../utils/shuffle';
 import { speakWithEngine } from '../../../utils/speechEngine';
 import { speakUnified } from '../../../utils/offlineTts';
 import { getPhrasePhoneticAr, getWordPhoneticAr } from '../../../utils/arabicPhonetics';
@@ -56,15 +61,6 @@ const STAGE_META: Record<CognitiveStageKey, { num: number; ar: string; en: strin
   living_context: { num: 3, ar: 'السياق والواقع', en: 'Living Context' },
   boss_recall: { num: 4, ar: 'تحدي الإتقان', en: 'Boss Recall' },
 };
-
-function shuffleDeterministically<T>(items: readonly T[], seed: number): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = (seed * (i + 7) + 13) % (i + 1);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
 
 export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   level,
@@ -116,10 +112,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [turnIdx, setTurnIdx] = useState(0);
   const [selectedTurnOption, setSelectedTurnOption] = useState<number | null>(null);
   const [turnFeedback, setTurnFeedback] = useState<string | null>(null);
+  const [showTurnHint, setShowTurnHint] = useState(false);
 
   // Stage 4 state: Lightning Match + Active Recall Boss
   const [bossStep, setBossStep] = useState<'match' | 'recall' | 'summary'>('match');
+  const [matchRoundKey, setMatchRoundKey] = useState(0);
   const [selectedTargetPairId, setSelectedTargetPairId] = useState<string | null>(null);
+  const [selectedArabicPairId, setSelectedArabicPairId] = useState<string | null>(null);
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
   const [wrongPairId, setWrongPairId] = useState<string | null>(null);
   const [matchMistakes, setMatchMistakes] = useState(0);
@@ -144,12 +143,21 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const currentDrill = level.stage2.sentenceDrills[drillIdx];
   const shuffledChips = useMemo(() => {
     if (!currentDrill) return [];
-    return shuffleDeterministically(currentDrill.chips, level.levelNumber * 17 + drillIdx * 11 + 3);
-  }, [currentDrill, level.levelNumber, drillIdx]);
+    return fisherYatesShuffle(currentDrill.chips);
+  }, [currentDrill]);
 
-  const shuffledArabicPairs = useMemo(() => {
-    return shuffleDeterministically(level.stage4.lightningPairs, level.levelNumber * 29 + 5);
-  }, [level.stage4.lightningPairs, level.levelNumber]);
+  const shuffledDialogueByTurn = useMemo(() => {
+    return level.stage3.turns.map((turn) =>
+      turn.options && turn.options.length > 0
+        ? shuffleMcqOptions(turn.options, turn.correctOptionIndex ?? 0)
+        : null
+    );
+  }, [level.id, level.stage3.turns]);
+
+  const { left: shuffledTargetPairs, right: shuffledArabicPairs } = useMemo(() => {
+    void matchRoundKey;
+    return buildDerangedMatchingColumns(level.stage4.lightningPairs);
+  }, [level.stage4.lightningPairs, matchRoundKey]);
 
   const stage1InlineExamples = useMemo(() => {
     const matches = level.stage1.explanationAr.match(/\b[A-Za-z]{2,}\b/g) || [];
@@ -251,10 +259,12 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   // --- Stage 3 Dialogue handlers ---
   const currentTurn = level.stage3.turns[turnIdx];
+  const currentTurnShuffled = shuffledDialogueByTurn[turnIdx];
+  const currentTurnCorrectIdx = currentTurnShuffled?.correctIndex ?? (currentTurn?.correctOptionIndex ?? 0);
   const handleSelectDialogueOption = (optIdx: number) => {
     if (!currentTurn || currentTurn.speaker !== 'learner') return;
     setSelectedTurnOption(optIdx);
-    if (optIdx === (currentTurn.correctOptionIndex ?? 0)) {
+    if (optIdx === currentTurnCorrectIdx) {
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(15);
@@ -273,12 +283,12 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   };
 
   // --- Stage 4 Boss Match + Recall handlers ---
-  const handleMatchArabicTap = (pairId: string) => {
-    if (matchedPairIds.includes(pairId) || !selectedTargetPairId) return;
-    if (selectedTargetPairId === pairId) {
-      const nextMatched = [...matchedPairIds, pairId];
+  const resolveMatchAttempt = (targetId: string, arabicId: string) => {
+    if (targetId === arabicId) {
+      const nextMatched = [...matchedPairIds, targetId];
       setMatchedPairIds(nextMatched);
       setSelectedTargetPairId(null);
+      setSelectedArabicPairId(null);
       setWrongPairId(null);
       soundFX.playCorrect();
       haptics.success();
@@ -290,7 +300,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     } else {
       setMatchMistakes((m) => m + 1);
       setSelectedTargetPairId(null);
-      setWrongPairId(pairId);
+      setSelectedArabicPairId(null);
+      setWrongPairId(arabicId);
       soundFX.playError();
       haptics.gentleNudge();
       if (wrongTimerRef.current !== null) window.clearTimeout(wrongTimerRef.current);
@@ -298,12 +309,35 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     }
   };
 
+  const handleMatchTargetTap = (pairId: string, targetText: string) => {
+    if (matchedPairIds.includes(pairId)) return;
+    haptics.tap();
+    soundFX.playChipSelect();
+    speakTarget(targetText, 0.95);
+    if (selectedArabicPairId) {
+      resolveMatchAttempt(pairId, selectedArabicPairId);
+    } else {
+      setSelectedTargetPairId((prev) => (prev === pairId ? null : pairId));
+    }
+  };
+
+  const handleMatchArabicTap = (pairId: string) => {
+    if (matchedPairIds.includes(pairId)) return;
+    haptics.tap();
+    if (selectedTargetPairId) {
+      resolveMatchAttempt(selectedTargetPairId, pairId);
+    } else {
+      soundFX.playChipSelect();
+      setSelectedArabicPairId((prev) => (prev === pairId ? null : pairId));
+    }
+  };
+
   const currentRecall = level.stage4.recallPrompts[recallIdx];
   const recallTilePool = useMemo(() => {
     if (!currentRecall) return [];
     const words = currentRecall.targetAnswer.split(/\s+/).filter(Boolean);
-    return shuffleDeterministically(words, level.levelNumber * 31 + recallIdx * 13 + 7);
-  }, [currentRecall, level.levelNumber, recallIdx]);
+    return fisherYatesShuffle(words);
+  }, [currentRecall]);
 
   const handlePickRecallTile = (tileIdx: number) => {
     if (isRecallCorrect || recallPlacedIndices.includes(tileIdx)) return;
@@ -972,7 +1006,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       </button>
                     </div>
 
-                    {!isCurrentLearnerTurn || selectedTurnOption === (turn.correctOptionIndex ?? 0) ? (
+                    {!isCurrentLearnerTurn || selectedTurnOption === (shuffledDialogueByTurn[idx]?.correctIndex ?? (turn.correctOptionIndex ?? 0)) ? (
                       <>
                         <p dir="ltr" className="text-base font-black" style={{ color: 'var(--ink)' }}>
                           {turn.targetText}
@@ -988,12 +1022,35 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       </>
                     ) : (
                       <div className="space-y-2">
-                        <p className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
-                          {isArabic ? `اختر الرد الصحيح للتعبير عن: «${turn.arabicMeaning}»` : `Choose the natural response for: "${turn.arabicMeaning}"`}
-                        </p>
-                        {(turn.options || []).map((opt, optIdx) => {
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-bold flex-1" style={{ color: 'var(--ink)' }}>
+                            {isArabic ? `اختر الرد الصحيح للتعبير عن: «${turn.arabicMeaning}»` : `Choose the natural response for: "${turn.arabicMeaning}"`}
+                          </p>
+                          <button
+                            type="button"
+                            data-testid="dialogue-inline-hint-btn"
+                            onClick={() => {
+                              haptics.tap();
+                              if (!showTurnHint) setHintsUsed((h) => h + 1);
+                              setShowTurnHint((v) => !v);
+                            }}
+                            className="min-h-[40px] px-3 py-1 rounded-xl border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-[0.97] transition-transform duration-150 ease-out"
+                            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                          >
+                            <Lightbulb size={14} />
+                            <span>{isArabic ? 'تلميح' : 'Hint'}</span>
+                          </button>
+                        </div>
+                        {showTurnHint && (
+                          <p className="text-xs font-bold px-3 py-2 rounded-xl" style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--ink)' }}>
+                            💡 {isArabic
+                              ? (turn.coachNoteAr || `فكّر في المعنى الطبيعي لـ «${turn.arabicMeaning}»`)
+                              : `Pick the natural reply for "${turn.arabicMeaning}"`}
+                          </p>
+                        )}
+                        {(shuffledDialogueByTurn[idx]?.options ?? turn.options ?? []).map((opt, optIdx) => {
                           const picked = selectedTurnOption === optIdx;
-                          const isRight = optIdx === (turn.correctOptionIndex ?? 0);
+                          const isRight = optIdx === (shuffledDialogueByTurn[idx]?.correctIndex ?? (turn.correctOptionIndex ?? 0));
                           return (
                             <button
                               key={opt}
@@ -1033,24 +1090,35 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {stage === 'boss_recall' && (
           <div key="boss_recall" className="space-y-4 tb-tab-panel">
             {bossStep === 'match' && (
-              <div className="tb-card-elevated rounded-3xl p-5 space-y-4">
+              <div
+                data-testid="stage4a-match-board"
+                className="rounded-3xl border-2 p-4 sm:p-5 space-y-4 shadow-md"
+                style={{
+                  backgroundColor: '#FFFDF8',
+                  borderColor: '#E5DEC9',
+                  color: '#1C1917',
+                }}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--gold)' }}>
+                  <div className="flex items-center gap-2 text-xs font-black" style={{ color: '#C2572A' }}>
                     <Zap size={17} />
                     <span>{isArabic ? 'المرحلة ٤أ · التوصيل السريع' : 'Stage 4A · Lightning Match'}</span>
                   </div>
-                  <span className="text-xs font-black tabular-nums" style={{ color: 'var(--accent)' }}>
+                  <span
+                    className="text-xs font-black tabular-nums px-2.5 py-1 rounded-full border"
+                    style={{ backgroundColor: '#F7F3EA', borderColor: '#E5DEC9', color: '#C2572A' }}
+                  >
                     {matchedPairIds.length}/{level.stage4.lightningPairs.length}
                   </span>
                 </div>
 
-                <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+                <p className="text-xs font-bold leading-relaxed" style={{ color: '#57534E' }}>
                   {isArabic ? 'اختر العبارة ثم اختر معناها بالعربي بأسرع وقت بدون أخطاء لتحصد ٣ نجوم ⭐' : 'Tap each target phrase then match its Arabic meaning for 3 Stars ⭐'}
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    {level.stage4.lightningPairs.map((pair) => {
+                  <div className="space-y-2.5" data-testid="stage4a-target-column">
+                    {shuffledTargetPairs.map((pair) => {
                       const done = matchedPairIds.includes(pair.id);
                       const selected = selectedTargetPairId === pair.id;
                       const phoneticAr = isArabic && level.lang === 'en' ? getPhrasePhoneticAr(pair.target) : '';
@@ -1059,29 +1127,45 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           key={pair.id}
                           type="button"
                           dir="ltr"
+                          data-pair-id={pair.id}
                           disabled={done}
-                          onClick={() => {
-                            haptics.tap();
-                            soundFX.playChipSelect();
-                            speakTarget(pair.target, 0.95);
-                            setSelectedTargetPairId(pair.id);
-                          }}
-                          className="w-full min-h-[60px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-black cursor-pointer tb-tactile-btn disabled:opacity-35 flex flex-col items-center justify-center gap-0.5"
+                          onClick={() => handleMatchTargetTap(pair.id, pair.target)}
+                          className="w-full min-h-[60px] px-3 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black cursor-pointer transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] flex flex-col items-center justify-center gap-0.5"
                           style={
-                            selected
-                              ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
-                              : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                            done
+                              ? {
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#2F6F4E',
+                                  borderColor: '#2F6F4E',
+                                  opacity: 0.78,
+                                }
+                              : selected
+                                ? {
+                                    backgroundColor: '#C2572A',
+                                    color: '#FFFDF8',
+                                    borderColor: '#9E421B',
+                                    boxShadow: '0 4px 12px -2px rgba(194, 87, 42, 0.35)',
+                                  }
+                                : {
+                                    backgroundColor: '#F7F3EA',
+                                    color: '#1C1917',
+                                    borderColor: '#D8CEB8',
+                                  }
                           }
                         >
                           <span className="inline-flex items-center gap-1.5">
-                            <Volume2 size={14} className="shrink-0 opacity-85" />
+                            {done ? (
+                              <CheckCircle2 size={14} className="shrink-0" style={{ color: '#2F6F4E' }} />
+                            ) : (
+                              <Volume2 size={14} className="shrink-0 opacity-85" />
+                            )}
                             <span>{pair.target}</span>
                           </span>
                           {phoneticAr && (
                             <span
                               dir="rtl"
                               className="text-[11px] font-bold"
-                              style={{ color: selected ? 'var(--accent-ink)' : 'var(--gold)' }}
+                              style={{ color: done ? '#2F6F4E' : selected ? '#FFFDF8' : '#9A3412' }}
                             >
                               ({phoneticAr})
                             </span>
@@ -1091,26 +1175,52 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     })}
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5" data-testid="stage4a-arabic-column">
                     {shuffledArabicPairs.map((pair) => {
                       const done = matchedPairIds.includes(pair.id);
+                      const selected = selectedArabicPairId === pair.id;
                       const isWrong = wrongPairId === pair.id;
                       return (
                         <button
                           key={pair.id}
                           type="button"
-                          disabled={done || !selectedTargetPairId}
+                          dir="rtl"
+                          data-pair-id={pair.id}
+                          disabled={done}
                           onClick={() => handleMatchArabicTap(pair.id)}
-                          className={`w-full min-h-[52px] px-3 py-2 rounded-2xl border text-xs sm:text-sm font-bold cursor-pointer tb-tactile-btn disabled:opacity-35 ${
+                          className={`w-full min-h-[60px] px-3 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black cursor-pointer transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] flex items-center justify-center gap-1.5 ${
                             isWrong ? 'tb-boss-hit' : ''
                           }`}
                           style={
-                            isWrong
-                              ? { backgroundColor: 'rgba(244, 63, 94, 0.16)', color: 'var(--ink)', borderColor: '#F43F5E' }
-                              : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                            done
+                              ? {
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#2F6F4E',
+                                  borderColor: '#2F6F4E',
+                                  opacity: 0.78,
+                                }
+                              : isWrong
+                                ? {
+                                    backgroundColor: '#FEF2F2',
+                                    color: '#991B1B',
+                                    borderColor: '#DC2626',
+                                  }
+                                : selected
+                                  ? {
+                                      backgroundColor: '#C2572A',
+                                      color: '#FFFDF8',
+                                      borderColor: '#9E421B',
+                                      boxShadow: '0 4px 12px -2px rgba(194, 87, 42, 0.35)',
+                                    }
+                                  : {
+                                      backgroundColor: '#EFE9DC',
+                                      color: '#1C1917',
+                                      borderColor: '#D8CEB8',
+                                    }
                           }
                         >
-                          {pair.arabic}
+                          {done && <CheckCircle2 size={14} className="shrink-0" style={{ color: '#2F6F4E' }} />}
+                          <span>{pair.arabic}</span>
                         </button>
                       );
                     })}
@@ -1410,39 +1520,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         )}
       </main>
 
-      {/* 5-Second Inactivity Amr Avatar Peek-Out handing over contextual hint */}
-      <AmrHintPeek
-        active={
-          (stage === 'micro_pattern' && drillMode === 'builder' && Boolean(currentDrill) && !drillCorrect) ||
-          (stage === 'living_context' && currentTurn?.speaker === 'learner' && selectedTurnOption !== (currentTurn?.correctOptionIndex ?? 0)) ||
-          (stage === 'boss_recall' && bossStep === 'recall' && Boolean(currentRecall) && !isRecallCorrect)
-        }
-        resetKey={`${level.id}:${stage}:${drillMode}:${drillIdx}:${turnIdx}:${bossStep}:${recallIdx}`}
-        isArabic={isArabic}
-        inactivityMs={5000}
-        hintAr={
-          stage === 'micro_pattern' && currentDrill
-            ? currentDrill.cognitiveCoachHintAr || `الجملة الصحيحة تبدأ بـ "${currentDrill.targetSentence.split(/\s+/)[0]}"`
-            : stage === 'living_context' && currentTurn
-              ? currentTurn.coachNoteAr || `فكّر في المعنى الطبيعي لـ «${currentTurn.arabicMeaning}»`
-              : currentRecall?.hintAr || level.stage1.explanationAr
-        }
-        hintEn={
-          stage === 'micro_pattern' && currentDrill
-            ? currentDrill.cognitiveCoachHintEn || `Starts with "${currentDrill.targetSentence.split(/\s+/)[0]}"`
-            : stage === 'living_context' && currentTurn
-              ? `Pick the natural reply for "${currentTurn.arabicMeaning}"`
-              : currentRecall?.hintEn || level.stage1.explanationEn
-        }
-        onApplyHint={
-          stage === 'micro_pattern' && drillMode === 'builder' && !drillCorrect
-            ? handleUseBuilderHint
-            : stage === 'boss_recall' && bossStep === 'recall' && !isRecallCorrect
-              ? () => setShowRecallHint(true)
-              : undefined
-        }
-      />
-
       {/* Sticky Bottom Thumb-Zone Action Bar (6.7" Android Ergonomics + Safe Area) */}
       <footer
         data-testid="stage-thumb-bar"
@@ -1610,7 +1687,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 type="button"
                 disabled={
                   currentTurn?.speaker === 'learner' &&
-                  selectedTurnOption !== (currentTurn.correctOptionIndex ?? 0)
+                  selectedTurnOption !== currentTurnCorrectIdx
                 }
                 onClick={() => {
                   haptics.tap();
@@ -1618,6 +1695,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     setTurnIdx((i) => i + 1);
                     setSelectedTurnOption(null);
                     setTurnFeedback(null);
+                    setShowTurnHint(false);
                   } else {
                     advanceToStage('boss_recall');
                   }
@@ -1693,8 +1771,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 onClick={() => {
                   haptics.tap();
                   setBossStep('match');
+                  setMatchRoundKey((k) => k + 1);
                   setMatchedPairIds([]);
                   setSelectedTargetPairId(null);
+                  setSelectedArabicPairId(null);
                   setWrongPairId(null);
                   setMatchMistakes(0);
                   setRecallIdx(0);

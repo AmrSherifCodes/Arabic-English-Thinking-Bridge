@@ -20,6 +20,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { fisherYatesShuffle } from '../../utils/shuffle';
 
 const LazyMolecule3DLabView = lazyWithRetry(() =>
   import('./Molecule3DLabView').then((m) => ({ default: m.Molecule3DLabView }))
@@ -207,6 +208,14 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
   const [selectedFamily, setSelectedFamily] = useState<OrganicFamilyDef>(ORGANIC_FAMILIES[0]);
 
   // Tab 2: Environmental Chemistry Quiz state
+  const shuffledEnvOptionOrder = useMemo(() => {
+    const map: Record<string, number[]> = {};
+    for (const topic of ENVIRONMENTAL_TOPICS) {
+      map[topic.id] = fisherYatesShuffle(topic.quickCheck.optionsAr.map((_, idx) => idx));
+    }
+    return map;
+  }, []);
+
   const [envAnswers, setEnvAnswers] = useState<Record<string, number>>({});
 
   // Tab 3: Root-Breaker search state
@@ -575,7 +584,8 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
             {ENVIRONMENTAL_TOPICS.map((topic) => {
               const selectedAns = envAnswers[topic.id];
               const isSolved = progress.completedEnvTopics.includes(topic.id);
-              const opts = isArabic ? topic.quickCheck.optionsAr : topic.quickCheck.optionsEn;
+              const rawOpts = isArabic ? topic.quickCheck.optionsAr : topic.quickCheck.optionsEn;
+              const optionOrder = shuffledEnvOptionOrder[topic.id] ?? rawOpts.map((_, idx) => idx);
 
               return (
                 <article key={topic.id} className="tb-card-elevated rounded-3xl p-5 space-y-4">
@@ -642,14 +652,15 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                       {isArabic ? renderScienceBidiText(topic.quickCheck.questionAr) : topic.quickCheck.questionEn}
                     </h3>
                     <div className="space-y-1.5">
-                      {opts.map((opt, idx) => {
-                        const chosen = selectedAns === idx;
-                        const isCorrect = idx === topic.quickCheck.correctIndex;
+                      {optionOrder.map((origIdx) => {
+                        const opt = rawOpts[origIdx];
+                        const chosen = selectedAns === origIdx;
+                        const isCorrect = origIdx === topic.quickCheck.correctIndex;
                         return (
                           <button
                             key={opt}
                             type="button"
-                            onClick={() => handleEnvQuizAnswer(topic.id, idx, topic.quickCheck.correctIndex)}
+                            onClick={() => handleEnvQuizAnswer(topic.id, origIdx, topic.quickCheck.correctIndex)}
                             className="w-full min-h-[44px] px-3 py-2 rounded-xl border text-start text-xs font-bold cursor-pointer"
                             style={
                               chosen

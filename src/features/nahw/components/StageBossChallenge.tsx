@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { shuffleMcqOptions } from '../../../utils/shuffle';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -38,6 +39,7 @@ export function StageBossChallenge({
   onBackToRoad,
 }: StageBossChallengeProps) {
   const [index, setIndex] = useState(0);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [shields, setShields] = useState(BOSS_INITIAL_SHIELDS);
   const [correctCount, setCorrectCount] = useState(0);
 
@@ -57,9 +59,15 @@ export function StageBossChallenge({
   } | null>(null);
 
   const q = questions[index];
+  const shuffledIrab = useMemo(() => {
+    if (!q || q.type !== 'irab-match') return null;
+    void shuffleSeed;
+    return shuffleMcqOptions(q.options, q.correctIndex);
+  }, [q, shuffleSeed]);
 
   const resetChallenge = () => {
     setIndex(0);
+    setShuffleSeed((s) => s + 1);
     setShields(BOSS_INITIAL_SHIELDS);
     setCorrectCount(0);
     setSelectedOption(null);
@@ -82,8 +90,8 @@ export function StageBossChallenge({
   const handleSelectOption = (optIdx: number) => {
     if (answered || !q) return;
     setSelectedOption(optIdx);
-    if (q.type === 'irab-match') {
-      evaluateAnswer(optIdx === q.correctIndex);
+    if (q.type === 'irab-match' && shuffledIrab) {
+      evaluateAnswer(optIdx === shuffledIrab.correctIndex);
     } else if (q.type === 'spot-error') {
       evaluateAnswer(optIdx === q.errorWordIndex);
     }
@@ -273,9 +281,9 @@ export function StageBossChallenge({
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">
-              {q.options.map((opt, optIdx) => {
+              {(shuffledIrab?.options ?? q.options).map((opt, optIdx) => {
                 const isSelected = selectedOption === optIdx;
-                const isCorrect = optIdx === q.correctIndex;
+                const isCorrect = optIdx === (shuffledIrab?.correctIndex ?? q.correctIndex);
                 return (
                   <button
                     key={optIdx}

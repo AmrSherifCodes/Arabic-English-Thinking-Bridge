@@ -36,6 +36,7 @@ import {
   tokenizeTargetSentence,
 } from '../../utils/sentenceBuilderHelper';
 import { speakUnified } from '../../utils/offlineTts';
+import { fisherYatesShuffle } from '../../utils/shuffle';
 import { unlockAudio } from '../../utils/audio';
 import { playPentatonicChime, playSoftRetryTone, unlockWordInBank } from '../../utils/wordBank';
 import { getNextMissionAfter } from './missionsData';
@@ -62,17 +63,8 @@ export interface CommsMissionRunnerProps {
   onToast?: (ar: string, en: string) => void;
 }
 
-function deterministicShuffleChips(turnId: string, words: string[]): string[] {
-  return [...words].sort((a, b) => {
-    const hash = (s: string) => {
-      let h = 0;
-      for (let i = 0; i < s.length; i += 1) {
-        h = (h * 31 + s.charCodeAt(i)) % 997;
-      }
-      return h;
-    };
-    return hash(`${turnId}:${a}`) - hash(`${turnId}:${b}`);
-  });
+function shuffleChips(words: string[]): string[] {
+  return fisherYatesShuffle(words);
 }
 
 export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
@@ -156,7 +148,7 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
   const bridgeTiles = useMemo(() => {
     if (!currentTurn || currentTurn.kind !== 'bridge_build') return [];
     const safeWords = ensureRequiredWordBankTokens(currentTurn.wordChips, currentTurn.targetSentence);
-    const ordered = deterministicShuffleChips(currentTurn.id, safeWords);
+    const ordered = shuffleChips(safeWords);
     return createWordBankTiles(currentTurn.id, ordered);
   }, [currentTurn]);
 
