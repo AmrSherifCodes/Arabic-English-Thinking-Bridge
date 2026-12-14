@@ -467,26 +467,28 @@ export function LazyRouteOverlays({
       )}
 
       {modals.langSelectorOpen && (
-        <LanguageSelectorModal
-          isOpen={modals.langSelectorOpen}
-          onClose={() => modals.setLangSelectorOpen(false)}
-          currentSource={sourceLang as any}
-          currentTarget={targetLang}
-          isArabic={isArabic}
-          onSelectPair={(source, target) => {
-            const targetChanged = target !== targetLang;
-            setPair(source, target);
-            if (source.startsWith('ar')) {
-              setGuideMode(guideMode === 'standard_ar' ? 'standard_ar' : 'egyptian_ar');
-            } else {
-              setGuideMode('english_guided');
-            }
-            if (targetChanged) {
-              updateProgression((prev) => ({ ...prev, currentStage: 'A0', currentUnitId: 'a0-unit-1' }));
-            }
-          }}
-          onToast={onRawToast}
-        />
+        <Suspense fallback={null}>
+          <LanguageSelectorModal
+            isOpen={modals.langSelectorOpen}
+            onClose={() => modals.setLangSelectorOpen(false)}
+            currentSource={sourceLang as any}
+            currentTarget={targetLang}
+            isArabic={isArabic}
+            onSelectPair={(source, target) => {
+              const targetChanged = target !== targetLang;
+              setPair(source, target);
+              if (source.startsWith('ar')) {
+                setGuideMode(guideMode === 'standard_ar' ? 'standard_ar' : 'egyptian_ar');
+              } else {
+                setGuideMode('english_guided');
+              }
+              if (targetChanged) {
+                updateProgression((prev) => ({ ...prev, currentStage: 'A0', currentUnitId: 'a0-unit-1' }));
+              }
+            }}
+            onToast={onRawToast}
+          />
+        </Suspense>
       )}
 
       {modals.placementModalOpen && (

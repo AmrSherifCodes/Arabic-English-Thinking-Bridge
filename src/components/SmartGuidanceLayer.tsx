@@ -23,6 +23,15 @@ export interface SmartGuidanceLayerProps {
 }
 
 const PULSE_CLASS = 'tb-guidance-pulse-ring';
+const GUIDANCE_NUDGE_DISMISSED_KEY = 'tb.guidanceNudgeDismissed.v1';
+
+function isNudgeDismissed(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(GUIDANCE_NUDGE_DISMISSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function findPrimaryElement(selectors: readonly string[]): HTMLElement | null {
   if (typeof document === 'undefined') return null;
@@ -52,11 +61,12 @@ export const SmartGuidanceLayer: React.FC<SmartGuidanceLayerProps> = ({
   disabled = false,
 }) => {
   const [nudgeVisible, setNudgeVisible] = useState(false);
+  const [nudgeDismissed, setNudgeDismissed] = useState<boolean>(isNudgeDismissed);
   const [speaking, setSpeaking] = useState(false);
   const [autoAudio, setAutoAudio] = useState<boolean>(() => isAudioGuideAutoEnabled());
   const highlightedElRef = useRef<HTMLElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
-  const dismissedForScreenRef = useRef<string | null>(null);
+  const isSuppressedScreen = screenKey === 'science';
 
   const guidance = getScreenGuidanceCopy(screenKey);
 
@@ -113,22 +123,20 @@ export const SmartGuidanceLayer: React.FC<SmartGuidanceLayerProps> = ({
     return () => window.removeEventListener(AUDIO_GUIDE_UPDATED_EVENT, onUpdate);
   }, []);
 
-  // Reset nudge on screen transitions
+  // Reset visible nudge on screen transitions while keeping permanent dismissal intact
   useEffect(() => {
     setNudgeVisible(false);
     clearHighlight();
-    dismissedForScreenRef.current = null;
   }, [screenKey, clearHighlight]);
 
   // Idle timer tracker ("If it's static, you get hints")
   useEffect(() => {
-    if (disabled || typeof window === 'undefined') return;
+    if (disabled || nudgeDismissed || isSuppressedScreen || typeof window === 'undefined') return;
 
     const scheduleIdle = () => {
       if (idleTimerRef.current !== null) {
         window.clearTimeout(idleTimerRef.current);
       }
-      if (dismissedForScreenRef.current === screenKey) return;
       idleTimerRef.current = window.setTimeout(() => {
         setNudgeVisible(true);
         applyPrimaryHighlight();
@@ -157,12 +165,17 @@ export const SmartGuidanceLayer: React.FC<SmartGuidanceLayerProps> = ({
       events.forEach((ev) => window.removeEventListener(ev, handleActivity));
       clearHighlight();
     };
-  }, [screenKey, idleDelayMs, disabled, applyPrimaryHighlight, clearHighlight, speakGuidance]);
+  }, [screenKey, idleDelayMs, disabled, nudgeDismissed, isSuppressedScreen, applyPrimaryHighlight, clearHighlight, speakGuidance]);
 
-  if (disabled || !nudgeVisible) return null;
+  if (disabled || nudgeDismissed || isSuppressedScreen || !nudgeVisible) return null;
 
   const handleDismiss = () => {
-    dismissedForScreenRef.current = screenKey;
+    setNudgeDismissed(true);
+    try {
+      window.localStorage.setItem(GUIDANCE_NUDGE_DISMISSED_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
     setNudgeVisible(false);
     clearHighlight();
   };
@@ -180,7 +193,7 @@ export const SmartGuidanceLayer: React.FC<SmartGuidanceLayerProps> = ({
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed bottom-[calc(4.9rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 end-3 sm:end-5 z-[115] flex flex-col items-end gap-2 pointer-events-none max-w-[calc(100vw-1.5rem)]"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] end-3 sm:end-5 z-[90] flex flex-col items-end gap-2 pointer-events-none max-w-[calc(100vw-1.5rem)]"
     >
       <div
         role="status"

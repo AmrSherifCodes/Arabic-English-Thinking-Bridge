@@ -7,7 +7,6 @@ import { haptics } from '../utils/haptics';
 
 export const HELP_PROMPT_DISMISSED_KEY = 'tb.helpPromptDismissed.v1';
 export const HELP_PROMPT_COOLDOWN_KEY = 'tb.helpPromptCooldownUntil.v1';
-const COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
 export interface QuickHelpPromptProps {
   enabled: boolean;
@@ -64,23 +63,13 @@ export const QuickHelpPrompt: React.FC<QuickHelpPromptProps> = ({
     return () => window.clearTimeout(timer);
   }, [enabled, firedThisSession]);
 
-  if (!visible) return null;
+  if (!enabled || !visible) return null;
 
   const handleDismissForever = () => {
     haptics.tap();
     try {
       window.localStorage.setItem(HELP_PROMPT_DISMISSED_KEY, 'true');
       window.localStorage.removeItem(HELP_PROMPT_COOLDOWN_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-    setVisible(false);
-  };
-
-  const handleDefer = () => {
-    haptics.tap();
-    try {
-      window.localStorage.setItem(HELP_PROMPT_COOLDOWN_KEY, String(Date.now() + COOLDOWN_MS));
     } catch {
       // Ignore storage errors
     }
@@ -104,7 +93,7 @@ export const QuickHelpPrompt: React.FC<QuickHelpPromptProps> = ({
       role="status"
       aria-live="polite"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] inset-x-3 sm:inset-x-auto sm:end-5 z-[55] max-w-xs mx-auto sm:mx-0"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] inset-x-3 sm:inset-x-auto sm:end-5 z-[55] max-w-xs mx-auto sm:mx-0"
     >
       <div
         className="rounded-2xl border p-3.5 shadow-lg space-y-2.5"
@@ -125,12 +114,12 @@ export const QuickHelpPrompt: React.FC<QuickHelpPromptProps> = ({
           <button
             type="button"
             data-testid="quick-help-defer"
-            onClick={handleDefer}
-            aria-label={isArabic ? 'تأجيل ١٠ دقائق' : 'Remind me later'}
-            className="min-h-[32px] min-w-[32px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+            onClick={handleDismissForever}
+            aria-label={isArabic ? 'إغلاق' : 'Close'}
+            className="min-h-[48px] min-w-[48px] -m-1.5 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 ease-out active:scale-[0.95]"
             style={{ color: 'var(--ink-muted)' }}
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
 
@@ -139,7 +128,7 @@ export const QuickHelpPrompt: React.FC<QuickHelpPromptProps> = ({
             type="button"
             data-testid="quick-help-yes"
             onClick={handleAccept}
-            className="flex-1 min-h-[40px] px-3 rounded-xl text-xs font-black cursor-pointer transition-transform active:scale-95"
+            className="flex-1 min-h-[48px] px-3 rounded-xl text-xs font-black cursor-pointer transition-transform duration-150 ease-out active:scale-[0.97]"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
           >
             {isArabic ? 'أيوه' : 'Yes'}
@@ -148,7 +137,7 @@ export const QuickHelpPrompt: React.FC<QuickHelpPromptProps> = ({
             type="button"
             data-testid="quick-help-no"
             onClick={handleDismissForever}
-            className="flex-1 min-h-[40px] px-3 rounded-xl text-xs font-bold border cursor-pointer transition-transform active:scale-95"
+            className="flex-1 min-h-[48px] px-3 rounded-xl text-xs font-bold border cursor-pointer transition-transform duration-150 ease-out active:scale-[0.97]"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             {isArabic ? 'لا، شكراً' : 'No, thanks'}

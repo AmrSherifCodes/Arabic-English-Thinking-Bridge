@@ -1075,7 +1075,15 @@ export default function App() {
       />
 
       <QuickHelpPrompt
-        enabled={view.name === 'shell' && !modals.launchGateOpen && !onboardingOpen && !manualOpen}
+        enabled={
+          view.name === 'shell' &&
+          !modals.launchGateOpen &&
+          !modals.langSelectorOpen &&
+          !modals.levelSwitcherOpen &&
+          !modals.dialectPopoverOpen &&
+          !onboardingOpen &&
+          !manualOpen
+        }
         isArabic={isArabic}
         onAccept={() => setManualOpen(true)}
       />

@@ -10,6 +10,10 @@ import {
 } from './errorLogger';
 import { isChunkLoadError } from './lazyWithRetry';
 
+function isBenignBrowserNoise(message: string): boolean {
+  return /ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)/i.test(message);
+}
+
 function isTransientOnlineChunkError(message: string): boolean {
   const isOnline =
     typeof navigator === 'undefined' ||
@@ -263,7 +267,7 @@ export function installAutoBugDetector(): () => void {
         event.error instanceof Error
           ? event.error.message
           : event.message || 'Uncaught window error';
-      if (isTransientOnlineChunkError(message)) {
+      if (isTransientOnlineChunkError(message) || isBenignBrowserNoise(message)) {
         return;
       }
       const stack =
