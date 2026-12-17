@@ -14,7 +14,7 @@ import {
   calculateLevelSkillNodes,
 } from '../../progression/courseData';
 import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictionaries';
-import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench } from 'lucide-react';
+import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench, Crown } from 'lucide-react';
 import { TargetLanguage, UserProgress } from '../../types';
 import { TARGET_LANGUAGE_META } from '../../data/languages';
 import { getStoryWorldChapter } from '../../features/gamification/storyWorld';
@@ -117,6 +117,7 @@ interface PathViewProps {
   onOpenLightningBlitz?: () => void;
   onOpenLeaderboard?: () => void;
   onOpenDictionary?: () => void;
+  onOpenChess?: () => void;
   travelReadinessPct?: number;
   wordBankCount?: number;
   isPro?: boolean;
@@ -200,6 +201,7 @@ export function PathView({
   onOpenStory,
   onOpenTeacherMode,
   onOpenExam,
+  onOpenChess,
   onOpenWordBank,
   onOpenModeSettings,
   onOpenPreferences,
@@ -872,6 +874,44 @@ export function PathView({
           />
 
           <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
+
+          {onOpenChess && (
+            <button
+              type="button"
+              data-testid="path-breakroom-chess-btn"
+              onClick={() => onOpenChess()}
+              className="w-full min-h-[60px] rounded-3xl border border-b-4 active:translate-y-[3px] transition-transform duration-150 p-4 flex items-center justify-between gap-3 text-start cursor-pointer"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderBottomColor: 'var(--accent-lip)',
+                color: 'var(--ink)',
+              }}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                >
+                  <Crown size={22} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black truncate" style={{ color: 'var(--ink)' }}>
+                    {isArabic ? 'استراحة العقل · شطرنج اللغات' : 'Brain Break · Chess Bridge'}
+                  </div>
+                  <div className="text-xs font-medium truncate" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic ? '٥ ألغاز تكتيكية + لعب حر ومفردات الشطرنج' : '5 tactical puzzles + Free Play & bilingual piece rules'}
+                  </div>
+                </div>
+              </div>
+              <span
+                className="px-3 py-1.5 rounded-xl text-xs font-black shrink-0"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+              >
+                {isArabic ? 'العب' : 'Play'}
+              </span>
+            </button>
+          )}
         </div>
       ) : isShowingTimeline && onSelectCommsMission ? (
         <CommsTimelineView

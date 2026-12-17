@@ -34,6 +34,7 @@ const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) =
 const NameForge = lazyWithRetry(() => import('../components/NameForge').then((m) => ({ default: m.NameForge })));
 const BubbleArcadeGame = lazyWithRetry(() => import('../components/BubbleArcadeGame').then((m) => ({ default: m.BubbleArcadeGame })));
 const BridgeBuilderGame = lazyWithRetry(() => import('../features/gamification/BridgeBuilderGame').then((m) => ({ default: m.BridgeBuilderGame })));
+const ChessBridgeView = lazyWithRetry(() => import('../features/chess/ChessBridgeView').then((m) => ({ default: m.ChessBridgeView })));
 const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTranslatorModal').then((m) => ({ default: m.LiveTranslatorModal })));
 const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
 const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
@@ -340,6 +341,17 @@ export function LazyRouteOverlays({
           onBack={goHome}
           onXpEarned={onScenarioXpEarned}
           onToast={onToast}
+        />
+      )}
+
+      {view.name === 'chess-bridge' && (
+        <ChessBridgeView
+          isArabic={isArabic}
+          onBack={goHome}
+          onAwardXp={(xp) => {
+            onScenarioXpEarned(xp);
+            onToast(`ممتاز! +${xp} XP في شطرنج اللغات`, `Great move! +${xp} XP in Chess Bridge`);
+          }}
         />
       )}
 

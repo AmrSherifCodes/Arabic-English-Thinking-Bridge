@@ -1071,6 +1071,99 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 /* ============================================================
+   Adaptive Motion Engine ([data-motion="rich" | "lite"]) & Tactile Depth
+   ============================================================ */
+@keyframes tb-breathing-halo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 0.18;
+  }
+}
+
+.tb-breathing-halo {
+  animation: tb-breathing-halo 2.4s var(--ease-in-out) infinite;
+}
+
+@keyframes tb-road-unlock-draw {
+  from {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+  }
+}
+
+.tb-road-stroke-active {
+  transition: stroke-dashoffset 450ms var(--ease-out);
+}
+
+.tb-road-stroke-unlock {
+  animation: tb-road-unlock-draw 720ms var(--ease-out) forwards;
+}
+
+@keyframes tb-air-puff-wave {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.tb-air-puff {
+  animation: tb-air-puff-wave 520ms var(--ease-out) forwards;
+}
+
+@keyframes tb-voice-pulse {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.tb-voice-bar {
+  transform-origin: center;
+  animation: tb-voice-pulse 640ms var(--ease-in-out) infinite;
+}
+
+/* Lite motion tier: disable looping/transform motion, keep subtle opacity/color clarity */
+[data-motion="lite"] .tb-breathing-halo,
+[data-motion="lite"] .tb-beacon-ring,
+[data-motion="lite"] .tb-beacon-float,
+[data-motion="lite"] .tb-road-stroke-unlock,
+[data-motion="lite"] .tb-air-puff,
+[data-motion="lite"] .tb-voice-bar {
+  animation: none !important;
+}
+
+[data-motion="lite"] *,
+[data-motion="lite"] *::before,
+[data-motion="lite"] *::after {
+  scroll-behavior: auto !important;
+}
+
+/* Consistent Color Grammar across all 4 stages (daylight + dark themes) */
+.tb-grammar-subject {
+  color: var(--ink);
+}
+.tb-grammar-bridge {
+  color: var(--accent);
+}
+.tb-grammar-action {
+  color: var(--fever);
+}
+
+/* ============================================================
    Quran Hifz Sanctuary — Authentic Real-Life King Fahd Mushaf
    ============================================================ */
 .quran-sanctuary {

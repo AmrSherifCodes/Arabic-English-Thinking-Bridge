@@ -25,10 +25,11 @@ function getInitialPair(): LanguagePair {
 
   if (typeof window !== 'undefined') {
     try {
-      // 1. Check URL query parameters (e.g. ?from=ar&to=de or ?source=en&target=ja)
+      // 1. Check URL query parameters (e.g. ?from=ar&to=de, ?source=en&target=ja, or ?lang=en)
       const params = new URLSearchParams(window.location.search);
       const urlFrom = (params.get('from') || params.get('source') || '').toLowerCase();
       const urlTo = (params.get('to') || params.get('target') || '').toLowerCase();
+      const urlLang = (params.get('lang') || '').toLowerCase();
 
       if (isSourceLanguage(urlFrom)) {
         source = urlFrom;
@@ -43,6 +44,13 @@ function getInitialPair(): LanguagePair {
           target = SUPPORTED_PAIRS.find((pair) => pair.source === source)?.target || 'en';
         }
         return { source, target };
+      }
+
+      if (urlLang === 'en' || urlLang.startsWith('en-')) {
+        return { source: 'en', target: 'ar' };
+      }
+      if (urlLang === 'ar' || urlLang.startsWith('ar-')) {
+        return { source: 'ar', target: 'en' };
       }
 
       // 2. Check localStorage
@@ -62,6 +70,21 @@ function getInitialPair(): LanguagePair {
         profileTarget = profile?.targetLanguage ?? active?.targetLang;
       } catch {
         // Ignore malformed profile data
+      }
+
+      const hasSavedChoice = Boolean(
+        storedSource || storedTarget || profileSource || profileTarget
+      );
+
+      if (!hasSavedChoice) {
+        const navLang = (
+          (typeof navigator !== 'undefined' && (navigator.language || navigator.languages?.[0])) ||
+          ''
+        ).toLowerCase();
+        if (navLang && !navLang.startsWith('ar')) {
+          return { source: 'en', target: 'ar' };
+        }
+        return { source: 'ar', target: 'en' };
       }
 
       if (storedSource && isSourceLanguage(storedSource)) {

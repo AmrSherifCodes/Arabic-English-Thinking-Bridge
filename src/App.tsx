@@ -49,9 +49,9 @@ import { useEntitlement } from './hooks/useEntitlement';
 import { clearLocalLearningDataPreservingEntitlement } from './services/entitlementService';
 import { useAmrClickEasterEgg } from './utils/easterEgg';
 import { setUiMode, setUiPreset, syncUiModeClass, syncUiPresetClass, useUiMode } from './utils/uiMode';
+import { initMotionTier } from './lib/motionTier';
 import { syncLearnerModeClass } from './utils/learnerMode';
 import { RescueSheetModal } from './components/RescueSheetModal';
-import { QuickHelpPrompt } from './components/QuickHelpPrompt';
 import { TabTutorialModal } from './components/TabTutorialModal';
 import { setAudioGuideAutoEnabled } from './utils/smartGuidance';
 import {
@@ -258,6 +258,7 @@ export default function App() {
   useEffect(() => {
     const uninstallErrorHandlers = installAutoBugDetector();
     initDevicePerf();
+    initMotionTier();
     initTheme();
     if (
       hasSavedProgression() &&
@@ -638,10 +639,16 @@ export default function App() {
             } catch { }
             if (link === 'story') openStory();
             else if (link === 'bubble-arcade') setView({ name: 'bubble-arcade' });
+            else if (link === 'chess') setView({ name: 'chess-bridge' });
             else if (link === 'exam') setView({ name: 'exam' });
             else if (link === 'dictionary') setView({ name: 'dictionary' });
           }}
           onOpenSettings={() => setView({ name: 'preferences' })}
+          onToggleLanguage={() => {
+            const nextIsAr = !isArabic;
+            setGuideMode(nextIsAr ? 'egyptian_ar' : 'english_guided');
+            setPair(nextIsAr ? 'ar' : 'en', nextIsAr ? 'en' : 'ar');
+          }}
         />
       )}
 
@@ -656,6 +663,11 @@ export default function App() {
           onOpenModules={() => modals.setLaunchGateOpen(true)}
           onOpenHelp={() => setOnboardingOpen(true)}
           onOpenSettings={() => setView({ name: 'preferences' })}
+          onToggleLanguage={() => {
+            const nextIsAr = !isArabic;
+            setGuideMode(nextIsAr ? 'egyptian_ar' : 'english_guided');
+            setPair(nextIsAr ? 'ar' : 'en', nextIsAr ? 'en' : 'ar');
+          }}
         />
       )}
 
@@ -720,6 +732,7 @@ export default function App() {
                     onOpenHackerTerminal={() => setView({ name: 'hacker-terminal' })}
                     onOpenTeacherMode={() => setView({ name: 'teacher' })}
                     onOpenExam={() => setView({ name: 'exam' })}
+                    onOpenChess={() => setView({ name: 'chess-bridge' })}
                     isArabic={isArabic}
                     progress={progress}
                     flashcardDeckIds={stageFlashcardDecks}
@@ -1072,20 +1085,6 @@ export default function App() {
         onClose={() => setManualOpen(false)}
         language={isArabic ? 'arabic' : 'english'}
         initialTab="lesson"
-      />
-
-      <QuickHelpPrompt
-        enabled={
-          view.name === 'shell' &&
-          !modals.launchGateOpen &&
-          !modals.langSelectorOpen &&
-          !modals.levelSwitcherOpen &&
-          !modals.dialectPopoverOpen &&
-          !onboardingOpen &&
-          !manualOpen
-        }
-        isArabic={isArabic}
-        onAccept={() => setManualOpen(true)}
       />
 
       <MutahEasterEggModal isOpen={showPoemModal} onClose={closePoemModal} clickCount={clickCount} onIncrementClick={registerClick} />

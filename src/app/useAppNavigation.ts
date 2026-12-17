@@ -40,6 +40,7 @@ export type AppView =
   | { name: 'name-forge' }
   | { name: 'bubble-arcade' }
   | { name: 'bridge-builder' }
+  | { name: 'chess-bridge' }
   | { name: 'quran' }
   | { name: 'hadith' }
   | { name: 'nahw' }
@@ -94,6 +95,7 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       if (path === '/name-forge') return { name: 'name-forge' };
       if (path === '/bubble-arcade') return { name: 'bubble-arcade' };
       if (path === '/bridge-builder') return { name: 'bridge-builder' };
+      if (path === '/chess' || path === '/chess-bridge') return { name: 'chess-bridge' };
       if (path === '/privacy') return { name: 'privacy' };
       if (path === '/android') return { name: 'android' };
       if (path === '/language-game') return { name: 'language-game' };

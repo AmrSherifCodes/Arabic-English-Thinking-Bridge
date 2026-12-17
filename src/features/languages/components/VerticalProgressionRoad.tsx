@@ -1,22 +1,29 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Award,
+  Blocks,
   BookOpen,
+  Briefcase,
   Check,
   Crown,
   Dumbbell,
   Flame,
+  Loader2,
   Lock,
   MapPin,
+  Mic,
   Play,
   RefreshCw,
   Shuffle,
+  Sprout,
   Star,
+  Swords,
   Trophy,
 } from 'lucide-react';
+import { renderBidiText } from '../../../utils/bidiText';
 import {
   STAGE_ORDER,
   getLevelRecord,
@@ -81,10 +88,30 @@ type TimelineNode =
       anchorLevel: CognitiveLevelDefinition;
       unlocked: boolean;
       completed: boolean;
-      variant: 'blitz' | 'story' | 'final';
+      variant: 'blitz' | 'story' | 'workplace' | 'final';
       titleAr: string;
       titleEn: string;
     };
+
+interface ChapterMeta {
+  id: number;
+  startLevel: number;
+  endLevel: number;
+  ar: string;
+  en: string;
+}
+
+const CHAPTERS: readonly ChapterMeta[] = [
+  { id: 1, startLevel: 1, endLevel: 3, ar: 'الفصل ١ · الأساسيات وبناء الجملة', en: 'Chapter 1 · Core Foundations' },
+  { id: 2, startLevel: 4, endLevel: 7, ar: 'الفصل ٢ · الحياة اليومية والزمن', en: 'Chapter 2 · Daily Life & Tenses' },
+  { id: 3, startLevel: 8, endLevel: 10, ar: 'الفصل ٣ · العمل والطلاقة الكاملة', en: 'Chapter 3 · Workplace & Mastery' },
+];
+
+function getChapterForLevel(levelNumber: number): ChapterMeta {
+  if (levelNumber <= 3) return CHAPTERS[0];
+  if (levelNumber <= 7) return CHAPTERS[1];
+  return CHAPTERS[2];
+}
 
 const S_CURVE_PATTERN = [0, 1, 0, -1] as const;
 
@@ -174,13 +201,33 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     (lvl) => getLevelRecord(pathState, lang, lvl.id).stars >= 1
   ).length;
   const playerRank = Math.floor(xp / 120) + 1;
-  const rankProgressPct = Math.min(100, Math.round(((xp % 120) / 120) * 100));
+  const rankProgressPct = xp === 0 ? 0 : Math.min(100, Math.round(((xp % 120) / 120) * 100));
   const stageMilestones = [
-    { id: 'm1', minDone: 1, icon: '🌱', ar: 'أول خطوة', en: 'First Step' },
-    { id: 'm2', minDone: 3, icon: '🧱', ar: 'باني الجمل', en: 'Builder' },
-    { id: 'm3', minDone: 5, icon: '🎙️', ar: 'متحدث واثق', en: 'Speaker' },
-    { id: 'm4', minDone: Math.min(8, totalLevels), icon: '👑', ar: 'بطل اللغة', en: 'Master' },
+    { id: 'm1', minDone: 1, Icon: Sprout, ar: 'أول خطوة', en: 'First Step' },
+    { id: 'm2', minDone: 3, Icon: Blocks, ar: 'باني الجمل', en: 'Builder' },
+    { id: 'm3', minDone: 5, Icon: Mic, ar: 'متحدث واثق', en: 'Speaker' },
+    { id: 'm4', minDone: Math.min(8, totalLevels), Icon: Crown, ar: 'بطل اللغة', en: 'Master' },
   ];
+
+  const prevCompletedRef = useRef<number>(completedLevelsCount);
+  const activeNodeRef = useRef<HTMLDivElement | null>(null);
+  const [recentlyUnlockedLevel, setRecentlyUnlockedLevel] = React.useState<number | null>(null);
+
+  useEffect(() => {
+    if (completedLevelsCount > prevCompletedRef.current) {
+      setRecentlyUnlockedLevel(activeLevelNumber);
+      const scrollTimer = window.setTimeout(() => {
+        activeNodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 220);
+      const clearTimer = window.setTimeout(() => setRecentlyUnlockedLevel(null), 1600);
+      prevCompletedRef.current = completedLevelsCount;
+      return () => {
+        window.clearTimeout(scrollTimer);
+        window.clearTimeout(clearTimer);
+      };
+    }
+    prevCompletedRef.current = completedLevelsCount;
+  }, [completedLevelsCount, activeLevelNumber]);
 
   const handleLaunchLesson = (lvl: CognitiveLevelDefinition, nextStage: CognitiveStageKey) => {
     haptics.tap();
@@ -287,6 +334,17 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             titleAr: 'تحدي القصة والسفر',
             titleEn: 'Story & Travel Challenge',
           });
+        } else if (lvl.levelNumber === 9) {
+          nodes.push({
+            kind: 'boss',
+            id: `boss-${lvl.id}`,
+            anchorLevel: lvl,
+            unlocked,
+            completed,
+            variant: 'workplace',
+            titleAr: 'تحدي بيئة العمل',
+            titleEn: 'Workplace Boss',
+          });
         } else {
           nodes.push({
             kind: 'boss',
@@ -310,8 +368,8 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       haptics.gentleNudge();
       onToast?.(
         isArabic
-          ? `🔒 أكمل المستوى ${Math.max(1, node.anchorLevel.levelNumber - 1)} لفتح ${node.titleAr}`
-          : `🔒 Complete Level ${Math.max(1, node.anchorLevel.levelNumber - 1)} to unlock ${node.titleEn}`
+          ? `أكمل المستوى ${Math.max(1, node.anchorLevel.levelNumber - 1)} لفتح ${node.titleAr}`
+          : `Complete Level ${Math.max(1, node.anchorLevel.levelNumber - 1)} to unlock ${node.titleEn}`
       );
       return;
     }
@@ -338,8 +396,8 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       haptics.gentleNudge();
       onToast?.(
         isArabic
-          ? `🔒 أكمل المستوى ${Math.max(1, node.anchorLevel.levelNumber - 1)} لفتح ${node.titleAr}`
-          : `🔒 Complete Level ${Math.max(1, node.anchorLevel.levelNumber - 1)} to unlock ${node.titleEn}`
+          ? `أكمل المستوى ${Math.max(1, node.anchorLevel.levelNumber - 1)} لفتح ${node.titleAr}`
+          : `Complete Level ${Math.max(1, node.anchorLevel.levelNumber - 1)} to unlock ${node.titleEn}`
       );
       return;
     }
@@ -368,8 +426,9 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         className="w-full max-w-md mx-auto rounded-3xl border p-6 text-center space-y-2"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
       >
-        <div className="text-sm font-black">
-          {isArabic ? '⏳ جاري تجهيز حزمة اللغة...' : '⏳ Loading language pack...'}
+        <div className="text-sm font-black inline-flex items-center justify-center gap-2">
+          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--accent)' }} />
+          <span>{isArabic ? 'جاري تجهيز حزمة اللغة...' : 'Loading language pack...'}</span>
         </div>
         <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
           {isArabic
@@ -382,193 +441,164 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
 
   return (
     <div data-testid="vertical-progression-road" className="relative space-y-4">
-      {/* 5-Second Clarity Hero Beacon */}
-      <div
-        className="tb-card-elevated rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3.5"
+      {/* Compact Unified Progress Strip (Active Level + CTA + Rank XP Bar + Milestones) */}
+      <section
+        data-testid="progression-momentum-strip"
+        className="tb-card-elevated rounded-3xl p-4 space-y-3"
         style={{
           borderColor: 'var(--accent)',
           background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))',
         }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 animate-anticipate"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-          >
-            <MapPin size={24} />
-          </div>
-          <div className="min-w-0 text-start">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div
-              className="text-xs font-black flex items-center gap-1.5 tabular-nums"
-              style={{ color: 'var(--accent)' }}
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
             >
-              <span>
-                📍{' '}
-                {isArabic
-                  ? `أنت هنا الآن (المستوى ${activeLevelNumber} من ${totalLevels})`
-                  : `You are here (Level ${activeLevelNumber} of ${totalLevels})`}
-              </span>
+              <MapPin size={20} />
             </div>
-            <h2
-              className="text-base sm:text-lg font-black truncate"
-              style={{ color: 'var(--ink)' }}
-            >
-              {activeLvl ? (isArabic ? activeLvl.titleAr : activeLvl.titleEn) : ''}
-            </h2>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="beacon-launch-active-level"
-            onClick={() => {
-              if (!activeLvl || activeLvl.status === 'under_construction') return;
-              const rec = getLevelRecord(pathState, lang, activeLvl.id);
-              const nextStage =
-                STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
-              handleLaunchLesson(activeLvl, nextStage);
-            }}
-            className={`${metrics.ctaMinH} px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer tb-btn-3d tb-btn-emerald shrink-0`}
-          >
-            <Play size={16} className="fill-current" />
-            <span>{isArabic ? 'ابدأ الآن' : 'Start Now'}</span>
-          </button>
-
-          {onGenerateFreshLevel && (
-            <button
-              type="button"
-              data-testid="or-generate-level-btn"
-              onClick={() => {
-                haptics.tap();
-                soundFX.playChipSelect();
-                onGenerateFreshLevel();
-              }}
-              className={`${metrics.ctaMinH} px-4 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0`}
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--fever)',
-                color: 'var(--fever)',
-              }}
-            >
-              <Shuffle size={15} className="shrink-0" />
-              <span>{isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Live Animated Level-Up Progress + Unlockable Stage Milestones Strip */}
-      <section
-        data-testid="progression-momentum-strip"
-        className="tb-card-calm rounded-3xl p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="px-2.5 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-            >
-              <Award size={14} />
-              <span>{isArabic ? `الرتبة ${playerRank}` : `Rank ${playerRank}`}</span>
-            </span>
-            <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? `${xp % 120}/120 للرتبة الجاية` : `${xp % 120}/120 to next rank`}
-            </span>
-          </div>
-
-          <span
-            className="px-2.5 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1 border"
-            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
-          >
-            <Flame size={13} />
-            <span className="tabular-nums">
-              {isArabic ? `سلسلة ${streak} يوم` : `${streak}d streak`}
-            </span>
-          </span>
-        </div>
-
-        {/* Animated XP Progress Bar */}
-        <div
-          className="h-2.5 w-full rounded-full overflow-hidden border"
-          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
-        >
-          <div
-            className="h-full rounded-full transition-all duration-500 ease-out"
-            style={{
-              width: `${Math.max(8, rankProgressPct)}%`,
-              backgroundColor: 'var(--fever)',
-            }}
-          />
-        </div>
-
-        {/* Unlockable Stage Milestone Badges */}
-        <div className="grid grid-cols-4 gap-1.5">
-          {stageMilestones.map((m) => {
-            const unlocked = completedLevelsCount >= m.minDone;
-            return (
+            <div className="min-w-0 text-start">
               <div
-                key={m.id}
-                className="px-2 py-2 rounded-2xl border text-center flex flex-col items-center gap-0.5 transition-all"
-                style={{
-                  backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
-                  borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
-                  opacity: unlocked ? 1 : 0.65,
-                }}
+                className="text-[11px] font-black flex items-center gap-1.5 tabular-nums"
+                style={{ color: 'var(--accent)' }}
               >
-                <span className="text-base leading-none" aria-hidden="true">
-                  {unlocked ? m.icon : '🔒'}
+                <span>
+                  {isArabic
+                    ? `المستوى ${activeLevelNumber} من ${totalLevels}`
+                    : `Level ${activeLevelNumber} of ${totalLevels}`}
                 </span>
-                <span
-                  className="text-[10px] font-black leading-tight"
-                  style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
-                >
-                  {isArabic ? m.ar : m.en}
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Award size={12} />
+                  {isArabic ? `الرتبة ${playerRank}` : `Rank ${playerRank}`}
                 </span>
               </div>
-            );
-          })}
+              <h2
+                className="text-sm sm:text-base font-black truncate"
+                style={{ color: 'var(--ink)' }}
+              >
+                {activeLvl
+                  ? isArabic
+                    ? renderBidiText(activeLvl.titleAr)
+                    : activeLvl.titleEn
+                  : ''}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="beacon-launch-active-level"
+              onClick={() => {
+                if (!activeLvl || activeLvl.status === 'under_construction') return;
+                const rec = getLevelRecord(pathState, lang, activeLvl.id);
+                const nextStage =
+                  STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
+                handleLaunchLesson(activeLvl, nextStage);
+              }}
+              className={`${metrics.ctaMinH} px-4 sm:px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 shrink-0`}
+              style={{
+                backgroundColor: 'var(--accent)',
+                borderBottomColor: 'var(--accent-lip)',
+                color: 'var(--accent-ink)',
+              }}
+            >
+              <Play size={15} className="fill-current shrink-0" />
+              <span>{isArabic ? 'ابدأ الآن' : 'Start Now'}</span>
+            </button>
+
+            {onGenerateFreshLevel && (
+              <button
+                type="button"
+                data-testid="or-generate-level-btn"
+                onClick={() => {
+                  haptics.tap();
+                  soundFX.playChipSelect();
+                  onGenerateFreshLevel();
+                }}
+                aria-label={isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}
+                title={isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}
+                className="min-h-[48px] min-w-[48px] px-3 rounded-2xl border border-b-4 active:translate-y-[3px] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-transform duration-150 shrink-0"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderBottomColor: 'var(--fever)',
+                  color: 'var(--fever)',
+                }}
+              >
+                <Shuffle size={15} className="shrink-0" />
+                <span className="hidden sm:inline">{isArabic ? 'مستوى جديد' : 'Fresh'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* XP Bar (0 XP renders 0% fill) + Streak + Milestones */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+            <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+              {isArabic ? `${xp % 120}/120 للرتبة الجاية` : `${xp % 120}/120 to next rank`}
+            </span>
+            <span
+              className="inline-flex items-center gap-1 font-black tabular-nums"
+              style={{ color: 'var(--gold)' }}
+            >
+              <Flame size={13} />
+              <span>{isArabic ? `سلسلة ${streak} يوم` : `${streak}d streak`}</span>
+            </span>
+          </div>
+
+          <div
+            data-testid="rank-xp-progress-track"
+            className="h-2 w-full rounded-full overflow-hidden border"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+          >
+            <div
+              data-testid="rank-xp-progress-fill"
+              className="h-full rounded-full transition-[width] duration-500 ease-out"
+              style={{
+                width: `${rankProgressPct}%`,
+                backgroundColor: 'var(--accent)',
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+            {stageMilestones.map((m) => {
+              const unlocked = completedLevelsCount >= m.minDone;
+              const MilestoneIcon = unlocked ? m.Icon : Lock;
+              return (
+                <div
+                  key={m.id}
+                  className="px-1.5 py-1.5 rounded-xl border text-center flex items-center justify-center gap-1"
+                  style={{
+                    backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
+                    borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
+                    opacity: unlocked ? 1 : 0.65,
+                  }}
+                >
+                  <MilestoneIcon
+                    size={13}
+                    style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="text-[10px] font-black leading-tight truncate"
+                    style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
+                  >
+                    {isArabic ? m.ar : m.en}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Unified Node Type Legend (Lesson / Practice / Boss) */}
-      <div className="flex flex-wrap items-center justify-center gap-2 px-2">
-        <span
-          className="px-2.5 py-1 rounded-full text-[11px] font-black border inline-flex items-center gap-1.5"
-          style={{
-            backgroundColor: 'var(--accent-soft)',
-            borderColor: 'var(--accent)',
-            color: 'var(--accent)',
-          }}
-        >
-          <BookOpen size={12} />
-          <span>{isArabic ? 'درس أساسي' : 'Lesson'}</span>
-        </span>
-        <span
-          className="px-2.5 py-1 rounded-full text-[11px] font-black border inline-flex items-center gap-1.5"
-          style={{
-            backgroundColor: 'var(--fever-soft)',
-            borderColor: 'var(--fever)',
-            color: 'var(--fever)',
-          }}
-        >
-          <Dumbbell size={12} />
-          <span>{isArabic ? 'التدريب' : 'Practice'}</span>
-        </span>
-        <span
-          className="px-2.5 py-1 rounded-full text-[11px] font-black border inline-flex items-center gap-1.5"
-          style={{
-            backgroundColor: 'var(--gold-soft)',
-            borderColor: 'var(--gold)',
-            color: 'var(--gold)',
-          }}
-        >
-          <Trophy size={12} />
-          <span>{isArabic ? 'التحديات' : 'Boss Challenge'}</span>
-        </span>
-      </div>
-
-      {/* Duolingo-Style Winding Vertical Timeline */}
+      {/* Winding Vertical Timeline grouped into 3 Chapters */}
       <div
         data-testid="unified-timeline"
         data-ui-preset={uiPreset}
@@ -581,6 +611,16 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       >
         <div className="flex flex-col items-center w-full">
           {timelineNodes.map((node, idx) => {
+            const levelNum = node.kind === 'lesson' ? node.level.levelNumber : node.anchorLevel.levelNumber;
+            const prevNode = idx > 0 ? timelineNodes[idx - 1] : null;
+            const prevLevelNum = prevNode
+              ? prevNode.kind === 'lesson'
+                ? prevNode.level.levelNumber
+                : prevNode.anchorLevel.levelNumber
+              : -1;
+            const chapter = getChapterForLevel(levelNum);
+            const showChapterHeader = idx === 0 || getChapterForLevel(prevLevelNum).id !== chapter.id;
+
             const patternOffset = S_CURVE_PATTERN[idx % S_CURVE_PATTERN.length];
             const shiftPct = patternOffset * metrics.offsetPct;
             const nextNode = timelineNodes[idx + 1];
@@ -591,11 +631,40 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             const startX = 160 + (shiftPct / 100) * 320;
             const endX = 160 + (nextShiftPct / 100) * 320;
             const midY = metrics.connectorH / 2;
-            const pathCompleted = node.completed;
+            const nextLevelNum = nextNode
+              ? nextNode.kind === 'lesson'
+                ? nextNode.level.levelNumber
+                : nextNode.anchorLevel.levelNumber
+              : 999;
+            const pathReached = node.completed || nextLevelNum <= activeLevelNumber;
+            const isUnlockAnimating =
+              recentlyUnlockedLevel !== null && nextLevelNum === recentlyUnlockedLevel;
 
             return (
               <React.Fragment key={node.id}>
+                {showChapterHeader && (
+                  <div
+                    dir={isArabic ? 'rtl' : 'ltr'}
+                    data-testid={`chapter-header-${chapter.id}`}
+                    className={`w-full flex items-center gap-2 px-2 ${idx === 0 ? 'mb-3' : 'mt-4 mb-3'}`}
+                  >
+                    <span className="h-px flex-1" style={{ backgroundColor: 'var(--border)' }} />
+                    <span
+                      className="px-3 py-1 rounded-full border text-[11px] font-black tracking-tight"
+                      style={{
+                        backgroundColor: 'var(--bg)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      {isArabic ? chapter.ar : chapter.en}
+                    </span>
+                    <span className="h-px flex-1" style={{ backgroundColor: 'var(--border)' }} />
+                  </div>
+                )}
+
                 <div
+                  ref={node.kind === 'lesson' && node.isCurrent ? activeNodeRef : undefined}
                   className="w-full flex flex-col items-center"
                   style={{
                     transform: `translate3d(${shiftPct}%, 0, 0)`,
@@ -640,11 +709,22 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                     <path
                       d={`M ${startX} 0 C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH}`}
                       fill="none"
-                      stroke={pathCompleted ? 'var(--accent)' : 'var(--border)'}
+                      stroke="var(--border)"
                       strokeWidth="6"
                       strokeLinecap="round"
-                      strokeDasharray={pathCompleted ? undefined : '7 7'}
+                      strokeDasharray="7 7"
                     />
+                    {pathReached && (
+                      <path
+                        d={`M ${startX} 0 C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH}`}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        pathLength={100}
+                        className={isUnlockAnimating ? 'tb-road-stroke-unlock' : 'tb-road-stroke-active'}
+                      />
+                    )}
                   </svg>
                 )}
               </React.Fragment>
@@ -678,14 +758,15 @@ function LessonTimelineNode({
       {isCurrent && (
         <div
           data-testid="you-are-here-beacon"
-          className="tb-beacon-float mb-2 px-3 py-1 rounded-full text-[11px] font-black border whitespace-nowrap shadow-sm"
+          className="tb-beacon-float mb-2 px-3 py-1 rounded-full text-[11px] font-black border whitespace-nowrap shadow-sm inline-flex items-center gap-1"
           style={{
             backgroundColor: 'var(--accent)',
             color: 'var(--accent-ink)',
             borderColor: 'var(--accent-lip)',
           }}
         >
-          📍 {isArabic ? 'أنت هنا الآن' : 'You are here'}
+          <MapPin size={11} className="shrink-0" />
+          <span>{isArabic ? 'أنت هنا الآن' : 'You are here'}</span>
         </div>
       )}
 
@@ -710,7 +791,7 @@ function LessonTimelineNode({
         {isCurrent && (
           <span
             aria-hidden="true"
-            className="tb-beacon-ring absolute -inset-2 rounded-full border-2 pointer-events-none"
+            className="tb-breathing-halo absolute -inset-2.5 rounded-full border-2 pointer-events-none"
             style={{ borderColor: 'var(--accent)' }}
           />
         )}
@@ -725,11 +806,11 @@ function LessonTimelineNode({
               ? `المستوى ${lvl.levelNumber}: ${lvl.titleAr}`
               : `Level ${lvl.levelNumber}: ${lvl.titleEn}`
           }
-          className={`relative rounded-full border-[3px] flex flex-col items-center justify-center font-black tb-node-press ${
+          className={`relative rounded-full border-[3px] flex flex-col items-center justify-center font-black transition-transform duration-150 ${
             isCurrent
-              ? 'tb-btn-3d cursor-pointer'
+              ? 'border-b-4 active:translate-y-[3px] cursor-pointer'
               : canLaunch
-                ? 'cursor-pointer'
+                ? 'border-b-4 active:translate-y-[3px] cursor-pointer'
                 : 'cursor-not-allowed opacity-70'
           }`}
           style={{
@@ -785,14 +866,14 @@ function LessonTimelineNode({
 
       {/* Concise label pill */}
       <div
-        className={`mt-1.5 px-3 py-1 rounded-2xl border font-black text-center max-w-[168px] leading-snug break-words ${metrics.labelClass}`}
+        className={`mt-1.5 px-3 py-1 rounded-2xl border font-black text-center max-w-[180px] leading-snug break-words ${metrics.labelClass}`}
         style={{
           backgroundColor: isCurrent ? 'var(--accent-soft)' : 'var(--bg)',
           borderColor: isCurrent ? 'var(--accent)' : 'var(--border)',
           color: 'var(--ink)',
         }}
       >
-        {isArabic ? lvl.titleAr : lvl.titleEn}
+        {isArabic ? renderBidiText(lvl.titleAr) : lvl.titleEn}
       </div>
     </div>
   );
@@ -890,7 +971,8 @@ function BossTimelineNode({
   isArabic: boolean;
   onLaunch: (node: Extract<TimelineNode, { kind: 'boss' }>) => void;
 }) {
-  const Icon = node.variant === 'final' ? Crown : Trophy;
+  const Icon =
+    node.variant === 'final' ? Crown : node.variant === 'workplace' ? Briefcase : Trophy;
 
   return (
     <div
@@ -898,14 +980,15 @@ function BossTimelineNode({
       className="relative flex flex-col items-center text-center"
     >
       <span
-        className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap"
+        className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap inline-flex items-center gap-1"
         style={{
           backgroundColor: 'var(--gold)',
           borderColor: 'var(--gold)',
           color: 'var(--gold-ink)',
         }}
       >
-        ⚔️ {isArabic ? 'التحديات' : 'Boss Challenge'}
+        <Swords size={11} className="shrink-0" />
+        <span>{isArabic ? 'التحديات' : 'Boss Challenge'}</span>
       </span>
 
       <button

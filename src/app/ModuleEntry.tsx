@@ -10,13 +10,17 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Compass,
+  Crown,
   Download,
   FlaskConical,
+  Globe,
   GraduationCap,
   HelpCircle,
   Languages,
   Minus,
   PenLine,
+  Plane,
   Plus,
   ScrollText,
   Settings,
@@ -200,7 +204,7 @@ export function ModulesButton({ isArabic, onClick }: { isArabic: boolean; onClic
 /* First-visit tailored "أقسام" entry page: all 6 modules + Amr guide  */
 /* ------------------------------------------------------------------ */
 
-export type AqsamQuickLink = 'story' | 'bubble-arcade' | 'exam' | 'dictionary';
+export type AqsamQuickLink = 'story' | 'bubble-arcade' | 'exam' | 'dictionary' | 'chess';
 
 export interface ModulePickerProps {
   isArabic: boolean;
@@ -209,6 +213,7 @@ export interface ModulePickerProps {
   onQuickStartLanguages?: () => void;
   onQuickLink?: (link: AqsamQuickLink) => void;
   onOpenSettings?: () => void;
+  onToggleLanguage?: () => void;
 }
 
 export function ModulePicker({
@@ -216,6 +221,7 @@ export function ModulePicker({
   onConfirm,
   onQuickLink,
   onOpenSettings,
+  onToggleLanguage,
 }: ModulePickerProps) {
   const [speakingIntro, setSpeakingIntro] = useState(false);
   const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
@@ -258,21 +264,39 @@ export function ModulePicker({
               {isArabic ? 'مجاني ١٠٠٪ · بدون إعلانات · يعمل بدون إنترنت' : '100% Free · Ad-Free · Offline-First'}
             </p>
           </div>
-          {onOpenSettings && (
-            <button
-              type="button"
-              data-testid="aqsam-settings-btn"
-              onClick={() => {
-                haptics.tap();
-                onOpenSettings();
-              }}
-              aria-label={isArabic ? 'الإعدادات' : 'Settings'}
-              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
-              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-            >
-              <Settings size={18} />
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleLanguage && (
+              <button
+                type="button"
+                data-testid="hub-lang-toggle"
+                onClick={() => {
+                  haptics.tap();
+                  onToggleLanguage();
+                }}
+                aria-label={isArabic ? 'Switch to English' : 'التبديل إلى العربية'}
+                className="min-h-[48px] px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black shrink-0 cursor-pointer tb-pressable"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+              >
+                <Globe size={15} className="shrink-0" />
+                <span>{isArabic ? 'EN' : 'عربي'}</span>
+              </button>
+            )}
+            {onOpenSettings && (
+              <button
+                type="button"
+                data-testid="aqsam-settings-btn"
+                onClick={() => {
+                  haptics.tap();
+                  onOpenSettings();
+                }}
+                aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+                className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                <Settings size={18} />
+              </button>
+            )}
+          </div>
         </header>
 
         {/* Amr Avatar Guide Introduction Card */}
@@ -284,19 +308,20 @@ export function ModulePicker({
           <div className="flex-1 min-w-0 text-start space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span
-                className="text-[11px] font-black px-2.5 py-0.5 rounded-full"
+                className="text-[11px] font-black px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
                 style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
               >
-                {isArabic ? 'أهلاً بيك مع عمرو 👋' : 'Welcome with Amr 👋'}
+                <Sparkles size={12} className="shrink-0" />
+                <span>{isArabic ? 'أهلاً بيك مع عمرو' : 'Welcome with Amr'}</span>
               </span>
               <button
                 type="button"
                 data-testid="amr-intro-speak-btn"
                 onClick={handleHearAmrIntro}
-                className="min-h-[40px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
                 style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
               >
-                <Volume2 size={14} className={speakingIntro ? 'animate-pulse' : ''} />
+                <Volume2 size={15} className={speakingIntro ? 'animate-pulse' : ''} />
                 <span>{isArabic ? 'اسمعني' : 'Listen'}</span>
               </button>
             </div>
@@ -381,28 +406,29 @@ export function ModulePicker({
             <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'أدوات سريعة وممتعة' : 'Quick Practice Tools'}
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {(
                 [
-                  { id: 'story' as const, emoji: '✈️', ar: 'القصة التفاعلية', en: 'Interactive Story' },
-                  { id: 'bubble-arcade' as const, emoji: '🫧', ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
-                  { id: 'exam' as const, emoji: '🧭', ar: 'تحديد المستوى', en: 'Level Exam' },
-                  { id: 'dictionary' as const, emoji: '📖', ar: 'القاموس الناطق', en: 'Dictionary' },
+                  { id: 'story' as const, Icon: Plane, ar: 'القصة التفاعلية', en: 'Interactive Story' },
+                  { id: 'bubble-arcade' as const, Icon: Sparkles, ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
+                  { id: 'chess' as const, Icon: Crown, ar: 'شطرنج اللغات', en: 'Chess Bridge' },
+                  { id: 'exam' as const, Icon: Compass, ar: 'تحديد المستوى', en: 'Level Exam' },
+                  { id: 'dictionary' as const, Icon: BookOpen, ar: 'القاموس الناطق', en: 'Dictionary' },
                 ] as const
-              ).map((item) => (
+              ).map(({ id, Icon: QuickIcon, ar, en }) => (
                 <button
-                  key={item.id}
+                  key={id}
                   type="button"
-                  data-testid={`aqsam-quick-${item.id}`}
+                  data-testid={`aqsam-quick-${id}`}
                   onClick={() => {
                     haptics.tap();
-                    onQuickLink(item.id);
+                    onQuickLink(id);
                   }}
                   className="min-h-[48px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-start text-xs font-black cursor-pointer tb-pressable"
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
-                  <span aria-hidden="true" className="text-base shrink-0">{item.emoji}</span>
-                  <span className="truncate">{isArabic ? item.ar : item.en}</span>
+                  <QuickIcon size={16} style={{ color: 'var(--accent)' }} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{isArabic ? ar : en}</span>
                 </button>
               ))}
             </div>
@@ -427,6 +453,7 @@ export interface ModuleLauncherProps {
   onOpenModules: () => void;
   onOpenHelp?: () => void;
   onOpenSettings?: () => void;
+  onToggleLanguage?: () => void;
 }
 
 export function ModuleLauncher({
@@ -439,6 +466,7 @@ export function ModuleLauncher({
   onOpenModules,
   onOpenHelp,
   onOpenSettings,
+  onToggleLanguage,
 }: ModuleLauncherProps) {
   const singleColumnMobile = modules.length <= 3;
   const { isInstallable, isStandalone, showIosHint, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
@@ -491,6 +519,22 @@ export function ModuleLauncher({
           )}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
+          {onToggleLanguage && (
+            <button
+              type="button"
+              data-testid="hub-lang-toggle"
+              onClick={() => {
+                haptics.tap();
+                onToggleLanguage();
+              }}
+              aria-label={isArabic ? 'Switch to English' : 'التبديل إلى العربية'}
+              className="h-12 min-h-[48px] px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer tb-pressable"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+            >
+              <Globe size={15} className="shrink-0" />
+              <span>{isArabic ? 'EN' : 'عربي'}</span>
+            </button>
+          )}
           {onOpenHelp && (
             <button
               type="button"

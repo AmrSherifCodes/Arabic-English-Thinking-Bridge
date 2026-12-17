@@ -39,14 +39,31 @@ function isValidTrack(v: unknown): v is LearnerTrack {
 
 function inferDefaultGuideMode(): GuideMode {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const lang = window.localStorage.getItem('tb.language');
-      if (lang === 'en') return 'english_guided';
-      const userProfileStr = window.localStorage.getItem('tb.userProfile');
-      if (userProfileStr) {
-        const parsed = JSON.parse(userProfileStr) as { language?: string; dialect?: string } | null;
-        if (parsed?.language === 'english') return 'english_guided';
-        if (parsed?.dialect === 'msa') return 'standard_ar';
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = (params.get('lang') || '').toLowerCase();
+      if (urlLang === 'en' || urlLang.startsWith('en-')) return 'english_guided';
+      if (urlLang === 'ar' || urlLang.startsWith('ar-')) return 'egyptian_ar';
+
+      if (window.localStorage) {
+        const lang = window.localStorage.getItem('tb.language');
+        if (lang === 'en') return 'english_guided';
+        if (lang === 'ar') return 'egyptian_ar';
+        const userProfileStr = window.localStorage.getItem('tb.userProfile');
+        if (userProfileStr) {
+          const parsed = JSON.parse(userProfileStr) as { language?: string; dialect?: string } | null;
+          if (parsed?.language === 'english') return 'english_guided';
+          if (parsed?.dialect === 'msa') return 'standard_ar';
+          if (parsed?.language === 'arabic') return 'egyptian_ar';
+        }
+      }
+
+      const navLang = (
+        (typeof navigator !== 'undefined' && (navigator.language || navigator.languages?.[0])) ||
+        ''
+      ).toLowerCase();
+      if (navLang && !navLang.startsWith('ar')) {
+        return 'english_guided';
       }
     }
   } catch {
@@ -59,6 +76,16 @@ let _inMemoryPrefs: GuidePreferences | null = null;
 
 export function getGuidePreferences(): GuidePreferences {
   try {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = (params.get('lang') || '').toLowerCase();
+      if (urlLang === 'en' || urlLang.startsWith('en-')) {
+        return { guideMode: 'english_guided', learnerTrack: 'starter', setupCompleted: true };
+      }
+      if (urlLang === 'ar' || urlLang.startsWith('ar-')) {
+        return { guideMode: 'egyptian_ar', learnerTrack: 'starter', setupCompleted: true };
+      }
+    }
     if (typeof window !== 'undefined' && window.localStorage) {
       const raw = window.localStorage.getItem(GUIDE_MODE_STORAGE_KEY);
       if (raw) {

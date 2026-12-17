@@ -34,6 +34,13 @@ import type { HighSchoolTrack } from './usePreferences';
 import type { ProgressionState } from '../../progression/types';
 import { OfflinePacksCard } from './OfflinePacksCard';
 import { StreakReminderCard } from './StreakReminderCard';
+import {
+  getMotionPreference,
+  getCurrentMotionTier,
+  setMotionPreference,
+  type MotionPreference,
+  type MotionTier,
+} from '../../lib/motionTier';
 import './preferences.css';
 
 interface PreferencesViewProps {
@@ -109,6 +116,23 @@ export function PreferencesView({
         : null);
 
   const { themeId, selectTheme } = useThemeStore();
+  const [motionPref, setMotionPrefState] = useState<MotionPreference>(() => getMotionPreference());
+  const [activeMotionTier, setActiveMotionTier] = useState<MotionTier>(() => getCurrentMotionTier());
+  const handleSelectMotionPref = (pref: MotionPreference) => {
+    haptics.tap();
+    const resolved = setMotionPreference(pref);
+    setMotionPrefState(pref);
+    setActiveMotionTier(resolved);
+    onToast?.(
+      isArabic
+        ? pref === 'auto'
+          ? 'تم ضبط الحركة على الوضع التلقائي'
+          : pref === 'rich'
+            ? 'تم تفعيل الحركة الغنية'
+            : 'تم تفعيل الوضع الخفيف للحركة'
+        : `Motion set to ${pref === 'auto' ? 'Auto' : pref === 'rich' ? 'Rich' : 'Lite'}`
+    );
+  };
   const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
 
   const [customGeminiKey, setCustomGeminiKey] = useState<string>(() => getUserGeminiKey());
@@ -657,6 +681,51 @@ export function PreferencesView({
                 >
                   🌑 {isArabic ? 'أسود ليلي' : 'Deep Black'}
                 </button>
+              </div>
+            </div>
+
+            {/* Adaptive Motion Engine Override (Auto / Rich / Lite) */}
+            <div className="p-4 rounded-2xl bg-surface-2 border border-border space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-black text-xs text-text">
+                  {isArabic ? 'حركة الواجهة والأداء' : 'Motion & Animation Tier'}
+                </span>
+                <span
+                  data-testid="motion-active-tier-badge"
+                  className="text-[11px] font-black px-2 py-0.5 rounded-lg border"
+                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                >
+                  {activeMotionTier === 'rich'
+                    ? (isArabic ? 'غني (Rich)' : 'Rich')
+                    : (isArabic ? 'خفيف (Lite)' : 'Lite')}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: 'auto' as const, ar: 'تلقائي', en: 'Auto' },
+                    { id: 'rich' as const, ar: 'غني', en: 'Rich' },
+                    { id: 'lite' as const, ar: 'خفيف', en: 'Lite' },
+                  ] as const
+                ).map((opt) => {
+                  const active = motionPref === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`motion-pref-${opt.id}`}
+                      onClick={() => handleSelectMotionPref(opt.id)}
+                      className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black cursor-pointer tb-pressable"
+                      style={
+                        active
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent-lip)' }
+                          : { backgroundColor: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)' }
+                      }
+                    >
+                      {isArabic ? opt.ar : opt.en}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

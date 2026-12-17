@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(OfflineSTTPlugin.class);
+        registerPlugin(OfflineSpeechPlugin.class);
         registerPlugin(LocalTranslatorPlugin.class);
         registerPlugin(QuranAudioPlugin.class);
         UpdaterPluginRegistrar.register(this);

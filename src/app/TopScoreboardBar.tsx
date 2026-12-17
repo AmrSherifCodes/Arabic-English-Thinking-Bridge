@@ -93,9 +93,9 @@ export function TopScoreboardBar({
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
-      <div className="min-h-[60px] py-1.5 max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1.5">
+      <div className="min-h-[60px] py-1.5 max-w-[720px] lg:max-w-[1120px] mx-auto px-2 sm:px-5 flex items-center justify-between gap-1 sm:gap-1.5">
         {/* Start: Live Workspace Switcher + Inline SVG Language Button + Minimal Level Badge */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-hidden">
           {handleSwitchMode && (
             <button
               type="button"
@@ -105,7 +105,7 @@ export function TopScoreboardBar({
                 handleSwitchMode();
               }}
               aria-label={isArabic ? `الأقسام — ${liveSectionShort}` : `Sections — ${liveSectionShort}`}
-              className="min-h-[48px] min-w-[48px] h-12 px-2.5 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="min-h-[48px] min-w-[48px] h-12 px-2 sm:px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -113,7 +113,7 @@ export function TopScoreboardBar({
               }}
             >
               <LayoutGrid size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
-              <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
+              <span className="hidden min-[430px]:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
               <span
                 data-testid="workspace-switcher-live-label"
                 className="hidden sm:inline text-[11px] font-bold opacity-80"
@@ -129,7 +129,7 @@ export function TopScoreboardBar({
             data-testid="hud-language-btn"
             onClick={onOpenLanguageSelector ?? onOpenLevelSwitcher}
             aria-label={isArabic ? `تغيير اللغة (${targetLangLabel})` : `Change Language (${targetLangLabel})`}
-            className="min-h-[48px] h-12 px-2.5 sm:px-3.5 rounded-2xl border-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            className="min-h-[48px] h-12 px-2 sm:px-3.5 rounded-2xl border-2 inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--accent-soft)',
               color: 'var(--ink)',
@@ -137,8 +137,8 @@ export function TopScoreboardBar({
             }}
           >
             <LanguageFlag code={targetLang} size={18} />
-            <span>{targetLangLabel}</span>
-            <ChevronDown size={15} className="shrink-0" style={{ color: 'var(--accent)' }} />
+            <span className="max-w-[78px] sm:max-w-none truncate">{targetLangLabel}</span>
+            <ChevronDown size={14} className="shrink-0" style={{ color: 'var(--accent)' }} />
           </button>
 
           <button
@@ -149,10 +149,10 @@ export function TopScoreboardBar({
               onOpenLevelSwitcher();
             }}
             aria-label={isArabic ? `المستوى الحالي: ${activeLevelLabel}` : `Current Level: ${activeLevelLabel}`}
-            className="hidden min-[390px]:inline-flex min-h-[48px] min-w-[48px] h-12 px-1 items-center justify-center shrink-0 cursor-pointer tb-pressable"
+            className="hidden min-[360px]:inline-flex min-h-[48px] min-w-0 h-12 px-0.5 sm:px-1 items-center justify-center shrink cursor-pointer tb-pressable"
           >
             <span
-              className="px-2 py-1 rounded-lg border text-[11px] font-black leading-none whitespace-nowrap"
+              className="px-2 py-1 rounded-lg border text-[11px] font-black leading-none whitespace-nowrap truncate max-w-[88px] sm:max-w-none"
               style={{
                 backgroundColor: 'var(--surface)',
                 color: 'var(--accent)',
