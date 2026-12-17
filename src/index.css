@@ -1029,7 +1029,7 @@ html[dir='rtl'] body { line-height: 1.8; }
 @media (prefers-reduced-motion: reduce) {
   .animate-anticipate {
     animation: none !important;
-    outline: 3px solid #10B981;
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
   }
 }
@@ -1678,7 +1678,7 @@ html[dir='rtl'] body { line-height: 1.8; }
 
 .tb-guidance-pulse-ring {
   animation: tbGuidancePulse 1.8s ease-in-out infinite;
-  outline: 2px solid #10B981;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

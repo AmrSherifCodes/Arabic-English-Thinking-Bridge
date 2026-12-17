@@ -14,7 +14,13 @@ import {
   calculateLevelSkillNodes,
 } from '../../progression/courseData';
 import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictionaries';
-import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench, Crown } from 'lucide-react';
+import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench, Crown, RotateCcw } from 'lucide-react';
+import {
+  MISTAKE_BANK_CHANGE_EVENT,
+  loadMistakes,
+  type MistakeItem,
+} from '../../lib/mistakeBank';
+import { MistakeBankDrillModal } from '../../features/languages/components/MistakeBankDrillModal';
 import { TargetLanguage, UserProgress } from '../../types';
 import { TARGET_LANGUAGE_META } from '../../data/languages';
 import { getStoryWorldChapter } from '../../features/gamification/storyWorld';
@@ -229,6 +235,15 @@ export function PathView({
     : trackMeta.labelEn;
   const [uiMode, setUiMode] = useUiMode();
   const [uiPreset] = useUiPreset();
+  const [mistakeItems, setMistakeItems] = useState<MistakeItem[]>(() => loadMistakes(targetLang));
+  const [mistakeModalOpen, setMistakeModalOpen] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setMistakeItems(loadMistakes(targetLang));
+    sync();
+    window.addEventListener(MISTAKE_BANK_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(MISTAKE_BANK_CHANGE_EVENT, sync);
+  }, [targetLang]);
   const classicNodePx = uiPreset === 'beginner_big' ? 76 : uiPreset === 'pro_compact' ? 58 : 66;
   const { economy } = useEconomy();
   const { timeline } = useCommsTimeline();
@@ -852,6 +867,35 @@ export function PathView({
       <div key={pathViewMode} className="tb-tab-panel">
       {isShowingCognitive ? (
         <div className="space-y-4">
+          {mistakeItems.length > 0 && (
+            <button
+              type="button"
+              data-testid="mistake-bank-pill"
+              onClick={() => setMistakeModalOpen(true)}
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-b-[3px] active:translate-y-[2px] transition-transform duration-150 flex items-center justify-between gap-2 text-xs sm:text-sm font-black cursor-pointer"
+              style={{
+                backgroundColor: 'var(--gold-soft)',
+                borderColor: 'var(--gold)',
+                color: 'var(--ink)',
+              }}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <RotateCcw size={15} style={{ color: 'var(--gold)' }} className="shrink-0" />
+                <span className="truncate">
+                  {isArabic
+                    ? `مراجعة أخطائك (${mistakeItems.length})`
+                    : `Review Mistakes (${mistakeItems.length})`}
+                </span>
+              </span>
+              <span
+                className="px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+              >
+                {isArabic ? 'تدريب سريع' : 'Quick Drill'}
+              </span>
+            </button>
+          )}
+
           <VerticalProgressionRoad
             lang={targetLang}
             curriculum={cognitive.readyCurriculum}
@@ -911,6 +955,15 @@ export function PathView({
                 {isArabic ? 'العب' : 'Play'}
               </span>
             </button>
+          )}
+
+          {mistakeModalOpen && mistakeItems.length > 0 && (
+            <MistakeBankDrillModal
+              items={mistakeItems}
+              isArabic={isArabic}
+              onClose={() => setMistakeModalOpen(false)}
+              onResolved={() => setMistakeItems(loadMistakes(targetLang))}
+            />
           )}
         </div>
       ) : isShowingTimeline && onSelectCommsMission ? (

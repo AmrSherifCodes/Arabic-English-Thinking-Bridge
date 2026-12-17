@@ -41,6 +41,7 @@ import {
   type MotionPreference,
   type MotionTier,
 } from '../../lib/motionTier';
+import { isUiSoundEnabled, playWoodClick, setUiSoundEnabled } from '../../lib/uiSound';
 import './preferences.css';
 
 interface PreferencesViewProps {
@@ -118,6 +119,23 @@ export function PreferencesView({
   const { themeId, selectTheme } = useThemeStore();
   const [motionPref, setMotionPrefState] = useState<MotionPreference>(() => getMotionPreference());
   const [activeMotionTier, setActiveMotionTier] = useState<MotionTier>(() => getCurrentMotionTier());
+  const [uiSoundOn, setUiSoundOn] = useState<boolean>(() => isUiSoundEnabled());
+  const handleToggleUiSound = () => {
+    const next = !uiSoundOn;
+    haptics.tap();
+    setUiSoundEnabled(next);
+    setUiSoundOn(next);
+    if (next) playWoodClick();
+    onToast?.(
+      isArabic
+        ? next
+          ? 'تم تفعيل المؤثرات الصوتية الهادئة'
+          : 'تم كتم المؤثرات الصوتية'
+        : next
+          ? 'Tactile UI sounds enabled'
+          : 'Tactile UI sounds muted'
+    );
+  };
   const handleSelectMotionPref = (pref: MotionPreference) => {
     haptics.tap();
     const resolved = setMotionPreference(pref);
@@ -727,6 +745,33 @@ export function PreferencesView({
                   );
                 })}
               </div>
+            </div>
+
+            {/* Tactile Micro-SFX Toggle */}
+            <div className="p-4 rounded-2xl bg-surface-2 border border-border flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="font-black text-xs text-text block">
+                  {isArabic ? 'المؤثرات الصوتية للضغط والإجابات' : 'Tactile UI Sound Effects'}
+                </span>
+                <span className="text-[11px] text-muted">
+                  {isArabic ? 'نقرة خشبية هادئة ونغمة خفيفة عند الإجابة' : 'Soft wood-click & subtle answer chimes'}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={uiSoundOn}
+                data-testid="ui-sound-toggle"
+                onClick={handleToggleUiSound}
+                className="min-h-[48px] px-4 rounded-xl border text-xs font-black shrink-0 cursor-pointer tb-pressable"
+                style={
+                  uiSoundOn
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent-lip)' }
+                    : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
+                }
+              >
+                {uiSoundOn ? (isArabic ? 'مُفعّل' : 'On') : (isArabic ? 'صامت' : 'Off')}
+              </button>
             </div>
 
             {/* Collapsed Advanced Developer Settings Drawer (BYOK / Gemini API Key) */}

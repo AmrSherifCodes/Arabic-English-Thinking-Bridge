@@ -33,6 +33,10 @@
     document.documentElement.classList.add(isLight ? 'light' : 'dark');
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isLight ? '#F7F3EA' : '#141210');
+    }
 
     var uiModeRaw = localStorage.getItem('tb.ui_mode') || localStorage.getItem('tb.uiMode');
     if (uiModeRaw === 'simple' || uiModeRaw === 'easy') {
@@ -50,14 +54,14 @@
       var msg = document.createElement('div');
       msg.dir = 'rtl';
       msg.lang = 'ar';
-      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:var(--ink,#F4F4F5);background:var(--bg,#0E1318);';
+      msg.style.cssText = 'padding:2rem;text-align:center;font-family:Readex Pro,sans-serif;color:var(--ink,#F2EAE0);background:var(--bg,#141210);';
       var p1 = document.createElement('p');
       p1.textContent = 'التطبيق مش بيفتح على جهازك. جرّب تقفله وتفتحه تاني.';
       var p2 = document.createElement('p');
       p2.appendChild(document.createTextNode('لو المشكلة كملت، ابعتلنا على '));
       var link = document.createElement('a');
       link.href = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/issues';
-      link.style.cssText = 'color:#10B981;font-weight:bold';
+      link.style.cssText = 'color:#D96B43;font-weight:bold';
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'الدعم الفني على GitHub';

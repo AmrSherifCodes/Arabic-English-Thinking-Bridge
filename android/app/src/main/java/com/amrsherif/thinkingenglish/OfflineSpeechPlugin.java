@@ -107,7 +107,11 @@ public class OfflineSpeechPlugin extends Plugin {
         if (getPermissionState("microphone") == PermissionState.GRANTED) {
             startRecognitionInternal(call);
         } else {
-            call.reject("Microphone permission denied");
+            JSObject err = new JSObject();
+            err.put("code", "PERMISSION_DENIED");
+            err.put("message", "Microphone permission denied");
+            notifyListeners("onError", err);
+            call.reject("Microphone permission denied", "PERMISSION_DENIED");
         }
     }
 
@@ -125,7 +129,11 @@ public class OfflineSpeechPlugin extends Plugin {
                 } else if (SpeechRecognizer.isRecognitionAvailable(ctx)) {
                     recognizer = SpeechRecognizer.createSpeechRecognizer(ctx);
                 } else {
-                    call.reject("Speech recognition unavailable on this device");
+                    JSObject err = new JSObject();
+                    err.put("code", "UNAVAILABLE");
+                    err.put("message", "Speech recognition unavailable on this device");
+                    notifyListeners("onError", err);
+                    call.reject("Speech recognition unavailable on this device", "UNAVAILABLE");
                     return;
                 }
 
@@ -158,9 +166,19 @@ public class OfflineSpeechPlugin extends Plugin {
                     @Override
                     public void onError(int error) {
                         isListening = false;
+                        String errorCode = "UNAVAILABLE";
+                        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            errorCode = "PERMISSION_DENIED";
+                        } else if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
+                            || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                            || error == SpeechRecognizer.ERROR_NETWORK
+                            || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                            errorCode = "OFFLINE_PACK_MISSING";
+                        }
                         JSObject err = new JSObject();
-                        err.put("code", error);
-                        err.put("message", "Speech recognition error: " + error);
+                        err.put("code", errorCode);
+                        err.put("nativeCode", error);
+                        err.put("message", "Speech recognition error: " + errorCode);
                         notifyListeners("onError", err);
 
                         JSObject state = new JSObject();

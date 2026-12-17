@@ -74,8 +74,35 @@ function pathForMainView(view: MainView): string {
   return id ? MODULE_META[id].path : '/';
 }
 
-/** Single entry rule: 0 saved modules → tailored 6-module Aqsam picker, 1 → straight into selected module, 2+ → minimal launcher. */
+const LAST_SECTION_STORAGE_KEY = 'tb_last_section';
+
+function loadLastSection(): ModuleId | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(LAST_SECTION_STORAGE_KEY);
+    if (raw && Object.prototype.hasOwnProperty.call(MODULE_META, raw)) {
+      return raw as ModuleId;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function saveLastSection(id: ModuleId): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(LAST_SECTION_STORAGE_KEY, id);
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+/** Single entry rule: returning users auto-resume tb_last_section; otherwise 0 saved modules → picker, 1 → that module, 2+ → launcher. */
 export function resolveEntryView(selected: readonly ModuleId[]): MainView {
+  const lastSection = loadLastSection();
+  if (lastSection) return viewForModule(lastSection);
   if (selected.length === 0) return { name: 'picker' };
   if (selected.length === 1) return viewForModule(selected[0]);
   return { name: 'launcher' };
@@ -157,10 +184,13 @@ export function useAppNavigation() {
   const selectedRef = useRef(selectedModules);
   selectedRef.current = selectedModules;
 
-  // Last entry/workspace view, so sub-views (Settings, Story, Flashcards…) return to where the learner was.
+  // Last entry/workspace view, so sub-views (Settings, Story, Flashcards…) return to where the learner was,
+  // and returning launches auto-resume the last active primary section via tb_last_section.
   const lastMainRef = useRef<MainView>(isMainView(view) ? view : resolveEntryView(selectedModules));
   useEffect(() => {
     if (isMainView(view)) lastMainRef.current = view;
+    const activeMod = moduleForView(view);
+    if (activeMod) saveLastSection(activeMod);
   }, [view]);
 
   // Retire legacy "/app", "?landing=true", and tracking "?src=tiktok" params cleanly without a reload.

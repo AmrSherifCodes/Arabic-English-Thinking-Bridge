@@ -89,29 +89,29 @@ html[data-theme="warm-daylight"] {
   --color-success: #2F6F4E;
 }
 
-/* Optional Dark Mode (Settings Toggle Only) — Deep Ink Dark */
+/* Optional Dark Mode (Settings Toggle Only) — Warm Ink / Espresso */
 html[data-theme="midnight-navy"] {
-  --bg: #0E1318;
-  --surface: #161D24;
-  --surface-2: #1E2730;
-  --border: rgba(255, 255, 255, 0.08);
-  --text: #F4F4F5;
-  --ink: #F4F4F5;
-  --muted: #A1A9B3;
-  --ink-muted: #A1A9B3;
-  --accent: #E07A4F;
-  --accent-lip: #C2572A;
-  --accent-ink: #0E1318;
-  --accent-soft: rgba(224, 122, 79, 0.14);
-  --accent-teal: #4ADE80;
-  --fever: #4ADE80;
-  --fever-soft: rgba(74, 222, 128, 0.13);
-  --gold: #F59E0B;
-  --gold-glow: #FBBF24;
-  --gold-ink: #0E1318;
-  --gold-soft: rgba(245, 158, 11, 0.14);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.36);
-  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px -10px rgba(0, 0, 0, 0.44);
+  --bg: #141210;
+  --surface: #1E1B18;
+  --surface-2: #26221E;
+  --border: #2E2924;
+  --text: #F2EAE0;
+  --ink: #F2EAE0;
+  --muted: #A89F94;
+  --ink-muted: #A89F94;
+  --accent: #D96B43;
+  --accent-lip: #A84A27;
+  --accent-ink: #FFFDF8;
+  --accent-soft: rgba(217, 107, 67, 0.16);
+  --accent-teal: #4E9A74;
+  --fever: #4E9A74;
+  --fever-soft: rgba(78, 154, 116, 0.16);
+  --gold: #D99B3E;
+  --gold-glow: #E5B05A;
+  --gold-ink: #141210;
+  --gold-soft: rgba(217, 155, 62, 0.16);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 16px -6px rgba(0, 0, 0, 0.42);
+  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.34), 0 12px 28px -10px rgba(0, 0, 0, 0.50);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -121,7 +121,7 @@ html[data-theme="midnight-navy"] {
   --color-muted: var(--muted);
   --color-primary: var(--accent);
   --color-on-primary: var(--accent-ink);
-  --color-success: #4ADE80;
+  --color-success: #4E9A74;
 }
 
 /* 2nd Dark Theme — AMOLED Obsidian */

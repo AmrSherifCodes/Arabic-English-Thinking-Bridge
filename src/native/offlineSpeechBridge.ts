@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export type DictationLocale = 'en-US' | 'ar-EG' | 'ar-SA';
+export type SpeechErrorCode = 'PERMISSION_DENIED' | 'OFFLINE_PACK_MISSING' | 'UNAVAILABLE';
 
 export interface OfflineSpeechSupport {
   locale: string;
@@ -21,7 +22,7 @@ export interface OfflineSpeechPluginApi {
   addListener(eventName: 'onPartialResult', listener: (res: { text: string }) => void): Promise<PluginListenerHandle>;
   addListener(eventName: 'onFinalResult', listener: (res: { text: string }) => void): Promise<PluginListenerHandle>;
   addListener(eventName: 'onStateChange', listener: (res: { state: 'listening' | 'idle' }) => void): Promise<PluginListenerHandle>;
-  addListener(eventName: 'onError', listener: (res: { code: number; message: string }) => void): Promise<PluginListenerHandle>;
+  addListener(eventName: 'onError', listener: (res: { code: string | number; message: string }) => void): Promise<PluginListenerHandle>;
 }
 
 const OfflineSpeech = registerPlugin<OfflineSpeechPluginApi>('OfflineSpeech');
@@ -98,8 +99,10 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
   const [supported, setSupported] = useState<boolean>(() =>
     isNativeAndroid() || getWebSpeechCtor() !== null
   );
+  const [canDownloadPack, setCanDownloadPack] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<SpeechErrorCode | null>(null);
   const webRecRef = useRef<WebSpeechRecognition | null>(null);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
@@ -107,7 +110,10 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
   useEffect(() => {
     let active = true;
     void checkOfflineSpeechSupport(locale).then((res) => {
-      if (active) setSupported(res.supported);
+      if (active) {
+        setSupported(res.supported);
+        setCanDownloadPack(res.canDownloadPack);
+      }
     });
     return () => {
       active = false;
@@ -132,6 +138,14 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
           setIsListening(res?.state === 'listening');
         });
         const h4 = await OfflineSpeech.addListener('onError', (res) => {
+          const rawCode = String(res?.code || '');
+          const mapped: SpeechErrorCode =
+            rawCode === 'PERMISSION_DENIED'
+              ? 'PERMISSION_DENIED'
+              : rawCode === 'OFFLINE_PACK_MISSING'
+                ? 'OFFLINE_PACK_MISSING'
+                : 'UNAVAILABLE';
+          setErrorCode(mapped);
           setError(res?.message || 'Speech error');
           setIsListening(false);
         });
@@ -177,13 +191,22 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
 
   const start = useCallback(async () => {
     setError(null);
+    setErrorCode(null);
     if (isNativeAndroid()) {
       try {
         setIsListening(true);
         await OfflineSpeech.startListening({ locale });
       } catch (err) {
         setIsListening(false);
-        setError(err instanceof Error ? err.message : 'Unable to start speech');
+        const msg = err instanceof Error ? err.message : 'Unable to start speech';
+        if (msg.includes('PERMISSION_DENIED') || msg.toLowerCase().includes('permission')) {
+          setErrorCode('PERMISSION_DENIED');
+        } else if (msg.includes('OFFLINE_PACK_MISSING')) {
+          setErrorCode('OFFLINE_PACK_MISSING');
+        } else {
+          setErrorCode('UNAVAILABLE');
+        }
+        setError(msg);
       }
       return;
     }
@@ -223,7 +246,9 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
         }
       };
       rec.onerror = (ev) => {
-        setError(ev?.error || 'speech_error');
+        const code = ev?.error || '';
+        setErrorCode(code === 'not-allowed' ? 'PERMISSION_DENIED' : 'UNAVAILABLE');
+        setError(code || 'speech_error');
         setIsListening(false);
       };
       rec.onend = () => {
@@ -244,5 +269,23 @@ export function useSpeechDictation({ locale, onTranscript }: UseSpeechDictationO
     };
   }, [stop]);
 
-  return { supported, isListening, error, start, stop };
+  const triggerDownloadPack = useCallback(async () => {
+    const ok = await downloadOfflineSpeechPack(locale);
+    if (ok) {
+      setErrorCode(null);
+      setError(null);
+    }
+    return ok;
+  }, [locale]);
+
+  return {
+    supported,
+    canDownloadPack,
+    isListening,
+    error,
+    errorCode,
+    start,
+    stop,
+    triggerDownloadPack,
+  };
 }

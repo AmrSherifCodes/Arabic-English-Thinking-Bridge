@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { renderBidiText } from '../../../utils/bidiText';
 import { useVisualViewportHeight } from '../../../hooks/useVisualViewportHeight';
+import { playCorrectChime, playWoodClick, playWrongThud } from '../../../lib/uiSound';
+import { recordMistake } from '../../../lib/mistakeBank';
 import {
   resolveDictationLocale,
   useSpeechDictation,
@@ -375,6 +377,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     const word = recallTilePool[tileIdx];
     if (word) speakTarget(word, 0.95);
     haptics.tap();
+    playWoodClick();
     soundFX.playChipSelect();
     const next = [...recallPlacedIndices, tileIdx];
     setRecallPlacedIndices(next);
@@ -398,6 +401,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
     if (grade.isCorrect) {
       setRecallChecked(grade.matchType === 'canonical' ? 'canonical' : 'alternative');
+      playCorrectChime();
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(20);
@@ -405,8 +409,17 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     } else {
       setRecallChecked('wrong');
       setRecallMistakes((m) => m + 1);
+      playWrongThud();
       soundFX.playError();
       haptics.gentleNudge();
+      recordMistake({
+        lang: level.lang,
+        promptAr: currentRecall.promptAr,
+        promptEn: currentRecall.promptEn,
+        targetAnswer: currentRecall.targetAnswer,
+        hintAr: currentRecall.hintAr,
+        hintEn: currentRecall.hintEn,
+      });
     }
   };
 
@@ -1033,25 +1046,25 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 data-testid="stage4a-match-board"
                 className="rounded-3xl border-2 p-4 sm:p-5 space-y-4 shadow-md"
                 style={{
-                  backgroundColor: '#FFFDF8',
-                  borderColor: '#E5DEC9',
-                  color: '#1C1917',
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink)',
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-black" style={{ color: '#C2572A' }}>
+                  <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
                     <Zap size={17} />
                     <span>{isArabic ? 'المرحلة ٤أ · التوصيل السريع' : 'Stage 4A · Lightning Match'}</span>
                   </div>
                   <span
                     className="text-xs font-black tabular-nums px-2.5 py-1 rounded-full border"
-                    style={{ backgroundColor: '#F7F3EA', borderColor: '#E5DEC9', color: '#C2572A' }}
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--accent)' }}
                   >
                     {matchedPairIds.length}/{level.stage4.lightningPairs.length}
                   </span>
                 </div>
 
-                <p className="text-xs font-bold leading-relaxed" style={{ color: '#57534E' }}>
+                <p className="text-xs font-bold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                   {isArabic ? 'اختر العبارة ثم اختر معناها بالعربي بأسرع وقت بدون أخطاء لتحصد ٣ نجوم ⭐' : 'Tap each target phrase then match its Arabic meaning for 3 Stars ⭐'}
                 </p>
 
@@ -1430,6 +1443,47 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         <span className="text-xs font-black ms-2" style={{ color: 'var(--accent)' }}>
                           {isArabic ? 'جاري الاستماع... تقدر تعدّل أو تضغط تحقق' : 'Listening... edit or tap Check'}
                         </span>
+                      </div>
+                    )}
+
+                    {/* Structured Bilingual Recovery Toast / Banner for Offline Speech Errors */}
+                    {dictation.errorCode && !dictation.isListening && (
+                      <div
+                        data-testid="recall-speech-recovery-banner"
+                        className="p-3 rounded-2xl border space-y-2 text-xs font-bold"
+                        style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+                      >
+                        <p className="leading-snug">
+                          {dictation.errorCode === 'PERMISSION_DENIED'
+                            ? (isArabic
+                                ? 'محتاجين إذن الميكروفون عشان تسمعنا — فعّل الإذن من إعدادات التطبيق.'
+                                : 'Microphone permission is needed for dictation — enable it in app settings.')
+                            : dictation.errorCode === 'OFFLINE_PACK_MISSING'
+                              ? (isArabic
+                                  ? 'حزمة الصوت أوفلاين مش متحمّلة على جهازك لسه.'
+                                  : 'Offline voice pack is not downloaded on this device yet.')
+                              : (isArabic
+                                  ? 'التعرّف على الصوت غير متاح حالياً — تقدر تكتب أو تستخدم البطاقات.'
+                                  : 'Voice dictation is currently unavailable — you can type or use tiles.')}
+                        </p>
+                        {dictation.errorCode === 'OFFLINE_PACK_MISSING' && (
+                          <button
+                            type="button"
+                            data-testid="download-offline-voice-pack-btn"
+                            onClick={() => {
+                              haptics.tap();
+                              void dictation.triggerDownloadPack();
+                            }}
+                            className="min-h-[44px] px-3.5 rounded-xl border-b-[3px] active:translate-y-[2px] transition-transform duration-150 font-black text-xs cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--accent)',
+                              borderBottomColor: 'var(--accent-lip)',
+                              color: 'var(--accent-ink)',
+                            }}
+                          >
+                            {isArabic ? 'حمّل حزمة الصوت أوفلاين' : 'Download Offline Voice Pack'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
