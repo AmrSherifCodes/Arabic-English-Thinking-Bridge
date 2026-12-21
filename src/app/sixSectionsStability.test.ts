@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { MODULE_IDS, MODULE_META, moduleFromPath, normalizeModules } from './modules';
+import { viewForSelection, viewForModule } from './useAppNavigation';
 import { THEME_CATALOG } from '../features/gamification/themeStore';
 import {
   DAILY_BRIDGES,
@@ -152,6 +153,27 @@ describe('All 6 Thinking Bridge Sections — Local Stability & Integrity Suite',
           `Theme "${theme.id}" failed WCAG AA on ${label}: ${ratio.toFixed(2)}:1 < 4.5:1`
         );
       }
+    }
+  });
+
+  it('Explicit section switching (viewForSelection) routes directly to each of the 6 sections regardless of tb_last_section', () => {
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    try {
+      (globalThis as Record<string, unknown>).window = {
+        localStorage: {
+          getItem: (k: string) => (k === 'tb_last_section' ? 'languages' : null),
+          setItem: () => {},
+          removeItem: () => {},
+        },
+      };
+      for (const id of MODULE_IDS) {
+        const routed = viewForSelection([id]);
+        assert.deepEqual(routed, viewForModule(id), `Selecting ${id} must route directly to ${viewForModule(id).name}`);
+      }
+      assert.deepEqual(viewForSelection([]), { name: 'picker' });
+      assert.deepEqual(viewForSelection(['languages', 'quran']), { name: 'launcher' });
+    } finally {
+      (globalThis as Record<string, unknown>).window = prevWindow;
     }
   });
 });

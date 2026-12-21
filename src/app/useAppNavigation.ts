@@ -99,13 +99,28 @@ function saveLastSection(id: ModuleId): void {
   }
 }
 
+function clearLastSection(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(LAST_SECTION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** Direct routing for an explicit module selection (never overridden by stale tb_last_section). */
+export function viewForSelection(selected: readonly ModuleId[]): MainView {
+  if (selected.length === 0) return { name: 'picker' };
+  if (selected.length === 1) return viewForModule(selected[0]);
+  return { name: 'launcher' };
+}
+
 /** Single entry rule: returning users auto-resume tb_last_section; otherwise 0 saved modules → picker, 1 → that module, 2+ → launcher. */
 export function resolveEntryView(selected: readonly ModuleId[]): MainView {
   const lastSection = loadLastSection();
   if (lastSection) return viewForModule(lastSection);
-  if (selected.length === 0) return { name: 'picker' };
-  if (selected.length === 1) return viewForModule(selected[0]);
-  return { name: 'launcher' };
+  return viewForSelection(selected);
 }
 
 export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSelectedModules()): AppView {
@@ -303,19 +318,25 @@ export function useAppNavigation() {
   const openModule = useCallback(
     (id: ModuleId) => {
       if (!selectedRef.current.includes(id)) commitSelection([...selectedRef.current, id]);
+      saveLastSection(id);
       showMainView(viewForModule(id));
     },
     [commitSelection, showMainView]
   );
 
   /** Go to the single entry point ("/"): picker, the only module, or the launcher. */
-  const goEntry = useCallback(() => showMainView(resolveEntryView(selectedRef.current)), [showMainView]);
+  const goEntry = useCallback(() => showMainView(viewForSelection(selectedRef.current)), [showMainView]);
 
-  /** Picker confirmed: persist and route straight in. */
+  /** Picker / FocusPickerModal confirmed: persist and route straight into the chosen module(s). */
   const chooseModules = useCallback(
     (ids: readonly ModuleId[]) => {
       const saved = commitSelection(ids);
-      showMainView(resolveEntryView(saved));
+      if (saved.length === 1) {
+        saveLastSection(saved[0]);
+      } else {
+        clearLastSection();
+      }
+      showMainView(viewForSelection(saved));
     },
     [commitSelection, showMainView]
   );
@@ -323,8 +344,12 @@ export function useAppNavigation() {
   const removeModule = useCallback(
     (id: ModuleId) => {
       const remaining = commitSelection(selectedRef.current.filter((m) => m !== id));
+      if (loadLastSection() === id) {
+        if (remaining.length === 1) saveLastSection(remaining[0]);
+        else clearLastSection();
+      }
       const current = moduleForView(view);
-      if (current === id || view.name === 'launcher') showMainView(resolveEntryView(remaining));
+      if (current === id || view.name === 'launcher') showMainView(viewForSelection(remaining));
     },
     [commitSelection, showMainView, view]
   );
