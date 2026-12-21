@@ -30,6 +30,7 @@
     "verify:progression": "tsx scripts/verify-progression.mjs",
     "verify:progression:types": "npx tsc --noEmit",
     "verify:progression:full": "npm run verify:progression:types && npm run verify:progression && npm run build",
+    "verify:device": "node scripts/verify-honor400-cdp.mjs",
     "release": "node scripts/release.js",
     "generate:dictionary": "node generate-dictionary.js",
     "build:dictionary": "node build-dictionary-from-sources.js",

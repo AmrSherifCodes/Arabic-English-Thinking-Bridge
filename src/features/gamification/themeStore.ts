@@ -62,18 +62,18 @@ export const THEME_CATALOG: ThemeDefinition[] = [
     tokens: {
       bg: '#141210',
       surface: '#1E1B18',
-      surface2: '#26221E',
-      ink: '#F2EAE0',
-      inkMuted: '#A89F94',
-      accent: '#D96B43',
-      accentLip: '#A84A27',
-      accentInk: '#FFFDF8',
-      accentSoft: 'rgba(217, 107, 67, 0.16)',
-      fever: '#4E9A74',
-      gold: '#D99B3E',
-      goldGlow: '#E5B05A',
+      surface2: '#282420',
+      ink: '#F6EFE6',
+      inkMuted: '#C5BCB1',
+      accent: '#EB8459',
+      accentLip: '#B8542C',
+      accentInk: '#141210',
+      accentSoft: 'rgba(235, 132, 89, 0.15)',
+      fever: '#62B88C',
+      gold: '#EBB254',
+      goldGlow: '#F4C675',
       goldInk: '#141210',
-      border: '#2E2924',
+      border: '#3D3630',
     },
   },
   {
@@ -89,16 +89,16 @@ export const THEME_CATALOG: ThemeDefinition[] = [
       surface: '#FFFDF8',
       surface2: '#EFE9DC',
       ink: '#1C1917',
-      inkMuted: '#57534E',
-      accent: '#C2572A',
-      accentLip: '#9E421B',
+      inkMuted: '#4A4641',
+      accent: '#A33D16',
+      accentLip: '#7D2D0E',
       accentInk: '#FFFDF8',
-      accentSoft: 'rgba(194, 87, 42, 0.11)',
-      fever: '#2F6F4E',
-      gold: '#B45309',
-      goldGlow: '#D97706',
+      accentSoft: 'rgba(163, 61, 22, 0.09)',
+      fever: '#235D3F',
+      gold: '#9A4407',
+      goldGlow: '#B45309',
       goldInk: '#FFFDF8',
-      border: '#E5DEC9',
+      border: '#D9D0BA',
     },
   },
   {
@@ -319,9 +319,16 @@ export function applyThemeToDocument(themeId: ThemeId): void {
   root.style.setProperty('--accent-ink', def.tokens.accentInk);
   root.style.setProperty('--accent-soft', def.tokens.accentSoft);
   root.style.setProperty('--fever', def.tokens.fever);
+  root.style.setProperty('--fever-lip', def.isDark ? '#3B825E' : '#17412B');
+  root.style.setProperty('--fever-soft', def.isDark ? 'rgba(98, 184, 140, 0.15)' : 'rgba(35, 93, 63, 0.10)');
   root.style.setProperty('--gold', def.tokens.gold);
   root.style.setProperty('--gold-glow', def.tokens.goldGlow);
   root.style.setProperty('--gold-ink', def.tokens.goldInk);
+  root.style.setProperty('--gold-soft', def.isDark ? 'rgba(235, 178, 84, 0.15)' : 'rgba(154, 68, 7, 0.10)');
+  root.style.setProperty('--danger', def.isDark ? '#F87171' : '#B91C1C');
+  root.style.setProperty('--danger-soft', def.isDark ? 'rgba(248, 113, 113, 0.15)' : 'rgba(185, 28, 28, 0.10)');
+  root.style.setProperty('--color-danger', def.isDark ? '#F87171' : '#B91C1C');
+  root.style.setProperty('--color-success', def.tokens.fever);
   root.style.setProperty('--border', def.tokens.border);
   root.style.setProperty('--text', def.tokens.ink);
   root.style.setProperty('--muted', def.tokens.inkMuted);

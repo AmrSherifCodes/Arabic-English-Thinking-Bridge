@@ -230,16 +230,16 @@ export function LiteralTrapFlipCard({
                 borderBottomColor: 'var(--accent-lip)',
               }
             : {
-                backgroundColor: 'rgba(220, 38, 38, 0.08)',
-                borderColor: 'rgba(220, 38, 38, 0.35)',
-                borderBottomColor: 'rgba(220, 38, 38, 0.5)',
+                backgroundColor: 'var(--danger-soft)',
+                borderColor: 'var(--danger)',
+                borderBottomColor: 'var(--danger)',
               }
         }
       >
         <div className="flex items-center justify-between gap-2">
           <span
             className="text-xs font-black inline-flex items-center gap-1.5"
-            style={{ color: flipped ? 'var(--accent)' : '#DC2626' }}
+            style={{ color: flipped ? 'var(--accent)' : 'var(--danger)' }}
           >
             {flipped ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
             <span>
@@ -250,13 +250,13 @@ export function LiteralTrapFlipCard({
           </span>
           <RotateCw
             size={15}
-            style={{ color: flipped ? 'var(--accent)' : '#DC2626' }}
+            style={{ color: flipped ? 'var(--accent)' : 'var(--danger)' }}
             className={`transition-transform duration-200 ${flipped ? 'rotate-180' : ''}`}
           />
         </div>
 
         {!flipped ? (
-          <p dir="ltr" className="text-base font-bold line-through opacity-85" style={{ color: 'var(--ink)' }}>
+          <p dir="ltr" className="text-base font-bold line-through" style={{ color: 'var(--ink)' }}>
             {card.literalTrap}
           </p>
         ) : (
@@ -395,7 +395,7 @@ export function LivingContextBubble({
                   onSpeak(turn.targetText, 0.75);
                 }}
                 aria-label={isArabic ? 'استمع ببطء 0.75x' : 'Listen slowly 0.75x'}
-                className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 cursor-pointer tb-pressable"
+                className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 cursor-pointer tb-pressable"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
               >
                 <span>0.75x</span>
@@ -407,7 +407,7 @@ export function LivingContextBubble({
                   onSpeak(turn.targetText, 1.0);
                 }}
                 aria-label={isArabic ? 'استمع 1.0x' : 'Listen 1.0x'}
-                className="min-h-[40px] px-2.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 cursor-pointer tb-pressable"
+                className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 cursor-pointer tb-pressable"
                 style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
               >
                 <Volume2 size={14} />
@@ -427,7 +427,7 @@ export function LivingContextBubble({
                 ({getPhrasePhoneticAr(turn.targetText)})
               </p>
             )}
-            <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+            <p dir="auto" className="text-xs font-medium" style={{ color: 'var(--ink-muted)', unicodeBidi: 'plaintext' }}>
               {turn.arabicMeaning}
             </p>
           </div>
@@ -455,7 +455,7 @@ export function LivingContextBubble({
                   haptics.tap();
                   onToggleHint();
                 }}
-                className="min-h-[40px] px-2.5 py-1 rounded-xl border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer tb-pressable"
+                className="min-h-[48px] px-3 py-1 rounded-xl border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer tb-pressable"
                 style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
               >
                 <Lightbulb size={14} />

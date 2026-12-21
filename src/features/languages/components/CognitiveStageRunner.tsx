@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -468,20 +469,36 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onHardwareBack = (e: Event) => {
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('tb:hardware-back', onHardwareBack);
+    };
+  }, [onClose]);
+
   const stageIndex = STAGE_ORDER.indexOf(stage);
 
-  return (
+  const runnerContent = (
     <div
       data-testid="cognitive-stage-runner"
       data-keyboard-open={isKeyboardOpen ? 'true' : 'false'}
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : 'en'}
-      className="fixed inset-x-0 top-0 z-[130] overflow-hidden flex flex-col pt-safe"
+      className="fixed inset-0 z-[200] overflow-hidden flex flex-col pt-safe"
       style={{
         height: viewportHeight ? `${viewportHeight}px` : '100dvh',
         maxHeight: viewportHeight ? `${viewportHeight}px` : '100dvh',
         backgroundColor: 'var(--bg)',
         color: 'var(--ink)',
+        isolation: 'isolate',
       }}
     >
       {/* Fixed Top Runner Bar (flex-shrink-0 so content never bleeds above header) */}
@@ -496,6 +513,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
+              data-testid="stage-runner-close-btn"
               onClick={onClose}
               aria-label={isArabic ? 'إغلاق الدرس' : 'Close lesson'}
               className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer tb-pressable shrink-0"
@@ -570,7 +588,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
                   }
                 >
-                  <span className="shrink-0 opacity-85">{meta.num}.</span>
+                  <span dir="ltr" className="shrink-0">{meta.num}.</span>
                   {!isKeyboardOpen && <span>{isArabic ? meta.ar : meta.en}</span>}
                 </button>
               );
@@ -880,7 +898,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {/* Drop tray */}
                 <div
                   key={`tray-${trayShakeKey}`}
-                  dir="ltr"
+                  dir={level.lang === 'ar' ? 'rtl' : 'ltr'}
                   className={`min-h-[76px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${trayShakeKey > 0 && coachHint ? 'tb-boss-hit' : ''}`}
                   style={{
                     backgroundColor: 'var(--bg)',
@@ -888,7 +906,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   }}
                 >
                   {placedChipIndices.length === 0 && (
-                    <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
+                    <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic ? 'اضغط على الكلمات بالأسفل بالترتيب الصحيح...' : 'Tap words below in order...'}
                     </span>
                   )}
@@ -915,11 +933,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {coachHint && (
                   <div
                     role="status"
-                    className="p-3.5 rounded-2xl border border-rose-500/45 bg-rose-500/12 flex items-start gap-2.5 text-start tb-tab-panel"
+                    className="p-3.5 rounded-2xl border-2 flex items-start gap-2.5 text-start tb-tab-panel"
+                    style={{
+                      backgroundColor: 'var(--danger-soft)',
+                      borderColor: 'var(--danger)',
+                    }}
                   >
-                    <Sparkles size={18} className="text-rose-400 shrink-0 mt-0.5" />
+                    <Sparkles size={18} className="shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
                     <div className="space-y-1 text-xs font-bold" style={{ color: 'var(--ink)' }}>
-                      <span className="text-rose-400 block font-black">
+                      <span className="block font-black" style={{ color: 'var(--danger)' }}>
                         {isArabic ? 'تنبيه المدرب المعرفي:' : 'Cognitive Coach:'}
                       </span>
                       <p>{coachHint}</p>
@@ -949,7 +971,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 )}
 
                 {/* Word chips pool — used slots stay in place as quiet ghosts for zero layout shift */}
-                <div dir="ltr" className="flex flex-wrap gap-2 justify-center pt-1">
+                <div dir={level.lang === 'ar' ? 'rtl' : 'ltr'} className="flex flex-wrap gap-2 justify-center pt-1">
                   {shuffledChips.map((word, idx) => {
                     const used = placedChipIndices.includes(idx);
                     const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
@@ -959,7 +981,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         type="button"
                         disabled={used || drillCorrect}
                         onClick={() => handlePickChip(idx)}
-                        className={`min-h-[54px] px-4 py-2 rounded-2xl border font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile ${
+                        className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile ${
                           used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
                         }`}
                         style={{
@@ -1086,30 +1108,29 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           style={
                             done
                               ? {
-                                  backgroundColor: '#ECFDF5',
-                                  color: '#2F6F4E',
-                                  borderColor: '#2F6F4E',
-                                  opacity: 0.78,
+                                  backgroundColor: 'var(--fever-soft)',
+                                  color: 'var(--fever)',
+                                  borderColor: 'var(--fever)',
                                 }
                               : selected
                                 ? {
-                                    backgroundColor: '#C2572A',
-                                    color: '#FFFDF8',
-                                    borderColor: '#9E421B',
-                                    boxShadow: '0 4px 12px -2px rgba(194, 87, 42, 0.35)',
+                                    backgroundColor: 'var(--accent)',
+                                    color: 'var(--accent-ink)',
+                                    borderColor: 'var(--accent-lip)',
+                                    boxShadow: '0 4px 0 var(--accent-lip)',
                                   }
                                 : {
-                                    backgroundColor: '#F7F3EA',
-                                    color: '#1C1917',
-                                    borderColor: '#D8CEB8',
+                                    backgroundColor: 'var(--surface-2)',
+                                    color: 'var(--ink)',
+                                    borderColor: 'var(--border)',
                                   }
                           }
                         >
                           <span className="inline-flex items-center gap-1.5">
                             {done ? (
-                              <CheckCircle2 size={14} className="shrink-0" style={{ color: '#2F6F4E' }} />
+                              <CheckCircle2 size={14} className="shrink-0" style={{ color: 'var(--fever)' }} />
                             ) : (
-                              <Volume2 size={14} className="shrink-0 opacity-85" />
+                              <Volume2 size={14} className="shrink-0" />
                             )}
                             <span>{pair.target}</span>
                           </span>
@@ -1117,7 +1138,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                             <span
                               dir="rtl"
                               className="text-[11px] font-bold"
-                              style={{ color: done ? '#2F6F4E' : selected ? '#FFFDF8' : '#9A3412' }}
+                              style={{ color: done ? 'var(--fever)' : selected ? 'var(--accent-ink)' : 'var(--gold)' }}
                             >
                               ({phoneticAr})
                             </span>
@@ -1146,32 +1167,31 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           style={
                             done
                               ? {
-                                  backgroundColor: '#ECFDF5',
-                                  color: '#2F6F4E',
-                                  borderColor: '#2F6F4E',
-                                  opacity: 0.78,
+                                  backgroundColor: 'var(--fever-soft)',
+                                  color: 'var(--fever)',
+                                  borderColor: 'var(--fever)',
                                 }
                               : isWrong
                                 ? {
-                                    backgroundColor: '#FEF2F2',
-                                    color: '#991B1B',
-                                    borderColor: '#DC2626',
+                                    backgroundColor: 'var(--danger-soft)',
+                                    color: 'var(--danger)',
+                                    borderColor: 'var(--danger)',
                                   }
                                 : selected
                                   ? {
-                                      backgroundColor: '#C2572A',
-                                      color: '#FFFDF8',
-                                      borderColor: '#9E421B',
-                                      boxShadow: '0 4px 12px -2px rgba(194, 87, 42, 0.35)',
+                                      backgroundColor: 'var(--accent)',
+                                      color: 'var(--accent-ink)',
+                                      borderColor: 'var(--accent-lip)',
+                                      boxShadow: '0 4px 0 var(--accent-lip)',
                                     }
                                   : {
-                                      backgroundColor: '#EFE9DC',
-                                      color: '#1C1917',
-                                      borderColor: '#D8CEB8',
+                                      backgroundColor: 'var(--surface-2)',
+                                      color: 'var(--ink)',
+                                      borderColor: 'var(--border)',
                                     }
                           }
                         >
-                          {done && <CheckCircle2 size={14} className="shrink-0" style={{ color: '#2F6F4E' }} />}
+                          {done && <CheckCircle2 size={14} className="shrink-0" style={{ color: 'var(--fever)' }} />}
                           <span>{pair.arabic}</span>
                         </button>
                       );
@@ -1272,7 +1292,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <div className="space-y-3" data-testid="recall-tile-builder">
                     {/* Assembled tray */}
                     <div
-                      dir="ltr"
+                      dir={level.lang === 'ar' ? 'rtl' : 'ltr'}
                       className="min-h-[68px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2"
                       style={{
                         backgroundColor: 'var(--bg)',
@@ -1280,7 +1300,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       }}
                     >
                       {recallPlacedIndices.length === 0 ? (
-                        <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold opacity-70" style={{ color: 'var(--ink-muted)' }}>
+                        <span dir={isArabic ? 'rtl' : 'ltr'} className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
                           {isArabic ? 'اضغط على الكلمات تحت بالترتيب لتكوين الجملة...' : 'Tap words below in order...'}
                         </span>
                       ) : (
@@ -1310,7 +1330,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                             type="button"
                             disabled={used || isRecallCorrect}
                             onClick={() => handlePickRecallTile(idx)}
-                            className={`min-h-[54px] px-4 py-2 rounded-2xl border font-bold text-sm flex flex-col items-center justify-center leading-tight ${
+                            className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight ${
                               used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
                             }`}
                             style={{
@@ -1345,7 +1365,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           : isRecallCorrect
                             ? 'var(--fever)'
                             : recallChecked === 'wrong'
-                              ? '#DC2626'
+                              ? 'var(--danger)'
                               : 'var(--border)',
                       }}
                     >
@@ -1492,9 +1512,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {recallChecked === 'wrong' && (
                   <div
                     data-testid="active-recall-feedback-wrong"
-                    className="p-3 rounded-2xl border border-rose-500/40 bg-rose-500/12 text-xs font-bold space-y-1"
+                    className="p-3.5 rounded-2xl border-2 text-xs font-bold space-y-1"
+                    style={{
+                      backgroundColor: 'var(--danger-soft)',
+                      borderColor: 'var(--danger)',
+                    }}
                   >
-                    <span className="text-rose-400 block">
+                    <span className="block font-black" style={{ color: 'var(--danger)' }}>
                       {isArabic ? 'قريبة جداً! راجع الإجابة النموذجية وجرّب تكتبها بإيدك:' : 'Almost! Check the model answer and try again:'}
                     </span>
                     <span dir="ltr" className="block font-black" style={{ color: 'var(--ink)' }}>
@@ -1901,4 +1925,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       </footer>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(runnerContent, document.body) : runnerContent;
 };

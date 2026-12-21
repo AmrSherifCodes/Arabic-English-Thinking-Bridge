@@ -3,29 +3,32 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* V17.6 Warm Egyptian Paper & Ink (Default) */
+  /* V20 High-Contrast Warm Egyptian Paper & Ink (Default Light) */
   --bg: #F7F3EA;
   --surface: #FFFDF8;
   --surface-2: #EFE9DC;
-  --border: #E5DEC9;
+  --border: #D9D0BA;
   --text: #1C1917;
   --ink: #1C1917;
-  --muted: #57534E;
-  --ink-muted: #57534E;
+  --muted: #4A4641;
+  --ink-muted: #4A4641;
 
-  /* Terracotta Primary + Calm Olive Accent */
-  --accent: #C2572A;
-  --accent-lip: #9E421B;
+  /* Terracotta Primary + Deep Olive Accent (WCAG AA+ >= 5.2:1) */
+  --accent: #A33D16;
+  --accent-lip: #7D2D0E;
   --accent-ink: #FFFDF8;
-  --accent-soft: rgba(194, 87, 42, 0.11);
-  --accent-teal: #2F6F4E;
-  --fever: #2F6F4E;
-  --fever-soft: rgba(47, 111, 78, 0.11);
-  --gold: #B45309;
-  --gold-glow: #D97706;
+  --accent-soft: rgba(163, 61, 22, 0.09);
+  --accent-teal: #235D3F;
+  --fever: #235D3F;
+  --fever-lip: #17412B;
+  --fever-soft: rgba(35, 93, 63, 0.10);
+  --gold: #9A4407;
+  --gold-glow: #B45309;
   --gold-ink: #FFFDF8;
-  --gold-soft: rgba(180, 83, 9, 0.11);
-  --secondary-amber: #B45309;
+  --gold-soft: rgba(154, 68, 7, 0.10);
+  --secondary-amber: #9A4407;
+  --danger: #B91C1C;
+  --danger-soft: rgba(185, 28, 28, 0.10);
 
   /* Crisp Paper Elevation (Zero Neon, Zero Heavy Dark Shadows) */
   --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
@@ -59,22 +62,25 @@ html[data-theme="warm-daylight"] {
   --bg: #F7F3EA;
   --surface: #FFFDF8;
   --surface-2: #EFE9DC;
-  --border: #E5DEC9;
+  --border: #D9D0BA;
   --text: #1C1917;
   --ink: #1C1917;
-  --muted: #57534E;
-  --ink-muted: #57534E;
-  --accent: #C2572A;
-  --accent-lip: #9E421B;
+  --muted: #4A4641;
+  --ink-muted: #4A4641;
+  --accent: #A33D16;
+  --accent-lip: #7D2D0E;
   --accent-ink: #FFFDF8;
-  --accent-soft: rgba(194, 87, 42, 0.11);
-  --accent-teal: #2F6F4E;
-  --fever: #2F6F4E;
-  --fever-soft: rgba(47, 111, 78, 0.11);
-  --gold: #B45309;
-  --gold-glow: #D97706;
+  --accent-soft: rgba(163, 61, 22, 0.09);
+  --accent-teal: #235D3F;
+  --fever: #235D3F;
+  --fever-lip: #17412B;
+  --fever-soft: rgba(35, 93, 63, 0.10);
+  --gold: #9A4407;
+  --gold-glow: #B45309;
   --gold-ink: #FFFDF8;
-  --gold-soft: rgba(180, 83, 9, 0.11);
+  --gold-soft: rgba(154, 68, 7, 0.10);
+  --danger: #B91C1C;
+  --danger-soft: rgba(185, 28, 28, 0.10);
   --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
   --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.06), 0 10px 24px -8px rgba(28, 25, 23, 0.09);
   --color-bg: var(--bg);
@@ -86,30 +92,34 @@ html[data-theme="warm-daylight"] {
   --color-muted: var(--ink-muted);
   --color-primary: var(--accent);
   --color-on-primary: var(--accent-ink);
-  --color-success: #2F6F4E;
+  --color-success: #235D3F;
+  --color-danger: #B91C1C;
 }
 
-/* Optional Dark Mode (Settings Toggle Only) — Warm Ink / Espresso */
+/* Optional Dark Mode (Settings Toggle Only) — Warm Ink / Espresso (WCAG AA+ >= 6.5:1) */
 html[data-theme="midnight-navy"] {
   --bg: #141210;
   --surface: #1E1B18;
-  --surface-2: #26221E;
-  --border: #2E2924;
-  --text: #F2EAE0;
-  --ink: #F2EAE0;
-  --muted: #A89F94;
-  --ink-muted: #A89F94;
-  --accent: #D96B43;
-  --accent-lip: #A84A27;
-  --accent-ink: #FFFDF8;
-  --accent-soft: rgba(217, 107, 67, 0.16);
-  --accent-teal: #4E9A74;
-  --fever: #4E9A74;
-  --fever-soft: rgba(78, 154, 116, 0.16);
-  --gold: #D99B3E;
-  --gold-glow: #E5B05A;
+  --surface-2: #282420;
+  --border: #3D3630;
+  --text: #F6EFE6;
+  --ink: #F6EFE6;
+  --muted: #C5BCB1;
+  --ink-muted: #C5BCB1;
+  --accent: #EB8459;
+  --accent-lip: #B8542C;
+  --accent-ink: #141210;
+  --accent-soft: rgba(235, 132, 89, 0.15);
+  --accent-teal: #62B88C;
+  --fever: #62B88C;
+  --fever-lip: #3B825E;
+  --fever-soft: rgba(98, 184, 140, 0.15);
+  --gold: #EBB254;
+  --gold-glow: #F4C675;
   --gold-ink: #141210;
-  --gold-soft: rgba(217, 155, 62, 0.16);
+  --gold-soft: rgba(235, 178, 84, 0.15);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 16px -6px rgba(0, 0, 0, 0.42);
   --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.34), 0 12px 28px -10px rgba(0, 0, 0, 0.50);
   --color-bg: var(--bg);
@@ -121,7 +131,8 @@ html[data-theme="midnight-navy"] {
   --color-muted: var(--muted);
   --color-primary: var(--accent);
   --color-on-primary: var(--accent-ink);
-  --color-success: #4E9A74;
+  --color-success: #62B88C;
+  --color-danger: #F87171;
 }
 
 /* 2nd Dark Theme — AMOLED Obsidian */
