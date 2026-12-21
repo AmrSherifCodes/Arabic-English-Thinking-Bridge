@@ -918,7 +918,7 @@ export function PathView({
             onToast={onToast}
           />
 
-          <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
+          <DailyGoalsWidget isArabic={isArabic} onToast={onToast} onOpenShop={onOpenShop} />
 
           <AmrDailyBridgeCard
             targetLang={targetLang}

@@ -338,6 +338,38 @@ function inferPhaseBucket(unitId: string): number | null {
   return num >= 1 && num <= 3 ? num - 1 : null;
 }
 
+/**
+ * Infers 0..4 CEFR tier index (A1=0, A2=1, B1=2, B2=3, C1=4) from unitId
+ * so exercise complexity ramps monotonically from A1 to C1 across all 15 languages.
+ */
+function inferCefrTierIndex(unitId: string): number | null {
+  const lower = unitId.toLowerCase();
+  if (/(?:^|[-_])a1(?:\.|[-_]|$)/.test(lower)) return 0;
+  if (/(?:^|[-_])a2(?:\.|[-_]|$)/.test(lower)) return 1;
+  if (/(?:^|[-_])b1(?:\.|[-_]|$)/.test(lower)) return 2;
+  if (/(?:^|[-_])b2(?:\.|[-_]|$)/.test(lower)) return 3;
+  if (/(?:^|[-_])c1(?:\.|[-_]|$)/.test(lower)) return 4;
+  return null;
+}
+
+function scoreExerciseDifficulty(entry: any): number {
+  const sentence = String(entry?.targetSentence || entry?.englishTarget || '').trim();
+  if (!sentence) return 0;
+  const words = sentence.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+  const avgWordLen = words.reduce((acc, w) => acc + w.length, 0) / Math.max(1, wordCount);
+  const hasClausePunct = /[,;:]/.test(sentence) ? 2.5 : 0;
+  return wordCount * 2.2 + avgWordLen * 0.8 + hasClausePunct;
+}
+
+const CEFR_POOL_WINDOWS: readonly [number, number][] = [
+  [0.0, 0.42],  // A1: easiest 42% (short survival sentences)
+  [0.14, 0.58], // A2: early-mid sentences
+  [0.32, 0.78], // B1: mid-complex sentences
+  [0.52, 0.94], // B2: complex multi-clause sentences
+  [0.64, 1.0],  // C1: hardest 36% (sophisticated structures)
+];
+
 function createExercisesForUnit(
   unitId: string,
   unitTitleEn: string,
@@ -382,7 +414,7 @@ function createExercisesForUnit(
   const fallbackPool = PHASES_DATA.flatMap((p) => p.lessons).flatMap((l) => l.exercises);
   const rawPool = pool.length > 0 ? pool : fallbackPool;
 
-  // Deduplicate rawPool by targetSentence so phase partitions never collide on identical sentences
+  // Deduplicate rawPool by targetSentence and sort easiest -> hardest for true CEFR progression
   const dedupedPool: typeof rawPool = [];
   const seenGlobal = new Set<string>();
   for (const entry of rawPool) {
@@ -392,17 +424,31 @@ function createExercisesForUnit(
       dedupedPool.push(entry);
     }
   }
+  dedupedPool.sort((a, b) => scoreExerciseDifficulty(a) - scoreExerciseDifficulty(b));
   const fullPool = dedupedPool.length > 0 ? dedupedPool : rawPool;
+
+  // Narrow pool to the unit's CEFR difficulty window while keeping enough items for 3 disjoint phase buckets
+  const tierIdx = inferCefrTierIndex(unitId);
+  let levelPool = fullPool;
+  if (tierIdx !== null && fullPool.length >= count * 6) {
+    const [startFrac, endFrac] = CEFR_POOL_WINDOWS[tierIdx];
+    const lo = Math.floor(fullPool.length * startFrac);
+    const hi = Math.max(lo + count * 3, Math.ceil(fullPool.length * endFrac));
+    const banded = fullPool.slice(lo, Math.min(fullPool.length, hi));
+    if (banded.length >= count * 3) {
+      levelPool = banded;
+    }
+  }
 
   // Partition into 3 strictly disjoint buckets for phases .1, .2, .3 when pool has enough items
   // (fixes Yusuf Ashraf's bug report: A1.1, A1.2, A1.3 Boss Gates previously repeated identical sentences!)
   const phaseBucket = inferPhaseBucket(unitId);
-  let activePool = fullPool;
-  if (phaseBucket !== null && fullPool.length >= count * 3) {
-    const bucketSize = Math.floor(fullPool.length / 3);
+  let activePool = levelPool;
+  if (phaseBucket !== null && levelPool.length >= count * 3) {
+    const bucketSize = Math.floor(levelPool.length / 3);
     const start = phaseBucket * bucketSize;
-    const end = phaseBucket === 2 ? fullPool.length : start + bucketSize;
-    const sliced = fullPool.slice(start, end);
+    const end = phaseBucket === 2 ? levelPool.length : start + bucketSize;
+    const sliced = levelPool.slice(start, end);
     if (sliced.length >= count) {
       activePool = sliced;
     }

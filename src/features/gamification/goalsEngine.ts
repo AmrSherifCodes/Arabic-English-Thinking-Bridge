@@ -20,6 +20,60 @@ export const DAILY_GOAL_PRESETS: Record<
 
 export type GoalActivityKind = 'language' | 'mushaf' | 'science' | 'literacy' | 'general';
 
+export interface DailyQuestDef {
+  id: string;
+  metric: 'sessions' | 'points' | 'mushafOrLang' | 'questsDone';
+  targetCount: number;
+  rewardCoins: number;
+  rewardHints: number;
+  titleAr: string;
+  titleEn: string;
+  icon: string;
+}
+
+export const DAILY_QUESTS: readonly DailyQuestDef[] = [
+  {
+    id: 'daily-first-spark',
+    metric: 'sessions',
+    targetCount: 1,
+    rewardCoins: 20,
+    rewardHints: 0,
+    titleAr: 'أكمل أول تمرين أو جلسة النهارده',
+    titleEn: 'Finish 1 lesson or practice today',
+    icon: '⚡',
+  },
+  {
+    id: 'daily-hit-target',
+    metric: 'points',
+    targetCount: 1, // dynamically compares todayPoints >= targetPoints
+    rewardCoins: 35,
+    rewardHints: 0,
+    titleAr: 'حقق هدف النقاط اليومي بالكامل',
+    titleEn: 'Hit your daily XP target',
+    icon: '🎯',
+  },
+  {
+    id: 'daily-deep-focus',
+    metric: 'mushafOrLang',
+    targetCount: 2,
+    rewardCoins: 30,
+    rewardHints: 1,
+    titleAr: 'أكمل درسين لغة أو راجع صفحتين مصحف',
+    titleEn: 'Complete 2 language lessons or Mushaf pages',
+    icon: '📚',
+  },
+  {
+    id: 'daily-grand-chest',
+    metric: 'questsDone',
+    targetCount: 2,
+    rewardCoins: 45,
+    rewardHints: 1,
+    titleAr: 'صندوق اليوم: استلم مهمتين يوميتين',
+    titleEn: 'Daily Chest: Claim 2 daily quests',
+    icon: '🎁',
+  },
+];
+
 export interface WeeklyMilestoneDef {
   id: string;
   kind: 'language' | 'mushaf' | 'science';
@@ -64,6 +118,65 @@ export const WEEKLY_MILESTONES: readonly WeeklyMilestoneDef[] = [
   },
 ];
 
+export interface MonthlyChallengeDef {
+  id: string;
+  metric: 'language' | 'activeDays' | 'mushaf' | 'totalSessions';
+  targetCount: number;
+  rewardCoins: number;
+  rewardShields: number;
+  rewardBoosts: number;
+  titleAr: string;
+  titleEn: string;
+  icon: string;
+}
+
+export const MONTHLY_CHALLENGES: readonly MonthlyChallengeDef[] = [
+  {
+    id: 'monthly-lang-15',
+    metric: 'language',
+    targetCount: 15,
+    rewardCoins: 250,
+    rewardShields: 1,
+    rewardBoosts: 0,
+    titleAr: 'أكمل ١٥ درس لغة هذا الشهر',
+    titleEn: 'Complete 15 Language Lessons',
+    icon: '🌍',
+  },
+  {
+    id: 'monthly-days-10',
+    metric: 'activeDays',
+    targetCount: 10,
+    rewardCoins: 300,
+    rewardShields: 2,
+    rewardBoosts: 0,
+    titleAr: 'التزم ١٠ أيام دراسة خلال الشهر',
+    titleEn: 'Study on 10 Days This Month',
+    icon: '🔥',
+  },
+  {
+    id: 'monthly-mushaf-10',
+    metric: 'mushaf',
+    targetCount: 10,
+    rewardCoins: 250,
+    rewardShields: 1,
+    rewardBoosts: 0,
+    titleAr: 'راجع ١٠ صفحات في المصحف',
+    titleEn: 'Review 10 Mushaf Pages',
+    icon: '🕌',
+  },
+  {
+    id: 'monthly-master-25',
+    metric: 'totalSessions',
+    targetCount: 25,
+    rewardCoins: 400,
+    rewardShields: 1,
+    rewardBoosts: 1,
+    titleAr: 'بطل الشهر: ٢٥ جلسة في أي قسم',
+    titleEn: 'Monthly Champion: 25 Total Sessions',
+    icon: '👑',
+  },
+];
+
 export interface GoalsState {
   version: 1;
   preset: DailyGoalPreset;
@@ -72,6 +185,16 @@ export interface GoalsState {
   streakDays: number;
   lastActiveDate?: string;
   shieldSavedDate?: string;
+  /** Daily quests (reset each YYYY-MM-DD) */
+  dailyDateKey: string;
+  dailyProgress: {
+    sessions: number;
+    language: number;
+    mushaf: number;
+    science: number;
+  };
+  claimedDailyQuests: string[];
+  /** Weekly milestones (reset each ISO week) */
   weekKey: string;
   weeklyProgress: {
     language: number;
@@ -79,10 +202,24 @@ export interface GoalsState {
     science: number;
   };
   claimedWeeklyChests: string[];
+  /** Monthly challenges (reset each YYYY-MM) */
+  monthKey: string;
+  monthlyProgress: {
+    language: number;
+    mushaf: number;
+    science: number;
+    totalSessions: number;
+  };
+  monthlyActiveDates: string[];
+  claimedMonthlyChests: string[];
 }
 
 export function getDateKey(date = new Date()): string {
   return date.toISOString().slice(0, 10);
+}
+
+export function getMonthKey(date = new Date()): string {
+  return date.toISOString().slice(0, 7);
 }
 
 export function getIsoWeekKey(date = new Date()): string {
@@ -100,6 +237,9 @@ export function createDefaultGoalsState(now = new Date()): GoalsState {
     preset: 'steady',
     dailyPointsByDate: {},
     streakDays: 0,
+    dailyDateKey: getDateKey(now),
+    dailyProgress: { sessions: 0, language: 0, mushaf: 0, science: 0 },
+    claimedDailyQuests: [],
     weekKey: getIsoWeekKey(now),
     weeklyProgress: {
       language: 0,
@@ -107,18 +247,53 @@ export function createDefaultGoalsState(now = new Date()): GoalsState {
       science: 0,
     },
     claimedWeeklyChests: [],
+    monthKey: getMonthKey(now),
+    monthlyProgress: {
+      language: 0,
+      mushaf: 0,
+      science: 0,
+      totalSessions: 0,
+    },
+    monthlyActiveDates: [],
+    claimedMonthlyChests: [],
   };
 }
 
-function normalizeWeek(state: GoalsState, now = new Date()): GoalsState {
+function normalizePeriods(state: GoalsState, now = new Date()): GoalsState {
+  const today = getDateKey(now);
   const currentWeek = getIsoWeekKey(now);
-  if (state.weekKey === currentWeek) return state;
-  return {
-    ...state,
-    weekKey: currentWeek,
-    weeklyProgress: { language: 0, mushaf: 0, science: 0 },
-    claimedWeeklyChests: [],
-  };
+  const currentMonth = getMonthKey(now);
+  let next = state;
+
+  if (next.dailyDateKey !== today) {
+    next = {
+      ...next,
+      dailyDateKey: today,
+      dailyProgress: { sessions: 0, language: 0, mushaf: 0, science: 0 },
+      claimedDailyQuests: [],
+    };
+  }
+
+  if (next.weekKey !== currentWeek) {
+    next = {
+      ...next,
+      weekKey: currentWeek,
+      weeklyProgress: { language: 0, mushaf: 0, science: 0 },
+      claimedWeeklyChests: [],
+    };
+  }
+
+  if (next.monthKey !== currentMonth) {
+    next = {
+      ...next,
+      monthKey: currentMonth,
+      monthlyProgress: { language: 0, mushaf: 0, science: 0, totalSessions: 0 },
+      monthlyActiveDates: [],
+      claimedMonthlyChests: [],
+    };
+  }
+
+  return next;
 }
 
 export function loadGoalsState(
@@ -148,6 +323,16 @@ export function loadGoalsState(
           : 0,
       lastActiveDate: typeof parsed.lastActiveDate === 'string' ? parsed.lastActiveDate : undefined,
       shieldSavedDate: typeof parsed.shieldSavedDate === 'string' ? parsed.shieldSavedDate : undefined,
+      dailyDateKey: typeof parsed.dailyDateKey === 'string' ? parsed.dailyDateKey : defaults.dailyDateKey,
+      dailyProgress: {
+        sessions: Number(parsed.dailyProgress?.sessions) || 0,
+        language: Number(parsed.dailyProgress?.language) || 0,
+        mushaf: Number(parsed.dailyProgress?.mushaf) || 0,
+        science: Number(parsed.dailyProgress?.science) || 0,
+      },
+      claimedDailyQuests: Array.isArray(parsed.claimedDailyQuests)
+        ? Array.from(new Set(parsed.claimedDailyQuests.filter((id): id is string => typeof id === 'string')))
+        : [],
       weekKey: typeof parsed.weekKey === 'string' ? parsed.weekKey : defaults.weekKey,
       weeklyProgress: {
         language: Number(parsed.weeklyProgress?.language) || 0,
@@ -157,8 +342,21 @@ export function loadGoalsState(
       claimedWeeklyChests: Array.isArray(parsed.claimedWeeklyChests)
         ? Array.from(new Set(parsed.claimedWeeklyChests.filter((id): id is string => typeof id === 'string')))
         : [],
+      monthKey: typeof parsed.monthKey === 'string' ? parsed.monthKey : defaults.monthKey,
+      monthlyProgress: {
+        language: Number(parsed.monthlyProgress?.language) || 0,
+        mushaf: Number(parsed.monthlyProgress?.mushaf) || 0,
+        science: Number(parsed.monthlyProgress?.science) || 0,
+        totalSessions: Number(parsed.monthlyProgress?.totalSessions) || 0,
+      },
+      monthlyActiveDates: Array.isArray(parsed.monthlyActiveDates)
+        ? Array.from(new Set(parsed.monthlyActiveDates.filter((d): d is string => typeof d === 'string')))
+        : [],
+      claimedMonthlyChests: Array.isArray(parsed.claimedMonthlyChests)
+        ? Array.from(new Set(parsed.claimedMonthlyChests.filter((id): id is string => typeof id === 'string')))
+        : [],
     };
-    return normalizeWeek(hydrated, now);
+    return normalizePeriods(hydrated, now);
   } catch {
     return defaults;
   }
@@ -237,10 +435,35 @@ export function recordGoalActivity(
     consumeShield();
   }
 
+  const nextDaily = {
+    ...prev.dailyProgress,
+    sessions: prev.dailyProgress.sessions + units,
+  };
   const nextWeekly = { ...prev.weeklyProgress };
-  if (kind === 'language') nextWeekly.language += units;
-  if (kind === 'mushaf') nextWeekly.mushaf += units;
-  if (kind === 'science') nextWeekly.science += units;
+  const nextMonthly = {
+    ...prev.monthlyProgress,
+    totalSessions: prev.monthlyProgress.totalSessions + units,
+  };
+
+  if (kind === 'language') {
+    nextDaily.language += units;
+    nextWeekly.language += units;
+    nextMonthly.language += units;
+  }
+  if (kind === 'mushaf') {
+    nextDaily.mushaf += units;
+    nextWeekly.mushaf += units;
+    nextMonthly.mushaf += units;
+  }
+  if (kind === 'science') {
+    nextDaily.science += units;
+    nextWeekly.science += units;
+    nextMonthly.science += units;
+  }
+
+  const nextMonthlyActiveDates = prev.monthlyActiveDates.includes(todayKey)
+    ? prev.monthlyActiveDates
+    : [...prev.monthlyActiveDates, todayKey];
 
   const next: GoalsState = {
     ...prev,
@@ -251,7 +474,10 @@ export function recordGoalActivity(
     streakDays: streakEval.nextStreak,
     lastActiveDate: todayKey,
     shieldSavedDate: streakEval.shieldSavedDate,
+    dailyProgress: nextDaily,
     weeklyProgress: nextWeekly,
+    monthlyProgress: nextMonthly,
+    monthlyActiveDates: nextMonthlyActiveDates,
   };
 
   saveGoalsState(next, storage);
@@ -266,6 +492,113 @@ export function setDailyTargetPreset(
   const next: GoalsState = { ...prev, preset };
   saveGoalsState(next, storage);
   return next;
+}
+
+export function getDailyQuestProgress(
+  state: GoalsState,
+  quest: DailyQuestDef,
+  now = new Date()
+): { current: number; target: number } {
+  const todayKey = getDateKey(now);
+  const todayPoints = state.dailyPointsByDate[todayKey] || 0;
+  const targetPoints = DAILY_GOAL_PRESETS[state.preset].pointsTarget;
+
+  if (quest.metric === 'sessions') {
+    return { current: Math.min(quest.targetCount, state.dailyProgress.sessions), target: quest.targetCount };
+  }
+  if (quest.metric === 'points') {
+    return { current: Math.min(targetPoints, todayPoints), target: targetPoints };
+  }
+  if (quest.metric === 'mushafOrLang') {
+    const combined = state.dailyProgress.language + state.dailyProgress.mushaf;
+    return { current: Math.min(quest.targetCount, combined), target: quest.targetCount };
+  }
+  const nonGrandClaimed = state.claimedDailyQuests.filter((id) => id !== 'daily-grand-chest').length;
+  return { current: Math.min(quest.targetCount, nonGrandClaimed), target: quest.targetCount };
+}
+
+export function getMonthlyChallengeProgress(
+  state: GoalsState,
+  challenge: MonthlyChallengeDef
+): { current: number; target: number } {
+  if (challenge.metric === 'language') {
+    return { current: Math.min(challenge.targetCount, state.monthlyProgress.language), target: challenge.targetCount };
+  }
+  if (challenge.metric === 'mushaf') {
+    return { current: Math.min(challenge.targetCount, state.monthlyProgress.mushaf), target: challenge.targetCount };
+  }
+  if (challenge.metric === 'activeDays') {
+    return { current: Math.min(challenge.targetCount, state.monthlyActiveDates.length), target: challenge.targetCount };
+  }
+  return { current: Math.min(challenge.targetCount, state.monthlyProgress.totalSessions), target: challenge.targetCount };
+}
+
+function grantQuestRewardsToEconomy(payload: {
+  coins: number;
+  shields?: number;
+  hints?: number;
+  boosts?: number;
+  txPrefix: string;
+  reasonAr: string;
+  reasonEn: string;
+}) {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  const econ = loadEconomyState();
+  saveEconomyState({
+    ...econ,
+    coins: econ.coins + payload.coins,
+    shields: econ.shields + (payload.shields || 0),
+    hintTokens: econ.hintTokens + (payload.hints || 0),
+    doubleCoinBoosts: econ.doubleCoinBoosts + (payload.boosts || 0),
+    coinHistory: [
+      {
+        id: `${payload.txPrefix}-${Date.now()}`,
+        delta: payload.coins,
+        reasonAr: payload.reasonAr,
+        reasonEn: payload.reasonEn,
+        timestampISO: new Date().toISOString(),
+      },
+      ...econ.coinHistory,
+    ].slice(0, 40),
+  });
+  void awardArcadeWinCoins;
+}
+
+export function claimDailyQuest(
+  questId: string,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage(),
+  now: Date = new Date()
+): { ok: boolean; coinsEarned: number; hintsEarned: number; state: GoalsState } {
+  const def = DAILY_QUESTS.find((q) => q.id === questId);
+  const prev = loadGoalsState(storage, now);
+  if (!def || prev.claimedDailyQuests.includes(questId)) {
+    return { ok: false, coinsEarned: 0, hintsEarned: 0, state: prev };
+  }
+  const { current, target } = getDailyQuestProgress(prev, def, now);
+  if (current < target) {
+    return { ok: false, coinsEarned: 0, hintsEarned: 0, state: prev };
+  }
+
+  const next: GoalsState = {
+    ...prev,
+    claimedDailyQuests: [...prev.claimedDailyQuests, questId],
+  };
+  saveGoalsState(next, storage);
+
+  grantQuestRewardsToEconomy({
+    coins: def.rewardCoins,
+    hints: def.rewardHints,
+    txPrefix: 'tx-daily',
+    reasonAr: `مهمة اليوم: ${def.titleAr}`,
+    reasonEn: `Daily Quest: ${def.titleEn}`,
+  });
+
+  return {
+    ok: true,
+    coinsEarned: def.rewardCoins,
+    hintsEarned: def.rewardHints,
+    state: next,
+  };
 }
 
 export function claimWeeklyMilestoneChest(
@@ -289,31 +622,57 @@ export function claimWeeklyMilestoneChest(
   };
   saveGoalsState(next, storage);
 
-  if (typeof window !== 'undefined' && window.localStorage) {
-    const econ = loadEconomyState();
-    const updated = {
-      ...econ,
-      coins: econ.coins + def.rewardCoins,
-      shields: econ.shields + def.rewardShields,
-      coinHistory: [
-        {
-          id: `tx-weekly-${Date.now()}`,
-          delta: def.rewardCoins,
-          reasonAr: `صندوق الأسبوع: ${def.titleAr}`,
-          reasonEn: `Weekly Chest: ${def.titleEn}`,
-          timestampISO: new Date().toISOString(),
-        },
-        ...econ.coinHistory,
-      ].slice(0, 40),
-    };
-    saveEconomyState(updated);
-    void awardArcadeWinCoins;
-  }
+  grantQuestRewardsToEconomy({
+    coins: def.rewardCoins,
+    shields: def.rewardShields,
+    txPrefix: 'tx-weekly',
+    reasonAr: `صندوق الأسبوع: ${def.titleAr}`,
+    reasonEn: `Weekly Chest: ${def.titleEn}`,
+  });
 
   return {
     ok: true,
     coinsEarned: def.rewardCoins,
     shieldsEarned: def.rewardShields,
+    state: next,
+  };
+}
+
+export function claimMonthlyChallenge(
+  challengeId: string,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage(),
+  now: Date = new Date()
+): { ok: boolean; coinsEarned: number; shieldsEarned: number; boostsEarned: number; state: GoalsState } {
+  const def = MONTHLY_CHALLENGES.find((c) => c.id === challengeId);
+  const prev = loadGoalsState(storage, now);
+  if (!def || prev.claimedMonthlyChests.includes(challengeId)) {
+    return { ok: false, coinsEarned: 0, shieldsEarned: 0, boostsEarned: 0, state: prev };
+  }
+  const { current, target } = getMonthlyChallengeProgress(prev, def);
+  if (current < target) {
+    return { ok: false, coinsEarned: 0, shieldsEarned: 0, boostsEarned: 0, state: prev };
+  }
+
+  const next: GoalsState = {
+    ...prev,
+    claimedMonthlyChests: [...prev.claimedMonthlyChests, challengeId],
+  };
+  saveGoalsState(next, storage);
+
+  grantQuestRewardsToEconomy({
+    coins: def.rewardCoins,
+    shields: def.rewardShields,
+    boosts: def.rewardBoosts,
+    txPrefix: 'tx-monthly',
+    reasonAr: `تحدي الشهر: ${def.titleAr}`,
+    reasonEn: `Monthly Challenge: ${def.titleEn}`,
+  });
+
+  return {
+    ok: true,
+    coinsEarned: def.rewardCoins,
+    shieldsEarned: def.rewardShields,
+    boostsEarned: def.rewardBoosts,
     state: next,
   };
 }
@@ -361,8 +720,20 @@ export function useGoalsStore() {
     setGoals(setDailyTargetPreset(preset));
   }, []);
 
+  const claimDaily = useCallback((id: string) => {
+    const res = claimDailyQuest(id);
+    setGoals(res.state);
+    return res;
+  }, []);
+
   const claimChest = useCallback((id: string) => {
     const res = claimWeeklyMilestoneChest(id);
+    setGoals(res.state);
+    return res;
+  }, []);
+
+  const claimMonthly = useCallback((id: string) => {
+    const res = claimMonthlyChallenge(id);
     setGoals(res.state);
     return res;
   }, []);
@@ -379,7 +750,9 @@ export function useGoalsStore() {
     ringPercent,
     sevenDays: getLastSevenDaysSummary(goals),
     updatePreset,
+    claimDaily,
     claimChest,
+    claimMonthly,
   };
 }
 

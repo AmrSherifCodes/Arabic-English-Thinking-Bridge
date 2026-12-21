@@ -226,9 +226,8 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     };
   }, [isFullScreen]);
 
-  // Smooth horizontal drag state for physical RTL Mushaf page turning (left -> right advances page)
-  const [dragOffsetX, setDragOffsetX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
+  // Direct-DOM horizontal drag for physical RTL Mushaf page turning (0 React re-renders during drag)
+  const swipeSurfaceRef = useRef<HTMLDivElement | null>(null);
   const pointerDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -236,6 +235,22 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     startTime: number;
     lockedAxis: 'x' | 'y' | null;
   } | null>(null);
+
+  const applySwipeDrag = useCallback((offsetX: number, active: boolean) => {
+    const el = swipeSurfaceRef.current;
+    if (!el) return;
+    if (active) {
+      el.style.transition = 'none';
+      el.style.willChange = 'transform, opacity';
+      el.style.transform = offsetX !== 0 ? `translate3d(${offsetX}px, 0, 0)` : '';
+      el.style.opacity = String(Math.max(0.88, 1 - Math.abs(offsetX) / 560));
+    } else {
+      el.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out';
+      el.style.transform = '';
+      el.style.opacity = '1';
+      el.style.willChange = '';
+    }
+  }, []);
 
   const turnToPage = useCallback(
     (targetPage: number) => {
@@ -250,9 +265,8 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   useEffect(() => {
     setJumpInput(String(safePage));
     setPeekedKeys({});
-    setDragOffsetX(0);
-    setIsDragging(false);
-  }, [safePage]);
+    applySwipeDrag(0, false);
+  }, [safePage, applySwipeDrag]);
 
   // Load exact 15-line Madinah Mushaf layout for this page (offline-first 4-shard cache)
   useEffect(() => {
@@ -331,94 +345,120 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [safePage, turnToPage]);
 
-  // Compute a single uniform font size (px) for the entire page so every line fits width with 0 wrapping
-  const recomputeUniformFontSize = useCallback(() => {
-    const container = canvasRef.current;
-    if (!container) return;
-    const style = window.getComputedStyle(container);
-    const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    const availableWidth = container.clientWidth - padX;
-    if (availableWidth <= 40) return;
+  // Width-guarded uniform font sizing — immune to ResizeObserver height feedback loops
+  const isMeasuringFontRef = useRef(false);
+  const lastMeasuredKeyRef = useRef('');
+  const lastObservedWidthRef = useRef(0);
 
-    const isOpening = safePage <= 2;
-    const basePx = isOpening
-      ? Math.max(16, Math.min(28, Math.round(availableWidth * 0.062 * 10) / 10))
-      : Math.max(12.5, Math.min(25, Math.round(availableWidth * 0.056 * 10) / 10));
+  const recomputeUniformFontSize = useCallback(
+    (force = false) => {
+      const container = canvasRef.current;
+      if (!container || isMeasuringFontRef.current) return;
+      const style = window.getComputedStyle(container);
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const availableWidth = Math.round(container.clientWidth - padX);
+      if (availableWidth <= 40) return;
 
-    // Apply base size temporarily to measure true rendered Amiri Quran widths synchronously
-    container.style.fontSize = `${basePx}px`;
+      const measureKey = `${safePage}|${availableWidth}|${maskMode}|${tajweedEnabled ? 1 : 0}|${isFullScreen ? 1 : 0}|${pageLines?.length ?? 0}`;
+      if (!force && measureKey === lastMeasuredKeyRef.current) return;
 
-    const measureMaxRatio = (): number => {
-      const rows = container.querySelectorAll<HTMLElement>('[data-mushaf-text-line="true"]');
-      let ratioMax = 1;
-      rows.forEach((row) => {
-        let contentWidth = row.scrollWidth;
-        const children = row.children;
-        if (children.length > 0) {
-          // In RTL flex containers, overflow extends left; sum child boxes + flex gap for exact width
-          const rowStyle = window.getComputedStyle(row);
-          const gapPx = parseFloat(rowStyle.columnGap || rowStyle.gap) || 0;
-          let sumChildren = 0;
-          for (let i = 0; i < children.length; i += 1) {
-            sumChildren += children[i].getBoundingClientRect().width;
-          }
-          sumChildren += gapPx * Math.max(0, children.length - 1);
-          if (sumChildren > contentWidth) contentWidth = sumChildren;
+      isMeasuringFontRef.current = true;
+      try {
+        lastObservedWidthRef.current = Math.round(container.clientWidth);
+        const isOpening = safePage <= 2;
+        const basePx = isOpening
+          ? Math.max(16, Math.min(28, Math.round(availableWidth * 0.062 * 10) / 10))
+          : Math.max(12.5, Math.min(25, Math.round(availableWidth * 0.056 * 10) / 10));
 
-          const firstRect = children[0].getBoundingClientRect();
-          const lastRect = children[children.length - 1].getBoundingClientRect();
-          const visualSpan = Math.max(firstRect.right, lastRect.right) - Math.min(firstRect.left, lastRect.left);
-          if (visualSpan > contentWidth) contentWidth = visualSpan;
+        // Apply base size temporarily to measure true rendered Amiri Quran widths synchronously
+        container.style.fontSize = `${basePx}px`;
+
+        const measureMaxRatio = (): number => {
+          const rows = container.querySelectorAll<HTMLElement>('[data-mushaf-text-line="true"]');
+          let ratioMax = 1;
+          rows.forEach((row) => {
+            let contentWidth = row.scrollWidth;
+            const children = row.children;
+            if (children.length > 0) {
+              // In RTL flex containers, overflow extends left; sum child boxes + flex gap for exact width
+              const rowStyle = window.getComputedStyle(row);
+              const gapPx = parseFloat(rowStyle.columnGap || rowStyle.gap) || 0;
+              let sumChildren = 0;
+              for (let i = 0; i < children.length; i += 1) {
+                sumChildren += children[i].getBoundingClientRect().width;
+              }
+              sumChildren += gapPx * Math.max(0, children.length - 1);
+              if (sumChildren > contentWidth) contentWidth = sumChildren;
+
+              const firstRect = children[0].getBoundingClientRect();
+              const lastRect = children[children.length - 1].getBoundingClientRect();
+              const visualSpan = Math.max(firstRect.right, lastRect.right) - Math.min(firstRect.left, lastRect.left);
+              if (visualSpan > contentWidth) contentWidth = visualSpan;
+            }
+            if (contentWidth > availableWidth) {
+              const ratio = contentWidth / availableWidth;
+              if (ratio > ratioMax) ratioMax = ratio;
+            }
+          });
+          return ratioMax;
+        };
+
+        const firstRatio = measureMaxRatio();
+        let targetPx =
+          firstRatio > 1.002
+            ? Math.max(9, Math.floor((basePx / firstRatio) * 0.98 * 10) / 10)
+            : basePx;
+
+        container.style.fontSize = `${targetPx}px`;
+
+        // Second precision pass in case Arabic ligature/mark metrics scale non-linearly
+        const secondRatio = measureMaxRatio();
+        if (secondRatio > 1.002) {
+          targetPx = Math.max(8.5, Math.floor((targetPx / secondRatio) * 0.985 * 10) / 10);
+          container.style.fontSize = `${targetPx}px`;
         }
-        if (contentWidth > availableWidth) {
-          const ratio = contentWidth / availableWidth;
-          if (ratio > ratioMax) ratioMax = ratio;
-        }
-      });
-      return ratioMax;
-    };
 
-    const firstRatio = measureMaxRatio();
-    let targetPx =
-      firstRatio > 1.002
-        ? Math.max(9, Math.floor((basePx / firstRatio) * 0.98 * 10) / 10)
-        : basePx;
-
-    container.style.fontSize = `${targetPx}px`;
-
-    // Second precision pass in case Arabic ligature/mark metrics scale non-linearly
-    const secondRatio = measureMaxRatio();
-    if (secondRatio > 1.002) {
-      targetPx = Math.max(8.5, Math.floor((targetPx / secondRatio) * 0.985 * 10) / 10);
-      container.style.fontSize = `${targetPx}px`;
-    }
-
-    setFittedFontPx((prev) => (Math.abs(prev - targetPx) >= 0.1 ? targetPx : prev));
-  }, [safePage]);
+        lastMeasuredKeyRef.current = measureKey;
+        setFittedFontPx((prev) => (Math.abs(prev - targetPx) >= 0.1 ? targetPx : prev));
+      } finally {
+        isMeasuringFontRef.current = false;
+      }
+    },
+    [safePage, maskMode, tajweedEnabled, isFullScreen, pageLines]
+  );
 
   useLayoutEffect(() => {
-    recomputeUniformFontSize();
-  }, [recomputeUniformFontSize, pageLines, maskMode, tajweedEnabled, isFullScreen]);
+    recomputeUniformFontSize(false);
+  }, [recomputeUniformFontSize]);
 
   useEffect(() => {
     const container = canvasRef.current;
     if (!container) return;
-    const ro = new ResizeObserver(() => {
-      recomputeUniformFontSize();
+    let rafId: number | null = null;
+    const ro = new ResizeObserver((entries) => {
+      const nextWidth = Math.round(entries[0]?.contentRect.width ?? container.clientWidth);
+      // Ignore height-only changes caused by fontSize adjustments (prevents rapid flicker loop)
+      if (Math.abs(nextWidth - lastObservedWidthRef.current) < 2) return;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        recomputeUniformFontSize(false);
+      });
     });
     ro.observe(container);
 
     let cancelled = false;
     if (typeof document !== 'undefined' && 'fonts' in document) {
       void document.fonts.ready.then(() => {
-        if (!cancelled) recomputeUniformFontSize();
+        if (!cancelled) recomputeUniformFontSize(true);
       });
     }
     return () => {
       cancelled = true;
+      if (rafId !== null) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [recomputeUniformFontSize, pageLines]);
+  }, [recomputeUniformFontSize]);
 
   const firstSurahMeta = useMemo(() => {
     const firstSeg = pageMeta.segments[0];
@@ -495,7 +535,6 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         drag.lockedAxis = 'x';
-        setIsDragging(true);
       } else {
         drag.lockedAxis = 'y';
         return;
@@ -506,7 +545,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
     const hittingBoundary = (dx > 0 && safePage >= MUSHAF_TOTAL_PAGES) || (dx < 0 && safePage <= 1);
     const dampedX = hittingBoundary ? dx * 0.22 : Math.max(-140, Math.min(140, dx * 0.72));
-    setDragOffsetX(dampedX);
+    applySwipeDrag(dampedX, true);
   };
 
   const finishPointerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -526,8 +565,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       }
     }
 
-    setIsDragging(false);
-    setDragOffsetX(0);
+    applySwipeDrag(0, false);
   };
 
   // Dedicated Android/iOS touch swipe handlers (immune to pointercancel during vertical touch jitter)
@@ -553,7 +591,6 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         drag.lockedAxis = 'x';
-        setIsDragging(true);
       } else {
         drag.lockedAxis = 'y';
         return;
@@ -564,7 +601,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
     const hittingBoundary = (dx > 0 && safePage >= MUSHAF_TOTAL_PAGES) || (dx < 0 && safePage <= 1);
     const dampedX = hittingBoundary ? dx * 0.22 : Math.max(-140, Math.min(140, dx * 0.75));
-    setDragOffsetX(dampedX);
+    applySwipeDrag(dampedX, true);
   };
 
   const finishTouchDrag = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -583,9 +620,23 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       }
     }
 
-    setIsDragging(false);
-    setDragOffsetX(0);
+    applySwipeDrag(0, false);
   };
+
+  // Memoize Tajweed/Waqf tokenization per page so UI state changes never re-parse all 15 lines
+  const tokenizedSegmentsMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof analyzeAyahTokens>>();
+    if (!pageLines) return map;
+    for (const entry of pageLines) {
+      if (entry[1] !== 2) continue;
+      const lineNum = entry[0];
+      entry[2].forEach((seg, segIdx) => {
+        const segText = seg[2];
+        map.set(`L${lineNum}-s${segIdx}`, segText.trim().length > 0 ? analyzeAyahTokens(segText) : []);
+      });
+    }
+    return map;
+  }, [pageLines]);
 
   const renderLineRow = (entry: MushafLineEntry) => {
     const lineNum = entry[0];
@@ -690,7 +741,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         selectedAyah?.surah === surahNum && selectedAyah?.ayah.numberInSurah === ayahNum;
       const isSelected = isPlayingActive || isSelectedOnSheet;
 
-      const tokens = segText.trim().length > 0 ? analyzeAyahTokens(segText) : [];
+      const tokens = tokenizedSegmentsMap.get(`L${lineNum}-s${segIdx}`) ?? [];
 
       tokens.forEach((tok, tokIdx) => {
         const globalWordIdx = startWordIdx + tokIdx;
@@ -1006,6 +1057,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       {/* Physical Printed King Fahd Madinah Mushaf Page (RTL Left->Right Swipe) */}
       <div className={`mushaf-book-viewport ${isFullScreen ? 'w-full max-w-3xl mx-auto flex-1 flex flex-col justify-center' : ''}`}>
         <div
+          ref={swipeSurfaceRef}
           data-testid="mushaf-swipe-surface"
           data-page-number={safePage}
           data-spine-side={spineSide}
@@ -1021,25 +1073,18 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           onTouchCancel={finishTouchDrag}
           style={{
             touchAction: 'pan-y',
-            transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0, 0)` : undefined,
-            opacity: isDragging ? Math.max(0.88, 1 - Math.abs(dragOffsetX) / 560) : 1,
-            transition: isDragging
-              ? 'none'
-              : 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
-            willChange: isDragging ? 'transform, opacity' : undefined,
+            transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
           }}
         >
-          {/* Authentic Subtle Paper-Grain Texture (feTurbulence ~2.8% opacity) */}
-          <svg
+          {/* GPU-cheap warm parchment sheen (replaces expensive SVG feTurbulence filter on Android WebView) */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 w-full h-full"
-            style={{ opacity: 0.028 }}
-          >
-            <filter id="mushaf-paper-grain">
-              <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch" />
-            </filter>
-            <rect width="100%" height="100%" filter="url(#mushaf-paper-grain)" />
-          </svg>
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 18% 12%, rgba(255,255,255,0.06), transparent 46%), radial-gradient(circle at 84% 88%, rgba(180,140,70,0.05), transparent 52%)',
+            }}
+          />
 
           {/* Classical Printed Running Header: Juz/Hizb (Right) · Surah Name (Left) */}
           <div

@@ -41,8 +41,41 @@ import { speakUnified } from '../utils/offlineTts';
 import { unlockAudio } from '../utils/audio';
 import { useThemeStore } from '../features/gamification/themeStore';
 import { useUiMode } from '../utils/uiMode';
+import {
+  DAILY_GOAL_PRESETS,
+  type DailyGoalPreset,
+  setDailyTargetPreset,
+  loadGoalsState,
+} from '../features/gamification/goalsEngine';
+import { loadEconomyState, saveEconomyState } from '../features/gamification/economy';
 
 const ENTRY_NAME_KEY = 'tb.userName.v1';
+const INTRO_BONUS_CLAIMED_KEY = 'tb.introWelcomeBonus.v1';
+
+function grantOneTimeWelcomeBonus(): boolean {
+  try {
+    if (localStorage.getItem(INTRO_BONUS_CLAIMED_KEY) === '1') return false;
+    const econ = loadEconomyState();
+    saveEconomyState({
+      ...econ,
+      coins: econ.coins + 50,
+      coinHistory: [
+        {
+          id: `tx-welcome-${Date.now()}`,
+          delta: 50,
+          reasonAr: 'مكافأة الترحيب وإعداد مسارك',
+          reasonEn: 'Welcome Setup Bonus',
+          timestampISO: new Date().toISOString(),
+        },
+        ...econ.coinHistory,
+      ].slice(0, 40),
+    });
+    localStorage.setItem(INTRO_BONUS_CLAIMED_KEY, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function loadSavedName(): string {
   try {
@@ -252,12 +285,14 @@ export function ModulePicker({
   initialUserName,
   onSaveUserName,
 }: ModulePickerProps) {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [speakingIntro, setSpeakingIntro] = useState(false);
   const [userName, setUserName] = useState<string>(() => (initialUserName ?? '').trim() || loadSavedName());
-  const [showPersonalize, setShowPersonalize] = useState(false);
+  const [dailyPreset, setDailyPreset] = useState<DailyGoalPreset>(() => loadGoalsState().preset);
   const { isDark, selectTheme } = useThemeStore();
   const [uiMode, setUiMode] = useUiMode();
   const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
+  const BackArrowIcon = isArabic ? ArrowRight : ArrowLeft;
   const trimmedName = userName.trim();
 
   useEffect(() => {
@@ -274,8 +309,8 @@ export function ModulePicker({
       setSpeakingIntro(true);
       void speakUnified({
         text: isArabic
-          ? 'أهلاً بيك في اقرأ جسر التفكير! اختار أي قسم من الـ ٦ أقسام هنا — لغات، محو أمية، مصحف المدينة، صحيح البخاري، النحو أو علوم — وهنركز في مسار واحد هادي، وتقدر تبدّل في أي وقت من زرار الأقسام فوق.'
-          : 'Welcome to Iqra Thinking Bridge! Pick any of the 6 sections below to focus on one calm track, and switch anytime from the Sections button at the top.',
+          ? 'أهلاً بيك في اقرأ جسر التفكير! في ٣٠ ثانية بس هنظبط اسمك وهدفك اليومي والمظهر اللي يريحك، وبعدها تختار قسمك الأساسي وتستلم ٥٠ عملة ترحيب مجانية تبدأ بيها التخصيص.'
+          : 'Welcome to Iqra Thinking Bridge! In 30 seconds we will set your daily goal and look, then you pick your primary Home track and unlock 50 free welcome coins.',
         lang: isArabic ? 'ar-EG' : 'en-US',
         rate: 0.92,
         isArabic,
@@ -286,6 +321,27 @@ export function ModulePicker({
       setSpeakingIntro(false);
     }
   };
+
+  const handleSelectDailyPreset = (preset: DailyGoalPreset) => {
+    haptics.tap();
+    setDailyPreset(preset);
+    setDailyTargetPreset(preset);
+  };
+
+  const handleFinishWithModule = (id: ModuleId) => {
+    haptics.tap();
+    if (trimmedName) {
+      saveUserName(trimmedName);
+      onSaveUserName?.(trimmedName);
+    }
+    setDailyTargetPreset(dailyPreset);
+    grantOneTimeWelcomeBonus();
+    onConfirm([id]);
+  };
+
+  const stepLabels = isArabic
+    ? ['١. الترحيب والهدف', '٢. المظهر والأسلوب', '٣. اختار مسارك']
+    : ['1. Welcome & Goal', '2. Look & Feel', '3. Pick Track'];
 
   return (
     <div
@@ -306,6 +362,20 @@ export function ModulePicker({
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {step < 3 && (
+              <button
+                type="button"
+                data-testid="intro-skip-btn"
+                onClick={() => {
+                  haptics.tap();
+                  setStep(3);
+                }}
+                className="min-h-[48px] px-3 rounded-2xl border text-xs font-black shrink-0 cursor-pointer tb-pressable"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+              >
+                {isArabic ? 'تخطّي' : 'Skip'}
+              </button>
+            )}
             {onToggleLanguage && (
               <button
                 type="button"
@@ -340,89 +410,92 @@ export function ModulePicker({
           </div>
         </header>
 
-        {/* Amr Avatar Guide Introduction Card */}
-        <section
-          data-testid="amr-welcome-intro-card"
-          className="tb-card-calm rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4"
-        >
-          <AmrGuide mood="welcome" isArabic={isArabic} size={76} className="shrink-0" />
-          <div className="flex-1 min-w-0 text-start space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="text-[11px] font-black px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-              >
-                <Sparkles size={12} className="shrink-0" />
-                <span>
-                  {trimmedName
-                    ? isArabic
-                      ? `أهلاً بيك يا ${trimmedName}`
-                      : `Welcome, ${trimmedName}`
-                    : isArabic
-                      ? 'أهلاً بيك مع عمرو'
-                      : 'Welcome with Amr'}
-                </span>
-              </span>
+        {/* 3-Step Interactive Progress Rail */}
+        <nav aria-label={isArabic ? 'خطوات الإعداد' : 'Setup steps'} className="grid grid-cols-3 gap-1.5" data-testid="intro-step-rail">
+          {([1, 2, 3] as const).map((idx) => {
+            const active = step === idx;
+            const done = step > idx;
+            return (
               <button
+                key={idx}
                 type="button"
-                data-testid="amr-intro-speak-btn"
-                onClick={handleHearAmrIntro}
-                className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                data-testid={`intro-step-pill-${idx}`}
+                onClick={() => {
+                  haptics.tap();
+                  setStep(idx);
+                }}
+                className="min-h-[40px] px-2 rounded-xl border text-[11px] font-black transition cursor-pointer truncate"
+                style={
+                  active
+                    ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : done
+                      ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                }
               >
-                <Volume2 size={15} className={speakingIntro ? 'animate-pulse' : ''} />
-                <span>{isArabic ? 'اسمعني' : 'Listen'}</span>
+                {done ? '✓ ' : ''}
+                {stepLabels[idx - 1]}
               </button>
-            </div>
-            <p className="text-xs sm:text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
-              {isArabic
-                ? 'اختار القسم اللي عايز تبدأ بيه النهارده — هتفضل في مسار واحد هادي ومركّز، وتقدر تبدّل بين كل الأقسام في أي وقت من زرار «الأقسام» فوق.'
-                : 'Pick one section to start today — Home stays one calm focused track, and you can switch sections anytime from the top bar.'}
-            </p>
-          </div>
-        </section>
+            );
+          })}
+        </nav>
 
-        {/* Compact On-Entry Personalization Card */}
-        <section
-          data-testid="entry-personalize-card"
-          className="rounded-2xl border overflow-hidden"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <button
-            type="button"
-            data-testid="entry-personalize-toggle"
-            aria-expanded={showPersonalize}
-            onClick={() => {
-              haptics.tap();
-              setShowPersonalize((prev) => !prev);
-            }}
-            className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2 text-start cursor-pointer tb-pressable"
-            style={{ color: 'var(--ink)' }}
-          >
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-black min-w-0">
-              <SlidersHorizontal size={16} className="shrink-0" style={{ color: 'var(--accent)' }} />
-              <span className="truncate">
-                {isArabic ? 'خصّص تجربتك (الاسم · المظهر · الوضع)' : 'Personalize your experience (Name · Theme · Mode)'}
-              </span>
-            </span>
-            <span className="text-xs font-bold shrink-0" style={{ color: 'var(--accent)' }}>
-              {showPersonalize ? (isArabic ? 'إخفاء' : 'Hide') : isArabic ? 'تعديل' : 'Customize'}
-            </span>
-          </button>
-
-          {showPersonalize && (
-            <div
-              className="px-4 pb-4 pt-2 border-t space-y-3"
-              style={{ borderColor: 'var(--border)' }}
+        {/* STEP 1: WELCOME, IDENTITY & DAILY PACE */}
+        {step === 1 && (
+          <div className="space-y-4" data-testid="intro-step-1">
+            <section
+              data-testid="amr-welcome-intro-card"
+              className="tb-card-calm rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4"
             >
-              {/* Name / Nickname */}
+              <AmrGuide mood="welcome" isArabic={isArabic} size={80} className="shrink-0" />
+              <div className="flex-1 min-w-0 text-start space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="text-[11px] font-black px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
+                    <Sparkles size={12} className="shrink-0" />
+                    <span>
+                      {trimmedName
+                        ? isArabic
+                          ? `أهلاً بيك يا ${trimmedName}`
+                          : `Welcome, ${trimmedName}`
+                        : isArabic
+                          ? 'أهلاً بيك مع عمرو'
+                          : 'Welcome with Amr'}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="amr-intro-speak-btn"
+                    onClick={handleHearAmrIntro}
+                    className="min-h-[44px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                    style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
+                  >
+                    <Volume2 size={15} className={speakingIntro ? 'animate-pulse' : ''} />
+                    <span>{isArabic ? 'اسمعني' : 'Listen'}</span>
+                  </button>
+                </div>
+                <p className="text-xs sm:text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
+                  {isArabic
+                    ? 'في ٣٠ ثانية بس هنظبّط هدفك اليومي والمظهر اللي يريحك، وبعدها تختار قسمك الأساسي وتستلم +٥٠ عملة ترحيب مجانية تبدأ بيها التخصيص.'
+                    : 'In 30 seconds we will set your daily pace and look, then you pick your primary track and unlock +50 free welcome coins for customization.'}
+                </p>
+              </div>
+            </section>
+
+            {/* Name + Daily Goal Card */}
+            <section
+              className="rounded-3xl border p-4 sm:p-5 space-y-4"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            >
               <div className="space-y-1.5">
                 <label
                   htmlFor="entry-name-input"
                   className="block text-xs font-black"
-                  style={{ color: 'var(--ink-muted)' }}
+                  style={{ color: 'var(--ink)' }}
                 >
-                  {isArabic ? 'اسمك أو لقبك (اختياري)' : 'Your name or nickname (optional)'}
+                  {isArabic ? 'تحب نناديك بإيه؟ (اختياري)' : 'What should we call you? (optional)'}
                 </label>
                 <input
                   id="entry-name-input"
@@ -435,8 +508,8 @@ export function ModulePicker({
                     saveUserName(next);
                     onSaveUserName?.(next);
                   }}
-                  placeholder={isArabic ? 'مثال: سارة / أحمد' : 'e.g., Sarah / Lukas'}
-                  className="w-full min-h-[48px] px-3.5 rounded-xl border text-sm font-bold outline-none"
+                  placeholder={isArabic ? 'مثال: سارة / أحمد / يوسف' : 'e.g., Sarah / Ahmed / Lukas'}
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl border text-sm font-bold outline-none"
                   style={{
                     backgroundColor: 'var(--surface-2)',
                     borderColor: 'var(--border)',
@@ -445,13 +518,102 @@ export function ModulePicker({
                 />
               </div>
 
-              {/* Theme & UI Mode Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black" style={{ color: 'var(--ink)' }}>
+                    {isArabic ? 'اختار وتيرتك اليومية (تقدر تغيرها في أي وقت)' : 'Pick your daily pace (change anytime)'}
+                  </span>
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--gold)' }}>
+                    {isArabic ? 'مهام يومية + أسبوعية + شهرية' : 'Daily · Weekly · Monthly'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['light', 'steady', 'academic'] as DailyGoalPreset[]).map((presetKey) => {
+                    const active = dailyPreset === presetKey;
+                    const meta = DAILY_GOAL_PRESETS[presetKey];
+                    return (
+                      <button
+                        key={presetKey}
+                        type="button"
+                        data-testid={`intro-pace-${presetKey}`}
+                        onClick={() => handleSelectDailyPreset(presetKey)}
+                        className="min-h-[60px] p-2.5 rounded-2xl border text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer tb-pressable"
+                        style={
+                          active
+                            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                        }
+                      >
+                        <span className="text-xs font-black leading-tight">
+                          {isArabic ? meta.labelAr : meta.labelEn}
+                        </span>
+                        <span className="text-[10px] font-bold opacity-80 tabular-nums">
+                          {meta.pointsTarget} {isArabic ? 'نقطة' : 'XP'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Welcome Bonus Preview */}
+              <div
+                className="p-3 rounded-2xl border flex items-center justify-between gap-2"
+                style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }}
+              >
+                <span className="text-xs font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? '🎁 هدية البداية بعد اختيار مسارك:' : '🎁 Setup reward when you pick a track:'}
+                </span>
+                <span className="text-xs font-black px-2.5 py-1 rounded-xl shrink-0" style={{ backgroundColor: 'var(--surface)', color: 'var(--gold)' }}>
+                  +50 🪙
+                </span>
+              </div>
+            </section>
+
+            <button
+              type="button"
+              data-testid="intro-next-to-2"
+              onClick={() => {
+                haptics.tap();
+                setStep(2);
+              }}
+              className="w-full min-h-[52px] px-5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-btn-primary"
+              style={{
+                backgroundColor: 'var(--accent)',
+                borderBottomColor: 'var(--accent-lip)',
+                color: 'var(--accent-ink)',
+              }}
+            >
+              <span>{isArabic ? 'التالي: اختار المظهر والأسلوب' : 'Next: Choose Look & Feel'}</span>
+              <ArrowIcon size={18} />
+            </button>
+          </div>
+        )}
+
+        {/* STEP 2: LIVE THEME & INTERFACE MODE + HOW IT WORKS */}
+        {step === 2 && (
+          <div className="space-y-4" data-testid="intro-step-2">
+            <section
+              className="rounded-3xl border p-4 sm:p-5 space-y-4"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            >
+              <div className="space-y-1">
+                <h2 className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'جرّب المظهر اللي يريح عينك دلوقتي' : 'Pick the look that feels best'}
+                </h2>
+                <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic
+                    ? 'التغيير بيشتغل فوراً، وكمان تقدر تفتح ثيمات وإطارات وألقاب إضافية بعملات الجسر مجاناً.'
+                    : 'Changes apply live — and you can unlock extra themes, frames & titles free with Bridge Coins.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <span className="block text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? 'المظهر' : 'Theme'}
                   </span>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       data-testid="entry-theme-light"
@@ -459,14 +621,14 @@ export function ModulePicker({
                         haptics.tap();
                         selectTheme('warm-daylight');
                       }}
-                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      className="min-h-[52px] px-3 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
                       style={{
                         backgroundColor: !isDark ? 'var(--accent)' : 'var(--surface-2)',
                         borderColor: !isDark ? 'var(--accent)' : 'var(--border)',
                         color: !isDark ? 'var(--accent-ink)' : 'var(--ink)',
                       }}
                     >
-                      <Sun size={15} className="shrink-0" />
+                      <Sun size={16} className="shrink-0" />
                       <span>{isArabic ? 'فاتح' : 'Light'}</span>
                     </button>
                     <button
@@ -476,14 +638,14 @@ export function ModulePicker({
                         haptics.tap();
                         selectTheme('midnight-navy');
                       }}
-                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      className="min-h-[52px] px-3 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
                       style={{
                         backgroundColor: isDark ? 'var(--accent)' : 'var(--surface-2)',
                         borderColor: isDark ? 'var(--accent)' : 'var(--border)',
                         color: isDark ? 'var(--accent-ink)' : 'var(--ink)',
                       }}
                     >
-                      <Moon size={15} className="shrink-0" />
+                      <Moon size={16} className="shrink-0" />
                       <span>{isArabic ? 'داكن' : 'Dark'}</span>
                     </button>
                   </div>
@@ -493,7 +655,7 @@ export function ModulePicker({
                   <span className="block text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? 'وضع الواجهة' : 'Interface Mode'}
                   </span>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       data-testid="entry-mode-simple"
@@ -501,14 +663,14 @@ export function ModulePicker({
                         haptics.tap();
                         setUiMode('simple');
                       }}
-                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      className="min-h-[52px] px-3 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
                       style={{
                         backgroundColor: uiMode === 'simple' ? 'var(--accent)' : 'var(--surface-2)',
                         borderColor: uiMode === 'simple' ? 'var(--accent)' : 'var(--border)',
                         color: uiMode === 'simple' ? 'var(--accent-ink)' : 'var(--ink)',
                       }}
                     >
-                      <span>{isArabic ? 'مبسّط' : 'Easy'}</span>
+                      <span>{isArabic ? 'مبسّط وهادي' : 'Easy & Calm'}</span>
                     </button>
                     <button
                       type="button"
@@ -517,122 +679,202 @@ export function ModulePicker({
                         haptics.tap();
                         setUiMode('standard');
                       }}
-                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      className="min-h-[52px] px-3 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
                       style={{
                         backgroundColor: uiMode !== 'simple' ? 'var(--accent)' : 'var(--surface-2)',
                         borderColor: uiMode !== 'simple' ? 'var(--accent)' : 'var(--border)',
                         color: uiMode !== 'simple' ? 'var(--accent-ink)' : 'var(--ink)',
                       }}
                     >
-                      <span>{isArabic ? 'كامل' : 'Standard'}</span>
+                      <span>{isArabic ? 'كامل ومتقدم' : 'Full Standard'}</span>
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-        </section>
 
-        {/* Section Title */}
-        <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
-            {isArabic ? 'الأقسام الرئيسية (٦ أقسام)' : 'Main Sections (6 Modules)'}
-          </h2>
-          <span className="text-xs font-bold" style={{ color: 'var(--fever)' }}>
-            {isArabic ? 'ضغطة واحدة للدخول' : '1-tap entry'}
-          </span>
-        </div>
+              {/* 3 Quick Value Pillars */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                {[
+                  {
+                    icon: '🧭',
+                    ar: 'منهج CEFR من A0 لـ C1 لكل اللغات',
+                    en: 'Full A0 → C1 CEFR curve for every language',
+                  },
+                  {
+                    icon: '🏆',
+                    ar: 'مهام يومية وأسبوعية وشهرية بعملات',
+                    en: 'Daily, weekly & monthly coin quests',
+                  },
+                  {
+                    icon: '🎨',
+                    ar: 'ثيمات وإطارات مصحف وألقاب من تعبك',
+                    en: 'Unlock themes, Mushaf frames & titles',
+                  },
+                ].map((item, i) => (
+                  <div
+                    key={i}
+                    className="p-3 rounded-2xl border flex items-center gap-2 text-xs font-bold"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                  >
+                    <span className="text-base shrink-0">{item.icon}</span>
+                    <span>{isArabic ? item.ar : item.en}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-        {/* All 6 Core Modules Grid */}
-        <div
-          role="group"
-          aria-label={isArabic ? 'الأقسام' : 'Sections'}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5"
-        >
-          {MODULE_IDS.map((id) => {
-            const Icon = MODULE_ICONS[id];
-            const meta = MODULE_META[id];
-            const tint = MODULE_TINTS[id];
-            return (
+            <div className="flex items-center gap-2">
               <button
-                key={id}
                 type="button"
-                data-testid={`module-tile-${id}`}
                 onClick={() => {
                   haptics.tap();
-                  onConfirm([id]);
+                  setStep(1);
                 }}
-                className="group min-h-[82px] sm:min-h-[112px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border text-start flex items-center sm:flex-col sm:items-start sm:justify-between gap-3 cursor-pointer tb-card-interactive"
+                className="min-h-[52px] px-4 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                <BackArrowIcon size={16} />
+                <span>{isArabic ? 'رجوع' : 'Back'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="intro-next-to-3"
+                onClick={() => {
+                  haptics.tap();
+                  setStep(3);
+                }}
+                className="flex-1 min-h-[52px] px-5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer tb-btn-primary"
                 style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--ink)',
+                  backgroundColor: 'var(--accent)',
+                  borderBottomColor: 'var(--accent-lip)',
+                  color: 'var(--accent-ink)',
                 }}
               >
-                <div className="flex items-center justify-between gap-2 sm:w-full shrink-0">
-                  <div
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: tint.bg, color: tint.color }}
-                  >
-                    <Icon size={22} strokeWidth={2} />
-                  </div>
-                  <ArrowIcon
-                    size={16}
-                    className="hidden sm:block opacity-50 group-hover:opacity-100 transition-opacity"
-                    style={{ color: tint.color }}
-                  />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-sm sm:text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
-                    {renderModuleLabel(id, isArabic)}
-                  </div>
-                  <div className="text-xs font-medium leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
-                    {isArabic ? meta.subAr : meta.subEn}
-                  </div>
-                </div>
-                <ArrowIcon
-                  size={16}
-                  className="sm:hidden shrink-0 opacity-60"
-                  style={{ color: tint.color }}
-                />
+                <span>{isArabic ? 'التالي: اختار مسارك الأساسي' : 'Next: Pick Your Primary Track'}</span>
+                <ArrowIcon size={18} />
               </button>
-            );
-          })}
-        </div>
-
-        {/* Clean Secondary Quick Links (Story, Bubble Arcade, Exam, Dictionary) */}
-        {onQuickLink && (
-          <section className="space-y-2 pt-1" data-testid="aqsam-secondary-links">
-            <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? 'أدوات سريعة وممتعة' : 'Quick Practice Tools'}
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {(
-                [
-                  { id: 'story' as const, Icon: Plane, ar: 'القصة التفاعلية', en: 'Interactive Story' },
-                  { id: 'bubble-arcade' as const, Icon: Sparkles, ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
-                  { id: 'chess' as const, Icon: Crown, ar: 'شطرنج اللغات', en: 'Chess Bridge' },
-                  { id: 'exam' as const, Icon: Compass, ar: 'تحديد المستوى', en: 'Level Exam' },
-                  { id: 'dictionary' as const, Icon: BookOpen, ar: 'القاموس الناطق', en: 'Dictionary' },
-                ] as const
-              ).map(({ id, Icon: QuickIcon, ar, en }) => (
-                <button
-                  key={id}
-                  type="button"
-                  data-testid={`aqsam-quick-${id}`}
-                  onClick={() => {
-                    haptics.tap();
-                    onQuickLink(id);
-                  }}
-                  className="min-h-[48px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-start text-xs font-black cursor-pointer tb-pressable"
-                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  <QuickIcon size={16} style={{ color: 'var(--accent)' }} className="shrink-0" aria-hidden="true" />
-                  <span className="truncate">{isArabic ? ar : en}</span>
-                </button>
-              ))}
             </div>
-          </section>
+          </div>
+        )}
+
+        {/* STEP 3: PRIMARY HOME TRACK PICKER */}
+        {step === 3 && (
+          <div className="space-y-4" data-testid="intro-step-3">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'اختار مسارك الأساسي الآن' : 'Pick Your Primary Home Track'}
+                </h2>
+                <p className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic
+                    ? 'التطبيق هيفتح تلقائياً على اختيارك المرة الجاية بدون زحمة (+٥٠ 🪙 هدية ترحيب)'
+                    : 'Opens directly here next time — zero clutter (+50 🪙 welcome bonus)'}
+                </p>
+              </div>
+              <span className="text-xs font-bold shrink-0" style={{ color: 'var(--fever)' }}>
+                {isArabic ? 'ضغطة واحدة' : '1-tap start'}
+              </span>
+            </div>
+
+            {/* All 6 Core Modules Grid */}
+            <div
+              role="group"
+              aria-label={isArabic ? 'الأقسام' : 'Sections'}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5"
+            >
+              {MODULE_IDS.map((id) => {
+                const Icon = MODULE_ICONS[id];
+                const meta = MODULE_META[id];
+                const tint = MODULE_TINTS[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`module-tile-${id}`}
+                    onClick={() => handleFinishWithModule(id)}
+                    className="group min-h-[82px] sm:min-h-[112px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border text-start flex items-center sm:flex-col sm:items-start sm:justify-between gap-3 cursor-pointer tb-card-interactive"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 sm:w-full shrink-0">
+                      <div
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: tint.bg, color: tint.color }}
+                      >
+                        <Icon size={22} strokeWidth={2} />
+                      </div>
+                      <ArrowIcon
+                        size={16}
+                        className="hidden sm:block opacity-50 group-hover:opacity-100 transition-opacity"
+                        style={{ color: tint.color }}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-sm sm:text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
+                        {renderModuleLabel(id, isArabic)}
+                      </div>
+                      <div className="text-xs font-medium leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
+                        {isArabic ? meta.subAr : meta.subEn}
+                      </div>
+                      <span
+                        data-testid={`module-offline-badge-${id}`}
+                        className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
+                        style={{
+                          backgroundColor: meta.offlineTone === 'full' ? 'var(--accent-soft)' : 'var(--gold-soft)',
+                          color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
+                        }}
+                      >
+                        {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
+                      </span>
+                    </div>
+                    <ArrowIcon
+                      size={16}
+                      className="sm:hidden shrink-0 opacity-60"
+                      style={{ color: tint.color }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Clean Secondary Quick Links */}
+            {onQuickLink && (
+              <section className="space-y-2 pt-1" data-testid="aqsam-secondary-links">
+                <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? 'أدوات سريعة وممتعة' : 'Quick Practice Tools'}
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {(
+                    [
+                      { id: 'story' as const, Icon: Plane, ar: 'القصة التفاعلية', en: 'Interactive Story' },
+                      { id: 'bubble-arcade' as const, Icon: Sparkles, ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
+                      { id: 'chess' as const, Icon: Crown, ar: 'شطرنج اللغات', en: 'Chess Bridge' },
+                      { id: 'exam' as const, Icon: Compass, ar: 'تحديد المستوى', en: 'Level Exam' },
+                      { id: 'dictionary' as const, Icon: BookOpen, ar: 'القاموس الناطق', en: 'Dictionary' },
+                    ] as const
+                  ).map(({ id, Icon: QuickIcon, ar, en }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={`aqsam-quick-${id}`}
+                      onClick={() => {
+                        haptics.tap();
+                        onQuickLink(id);
+                      }}
+                      className="min-h-[48px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-start text-xs font-black cursor-pointer tb-pressable"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                    >
+                      <QuickIcon size={16} style={{ color: 'var(--accent)' }} className="shrink-0" aria-hidden="true" />
+                      <span className="truncate">{isArabic ? ar : en}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         )}
       </div>
     </div>

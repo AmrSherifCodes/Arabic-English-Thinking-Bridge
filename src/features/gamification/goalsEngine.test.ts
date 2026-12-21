@@ -4,7 +4,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DAILY_QUESTS,
+  MONTHLY_CHALLENGES,
   WEEKLY_MILESTONES,
+  claimDailyQuest,
+  claimMonthlyChallenge,
   claimWeeklyMilestoneChest,
   createDefaultGoalsState,
   evaluateStreakContinuity,
@@ -36,7 +40,7 @@ function createMemoryStorage(): Storage {
   };
 }
 
-describe('Daily & Weekly Goals Engine v14', () => {
+describe('Daily, Weekly & Monthly Goals Engine v20', () => {
   it('consumes a streak shield automatically when 1 day is missed', () => {
     const base = createDefaultGoalsState(new Date('2026-12-01T10:00:00Z'));
     base.streakDays = 5;
@@ -72,5 +76,28 @@ describe('Daily & Weekly Goals Engine v14', () => {
     // Second claim in same week must fail
     const duplicate = claimWeeklyMilestoneChest(langMilestone.id, storage, fixedNow);
     assert.equal(duplicate.ok, false);
+  });
+
+  it('unlocks daily quests and monthly challenges with duplicate-claim protection', () => {
+    const storage = createMemoryStorage();
+    const fixedNow = new Date('2026-12-10T12:00:00Z');
+
+    // Record 15 language sessions across the month
+    for (let i = 0; i < 15; i += 1) {
+      recordGoalActivity('language', 1, { now: fixedNow, storage, pointsPerUnit: 15 });
+    }
+
+    const sparkQuest = DAILY_QUESTS.find((q) => q.id === 'daily-first-spark')!;
+    const dailyRes = claimDailyQuest(sparkQuest.id, storage, fixedNow);
+    assert.equal(dailyRes.ok, true);
+    assert.equal(dailyRes.coinsEarned, sparkQuest.rewardCoins);
+    assert.equal(claimDailyQuest(sparkQuest.id, storage, fixedNow).ok, false);
+
+    const monthlyLang = MONTHLY_CHALLENGES.find((c) => c.id === 'monthly-lang-15')!;
+    const monthlyRes = claimMonthlyChallenge(monthlyLang.id, storage, fixedNow);
+    assert.equal(monthlyRes.ok, true);
+    assert.equal(monthlyRes.coinsEarned, monthlyLang.rewardCoins);
+    assert.equal(monthlyRes.shieldsEarned, monthlyLang.rewardShields);
+    assert.equal(claimMonthlyChallenge(monthlyLang.id, storage, fixedNow).ok, false);
   });
 });

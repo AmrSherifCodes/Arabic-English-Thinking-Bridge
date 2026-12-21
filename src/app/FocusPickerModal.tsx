@@ -214,12 +214,21 @@ export function FocusPickerModal({
                   <Icon size={20} strokeWidth={2} />
                 </div>
 
-                <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="space-y-1 min-w-0 flex-1">
                   <span className="text-sm font-black block leading-snug break-words" style={{ color: 'var(--ink)' }}>
                     {isArabic ? meta.ar : meta.en}
                   </span>
                   <span className="text-xs font-medium block leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? meta.subAr : meta.subEn}
+                  </span>
+                  <span
+                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
+                    style={{
+                      backgroundColor: meta.offlineTone === 'full' ? 'var(--accent-soft)' : 'var(--gold-soft)',
+                      color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
+                    }}
+                  >
+                    {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
                   </span>
                 </div>
 

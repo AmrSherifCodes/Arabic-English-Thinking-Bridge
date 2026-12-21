@@ -196,10 +196,10 @@ export function TopScoreboardBar({
                 onOpenShop();
               }}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="hidden min-[520px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
+                backgroundColor: 'var(--gold-soft)',
+                borderColor: 'var(--gold)',
                 color: 'var(--gold)',
               }}
             >

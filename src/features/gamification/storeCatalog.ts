@@ -11,6 +11,7 @@ export type MushafBorderId =
   | 'classic-gold'
   | 'andalusian-emerald'
   | 'ottoman-royal'
+  | 'alexandria-horizon'
   | 'clean-minimal';
 
 export type AcademicTitleId =
@@ -18,7 +19,9 @@ export type AcademicTitleId =
   | 'chem-researcher'
   | 'hafiz-master'
   | 'lab-star'
-  | 'nahw-knight';
+  | 'nahw-knight'
+  | 'polyglot-envoy'
+  | 'monthly-champion';
 
 export type BonusPackId = 'speed-organic-drill' | 'c1-rhetoric-challenge';
 
@@ -87,6 +90,15 @@ export const MUSHAF_BORDERS: readonly MushafBorderDef[] = [
     previewColor: '#FBBF24',
     cost: 140,
   },
+  {
+    id: 'alexandria-horizon',
+    nameAr: 'أفق الإسكندرية اللازوردي',
+    nameEn: 'Alexandria Azure Horizon',
+    descAr: 'حدود لازوردية هادئة مستوحاة من بحر الإسكندرية ومكتبتها',
+    descEn: 'Calm Mediterranean azure border inspired by Alexandria',
+    previewColor: '#38BDF8',
+    cost: 160,
+  },
 ];
 
 export const ACADEMIC_TITLES: readonly AcademicTitleDef[] = [
@@ -95,6 +107,8 @@ export const ACADEMIC_TITLES: readonly AcademicTitleDef[] = [
   { id: 'hafiz-master', nameAr: 'حافظ متقن', nameEn: 'Master Hafiz', badge: '📖', cost: 100 },
   { id: 'lab-star', nameAr: 'نجم المعمل', nameEn: 'Lab Star', badge: '🔬', cost: 120 },
   { id: 'nahw-knight', nameAr: 'فارس النحو', nameEn: 'Grammar Knight', badge: '✒️', cost: 90 },
+  { id: 'polyglot-envoy', nameAr: 'سفير اللغات', nameEn: 'Polyglot Envoy', badge: '🌍', cost: 180 },
+  { id: 'monthly-champion', nameAr: 'بطل الشهر', nameEn: 'Monthly Champion', badge: '👑', cost: 250 },
 ];
 
 export const BONUS_CHALLENGE_PACKS: readonly BonusPackDef[] = [

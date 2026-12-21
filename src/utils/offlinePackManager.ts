@@ -61,10 +61,10 @@ export const BUNDLED_CORE_PACKS: ReadonlyArray<Omit<OfflinePackInfo, 'installed'
     code: 'de',
     nameAr: 'الألمانية',
     nameEn: 'German',
-    subtitleAr: 'قاموس الجسر + دروس أوفلاين',
-    subtitleEn: 'Bridge lexicon & offline lessons',
+    subtitleAr: 'قاموس كامل (20,133 كلمة + سويسري) أوفلاين',
+    subtitleEn: 'Full dictionary (20,133 entries + Swiss/DACH)',
     bundled: true,
-    sizeMb: 0.9,
+    sizeMb: 1.5,
   },
   {
     id: 'core-it',
@@ -91,10 +91,10 @@ export const BUNDLED_CORE_PACKS: ReadonlyArray<Omit<OfflinePackInfo, 'installed'
     code: 'tr',
     nameAr: 'التركية',
     nameEn: 'Turkish',
-    subtitleAr: 'قاموس ودروس أوفلاين',
-    subtitleEn: 'Offline dictionary & lessons',
+    subtitleAr: 'قاموس كامل (16,740 كلمة) أوفلاين',
+    subtitleEn: 'Full offline dictionary (16,740 entries)',
     bundled: true,
-    sizeMb: 0.2,
+    sizeMb: 1.3,
   },
 ];
 
@@ -150,9 +150,9 @@ export const OPTIONAL_EXPANSION_PACKS: ReadonlyArray<{
     code: 'ja',
     nameAr: 'اليابانية',
     nameEn: 'Japanese',
-    subtitleAr: 'حزمة القاموس التوسعية (1,515 كلمة)',
-    subtitleEn: 'Expansion dictionary pack (1,515 entries)',
-    sizeMb: 0.45,
+    subtitleAr: 'حزمة القاموس التوسعية (18,000 كلمة)',
+    subtitleEn: 'Expansion dictionary pack (18,000 entries)',
+    sizeMb: 2.82,
   },
 ];
 

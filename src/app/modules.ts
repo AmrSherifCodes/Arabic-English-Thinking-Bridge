@@ -17,6 +17,9 @@ export interface ModuleMeta {
   en: string;
   subAr: string;
   subEn: string;
+  offlineBadgeAr: string;
+  offlineBadgeEn: string;
+  offlineTone: 'full' | 'hybrid';
   path: string;
 }
 
@@ -26,6 +29,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Languages',
     subAr: 'إنجليزي، ألماني، تركي والمزيد',
     subEn: 'English, German, Turkish & more',
+    offlineBadgeAr: 'أوفلاين بالكامل',
+    offlineBadgeEn: '100% Offline',
+    offlineTone: 'full',
     path: '/languages',
   },
   literacy: {
@@ -33,6 +39,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Literacy & KG',
     subAr: 'الحروف، الأصوات والقراءة من الصفر',
     subEn: 'Letters, phonics & early reading',
+    offlineBadgeAr: 'أوفلاين بالكامل',
+    offlineBadgeEn: '100% Offline',
+    offlineTone: 'full',
     path: '/literacy',
   },
   quran: {
@@ -40,6 +49,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Holy Quran',
     subAr: 'مصحف المدينة ٦٠٤ صفحة وتحفيظ',
     subEn: '604-page Madani Mushaf & Hifz',
+    offlineBadgeAr: 'المصحف أوفلاين · التلاوة اختياري',
+    offlineBadgeEn: 'Mushaf Offline · Audio Optional',
+    offlineTone: 'hybrid',
     path: '/quran',
   },
   hadith: {
@@ -47,6 +59,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Sahih al-Bukhari',
     subAr: 'أحاديث نبوية مختارة بشرح مبسّط',
     subEn: 'Authentic Hadith with clear notes',
+    offlineBadgeAr: 'أهم الأبواب أوفلاين · الكامل اختياري',
+    offlineBadgeEn: 'Core Offline · Full DB Optional',
+    offlineTone: 'hybrid',
     path: '/hadith',
   },
   nahw: {
@@ -54,6 +69,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Arabic Grammar',
     subAr: 'قواعد الإعراب واللغة العربية ببساطة',
     subEn: 'Arabic grammar & syntax made clear',
+    offlineBadgeAr: 'أوفلاين بالكامل',
+    offlineBadgeEn: '100% Offline',
+    offlineTone: 'full',
     path: '/nahw',
   },
   science: {
@@ -61,6 +79,9 @@ export const MODULE_META: Record<ModuleId, ModuleMeta> = {
     en: 'Science+ (Chem)',
     subAr: 'الجدول الدوري والكيمياء التفاعلية',
     subEn: 'Periodic table & interactive chemistry',
+    offlineBadgeAr: 'أوفلاين بالكامل',
+    offlineBadgeEn: '100% Offline',
+    offlineTone: 'full',
     path: '/science',
   },
 };
