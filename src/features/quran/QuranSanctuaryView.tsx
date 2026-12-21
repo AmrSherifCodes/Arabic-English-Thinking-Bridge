@@ -1015,7 +1015,7 @@ export function QuranSanctuaryView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Scroll to target Ayah after Surah renders
+  // Scroll to target Ayah after Surah renders (never force-jump to top on Mushaf page turns)
   useEffect(() => {
     if (!surahData) return;
     const target = pendingScrollAyahRef.current;
@@ -1024,7 +1024,6 @@ export function QuranSanctuaryView({
       const timer = window.setTimeout(() => scrollToAyah(target, false), 120);
       return () => window.clearTimeout(timer);
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
     return undefined;
   }, [surahData, scrollToAyah]);
 
@@ -1767,7 +1766,6 @@ export function QuranSanctuaryView({
       if (page && !isPlaying) {
         setActiveAyahNumber(page.startAyah);
       }
-      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [isPlaying, surahPages]
   );
@@ -1838,7 +1836,6 @@ export function QuranSanctuaryView({
           setActiveAyahNumber(firstSeg.startAyah);
         }
       }
-      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [isPlaying, loadSurahDataOnly, selectedSurahNumber]
   );

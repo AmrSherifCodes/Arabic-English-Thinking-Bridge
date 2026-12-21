@@ -8,6 +8,8 @@ import {
   Bookmark,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Download,
   Info,
@@ -22,7 +24,13 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { BUKHARI_BOOKS, BukhariBookMeta, getBukhariBookMeta } from './bukhariBooks';
+import {
+  BUKHARI_BOOKS,
+  BUKHARI_START_HERE_BOOKS,
+  BUKHARI_THEMATIC_CHAPTERS,
+  BukhariBookMeta,
+  getBukhariBookMeta,
+} from './bukhariBooks';
 import { BUKHARI_STARTER_BOOK_1 } from './bukhariStarterBook1';
 import {
   TIMELINE_ERAS,
@@ -83,6 +91,10 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   const [sortBookByTimeline, setSortBookByTimeline] = useState<boolean>(false);
   const [selectedEra, setSelectedEra] = useState<TimelineEraId | 'all'>('all');
   const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>('tl-01-hira');
+  const [selectedChapterId, setSelectedChapterId] = useState<string>('all');
+  const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({
+    'faith-knowledge': true,
+  });
 
   // Pre-bundled Book 1 (كتاب بدء الوحي — 7 hadiths) is immediately readable; full 7,563-hadith archive downloads on demand
   const [hadiths, setHadiths] = useState<BukhariHadith[]>(BUKHARI_STARTER_BOOK_1);
@@ -269,6 +281,28 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
     );
   }, [bookFilter]);
 
+  const filteredBookSet = useMemo(
+    () => new Set(filteredBooks.map((b) => b.bookNumber)),
+    [filteredBooks]
+  );
+
+  const visibleChapters = useMemo(() => {
+    const base =
+      selectedChapterId === 'all'
+        ? BUKHARI_THEMATIC_CHAPTERS
+        : BUKHARI_THEMATIC_CHAPTERS.filter((c) => c.id === selectedChapterId);
+
+    return base
+      .map((chapter) => ({
+        chapter,
+        books: chapter.bookNumbers
+          .filter((num) => filteredBookSet.has(num))
+          .map((num) => getBukhariBookMeta(num))
+          .filter((b): b is BukhariBookMeta => Boolean(b)),
+      }))
+      .filter((entry) => entry.books.length > 0);
+  }, [filteredBookSet, selectedChapterId]);
+
   const searchResults = useMemo(() => {
     if (!searchQuery.trim() || hadiths.length === 0) return [];
     return searchBukhariHadiths(hadiths, searchQuery, englishMap, 60);
@@ -277,6 +311,10 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
   const savedList = useMemo(() => {
     return Object.values(library.bookmarks).sort((a, b) => b.savedAt - a.savedAt);
   }, [library.bookmarks]);
+
+  const totalReadHadiths = useMemo(() => {
+    return Object.values(library.readHadithsByBook).reduce((sum, list) => sum + list.length, 0);
+  }, [library.readHadithsByBook]);
 
   const openBookAtHadith = useCallback(
     (bookNumber: number, targetHadithNumber?: number) => {
@@ -335,6 +373,59 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
     [hadithByNumber, selectedEra]
   );
 
+  const renderBookButton = (book: BukhariBookMeta) => {
+    const actualCount =
+      hadithsByBook.get(book.bookNumber)?.length ??
+      Math.max(1, book.lastHadith - book.firstHadith + 1);
+    const readCount = library.readHadithsByBook[book.bookNumber]?.length ?? 0;
+    const pct = Math.min(100, Math.round((readCount / Math.max(1, actualCount)) * 100));
+
+    return (
+      <button
+        key={book.bookNumber}
+        type="button"
+        data-testid={`bukhari-book-${book.bookNumber}`}
+        onClick={() => openBookAtHadith(book.bookNumber)}
+        className="w-full min-h-[72px] p-3.5 rounded-2xl border text-start flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] transition"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+      >
+        <div className="flex items-start justify-between gap-2 w-full">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-9 h-9 rounded-xl border font-black text-xs flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+            >
+              {isArabic ? toArabicDigits(book.bookNumber) : book.bookNumber}
+            </span>
+            <div className="min-w-0">
+              <div className="text-sm font-black truncate" style={{ color: 'var(--ink)' }}>
+                {isArabic ? book.nameAr : book.nameEn}
+              </div>
+              {(!isArabic || library.showEnglish) && (
+                <div className="text-[11px] font-bold truncate" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? book.nameEn : book.nameAr}
+                </div>
+              )}
+            </div>
+          </div>
+          <span className="text-[11px] font-bold shrink-0" style={{ color: 'var(--gold)' }}>
+            {isArabic ? `${toArabicDigits(actualCount)} حديث` : `${actualCount}`}
+          </span>
+        </div>
+
+        <div
+          className="w-full h-1.5 rounded-full overflow-hidden"
+          style={{ backgroundColor: 'var(--bg)' }}
+        >
+          <div
+            className="h-full transition-all"
+            style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+          />
+        </div>
+      </button>
+    );
+  };
+
   return (
     <div
       data-testid="bukhari-explorer-view"
@@ -342,13 +433,13 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
       className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col pt-safe pb-safe"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
     >
-      {/* Top Sticky Header — Title owns Row 1 with full breathing room; utilities live in compact Row 2 */}
+      {/* Top Sticky Header */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
       >
         <div className="w-full max-w-3xl mx-auto px-3.5 sm:px-5 pt-2.5 pb-2 space-y-2">
-          {/* Row 1: Back + Unclipped Full Title + Info */}
+          {/* Row 1: Back + Title + Sections/Info/Rescue */}
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <button
@@ -379,19 +470,18 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       ? 'صحيح البخاري'
                       : 'Sahih al-Bukhari'}
                 </h1>
-                <p className="text-xs font-bold text-amber-300/90 leading-snug">
+                <p className="text-xs font-bold leading-snug" style={{ color: 'var(--gold)' }}>
                   {activeBookMeta
                     ? isArabic
                       ? `كتاب ${toArabicDigits(activeBookMeta.bookNumber)} من ٩٧ · ${toArabicDigits(activeBookHadiths.length)} حديث`
                       : `Book ${activeBookMeta.bookNumber} of 97 · ${activeBookHadiths.length} hadiths`
                     : isArabic
-                      ? '٩٧ كتاباً · السند المصوّر · قراءة بدون إنترنت'
-                      : '97 Books · Visual Sanad · Offline Reader'}
+                      ? '٩٧ كتاباً مرتّبة موضوعياً · شرح موثّق · قراءة أوفلاين'
+                      : '97 Books in 7 Chapters · Official Sharh · Offline Reader'}
                 </p>
               </div>
             </div>
 
-            {/* + الأقسام + Sources & Credits Modal Trigger + Universal ؟ Rescue */}
             <div className="flex items-center gap-1.5 shrink-0">
               {onOpenModules && (
                 <button
@@ -399,9 +489,10 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   data-testid="bukhari-modules-btn"
                   onClick={onOpenModules}
                   aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                  className="h-12 min-w-[48px] px-3 rounded-2xl border border-slate-500/30 bg-[#131C31] hover:bg-[#1B2742] text-[#F8FAFC] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                  className="h-12 min-w-[48px] px-3 rounded-2xl border font-black text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-95 transition shrink-0"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
-                  <Plus size={15} className="text-emerald-400 shrink-0" />
+                  <Plus size={15} style={{ color: 'var(--accent)' }} className="shrink-0" />
                   <span>{isArabic ? 'الأقسام' : 'Sections'}</span>
                 </button>
               )}
@@ -410,7 +501,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 data-testid="bukhari-credits-btn"
                 onClick={() => setCreditsOpen(true)}
                 aria-label={isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
-                className="h-12 w-12 rounded-2xl border border-slate-500/30 bg-[#131C31] text-slate-300 hover:text-amber-300 flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                className="h-12 w-12 rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
               >
                 <Info size={18} />
               </button>
@@ -418,10 +510,13 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
             </div>
           </div>
 
-          {/* Row 2: Compact Reading Utility Strip (Font Size + Quick Nahw Tab + Optional English) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-500/15">
+          {/* Row 2: Compact Reading Utility Strip */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t"
+            style={{ borderColor: 'var(--border)' }}
+          >
             <div className="inline-flex items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-400">
+              <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic ? 'حجم الخط:' : 'Text size:'}
               </span>
               <button
@@ -433,7 +528,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }))
                 }
                 aria-label={isArabic ? 'تصغير الخط' : 'Decrease font size'}
-                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
+                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black cursor-pointer active:scale-95 transition"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 {isArabic ? 'تصغير' : 'A-'}
               </button>
@@ -446,7 +542,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   }))
                 }
                 aria-label={isArabic ? 'تكبير الخط' : 'Increase font size'}
-                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border border-slate-500/30 bg-[#131C31] text-xs font-black text-slate-200 cursor-pointer active:scale-95 transition"
+                className="min-h-[48px] min-w-[48px] px-3 rounded-xl border text-xs font-black cursor-pointer active:scale-95 transition"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 {isArabic ? 'تكبير' : 'A+'}
               </button>
@@ -458,25 +555,26 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   type="button"
                   data-testid="bukhari-quick-nahw-btn"
                   onClick={onOpenNahw}
-                  className="min-h-[48px] px-3 rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-200 text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 >
                   <span aria-hidden="true">✍️</span>
                   <span>{isArabic ? 'النحو' : 'Nahw'}</span>
                 </button>
               )}
 
-              {/* Optional English toggle */}
               <button
                 type="button"
                 data-testid="bukhari-english-toggle"
                 onClick={handleToggleEnglish}
                 aria-pressed={library.showEnglish}
                 title={isArabic ? 'إظهار/إخفاء الترجمة الإنجليزية' : 'Toggle English Translation'}
-                className={`min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
+                className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+                style={
                   library.showEnglish
-                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                    : 'border-slate-500/30 bg-[#131C31] text-slate-300'
-                }`}
+                    ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                }
               >
                 <Languages size={15} />
                 <span>{isArabic ? 'ترجمة إنجليزية' : 'EN'}</span>
@@ -492,13 +590,14 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
         {!initializing && (
           <section
             data-testid="bukhari-offline-banner"
-            className="rounded-3xl border border-amber-400/30 bg-[#131C31] p-4"
+            className="rounded-3xl border p-4"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             {downloadProgress ? (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-amber-200">
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-black" style={{ color: 'var(--ink)' }}>
                   <span className="inline-flex items-center gap-2">
-                    <Loader2 size={18} className="animate-spin text-amber-300" />
+                    <Loader2 size={18} className="animate-spin" style={{ color: 'var(--accent)' }} />
                     {downloadProgress.edition === 'ara-bukhari'
                       ? isArabic
                         ? 'جارٍ تحميل صحيح البخاري للقراءة بدون إنترنت...'
@@ -512,25 +611,25 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     {formatMegabytes(downloadProgress.totalBytes, isArabic)} ({isArabic ? toArabicDigits(downloadProgress.percent) : downloadProgress.percent}%)
                   </span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-[#0B1120] overflow-hidden">
+                <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
                   <div
-                    className="h-full bg-amber-400 transition-all duration-150"
-                    style={{ width: `${downloadProgress.percent}%` }}
+                    className="h-full transition-all duration-150"
+                    style={{ width: `${downloadProgress.percent}%`, backgroundColor: 'var(--accent)' }}
                   />
                 </div>
               </div>
             ) : !cacheStatus.arCached ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="text-sm sm:text-base font-black text-[#F8FAFC] flex items-center gap-2">
-                    <WifiOff size={18} className="text-amber-400 shrink-0" />
+                  <div className="text-sm sm:text-base font-black flex items-center gap-2" style={{ color: 'var(--ink)' }}>
+                    <WifiOff size={18} style={{ color: 'var(--gold)' }} className="shrink-0" />
                     <span>
                       {isArabic
                         ? 'حمّل صحيح البخاري كاملاً للقراءة بدون إنترنت'
                         : 'Download Full Sahih al-Bukhari for Offline Reading'}
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-slate-300">
+                  <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic
                       ? `كتاب بدء الوحي جاهز للقراءة الآن · حمّل باقي الكتب (٧٬٥٦٣ حديثاً · ${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], true)}) لحفظها على جهازك.`
                       : `Book 1 (Revelation) is ready to read now · download the full 7,563-hadith collection (${formatMegabytes(EDITION_APPROX_BYTES['ara-bukhari'], false)}) for offline access.`}
@@ -541,7 +640,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   type="button"
                   data-testid="bukhari-download-offline-btn"
                   onClick={() => void handleDownloadArabic()}
-                  className="min-h-[50px] px-4 py-2.5 rounded-2xl tb-btn-3d tb-btn-gold text-[#0B1120] font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                  className="min-h-[48px] px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
                 >
                   <Download size={18} />
                   <span>
@@ -553,7 +653,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-emerald-300">
+                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-black" style={{ color: 'var(--accent)' }}>
                   <CheckCircle2 size={18} className="shrink-0" />
                   <span>
                     {isArabic
@@ -567,7 +667,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleDownloadEnglish()}
-                      className="min-h-[40px] px-3 rounded-xl border border-slate-500/30 bg-[#0B1120] text-xs font-bold text-slate-200 hover:text-white cursor-pointer"
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-bold cursor-pointer"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                     >
                       {isArabic
                         ? `+ تحميل الترجمة الإنجليزية (${formatMegabytes(EDITION_APPROX_BYTES['eng-bukhari'], true)})`
@@ -578,16 +679,17 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     type="button"
                     onClick={() => void handleClearCache()}
                     aria-label={isArabic ? 'حذف النسخة المحفوظة' : 'Clear offline cache'}
-                    className="min-h-[40px] min-w-[40px] rounded-xl border border-rose-400/30 bg-rose-500/10 text-rose-300 flex items-center justify-center cursor-pointer"
+                    className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: '#E11D48' }}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={16} />
                   </button>
                 </div>
               </div>
             )}
 
             {errorMsg && (
-              <p className="mt-2.5 text-xs font-bold text-rose-300">{errorMsg}</p>
+              <p className="mt-2.5 text-xs font-bold text-rose-500">{errorMsg}</p>
             )}
           </section>
         )}
@@ -600,15 +702,16 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
             onClick={() =>
               openBookAtHadith(library.lastRead!.bookNumber, library.lastRead!.hadithNumber)
             }
-            className="w-full min-h-[54px] px-4 py-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition text-start"
+            className="w-full min-h-[54px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition text-start"
+            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <PlayCircle size={22} className="text-emerald-300 shrink-0" />
+              <PlayCircle size={22} style={{ color: 'var(--accent)' }} className="shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-black text-emerald-300">
+                <div className="text-xs font-black" style={{ color: 'var(--accent)' }}>
                   {isArabic ? 'متابعة القراءة من حيث توقفت' : 'Resume Reading'}
                 </div>
-                <div className="text-sm font-bold text-[#F8FAFC] truncate">
+                <div className="text-sm font-bold truncate" style={{ color: 'var(--ink)' }}>
                   {getBukhariBookMeta(library.lastRead.bookNumber)?.nameAr ??
                     `كتاب ${library.lastRead.bookNumber}`}{' '}
                   ·{' '}
@@ -618,7 +721,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-xs font-black text-emerald-200 shrink-0">
+            <span className="text-xs font-black shrink-0" style={{ color: 'var(--accent)' }}>
               {isArabic ? 'فتح ◀' : 'Open ▶'}
             </span>
           </button>
@@ -628,8 +731,11 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
         {selectedBook !== null && activeBookMeta ? (
           <section className="space-y-4">
             {activeBookHadiths.length === 0 ? (
-              <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-2">
-                <p className="text-sm font-bold text-slate-200">
+              <div
+                className="rounded-3xl border p-6 text-center space-y-2"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+              >
+                <p className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
                   {isArabic
                     ? `أحاديث «${activeBookMeta.nameAr}» ضمن النسخة الكاملة — اضغط على زر التحميل بالأعلى لحفظ جميع الكتب على جهازك.`
                     : `${activeBookMeta.nameEn} is included in the full offline archive — use the Download button above to cache all 97 books.`}
@@ -639,19 +745,23 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               <>
                 {/* Book Order vs Chronological Timeline Sort Toggle */}
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-xs font-bold text-slate-400">
+                  <span className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? 'ترتيب عرض الأحاديث:' : 'Sort hadiths by:'}
                   </span>
-                  <div className="inline-flex p-1 rounded-xl bg-[#131C31] border border-slate-500/25 gap-1">
+                  <div
+                    className="inline-flex p-1 rounded-xl border gap-1"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                  >
                     <button
                       type="button"
                       data-testid="bukhari-sort-canonical"
                       onClick={() => setSortBookByTimeline(false)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition ${
+                      className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition"
+                      style={
                         !sortBookByTimeline
-                          ? 'bg-amber-400 text-[#0B1120]'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                          : { color: 'var(--ink-muted)' }
+                      }
                     >
                       {isArabic ? 'ترتيب الكتاب' : 'Book Order'}
                     </button>
@@ -659,11 +769,12 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       type="button"
                       data-testid="bukhari-sort-timeline"
                       onClick={() => setSortBookByTimeline(true)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer transition ${
+                      className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer transition"
+                      style={
                         sortBookByTimeline
-                          ? 'bg-amber-400 text-[#0B1120]'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                          : { color: 'var(--ink-muted)' }
+                      }
                     >
                       <Clock size={13} />
                       <span>{isArabic ? 'الخط الزمني' : 'Timeline'}</span>
@@ -692,7 +803,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                    className="w-full min-h-[52px] rounded-2xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-black text-sm cursor-pointer"
+                    className="w-full min-h-[52px] rounded-2xl border font-black text-sm cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
                   >
                     {isArabic
                       ? `عرض المزيد (${toArabicDigits(activeBookHadiths.length - visibleCount)} حديث متبقٍ)`
@@ -706,7 +818,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     type="button"
                     disabled={selectedBook <= 1}
                     onClick={() => openBookAtHadith(selectedBook - 1)}
-                    className="min-h-[48px] px-3 rounded-2xl border border-slate-500/30 bg-[#131C31] disabled:opacity-40 text-xs sm:text-sm font-black text-[#F8FAFC] cursor-pointer"
+                    className="min-h-[48px] px-3 rounded-2xl border disabled:opacity-40 text-xs sm:text-sm font-black cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                   >
                     {isArabic ? '→ الكتاب السابق' : '← Previous Book'}
                   </button>
@@ -714,7 +827,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     type="button"
                     disabled={selectedBook >= 97}
                     onClick={() => openBookAtHadith(selectedBook + 1)}
-                    className="min-h-[48px] px-3 rounded-2xl border border-slate-500/30 bg-[#131C31] disabled:opacity-40 text-xs sm:text-sm font-black text-[#F8FAFC] cursor-pointer"
+                    className="min-h-[48px] px-3 rounded-2xl border disabled:opacity-40 text-xs sm:text-sm font-black cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                   >
                     {isArabic ? 'الكتاب التالي ←' : 'Next Book →'}
                   </button>
@@ -724,97 +838,70 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
           </section>
         ) : (
           <>
-            {/* Navigation Tabs: 97 Books | Timeline Storyline | Instant Search | My Saved Hadiths */}
+            {/* Navigation Tabs: 97 Books | Timeline Storyline | Instant Search | Saved */}
             <nav
               aria-label={isArabic ? 'أقسام صحيح البخاري' : 'Sahih al-Bukhari sections'}
-              className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#131C31] border border-slate-500/25"
+              className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl border"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
             >
-              <button
-                type="button"
-                data-testid="bukhari-tab-books"
-                onClick={() => setActiveTab('books')}
-                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
-                  activeTab === 'books'
-                    ? 'bg-amber-400 text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <BookOpen size={15} />
-                <span>{isArabic ? 'الكتب (٩٧)' : 'Books'}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="bukhari-tab-timeline"
-                onClick={() => setActiveTab('timeline')}
-                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
-                  activeTab === 'timeline'
-                    ? 'bg-amber-400 text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <Clock size={15} />
-                <span>{isArabic ? 'الخط الزمني' : 'Timeline'}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="bukhari-tab-search"
-                onClick={() => setActiveTab('search')}
-                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
-                  activeTab === 'search'
-                    ? 'bg-amber-400 text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <Search size={15} />
-                <span>{isArabic ? 'بحث' : 'Search'}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="bukhari-tab-saved"
-                onClick={() => setActiveTab('saved')}
-                className={`min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition ${
-                  activeTab === 'saved'
-                    ? 'bg-amber-400 text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <Bookmark size={15} />
-                <span>
-                  {isArabic
-                    ? `محفوظ (${toArabicDigits(savedList.length)})`
-                    : `Saved (${savedList.length})`}
-                </span>
-              </button>
+              {(
+                [
+                  { id: 'books', ar: 'الأبواب (٩٧)', en: 'Chapters', Icon: BookOpen },
+                  { id: 'timeline', ar: 'الخط الزمني', en: 'Timeline', Icon: Clock },
+                  { id: 'search', ar: 'بحث', en: 'Search', Icon: Search },
+                  {
+                    id: 'saved',
+                    ar: `محفوظ (${toArabicDigits(savedList.length)})`,
+                    en: `Saved (${savedList.length})`,
+                    Icon: Bookmark,
+                  },
+                ] as const
+              ).map(({ id, ar, en, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`bukhari-tab-${id}`}
+                  onClick={() => setActiveTab(id)}
+                  className="min-h-[48px] px-1.5 rounded-xl text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer transition"
+                  style={
+                    activeTab === id
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                      : { color: 'var(--ink-muted)' }
+                  }
+                >
+                  <Icon size={15} />
+                  <span>{isArabic ? ar : en}</span>
+                </button>
+              ))}
             </nav>
 
-            {/* TAB: Chronological Hadith Storyline (قصة السيرة بالتسلسل الزمني) */}
+            {/* TAB: Chronological Hadith Storyline */}
             {activeTab === 'timeline' && (
-              <section
-                data-testid="bukhari-timeline-view"
-                className="space-y-4 text-start"
-              >
-                {/* Intro Header Card */}
-                <div className="rounded-3xl p-4 sm:p-5 border border-amber-400/35 bg-gradient-to-br from-[#162038] via-[#131C31] to-[#0E1629] space-y-2 shadow-xl">
+              <section data-testid="bukhari-timeline-view" className="space-y-4 text-start">
+                <div
+                  className="rounded-3xl p-4 sm:p-5 border space-y-2 shadow-sm"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base sm:text-lg font-black text-[#FEF3C7] flex items-center gap-2">
-                      <Clock size={18} className="text-amber-300 shrink-0" />
+                    <h2 className="text-base sm:text-lg font-black flex items-center gap-2" style={{ color: 'var(--ink)' }}>
+                      <Clock size={18} style={{ color: 'var(--gold)' }} className="shrink-0" />
                       <span>
                         {isArabic
                           ? 'الخط الزمني لأحاديث صحيح البخاري'
                           : 'Chronological Hadith Storyline'}
                       </span>
                     </h2>
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/20 border border-amber-400/35 text-amber-200 shrink-0">
+                    <span
+                      className="px-2.5 py-1 rounded-full text-[11px] font-black border shrink-0"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+                    >
                       {isArabic ? '١٣ ق.هـ - ١١ هـ' : '13 BH - 11 AH'}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-medium leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic
-                      ? 'عِش تسلسل الأحاديث النبوية حسب ترتيبها التاريخي الدقيق من أول لحظة في غار حراء حتى حجة الوداع — بدلاً من الترتيب الموضوعي للكتب.'
-                      : 'Experience landmark Sahih al-Bukhari narrations in accurate historical order—from Cave Hira (610 CE) through the Farewell Pilgrimage (632 CE).'}
+                      ? 'عِش تسلسل الأحاديث النبوية حسب ترتيبها التاريخي الدقيق من أول لحظة في غار حراء حتى حجة الوداع.'
+                      : 'Experience landmark Sahih al-Bukhari narrations in accurate historical order—from Cave Hira through the Farewell Pilgrimage.'}
                   </p>
                 </div>
 
@@ -824,11 +911,12 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     type="button"
                     data-testid="timeline-era-all"
                     onClick={() => setSelectedEra('all')}
-                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0 ${
+                    className="min-h-[44px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0"
+                    style={
                       selectedEra === 'all'
-                        ? 'bg-amber-400 border-amber-400 text-[#0B1120]'
-                        : 'bg-[#131C31] border-slate-500/30 text-slate-300 hover:text-white'
-                    }`}
+                        ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                        : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                    }
                   >
                     {isArabic ? 'كل المراحل (١٧)' : 'All Eras (17)'}
                   </button>
@@ -840,11 +928,12 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                         type="button"
                         data-testid={`timeline-era-${era.id}`}
                         onClick={() => setSelectedEra(era.id)}
-                        className={`min-h-[38px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0 ${
+                        className="min-h-[44px] px-3.5 rounded-full text-xs font-black border whitespace-nowrap cursor-pointer transition shrink-0"
+                        style={
                           active
-                            ? 'bg-amber-400 border-amber-400 text-[#0B1120]'
-                            : 'bg-[#131C31] border-slate-500/30 text-slate-300 hover:text-white'
-                        }`}
+                            ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                            : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                        }
                       >
                         {isArabic ? era.titleAr : era.titleEn}
                       </button>
@@ -852,7 +941,7 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   })}
                 </div>
 
-                {/* Vertical Golden Timeline Spine */}
+                {/* Vertical Timeline Cards */}
                 <div className="relative space-y-4">
                   {timelineStoryline.map(({ event, eraMeta, hadith }) => {
                     const isExpanded = expandedTimelineId === event.id;
@@ -860,39 +949,45 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       <article
                         key={event.id}
                         data-testid={`timeline-event-${event.hadithNumber}`}
-                        className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-4 space-y-3 shadow-lg"
+                        className="rounded-3xl border p-4 space-y-3 shadow-sm"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                       >
-                        {/* Top Metadata Row */}
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-full bg-amber-400 text-[#0B1120] font-black text-xs flex items-center justify-center shrink-0 tabular-nums">
+                            <span
+                              className="w-7 h-7 rounded-full font-black text-xs flex items-center justify-center shrink-0 tabular-nums"
+                              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                            >
                               {isArabic
                                 ? toArabicDigits(event.chronologicalOrder)
                                 : event.chronologicalOrder}
                             </span>
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-500/15 border border-amber-400/35 text-amber-200">
+                            <span
+                              className="px-2.5 py-1 rounded-full text-[11px] font-black border"
+                              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+                            >
                               {isArabic ? event.dateLabelAr : event.dateLabelEn}
                             </span>
                           </div>
 
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-black border ${eraMeta.accentClass}`}
+                            className="px-2.5 py-1 rounded-full text-[10px] font-black border"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
                           >
                             {isArabic ? eraMeta.titleAr : eraMeta.titleEn}
                           </span>
                         </div>
 
-                        {/* Storyline Title & Context */}
                         <div className="space-y-1">
-                          <h3 className="text-base sm:text-lg font-black text-[#F8FAFC] leading-snug">
+                          <h3 className="text-base sm:text-lg font-black leading-snug" style={{ color: 'var(--ink)' }}>
                             {isArabic ? event.titleAr : event.titleEn}
                           </h3>
-                          <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                          <p className="text-xs sm:text-sm font-medium leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                             {isArabic ? event.storyAr : event.storyEn}
                           </p>
-                          <div className="flex items-center gap-3 pt-1 text-[11px] font-bold text-slate-400 flex-wrap">
+                          <div className="flex items-center gap-3 pt-1 text-[11px] font-bold flex-wrap" style={{ color: 'var(--ink-muted)' }}>
                             <span className="inline-flex items-center gap-1">
-                              <MapPin size={12} className="text-amber-400" />
+                              <MapPin size={12} style={{ color: 'var(--gold)' }} />
                               {isArabic ? event.locationAr : event.locationEn}
                             </span>
                             <span>
@@ -903,7 +998,6 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Action / Inline Hadith Card */}
                         {hadith ? (
                           <div className="space-y-2.5 pt-1">
                             <div className="flex items-center gap-2">
@@ -912,7 +1006,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                                 onClick={() =>
                                   setExpandedTimelineId(isExpanded ? null : event.id)
                                 }
-                                className="min-h-[42px] px-4 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 font-black text-xs sm:text-sm cursor-pointer transition"
+                                className="min-h-[48px] px-4 rounded-xl border font-black text-xs sm:text-sm cursor-pointer transition"
+                                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
                               >
                                 {isExpanded
                                   ? isArabic
@@ -927,7 +1022,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                                 onClick={() =>
                                   openBookAtHadith(event.bookNumber, event.hadithNumber)
                                 }
-                                className="min-h-[42px] px-3 rounded-xl bg-[#0B1120] border border-slate-600/40 text-slate-300 hover:text-white font-bold text-xs cursor-pointer transition"
+                                className="min-h-[48px] px-3 rounded-xl border font-bold text-xs cursor-pointer transition"
+                                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                               >
                                 {isArabic ? 'افتح في الكتاب' : 'Open in Book'}
                               </button>
@@ -947,8 +1043,11 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                             )}
                           </div>
                         ) : (
-                          <div className="pt-1 flex items-center justify-between gap-2 rounded-2xl bg-[#0B1120]/80 border border-slate-600/30 px-3.5 py-2.5">
-                            <span className="text-xs font-bold text-slate-400">
+                          <div
+                            className="pt-1 flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                          >
+                            <span className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                               {isArabic
                                 ? 'نص الحديث الكامل متاح بعد تحميل النسخة الكاملة (٥.١ م.ب)'
                                 : 'Full hadith text unlocks after downloading the offline archive'}
@@ -956,7 +1055,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleDownloadArabic()}
-                              className="min-h-[36px] px-3 rounded-xl bg-amber-400 text-[#0B1120] font-black text-xs shrink-0 cursor-pointer"
+                              className="min-h-[44px] px-3 rounded-xl font-black text-xs shrink-0 cursor-pointer"
+                              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
                             >
                               {isArabic ? 'تحميل' : 'Download'}
                             </button>
@@ -969,17 +1069,82 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </section>
             )}
 
-            {/* TAB 1: 97-Book Index + Hadith of the Day */}
+            {/* TAB 1: Organized 7 Thematic Chapters + Start Here + Hadith of the Day */}
             {activeTab === 'books' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
+                {/* Editorial Manuscript Library Hero Card */}
+                <section
+                  className="rounded-3xl border p-4 sm:p-5 space-y-3"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    boxShadow: '0 6px 22px -12px rgba(0,0,0,0.16)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="space-y-0.5 min-w-0">
+                      <span
+                        className="inline-flex items-center gap-1.5 text-[11px] font-black"
+                        style={{ color: 'var(--gold)' }}
+                      >
+                        <Sparkles size={13} />
+                        <span>{isArabic ? 'الجامع المسند الصحيح المختصر' : 'Al-Jami al-Musnad as-Sahih'}</span>
+                      </span>
+                      <h2 className="text-base sm:text-lg font-black" style={{ color: 'var(--ink)' }}>
+                        {isArabic ? 'مكتبة صحيح البخاري المرتّبة' : 'Curated Sahih al-Bukhari Library'}
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div
+                        className="px-3 py-1.5 rounded-2xl border text-center"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-[10px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                          {isArabic ? 'قرأت' : 'Read'}
+                        </div>
+                        <div className="text-xs font-black tabular-nums" style={{ color: 'var(--accent)' }}>
+                          {isArabic ? toArabicDigits(totalReadHadiths) : totalReadHadiths}
+                        </div>
+                      </div>
+                      <div
+                        className="px-3 py-1.5 rounded-2xl border text-center"
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                      >
+                        <div className="text-[10px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                          {isArabic ? 'محفوظ' : 'Saved'}
+                        </div>
+                        <div className="text-xs font-black tabular-nums" style={{ color: 'var(--gold)' }}>
+                          {isArabic ? toArabicDigits(savedList.length) : savedList.length}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${Math.max(2, Math.min(100, Math.round((totalReadHadiths / 7563) * 100)))}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
+                    />
+                  </div>
+                </section>
+
                 {/* Hadith of the Day Card */}
                 {dailyHadith && (
                   <section data-testid="bukhari-hadith-of-day" className="space-y-2">
-                    <div className="flex items-center gap-2 px-1">
-                      <Sparkles size={16} className="text-amber-400" />
-                      <h2 className="text-sm font-black text-amber-300">
-                        {isArabic ? 'حديث اليوم' : 'Hadith of the Day'}
-                      </h2>
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <div className="flex items-center gap-2">
+                        <Sparkles size={16} style={{ color: 'var(--gold)' }} />
+                        <h2 className="text-sm font-black" style={{ color: 'var(--gold)' }}>
+                          {isArabic ? 'حديث اليوم' : 'Hadith of the Day'}
+                        </h2>
+                      </div>
+                      <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                        {isArabic ? 'اضغط «شرح الحديث» للتفسير الموثّق' : 'Tap Official Sharh'}
+                      </span>
                     </div>
                     <HadithCard
                       hadith={dailyHadith}
@@ -994,72 +1159,168 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   </section>
                 )}
 
-                {/* Filter 97 Books */}
-                <div className="relative">
-                  <Search
-                    size={18}
-                    className="absolute top-1/2 -translate-y-1/2 start-3.5 text-slate-400 pointer-events-none"
-                  />
-                  <input
-                    type="search"
-                    value={bookFilter}
-                    onChange={(e) => setBookFilter(e.target.value)}
-                    placeholder={
-                      isArabic
-                        ? 'تصفية كتب صحيح البخاري (مثل: الإيمان، الصلاة، الأدب)...'
-                        : 'Filter 97 books (e.g., Belief, Prayer, Manners)...'
-                    }
-                    className="w-full min-h-[48px] ps-10 pe-4 rounded-2xl border border-slate-500/30 bg-[#131C31] text-sm font-bold text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
-                  />
+                {/* Start Here Quick Row (Books 1, 2, 3, 78) */}
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+                      {isArabic ? 'ابدأ من هنا' : 'Start Here'}
+                    </h2>
+                    <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                      {isArabic ? 'أشهر ٤ كتب للمبتدئ' : '4 essential books'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {BUKHARI_START_HERE_BOOKS.map((num) => {
+                      const b = getBukhariBookMeta(num);
+                      if (!b) return null;
+                      return (
+                        <button
+                          key={`start-${num}`}
+                          type="button"
+                          data-testid={`bukhari-start-book-${num}`}
+                          onClick={() => openBookAtHadith(num)}
+                          className="min-h-[64px] p-3.5 rounded-2xl border text-start cursor-pointer active:scale-[0.98] transition flex flex-col justify-between gap-1 shadow-sm"
+                          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                        >
+                          <span className="text-[10px] font-black" style={{ color: 'var(--gold)' }}>
+                            {isArabic ? `كتاب ${toArabicDigits(num)}` : `Book ${num}`}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black truncate" style={{ color: 'var(--ink)' }}>
+                            {isArabic ? b.nameAr.replace(/^كتاب\s+/, '') : b.nameEn}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Filter 97 Books + Thematic Category Chips */}
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search
+                      size={18}
+                      className="absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+                      style={{ color: 'var(--ink-muted)' }}
+                    />
+                    <input
+                      type="search"
+                      value={bookFilter}
+                      onChange={(e) => setBookFilter(e.target.value)}
+                      placeholder={
+                        isArabic
+                          ? 'ابحث عن كتاب (مثل: الإيمان، الصلاة، الأدب، البيوع)...'
+                          : 'Filter 97 books (e.g., Belief, Prayer, Manners)...'
+                      }
+                      className="w-full min-h-[48px] ps-10 pe-4 rounded-2xl border text-sm font-bold focus:outline-none"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                    />
+                  </div>
+
+                  {/* Single-Row Scrollable Thematic Filter Pills */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+                    <button
+                      type="button"
+                      data-testid="bukhari-chapter-filter-all"
+                      onClick={() => setSelectedChapterId('all')}
+                      className="min-h-[44px] px-3.5 rounded-full border text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition"
+                      style={
+                        selectedChapterId === 'all'
+                          ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                          : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                      }
+                    >
+                      {isArabic ? 'كل الأبواب (٧)' : 'All Chapters (7)'}
+                    </button>
+                    {BUKHARI_THEMATIC_CHAPTERS.map((ch) => {
+                      const active = selectedChapterId === ch.id;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          data-testid={`bukhari-chapter-filter-${ch.id}`}
+                          onClick={() => {
+                            setSelectedChapterId(ch.id);
+                            setOpenChapters((prev) => ({ ...prev, [ch.id]: true }));
+                          }}
+                          className="min-h-[44px] px-3.5 rounded-full border text-xs font-black whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition"
+                          style={
+                            active
+                              ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                              : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                          }
+                        >
+                          <span aria-hidden="true">{ch.icon}</span>
+                          <span>{isArabic ? ch.titleAr : ch.titleEn}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* 97-Book Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {filteredBooks.map((book) => {
-                    const actualCount =
-                      hadithsByBook.get(book.bookNumber)?.length ??
-                      Math.max(1, book.lastHadith - book.firstHadith + 1);
-                    const readCount = library.readHadithsByBook[book.bookNumber]?.length ?? 0;
-                    const pct = Math.min(100, Math.round((readCount / Math.max(1, actualCount)) * 100));
-
+                {/* 7 Collapsible Thematic Chapter Sections */}
+                <div className="space-y-3" data-testid="bukhari-thematic-chapters">
+                  {visibleChapters.map(({ chapter, books }) => {
+                    const isExpanded =
+                      Boolean(bookFilter.trim()) ||
+                      selectedChapterId !== 'all' ||
+                      Boolean(openChapters[chapter.id]);
                     return (
-                      <button
-                        key={book.bookNumber}
-                        type="button"
-                        data-testid={`bukhari-book-${book.bookNumber}`}
-                        onClick={() => openBookAtHadith(book.bookNumber)}
-                        className="w-full min-h-[72px] p-3.5 rounded-2xl border border-slate-500/25 bg-[#131C31] hover:border-amber-400/50 text-start flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] transition"
+                      <section
+                        key={chapter.id}
+                        data-testid={`bukhari-chapter-${chapter.id}`}
+                        className="rounded-3xl border overflow-hidden shadow-sm"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
                       >
-                        <div className="flex items-start justify-between gap-2 w-full">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 font-black text-xs flex items-center justify-center shrink-0">
-                              {isArabic ? toArabicDigits(book.bookNumber) : book.bookNumber}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setOpenChapters((prev) => ({
+                              ...prev,
+                              [chapter.id]: !isExpanded,
+                            }))
+                          }
+                          className="w-full min-h-[68px] px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer"
+                          style={{ color: 'var(--ink)' }}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className="w-11 h-11 rounded-2xl border text-xl flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                              aria-hidden="true"
+                            >
+                              {chapter.icon}
                             </span>
                             <div className="min-w-0">
-                              <div className="text-sm font-black text-[#F8FAFC] truncate">
-                                {isArabic ? book.nameAr : book.nameEn}
+                              <div className="text-sm sm:text-base font-black truncate">
+                                {isArabic ? chapter.titleAr : chapter.titleEn}
                               </div>
-                              {(!isArabic || library.showEnglish) && (
-                                <div className="text-[11px] font-bold text-slate-400 truncate">
-                                  {isArabic ? book.nameEn : book.nameAr}
-                                </div>
-                              )}
+                              <div className="text-[11px] font-semibold truncate" style={{ color: 'var(--ink-muted)' }}>
+                                {isArabic ? chapter.subtitleAr : chapter.subtitleEn}
+                              </div>
                             </div>
                           </div>
-                          <span className="text-[11px] font-bold text-amber-200/90 shrink-0">
-                            {isArabic
-                              ? `${toArabicDigits(actualCount)} حديث`
-                              : `${actualCount}`}
-                          </span>
-                        </div>
 
-                        <div className="w-full h-1.5 rounded-full bg-[#0B1120] overflow-hidden">
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className="px-2.5 py-0.5 rounded-full text-[11px] font-black border"
+                              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+                            >
+                              {isArabic ? `${toArabicDigits(books.length)} كتاب` : `${books.length} books`}
+                            </span>
+                            {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                          </div>
+                        </button>
+
+                        {isExpanded && (
                           <div
-                            className="h-full bg-emerald-400 transition-all"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </button>
+                            className="p-3 pt-2 border-t grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                            style={{ borderColor: 'var(--border)' }}
+                          >
+                            {books.map(renderBookButton)}
+                          </div>
+                        )}
+                      </section>
                     );
                   })}
                 </div>
@@ -1072,7 +1333,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 <div className="relative">
                   <Search
                     size={18}
-                    className="absolute top-1/2 -translate-y-1/2 start-3.5 text-slate-400 pointer-events-none"
+                    className="absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+                    style={{ color: 'var(--ink-muted)' }}
                   />
                   <input
                     type="search"
@@ -1084,7 +1346,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                         ? 'ابحث بكلمة (بدون تشكيل)، اسم راوٍ، أو رقم حديث مثل #1 أو 6412...'
                         : 'Search Arabic keyword, narrator, or Hadith # (#1 to #7563)...'
                     }
-                    className="w-full min-h-[52px] ps-10 pe-4 rounded-2xl border border-amber-400/40 bg-[#131C31] text-sm font-bold text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-amber-300"
+                    className="w-full min-h-[52px] ps-10 pe-4 rounded-2xl border text-sm font-bold focus:outline-none"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
                   />
                 </div>
 
@@ -1095,7 +1358,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                       key={chip}
                       type="button"
                       onClick={() => setSearchQuery(chip)}
-                      className="min-h-[40px] px-3 rounded-xl border border-slate-500/30 bg-[#131C31] hover:border-amber-400/50 text-xs font-bold text-slate-200 cursor-pointer"
+                      className="min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                     >
                       {chip}
                     </button>
@@ -1103,8 +1367,11 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                 </div>
 
                 {hadiths.length === 0 ? (
-                  <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-2">
-                    <p className="text-sm font-bold text-slate-300">
+                  <div
+                    className="rounded-3xl border p-6 text-center space-y-2"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                  >
+                    <p className="text-sm font-bold" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic
                         ? 'حمّل النسخة الكاملة من الأعلى لتفعيل البحث الفوري في جميع الأحاديث بدون إنترنت.'
                         : 'Download the full archive above to enable instant offline search across all 7,563 hadiths.'}
@@ -1112,13 +1379,16 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                   </div>
                 ) : searchQuery.trim() ? (
                   <div className="space-y-3">
-                    <div className="text-xs font-black text-slate-400 px-1">
+                    <div className="text-xs font-black px-1" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic
                         ? `النتائج: ${toArabicDigits(searchResults.length)}${searchResults.length >= 60 ? '+' : ''}`
                         : `Results: ${searchResults.length}${searchResults.length >= 60 ? '+' : ''}`}
                     </div>
                     {searchResults.length === 0 ? (
-                      <div className="rounded-2xl border border-slate-500/25 bg-[#131C31] p-5 text-center text-sm font-bold text-slate-400">
+                      <div
+                        className="rounded-2xl border p-5 text-center text-sm font-bold"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+                      >
                         {isArabic ? 'لم يتم العثور على أحاديث مطابقة.' : 'No matching hadiths found.'}
                       </div>
                     ) : (
@@ -1145,12 +1415,15 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
             {activeTab === 'saved' && (
               <div className="space-y-3">
                 {savedList.length === 0 ? (
-                  <div className="rounded-3xl border border-slate-500/25 bg-[#131C31] p-6 text-center space-y-2">
-                    <Bookmark size={28} className="mx-auto text-amber-400/70" />
-                    <p className="text-sm font-black text-slate-200">
+                  <div
+                    className="rounded-3xl border p-6 text-center space-y-2"
+                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                  >
+                    <Bookmark size={28} className="mx-auto" style={{ color: 'var(--gold)' }} />
+                    <p className="text-sm font-black" style={{ color: 'var(--ink)' }}>
                       {isArabic ? 'لا توجد أحاديث محفوظة بعد' : 'No saved hadiths yet'}
                     </p>
-                    <p className="text-xs font-bold text-slate-400">
+                    <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                       {isArabic
                         ? 'اضغط على زر الحفظ في أي حديث للرجوع إليه بسهولة لاحقاً.'
                         : 'Tap the bookmark button on any hadith to keep it here.'}
@@ -1178,10 +1451,11 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                     return (
                       <div
                         key={`saved-snippet-${bm.hadithNumber}`}
-                        className="rounded-2xl border border-slate-500/25 bg-[#131C31] p-4 space-y-2"
+                        className="rounded-2xl border p-4 space-y-2"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-black text-amber-300">
+                          <span className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                             #{toArabicDigits(bm.hadithNumber)} · {bookMeta?.nameAr}
                           </span>
                           <button
@@ -1196,12 +1470,15 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
                                 }).nextState
                               )
                             }
-                            className="min-h-[40px] px-3 rounded-xl border border-rose-400/30 text-rose-300 text-xs font-bold cursor-pointer"
+                            className="min-h-[44px] px-3 rounded-xl border text-rose-500 text-xs font-bold cursor-pointer"
+                            style={{ borderColor: 'var(--border)' }}
                           >
                             {isArabic ? 'إزالة' : 'Remove'}
                           </button>
                         </div>
-                        <p className="text-sm text-slate-200 leading-relaxed">{bm.snippet}...</p>
+                        <p className="text-sm leading-relaxed" style={{ color: 'var(--ink)' }}>
+                          {bm.snippet}...
+                        </p>
                       </div>
                     );
                   })
@@ -1218,30 +1495,32 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
-          className="fixed inset-0 z-[240] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[240] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setCreditsOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-[#131C31] p-5 space-y-4 text-[#F8FAFC]"
+            className="w-full max-w-md rounded-3xl border p-5 space-y-4 shadow-2xl"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-black text-amber-300">
+              <h2 className="text-base font-black" style={{ color: 'var(--gold)' }}>
                 {isArabic ? 'المصادر والحقوق' : 'Sources & Credits'}
               </h2>
               <button
                 type="button"
                 onClick={() => setCreditsOpen(false)}
                 aria-label={isArabic ? 'إغلاق' : 'Close'}
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-500/30 bg-[#0B1120] flex items-center justify-center cursor-pointer"
+                className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-slate-200">
+            <div className="space-y-3 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
               <p>
-                <strong className="text-white">
+                <strong style={{ color: 'var(--ink)' }}>
                   {isArabic ? 'المصدر العلمي:' : 'Classical Source:'}
                 </strong>{' '}
                 {isArabic
@@ -1250,16 +1529,29 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
               </p>
 
               <p>
-                <strong className="text-white">
+                <strong style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'الشرح والتفسير الموثّق:' : 'Official Scholarly Sharh:'}
+                </strong>{' '}
+                {isArabic
+                  ? 'موسوعة الأحاديث النبوية (HadeethEnc.com API v1) — شروح علمية معتمدة تُحفظ على جهازك أوفلاين بدون أي توليد آلي.'
+                  : 'Encyclopedia of Translated Prophetic Hadiths (HadeethEnc.com API v1) — authentic scholarly explanations cached offline with zero AI generation.'}
+              </p>
+
+              <p>
+                <strong style={{ color: 'var(--ink)' }}>
                   {isArabic ? 'واجهة البيانات المفتوحة:' : 'Open Data API:'}
                 </strong>{' '}
-                <code className="text-amber-300">fawazahmed0/hadith-api</code>{' '}
+                <code style={{ color: 'var(--gold)' }}>fawazahmed0/hadith-api</code>{' '}
                 {isArabic
                   ? '(مُستضافة عبر شبكة jsDelivr CDN وتُحفظ محلياً على جهازك للقراءة بدون إنترنت).'
                   : '(served via jsDelivr CDN and cached locally for offline reading).'}
               </p>
 
-              <div className="rounded-xl bg-[#0B1120] border border-slate-500/25 p-3 text-[11px] font-mono text-slate-300 break-all space-y-1" dir="ltr">
+              <div
+                className="rounded-xl border p-3 text-[11px] font-mono break-all space-y-1"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+                dir="ltr"
+              >
                 <div>AR: {BUKHARI_AR_URL}</div>
                 <div>EN: {BUKHARI_EN_URL}</div>
               </div>
@@ -1268,7 +1560,8 @@ export const BukhariExplorerView: React.FC<BukhariExplorerViewProps> = ({
             <button
               type="button"
               onClick={() => setCreditsOpen(false)}
-              className="w-full min-h-[48px] rounded-2xl tb-btn-3d tb-btn-gold text-[#0B1120] font-black text-sm cursor-pointer"
+              className="w-full min-h-[48px] rounded-2xl font-black text-sm cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
             >
               {isArabic ? 'حسناً' : 'Close'}
             </button>

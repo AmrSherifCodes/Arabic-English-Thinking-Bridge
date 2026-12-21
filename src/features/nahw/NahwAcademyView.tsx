@@ -168,6 +168,7 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
 
   return (
     <div
+      data-testid="nahw-academy-view"
       className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom,0px))]"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       dir="rtl"
@@ -222,7 +223,10 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                 <span>الأقسام</span>
               </button>
             )}
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 text-xs font-black text-amber-300">
+            <span
+              className="hidden sm:inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-black"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+            >
               <Zap size={14} />
               {academyState.totalNahwXp} نقطة
             </span>
@@ -233,15 +237,19 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
         {/* Top Mode Tabs (only when on hub view) */}
         {activeLevelId === null && (
           <div className="mx-auto max-w-4xl px-3 sm:px-5 pb-3">
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-400/15 bg-[#131C31] p-1.5">
+            <div
+              className="grid grid-cols-2 gap-2 rounded-2xl border p-1.5"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            >
               <button
                 type="button"
                 onClick={() => setTopTab('road')}
-                className={`min-h-[48px] rounded-xl px-3 py-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                className="min-h-[48px] rounded-xl px-3 py-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                style={
                   topTab === 'road'
-                    ? 'bg-amber-500 text-[#0B1120] shadow'
-                    : 'text-slate-300 hover:text-white'
-                }`}
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { color: 'var(--ink-muted)' }
+                }
               >
                 <Compass size={16} className="shrink-0" />
                 خريطة إتقان النحو
@@ -249,11 +257,12 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
               <button
                 type="button"
                 onClick={() => setTopTab('sandbox')}
-                className={`min-h-[48px] rounded-xl px-3 py-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                className="min-h-[48px] rounded-xl px-3 py-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                style={
                   topTab === 'sandbox'
-                    ? 'bg-emerald-500 text-[#0B1120] shadow'
-                    : 'text-slate-300 hover:text-white'
-                }`}
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { color: 'var(--ink-muted)' }
+                }
               >
                 <Scale size={16} className="shrink-0" />
                 الميزان الصرفي ومفاتيح الإعراب
@@ -270,7 +279,10 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
         {activeLevel ? (
           <div className="space-y-5">
             {/* 3-Stage Stepper Tabs */}
-            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-400/15 bg-[#131C31] p-1.5">
+            <div
+              className="grid grid-cols-3 gap-2 rounded-2xl border p-1.5"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            >
               {(
                 [
                   { id: 'concepts', label: '١. الفكرة ببساطة', icon: BookOpen },
@@ -291,13 +303,14 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveStage(tab.id)}
-                    className={`min-h-[48px] rounded-xl px-2 py-2 text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer ${
+                    className="min-h-[48px] rounded-xl px-2 py-2 text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border"
+                    style={
                       isActive
-                        ? 'bg-amber-500 text-[#0B1120]'
+                        ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
                         : done
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
-                          : 'text-slate-300 hover:bg-[#1B2742]'
-                    }`}
+                          ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }
+                          : { backgroundColor: 'transparent', color: 'var(--ink-muted)', borderColor: 'transparent' }
+                    }
                   >
                     <Icon size={15} className="shrink-0" />
                     <span className="truncate">{tab.label}</span>
@@ -353,49 +366,64 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
           /* ============================================================= */
           <div className="space-y-5">
             {/* Hero Mastery Progress Banner */}
-            <section className="rounded-3xl border border-amber-400/25 bg-gradient-to-br from-[#131C31] via-[#131C31] to-[#1B2742] p-4 sm:p-6 space-y-4 shadow-xl">
+            <section
+              className="rounded-3xl border p-4 sm:p-6 space-y-4 shadow-sm"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1 min-w-0 flex-1">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-extrabold text-emerald-300">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                  >
                     <Sparkles size={13} />
                     النحو والصرف ببساطة — بدون تعقيد الكتب
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#F8FAFC] pt-1">
+                  <h2 className="text-xl sm:text-2xl font-black pt-1" style={{ color: 'var(--ink)' }}>
                     خريطة إتقان النحو (١٠ مستويات)
                   </h2>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-semibold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                     افهم سرّ الإعراب بأمثلة فصحى مشكّلة وشرح مصري قريب من القلب، واضغط على أي كلمة تكشف لك سرّها فوراً!
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-400/15 bg-[#0B1120] px-4 py-3 text-center shrink-0">
-                  <div className="text-[11px] font-bold text-slate-400">إنجازك</div>
-                  <div className="text-2xl font-black text-emerald-400">
+                <div
+                  className="rounded-2xl border px-4 py-3 text-center shrink-0"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
+                  <div className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>إنجازك</div>
+                  <div className="text-2xl font-black" style={{ color: 'var(--accent)' }}>
                     {mastery.completedLevels}/{mastery.totalLevels}
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                <div className="flex items-center justify-between text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                   <span>تقدّمك في الأكاديمية</span>
-                  <span className="text-amber-300">{mastery.percent}%</span>
+                  <span style={{ color: 'var(--gold)' }}>{mastery.percent}%</span>
                 </div>
-                <div className="h-3 w-full rounded-full bg-[#0B1120] overflow-hidden border border-slate-400/15">
+                <div
+                  className="h-3 w-full rounded-full overflow-hidden border"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
                   <div
-                    className="h-full rounded-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all duration-500"
-                    style={{ width: `${Math.max(4, mastery.percent)}%` }}
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(4, mastery.percent)}%`, backgroundColor: 'var(--accent)' }}
                   />
                 </div>
               </div>
 
               {/* Free Review Mode Toggle for High-School / University Students */}
-              <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-400/15">
+              <div
+                className="flex items-center justify-between gap-3 pt-2 border-t"
+                style={{ borderColor: 'var(--border)' }}
+              >
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-black text-[#F8FAFC]">
+                  <div className="text-xs sm:text-sm font-black" style={{ color: 'var(--ink)' }}>
                     وضع المراجعة الحرة
                   </div>
-                  <div className="text-[11px] font-medium text-slate-300">
+                  <div className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
                     لطلاب الثانوي والجامعة — افتح أي مستوى مباشرة بدون انتظار
                   </div>
                 </div>
@@ -405,11 +433,12 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                   aria-checked={freeReviewMode}
                   data-testid="nahw-free-review-toggle"
                   onClick={toggleFreeReviewMode}
-                  className={`min-h-[48px] px-4 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition active:scale-95 ${
+                  className="min-h-[48px] px-4 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition active:scale-95"
+                  style={
                     freeReviewMode
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                      : 'bg-[#0B1120] border-slate-500/30 text-slate-300 hover:border-slate-400/50'
-                  }`}
+                      ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                      : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                  }
                 >
                   {freeReviewMode ? 'مُفعّل ✓' : 'تفعيل'}
                 </button>
@@ -429,26 +458,30 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                       type="button"
                       onClick={() => openLevel(level.id)}
                       className={`w-full min-h-[84px] rounded-3xl border p-4 text-right transition-all active:scale-[0.98] flex items-center gap-3.5 cursor-pointer ${
-                        progress.bossCompleted
-                          ? 'border-emerald-400/35 bg-[#131C31] hover:border-emerald-400/60'
-                          : isCurrent
-                            ? 'border-amber-400 bg-[#131C31] ring-2 ring-amber-400/30 shadow-lg'
-                            : unlocked
-                              ? 'border-slate-400/20 bg-[#131C31] hover:border-slate-300/40'
-                              : 'border-slate-700/60 bg-[#131C31]/50 opacity-65'
+                        unlocked ? '' : 'opacity-65'
                       }`}
+                      style={{
+                        backgroundColor: 'var(--surface)',
+                        borderColor: progress.bossCompleted
+                          ? 'var(--accent)'
+                          : isCurrent
+                            ? 'var(--gold)'
+                            : 'var(--border)',
+                        boxShadow: isCurrent
+                          ? '0 0 0 2px color-mix(in srgb, var(--gold) 28%, transparent)'
+                          : undefined,
+                      }}
                     >
                       {/* Level Badge */}
                       <div
-                        className={`h-14 w-14 rounded-2xl shrink-0 flex flex-col items-center justify-center border font-black ${
+                        className="h-14 w-14 rounded-2xl shrink-0 flex flex-col items-center justify-center border font-black"
+                        style={
                           progress.bossCompleted
-                            ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+                            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
                             : isCurrent
-                              ? 'border-amber-400 bg-amber-500/20 text-amber-300'
-                              : unlocked
-                                ? 'border-slate-400/25 bg-[#0B1120] text-slate-200'
-                                : 'border-slate-700 bg-[#0B1120] text-slate-500'
-                        }`}
+                              ? { backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                              : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                        }
                       >
                         {unlocked ? (
                           <span className="text-2xl leading-none">{level.icon}</span>
@@ -460,55 +493,64 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
                       {/* Title + Subtitle + Stage Pills */}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-black text-amber-300">
+                          <span className="text-[11px] font-black" style={{ color: 'var(--gold)' }}>
                             المستوى {level.id}
                           </span>
                           {progress.bossCompleted && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            >
                               <CheckCircle2 size={11} />
                               مُتقَن
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                              style={{ backgroundColor: 'var(--surface-2)', color: 'var(--gold)' }}
+                            >
                               محطتك الحالية
                             </span>
                           )}
                         </div>
 
-                        <div className="text-base sm:text-lg font-black text-[#F8FAFC] break-words">
+                        <div className="text-base sm:text-lg font-black break-words" style={{ color: 'var(--ink)' }}>
                           {level.title}
                         </div>
-                        <p className="text-xs font-semibold text-slate-300 break-words">
+                        <p className="text-xs font-semibold break-words" style={{ color: 'var(--ink-muted)' }}>
                           {level.subtitle}
                         </p>
 
                         {/* 3-stage mini indicators */}
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={
                               progress.conceptsDone
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-[#0B1120] text-slate-400'
-                            }`}
+                                ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }
+                                : { backgroundColor: 'var(--bg)', color: 'var(--ink-muted)' }
+                            }
                           >
                             ١. الفكرة
                           </span>
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={
                               progress.pickerDone
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-[#0B1120] text-slate-400'
-                            }`}
+                                ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }
+                                : { backgroundColor: 'var(--bg)', color: 'var(--ink-muted)' }
+                            }
                           >
                             ٢. أعربها
                           </span>
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={
                               progress.bossCompleted
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-[#0B1120] text-slate-400'
-                            }`}
+                                ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }
+                                : { backgroundColor: 'var(--bg)', color: 'var(--ink-muted)' }
+                            }
                           >
                             ٣. التحدي 🛡️
                           </span>
@@ -517,11 +559,14 @@ export function NahwAcademyView({ onBack, onOpenModules, onOpenRescue, onXpEarne
 
                       {/* XP / Trophy pill */}
                       <div className="shrink-0 flex flex-col items-end gap-1">
-                        <span className="rounded-xl border border-amber-400/25 bg-[#0B1120] px-2.5 py-1 text-xs font-black text-amber-300">
+                        <span
+                          className="rounded-xl border px-2.5 py-1 text-xs font-black"
+                          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+                        >
                           +{level.xpReward} نقطة
                         </span>
                         {progress.bossCompleted && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold" style={{ color: 'var(--accent)' }}>
                             <Trophy size={12} />
                             {progress.bestBossScore}/5
                           </span>

@@ -382,28 +382,27 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
             </div>
           </div>
 
-          {/* 5 Mode Tabs */}
-          <div
-            className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-2xl border"
+          {/* Single-Row Scrollable Mode Tabs (Clean, Zero-Clutter Above the Fold) */}
+          <nav
+            aria-label={isArabic ? 'أقسام علوم+' : 'Science+ sections'}
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-2xl border"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             {(
               [
-                { id: 'organic', ar: 'كيمياء عضوية', en: 'Organic Chem', Icon: Atom },
+                { id: 'organic', ar: 'عضوية', en: 'Organic', Icon: Atom },
                 { id: 'lab3d', ar: 'مختبر 3D', en: '3D Lab', Icon: Box },
-                { id: 'environmental', ar: 'كيمياء بيئية', en: 'Env Chem', Icon: Droplets },
-                { id: 'roots', ar: 'فكّ المصطلحات', en: 'Root Decoder', Icon: BookOpen },
-                { id: 'calculators', ar: 'حاسبات المعمل', en: 'Lab Calcs', Icon: Calculator },
+                { id: 'environmental', ar: 'بيئية', en: 'Env Chem', Icon: Droplets },
+                { id: 'roots', ar: 'المصطلحات', en: 'Roots', Icon: BookOpen },
+                { id: 'calculators', ar: 'حاسبات', en: 'Calcs', Icon: Calculator },
               ] as const
-            ).map(({ id, ar, en, Icon }, idx) => (
+            ).map(({ id, ar, en, Icon }) => (
               <button
                 key={id}
                 type="button"
                 data-testid={`science-tab-${id}`}
                 onClick={() => setTab(id)}
-                className={`min-h-[48px] px-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                  idx === 4 ? 'col-span-2 sm:col-span-1' : ''
-                }`}
+                className="min-h-[48px] px-3.5 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition sm:flex-1"
                 style={
                   tab === id
                     ? { backgroundColor: isDark ? '#065F46' : '#047857', color: '#FFFFFF' }
@@ -411,20 +410,20 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                 }
               >
                 <Icon size={15} className="shrink-0" />
-                <span className="truncate">{isArabic ? ar : en}</span>
+                <span>{isArabic ? ar : en}</span>
               </button>
             ))}
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-5 py-5 space-y-5">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-5 py-4 space-y-4">
         {/* =============================================================== */}
         {/* TAB 1: INTERACTIVE ORGANIC CHEMISTRY NAVIGATOR                  */}
         {/* =============================================================== */}
         {tab === 'organic' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
               {ORGANIC_FAMILIES.map((fam) => {
                 const active = selectedFamily.id === fam.id;
                 const explored = progress.exploredFamilies.includes(fam.id);
@@ -434,7 +433,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                     type="button"
                     data-testid={`organic-family-${fam.id}`}
                     onClick={() => markExploredFamily(fam)}
-                    className="min-h-[48px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 cursor-pointer tb-pressable"
+                    className="min-h-[48px] px-3.5 rounded-full border text-xs font-black inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
                     style={
                       active
                         ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
@@ -755,7 +754,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
         {/* =============================================================== */}
         {tab === 'calculators' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
               {(
                 [
                   { id: 'molarity', ar: 'المولارية (M)', en: 'Molarity' },
@@ -770,7 +769,7 @@ export const SciencePlusView: React.FC<SciencePlusViewProps> = ({
                   type="button"
                   data-testid={`science-calc-${c.id}`}
                   onClick={() => setCalcMode(c.id)}
-                  className="min-h-[44px] px-3.5 rounded-xl border text-xs font-black cursor-pointer"
+                  className="min-h-[48px] px-3.5 rounded-full border text-xs font-black whitespace-nowrap shrink-0 cursor-pointer"
                   style={
                     calcMode === c.id
                       ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }

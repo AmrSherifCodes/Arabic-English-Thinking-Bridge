@@ -113,6 +113,87 @@ export const BUKHARI_BOOKS: readonly BukhariBookMeta[] = [
   { bookNumber: 97, nameAr: 'كتاب التوحيد', nameEn: 'Oneness, Uniqueness of Allah (Tawheed)', firstHadith: 7371, lastHadith: 7563 },
 ];
 
+export interface BukhariThematicChapter {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  icon: string;
+  bookNumbers: readonly number[];
+}
+
+export const BUKHARI_START_HERE_BOOKS = [1, 2, 3, 78] as const;
+
+export const BUKHARI_THEMATIC_CHAPTERS: readonly BukhariThematicChapter[] = [
+  {
+    id: 'faith-knowledge',
+    titleAr: 'الوحي والإيمان والعلم والقرآن',
+    titleEn: 'Revelation, Faith, Knowledge & Qur’an',
+    subtitleAr: 'الأساس العقائدي وبدء الوحي وفضل العلم وتفسير القرآن',
+    subtitleEn: 'Foundations of belief, revelation, knowledge, and Qur’anic commentary',
+    icon: '✨',
+    bookNumbers: [1, 2, 3, 65, 66, 82, 95, 96, 97],
+  },
+  {
+    id: 'purification-prayer',
+    titleAr: 'الطهارة والصلاة والجنائز',
+    titleEn: 'Purification, Prayer & Funerals',
+    subtitleAr: 'الوضوء والغسل وأحكام الصلاة والجمعة والتهجد والجنائز',
+    subtitleEn: 'Wudu, prayer rulings, Friday prayer, night prayer, and funerals',
+    icon: '🕌',
+    bookNumbers: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+  },
+  {
+    id: 'zakat-fasting-hajj',
+    titleAr: 'الزكاة والحج والصوم',
+    titleEn: 'Zakat, Pilgrimage & Fasting',
+    subtitleAr: 'الزكاة ومناسك الحج والعمرة وفضائل المدينة والصيام ورمضان',
+    subtitleEn: 'Charity, Hajj, Umrah, virtues of Madinah, fasting, and Ramadan',
+    icon: '🕋',
+    bookNumbers: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33],
+  },
+  {
+    id: 'manners-heart',
+    titleAr: 'الأدب والدعاء والرقاق والفتن',
+    titleEn: 'Manners, Supplications & Heart-Softeners',
+    subtitleAr: 'حسن الخلق وصلة الرحم والأدعية والرقاق وتعبير الرؤيا',
+    subtitleEn: 'Good character, invocations, spirituality, dreams, and end times',
+    icon: '🌿',
+    bookNumbers: [78, 79, 80, 81, 91, 92, 94],
+  },
+  {
+    id: 'seerah-virtues',
+    titleAr: 'السيرة والأنبياء ومناقب الصحابة',
+    titleEn: 'Prophets, Seerah & Companions',
+    subtitleAr: 'بدء الخلق وقصص الأنبياء ومناقب الصحابة والأنصار والمغازي',
+    subtitleEn: 'Creation, stories of the Prophets, Companions, and expeditions',
+    icon: '📜',
+    bookNumbers: [56, 57, 58, 59, 60, 61, 62, 63, 64],
+  },
+  {
+    id: 'family-daily-life',
+    titleAr: 'الأسرة والطعام والطب واللباس',
+    titleEn: 'Family, Food, Medicine & Daily Life',
+    subtitleAr: 'النكاح والطلاق والنفقة والأطعمة والأشربة والمرضى والطب واللباس',
+    subtitleEn: 'Marriage, family support, meals, health, medicine, and attire',
+    icon: '🏡',
+    bookNumbers: [67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77],
+  },
+  {
+    id: 'transactions-law',
+    titleAr: 'المعاملات والبيوع والقضاء والأحكام',
+    titleEn: 'Trade, Contracts, Justice & Rulings',
+    subtitleAr: 'البيوع والإجارة والديون والوصايا والأيمان والفرائض والحدود والأحكام',
+    subtitleEn: 'Sales, loans, wills, oaths, inheritance, and judicial rulings',
+    icon: '⚖️',
+    bookNumbers: [
+      34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
+      83, 84, 85, 86, 87, 88, 89, 90, 93,
+    ],
+  },
+];
+
 const BOOK_BY_NUMBER = new Map<number, BukhariBookMeta>(
   BUKHARI_BOOKS.map((book) => [book.bookNumber, book])
 );

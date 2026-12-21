@@ -2,6 +2,8 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 import {
   ChevronDown,
   ChevronLeft,
@@ -11,8 +13,11 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Maximize2,
+  Minimize2,
   SlidersHorizontal,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import {
   MUSHAF_TOTAL_PAGES,
@@ -142,6 +147,8 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     onChangeMaskMode?.(next);
   };
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [peekedKeys, setPeekedKeys] = useState<Record<string, boolean>>({});
   const [selectedAyah, setSelectedAyah] = useState<{ surah: number; ayah: QuranAyah } | null>(null);
   const [jumpInput, setJumpInput] = useState<string>(String(safePage));
@@ -149,6 +156,75 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   // Uniform per-page font size (in px) so all 15 lines fit with zero wrapping & ignore OS font scaling
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const [fittedFontPx, setFittedFontPx] = useState<number>(safePage <= 2 ? 22 : 18);
+
+  // Keep screen awake (WakeLock API) & hide native StatusBar while in Full-Screen Mushaf mode
+  useEffect(() => {
+    if (!isFullScreen) {
+      setWakeLockActive(false);
+      if (Capacitor.isNativePlatform()) {
+        StatusBar.show().catch(() => {});
+      }
+      return undefined;
+    }
+
+    let sentinel: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const acquireWakeLock = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+        };
+        if (!nav.wakeLock) return;
+        const lock = await nav.wakeLock.request('screen');
+        if (cancelled) {
+          await lock.release().catch(() => {});
+          return;
+        }
+        sentinel = lock;
+        setWakeLockActive(true);
+      } catch {
+        setWakeLockActive(false);
+      }
+    };
+
+    void acquireWakeLock();
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.hide().catch(() => {});
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void acquireWakeLock();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullScreen(false);
+    };
+    const onHardwareBack = (e: Event) => {
+      e.preventDefault();
+      setIsFullScreen(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('tb:hardware-back', onHardwareBack);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('tb:hardware-back', onHardwareBack);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+        sentinel = null;
+      }
+      setWakeLockActive(false);
+      if (Capacitor.isNativePlatform()) {
+        StatusBar.show().catch(() => {});
+      }
+    };
+  }, [isFullScreen]);
 
   // Smooth horizontal drag state for physical RTL Mushaf page turning (left -> right advances page)
   const [dragOffsetX, setDragOffsetX] = useState(0);
@@ -322,7 +398,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
   useLayoutEffect(() => {
     recomputeUniformFontSize();
-  }, [recomputeUniformFontSize, pageLines, maskMode, tajweedEnabled]);
+  }, [recomputeUniformFontSize, pageLines, maskMode, tajweedEnabled, isFullScreen]);
 
   useEffect(() => {
     const container = canvasRef.current;
@@ -388,8 +464,16 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     [maskMode, peekedKeys, loadedSurahs, pageMeta.juz, safePage]
   );
 
-  // Pointer-based horizontal swipe (works for both touch & mouse, natural RTL: left->right = next page)
+  const touchDragRef = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+    lockedAxis: 'x' | 'y' | null;
+  } | null>(null);
+
+  // Pointer-based horizontal swipe for mouse/stylus (touch uses dedicated onTouch* for reliable Android WebView swipes)
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     pointerDragRef.current = {
       pointerId: e.pointerId,
@@ -401,6 +485,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     const drag = pointerDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
@@ -419,13 +504,13 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
 
     if (drag.lockedAxis !== 'x') return;
 
-    // Boundary damping on Page 1 (swiping left/prev) and Page 604 (swiping right/next)
     const hittingBoundary = (dx > 0 && safePage >= MUSHAF_TOTAL_PAGES) || (dx < 0 && safePage <= 1);
     const dampedX = hittingBoundary ? dx * 0.22 : Math.max(-140, Math.min(140, dx * 0.72));
     setDragOffsetX(dampedX);
   };
 
   const finishPointerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     const drag = pointerDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     pointerDragRef.current = null;
@@ -434,7 +519,64 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
       const dx = e.clientX - drag.startX;
       const elapsed = Math.max(16, performance.now() - drag.startTime);
       const velocity = Math.abs(dx) / elapsed;
-      if (Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && velocity > 0.35)) {
+      if (Math.abs(dx) >= 36 || (Math.abs(dx) >= 22 && velocity > 0.3)) {
+        // Authentic physical Arabic Mushaf: swipe left -> right (dx > 0) advances to next page
+        if (dx > 0) turnToPage(safePage + 1);
+        else turnToPage(safePage - 1);
+      }
+    }
+
+    setIsDragging(false);
+    setDragOffsetX(0);
+  };
+
+  // Dedicated Android/iOS touch swipe handlers (immune to pointercancel during vertical touch jitter)
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    touchDragRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startTime: performance.now(),
+      lockedAxis: null,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const drag = touchDragRef.current;
+    if (!drag || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - drag.startX;
+    const dy = touch.clientY - drag.startY;
+
+    if (!drag.lockedAxis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        drag.lockedAxis = 'x';
+        setIsDragging(true);
+      } else {
+        drag.lockedAxis = 'y';
+        return;
+      }
+    }
+
+    if (drag.lockedAxis !== 'x') return;
+
+    const hittingBoundary = (dx > 0 && safePage >= MUSHAF_TOTAL_PAGES) || (dx < 0 && safePage <= 1);
+    const dampedX = hittingBoundary ? dx * 0.22 : Math.max(-140, Math.min(140, dx * 0.75));
+    setDragOffsetX(dampedX);
+  };
+
+  const finishTouchDrag = (e: React.TouchEvent<HTMLDivElement>) => {
+    const drag = touchDragRef.current;
+    if (!drag) return;
+    touchDragRef.current = null;
+
+    if (drag.lockedAxis === 'x' && e.changedTouches.length > 0) {
+      const dx = e.changedTouches[0].clientX - drag.startX;
+      const elapsed = Math.max(16, performance.now() - drag.startTime);
+      const velocity = Math.abs(dx) / elapsed;
+      if (Math.abs(dx) >= 36 || (Math.abs(dx) >= 22 && velocity > 0.28)) {
         // Authentic physical Arabic Mushaf: swipe left -> right (dx > 0) advances to next page
         if (dx > 0) turnToPage(safePage + 1);
         else turnToPage(safePage - 1);
@@ -652,49 +794,115 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
     <div
       data-testid="madani-mushaf-page-view"
       data-qs-theme={themeClass}
-      className="quran-sanctuary rounded-2xl p-1.5 sm:p-3 space-y-2.5 transition-colors"
+      data-fullscreen={isFullScreen ? 'true' : 'false'}
+      className={`quran-sanctuary transition-colors ${
+        isFullScreen
+          ? 'fixed inset-0 z-[120] h-[100dvh] w-screen overflow-y-auto overscroll-y-contain tb-touch-scroll px-2 sm:px-6 flex flex-col justify-between gap-2'
+          : 'rounded-2xl p-1.5 sm:p-3 space-y-2.5'
+      }`}
+      style={
+        isFullScreen
+          ? {
+              backgroundColor: 'var(--qs-bg)',
+              scrollBehavior: 'smooth',
+              paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))',
+              paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+            }
+          : { scrollBehavior: 'smooth' }
+      }
     >
-      {/* Quiet, Understated Expandable "أدوات الحفظ والمصحف" Drawer */}
+      {/* Full-Screen Minimal Bar (Keep-Awake Indicator + Exit) OR Normal Tools Drawer */}
+      {isFullScreen ? (
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2 pt-0.5">
+          <button
+            type="button"
+            data-testid="mushaf-fullscreen-toggle"
+            onClick={() => {
+              haptics.tap();
+              setIsFullScreen(false);
+            }}
+            className="min-h-[48px] px-3.5 rounded-2xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable"
+            style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink)' }}
+          >
+            <Minimize2 size={15} style={{ color: 'var(--qs-gold)' }} />
+            <span>{isArabic ? 'إنهاء ملء الشاشة' : 'Exit Full Screen'}</span>
+          </button>
+
+          <div
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold"
+            style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)', color: 'var(--qs-ink-muted)' }}
+          >
+            <Sun size={13} style={{ color: wakeLockActive ? 'var(--qs-accent)' : 'var(--qs-gold)' }} />
+            <span>
+              {isArabic
+                ? wakeLockActive
+                  ? 'الشاشة تبقى مضاءة'
+                  : 'وضع القراءة الكامل'
+                : wakeLockActive
+                  ? 'Screen Awake'
+                  : 'Focus Reading'}
+            </span>
+          </div>
+        </div>
+      ) : (
       <div
         className="rounded-xl border overflow-hidden"
         style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
       >
-        <button
-          type="button"
-          data-testid="mushaf-tools-toggle"
-          aria-expanded={toolsDrawerOpen}
-          onClick={() => {
-            haptics.tap();
-            setToolsDrawerOpen((prev) => !prev);
-          }}
-          className="w-full min-h-[48px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer tb-pressable"
-          style={{ color: 'var(--qs-ink)' }}
-        >
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold min-w-0 truncate">
-            <SlidersHorizontal size={14} style={{ color: 'var(--qs-gold)' }} className="shrink-0" />
-            <span className="truncate">{isArabic ? 'أدوات الحفظ والورق' : 'Hifz & Paper Tools'}</span>
-            {maskMode !== 'off' && (
-              <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
-                style={{ backgroundColor: 'var(--qs-gold-soft)', color: 'var(--qs-gold)' }}
-              >
-                {isArabic ? 'إخفاء مفعّل' : 'Mask On'}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            data-testid="mushaf-tools-toggle"
+            aria-expanded={toolsDrawerOpen}
+            onClick={() => {
+              haptics.tap();
+              setToolsDrawerOpen((prev) => !prev);
+            }}
+            className="flex-1 min-w-0 min-h-[48px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer tb-pressable"
+            style={{ color: 'var(--qs-ink)' }}
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold min-w-0 truncate">
+              <SlidersHorizontal size={14} style={{ color: 'var(--qs-gold)' }} className="shrink-0" />
+              <span className="truncate">{isArabic ? 'أدوات الحفظ والورق' : 'Hifz & Paper Tools'}</span>
+              {maskMode !== 'off' && (
+                <span
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                  style={{ backgroundColor: 'var(--qs-gold-soft)', color: 'var(--qs-gold)' }}
+                >
+                  {isArabic ? 'إخفاء مفعّل' : 'Mask On'}
+                </span>
+              )}
+            </span>
+            <span className="inline-flex items-center gap-2 shrink-0 text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
+              <span title={isArabic ? 'آيات متقنة الحفظ' : 'Mastered verses'}>
+                🟢 {isArabic ? toArabicNum(stats.masteredCount) : stats.masteredCount}
               </span>
-            )}
-          </span>
-          <span className="inline-flex items-center gap-2 shrink-0 text-[11px] font-bold" style={{ color: 'var(--qs-ink-muted)' }}>
-            <span title={isArabic ? 'آيات متقنة الحفظ' : 'Mastered verses'}>
-              🟢 {isArabic ? toArabicNum(stats.masteredCount) : stats.masteredCount}
+              <span title={isArabic ? 'آيات قيد المراجعة' : 'Reviewing verses'}>
+                🔵 {isArabic ? toArabicNum(stats.reviewingCount) : stats.reviewingCount}
+              </span>
+              <span title={isArabic ? 'آيات تحتاج تركيزاً' : 'Focus verses'}>
+                🟠 {isArabic ? toArabicNum(stats.focusCount) : stats.focusCount}
+              </span>
+              {toolsDrawerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
             </span>
-            <span title={isArabic ? 'آيات قيد المراجعة' : 'Reviewing verses'}>
-              🔵 {isArabic ? toArabicNum(stats.reviewingCount) : stats.reviewingCount}
-            </span>
-            <span title={isArabic ? 'آيات تحتاج تركيزاً' : 'Focus verses'}>
-              🟠 {isArabic ? toArabicNum(stats.focusCount) : stats.focusCount}
-            </span>
-            {toolsDrawerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </span>
-        </button>
+          </button>
+          <button
+            type="button"
+            data-testid="mushaf-fullscreen-toggle"
+            onClick={() => {
+              haptics.tap();
+              setToolsDrawerOpen(false);
+              setIsFullScreen(true);
+            }}
+            aria-label={isArabic ? 'ملء الشاشة مع إبقاء الشاشة مضاءة' : 'Full Screen (Keep Screen Awake)'}
+            title={isArabic ? 'ملء الشاشة' : 'Full Screen'}
+            className="min-h-[48px] min-w-[48px] px-2.5 flex items-center justify-center gap-1 border-s text-xs font-black cursor-pointer tb-pressable shrink-0"
+            style={{ borderColor: 'var(--qs-border)', color: 'var(--qs-gold)' }}
+          >
+            <Maximize2 size={16} />
+            <span className="hidden sm:inline">{isArabic ? 'ملء الشاشة' : 'Full Screen'}</span>
+          </button>
+        </div>
 
         {toolsDrawerOpen && (
           <div className="px-3 pb-3 pt-2.5 space-y-2.5 border-t" style={{ borderColor: 'var(--qs-border)' }}>
@@ -793,9 +1001,10 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Physical Printed King Fahd Madinah Mushaf Page (RTL Left->Right Swipe) */}
-      <div className="mushaf-book-viewport">
+      <div className={`mushaf-book-viewport ${isFullScreen ? 'w-full max-w-3xl mx-auto flex-1 flex flex-col justify-center' : ''}`}>
         <div
           data-testid="mushaf-swipe-surface"
           data-page-number={safePage}
@@ -806,10 +1015,18 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={finishPointerDrag}
           onPointerCancel={finishPointerDrag}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={finishTouchDrag}
+          onTouchCancel={finishTouchDrag}
           style={{
+            touchAction: 'pan-y',
             transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0, 0)` : undefined,
-            transition: isDragging ? 'none' : 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
-            willChange: isDragging ? 'transform' : undefined,
+            opacity: isDragging ? Math.max(0.88, 1 - Math.abs(dragOffsetX) / 560) : 1,
+            transition: isDragging
+              ? 'none'
+              : 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
+            willChange: isDragging ? 'transform, opacity' : undefined,
           }}
         >
           {/* Authentic Subtle Paper-Grain Texture (feTurbulence ~2.8% opacity) */}
@@ -916,7 +1133,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
               <path d="M1 13H10M1 13V4M4 10H8M4 10V6" stroke="currentColor" strokeWidth="1.1" fill="none" />
             </svg>
 
-            {loadingLines || !pageLines ? (
+            {!pageLines ? (
               <div className="py-24 flex flex-col items-center justify-center gap-2" style={{ color: 'var(--qs-ink-muted)' }}>
                 <Loader2 size={26} className="animate-spin" style={{ color: 'var(--qs-accent)' }} />
                 <span className="text-xs font-bold">
@@ -931,7 +1148,7 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
                 data-testid="mushaf-page-canvas"
                 data-opening-page={isOpeningPage ? 'true' : 'false'}
                 data-line-count={pageLines.length}
-                className="mushaf-page-canvas"
+                className={`mushaf-page-canvas transition-opacity duration-150 ${loadingLines ? 'opacity-60' : 'opacity-100'}`}
                 style={{
                   color: 'var(--qs-ink)',
                   fontSize: `${fittedFontPx}px`,

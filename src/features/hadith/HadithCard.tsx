@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
+  BookOpenCheck,
   Check,
   ChevronDown,
   ChevronUp,
@@ -16,6 +17,7 @@ import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { getBukhariBookMeta } from './bukhariBooks';
 import { BukhariHadith } from './bukhariStore';
+import { HadithSharhModal } from './HadithSharhModal';
 import { parseHadithSanadAndMatn } from './sanadParser';
 
 export interface HadithCardProps {
@@ -48,6 +50,7 @@ export const HadithCard: React.FC<HadithCardProps> = ({
   onMarkRead,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sharhOpen, setSharhOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const parsed = useMemo(() => parseHadithSanadAndMatn(hadith.textAr), [hadith.textAr]);
@@ -55,6 +58,13 @@ export const HadithCard: React.FC<HadithCardProps> = ({
 
   const matnFontPx = Math.round(21 * fontScale);
   const matnLineHeight = fontScale > 1.25 ? 2.15 : 2.0;
+  const bookLabel = bookMeta
+    ? isArabic
+      ? bookMeta.nameAr
+      : bookMeta.nameEn
+    : isArabic
+      ? `كتاب ${toArabicDigits(hadith.bookNumber)}`
+      : `Book ${hadith.bookNumber}`;
 
   const buildShareText = () => {
     const header = `صحيح البخاري — ${bookMeta?.nameAr ?? `كتاب ${hadith.bookNumber}`} (حديث #${hadith.hadithNumber})`;
@@ -107,31 +117,51 @@ export const HadithCard: React.FC<HadithCardProps> = ({
     <article
       id={`hadith-card-${hadith.hadithNumber}`}
       data-testid={`hadith-card-${hadith.hadithNumber}`}
-      className={`w-full rounded-3xl border p-4 sm:p-5 transition ${
-        highlighted
-          ? 'border-amber-400/80 bg-[#17213A] ring-2 ring-amber-400/30'
-          : 'border-slate-500/25 bg-[#131C31]'
-      }`}
+      className="w-full rounded-3xl border p-4 sm:p-6 transition"
+      style={{
+        backgroundColor: highlighted ? 'var(--surface-2)' : 'var(--surface)',
+        borderColor: highlighted ? 'var(--gold)' : 'var(--border)',
+        color: 'var(--ink)',
+        boxShadow: highlighted
+          ? '0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent), 0 8px 24px -12px rgba(0,0,0,0.22)'
+          : '0 4px 18px -10px rgba(0,0,0,0.14)',
+      }}
     >
       {/* Card Header: Book/Chapter, Hadith #, Companion Badge */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-500/20">
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b"
+        style={{ borderColor: 'var(--border)' }}
+      >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">
+          <span
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border shrink-0"
+            style={{
+              backgroundColor: 'var(--surface-2)',
+              borderColor: 'var(--border)',
+              color: 'var(--gold)',
+            }}
+          >
             <span>#{isArabic ? toArabicDigits(hadith.hadithNumber) : hadith.hadithNumber}</span>
           </span>
 
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-300 truncate max-w-[220px] sm:max-w-[300px]">
-            <BookOpen size={14} className="text-amber-400 shrink-0" />
-            <span className="truncate">
-              {bookMeta ? (isArabic ? bookMeta.nameAr : bookMeta.nameEn) : `كتاب ${hadith.bookNumber}`}
-            </span>
+          <span
+            className="inline-flex items-center gap-1 text-xs font-bold truncate max-w-[220px] sm:max-w-[300px]"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            <BookOpen size={14} style={{ color: 'var(--gold)' }} className="shrink-0" />
+            <span className="truncate">{bookLabel}</span>
           </span>
         </div>
 
         {parsed.companion && (
           <span
             data-testid={`hadith-companion-${hadith.hadithNumber}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 max-w-full"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border max-w-full"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent)',
+            }}
           >
             <UserCheck size={13} className="shrink-0" />
             <span className="truncate">
@@ -141,13 +171,15 @@ export const HadithCard: React.FC<HadithCardProps> = ({
         )}
       </div>
 
-      {/* Default View: Large Crisp Arabic Core Matn */}
+      {/* Default View: Large Crisp Arabic Core Matn with Classical Gold Side Accent */}
       <div
         dir="rtl"
         lang="ar"
         onClick={() => onMarkRead?.(hadith)}
-        className="text-[#F8FAFC] font-normal select-text break-words"
+        className="font-normal select-text break-words ps-3.5 sm:ps-4 border-s-[3px]"
         style={{
+          color: 'var(--ink)',
+          borderColor: 'var(--gold)',
           fontFamily: "'Amiri', 'Readex Pro', serif",
           fontSize: `${matnFontPx}px`,
           lineHeight: matnLineHeight,
@@ -161,28 +193,55 @@ export const HadithCard: React.FC<HadithCardProps> = ({
         <div
           dir="ltr"
           lang="en"
-          className="mt-4 pt-3 border-t border-slate-500/20 text-sm sm:text-base leading-relaxed text-slate-200 select-text"
+          className="mt-4 pt-3 border-t text-sm sm:text-base leading-relaxed select-text"
+          style={{ borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
         >
           {englishText}
         </div>
       )}
 
-      {/* Action Bar: Expandable Sanad Drawer + Bookmark + Copy/Share (48px+ touch targets) */}
-      <div className="mt-4 pt-3 border-t border-slate-500/20 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          data-testid={`hadith-sanad-toggle-${hadith.hadithNumber}`}
-          onClick={handleToggleDrawer}
-          aria-expanded={drawerOpen}
-          className="min-h-[48px] px-3.5 py-2 rounded-2xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs sm:text-sm font-black inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
-        >
-          {drawerOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          <span>
-            {isArabic ? 'عرض السند كاملاً والتفاصيل' : 'Full Sanad Chain & Details'}
-          </span>
-        </button>
+      {/* Action Bar: Official Sharh Pop-Up + Sanad Drawer + Bookmark + Copy/Share (48px+ touch targets) */}
+      <div
+        className="mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid={`hadith-sharh-btn-${hadith.hadithNumber}`}
+            onClick={() => {
+              onMarkRead?.(hadith);
+              setSharhOpen(true);
+            }}
+            className="min-h-[48px] px-3.5 py-2 rounded-2xl border text-xs sm:text-sm font-black inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent)',
+            }}
+          >
+            <BookOpenCheck size={17} className="shrink-0" />
+            <span>{isArabic ? 'شرح الحديث' : 'Official Sharh'}</span>
+          </button>
 
-        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid={`hadith-sanad-toggle-${hadith.hadithNumber}`}
+            onClick={handleToggleDrawer}
+            aria-expanded={drawerOpen}
+            className="min-h-[48px] px-3.5 py-2 rounded-2xl border text-xs sm:text-sm font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            {drawerOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+            <span>{isArabic ? 'السند كاملاً' : 'Sanad Chain'}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             data-testid={`hadith-bookmark-${hadith.hadithNumber}`}
@@ -194,13 +253,14 @@ export const HadithCard: React.FC<HadithCardProps> = ({
               )
             }
             aria-label={isBookmarked ? 'إزالة من محفوظاتي' : 'حفظ في محفوظاتي'}
-            className={`min-h-[48px] min-w-[48px] px-3 rounded-2xl border flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition ${
+            className="min-h-[48px] min-w-[48px] px-3 rounded-2xl border flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer active:scale-95 transition"
+            style={
               isBookmarked
-                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                : 'border-slate-500/30 bg-[#0B1120] text-slate-300 hover:text-white'
-            }`}
+                ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+            }
           >
-            <Bookmark size={18} className={isBookmarked ? 'fill-amber-300 text-amber-300' : ''} />
+            <Bookmark size={18} className={isBookmarked ? 'fill-current' : ''} />
             <span className="hidden sm:inline">
               {isBookmarked ? (isArabic ? 'محفوظ' : 'Saved') : isArabic ? 'حفظ' : 'Save'}
             </span>
@@ -210,16 +270,18 @@ export const HadithCard: React.FC<HadithCardProps> = ({
             type="button"
             onClick={() => void handleCopy()}
             aria-label={isArabic ? 'نسخ الحديث' : 'Copy Hadith'}
-            className="min-h-[48px] min-w-[48px] rounded-2xl border border-slate-500/30 bg-[#0B1120] text-slate-300 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition"
+            className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
           >
-            {copied ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
+            {copied ? <Check size={18} style={{ color: 'var(--accent)' }} /> : <Copy size={18} />}
           </button>
 
           <button
             type="button"
             onClick={() => void handleShare()}
             aria-label={isArabic ? 'مشاركة الحديث' : 'Share Hadith'}
-            className="min-h-[48px] min-w-[48px] rounded-2xl border border-slate-500/30 bg-[#0B1120] text-slate-300 hover:text-white flex items-center justify-center cursor-pointer active:scale-95 transition"
+            className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 transition"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
           >
             <Share2 size={18} />
           </button>
@@ -230,46 +292,63 @@ export const HadithCard: React.FC<HadithCardProps> = ({
       {drawerOpen && (
         <div
           data-testid={`hadith-sanad-drawer-${hadith.hadithNumber}`}
-          className="mt-4 pt-4 border-t border-slate-500/25 space-y-4"
+          className="mt-4 pt-4 border-t space-y-4"
+          style={{ borderColor: 'var(--border)' }}
         >
           {/* Visual Sanad Timeline */}
           {parsed.hasSplit && parsed.narrators.length > 0 ? (
-            <div className="rounded-2xl bg-[#0B1120] border border-slate-500/25 p-4">
+            <div
+              className="rounded-2xl border p-4"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h4 className="text-xs sm:text-sm font-black text-amber-300">
+                <h4 className="text-xs sm:text-sm font-black" style={{ color: 'var(--gold)' }}>
                   {isArabic ? 'سلسلة السند (من شيخ الإمام البخاري إلى النبي ﷺ)' : 'Visual Sanad Chain'}
                 </h4>
-                <span className="text-[11px] font-bold text-slate-400">
+                <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                   {isArabic
                     ? `${toArabicDigits(parsed.narrators.length)} رواة`
                     : `${parsed.narrators.length} narrators`}
                 </span>
               </div>
 
-              <ol className="relative space-y-2.5 pr-4 border-r-2 border-amber-400/35" dir="rtl">
+              <ol
+                className="relative space-y-2.5 pr-4 border-r-2"
+                style={{ borderColor: 'var(--gold)' }}
+                dir="rtl"
+              >
                 {parsed.narrators.map((node) => (
                   <li key={`${node.index}-${node.narrator}`} className="relative">
                     <span
-                      className={`absolute -right-[23px] top-2.5 w-3.5 h-3.5 rounded-full border-2 ${
-                        node.isCompanion
-                          ? 'bg-emerald-400 border-emerald-200'
-                          : 'bg-amber-400 border-[#0B1120]'
-                      }`}
+                      className="absolute -right-[23px] top-2.5 w-3.5 h-3.5 rounded-full border-2"
+                      style={{
+                        backgroundColor: node.isCompanion ? 'var(--accent)' : 'var(--gold)',
+                        borderColor: 'var(--bg)',
+                      }}
                     />
                     <div
-                      className={`rounded-xl px-3 py-2 border ${
+                      className="rounded-xl px-3 py-2 border"
+                      style={
                         node.isCompanion
-                          ? 'bg-emerald-500/10 border-emerald-400/35'
-                          : 'bg-[#131C31] border-slate-500/20'
-                      }`}
+                          ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)' }
+                          : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }
+                      }
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300">
+                        <span
+                          className="text-[11px] font-black px-2 py-0.5 rounded-md"
+                          style={{ backgroundColor: 'var(--surface-2)', color: 'var(--gold)' }}
+                        >
                           {node.connector}
                         </span>
-                        <span className="text-sm font-bold text-[#F8FAFC]">{node.narrator}</span>
+                        <span className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                          {node.narrator}
+                        </span>
                         {node.isCompanion && (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                          <span
+                            className="text-[10px] font-black px-2 py-0.5 rounded-full"
+                            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                          >
                             {isArabic ? 'الصحابي' : 'Companion'}
                           </span>
                         )}
@@ -280,13 +359,19 @@ export const HadithCard: React.FC<HadithCardProps> = ({
 
                 {/* Terminal Node: The Prophet ﷺ */}
                 <li className="relative">
-                  <span className="absolute -right-[23px] top-2.5 w-3.5 h-3.5 rounded-full bg-amber-300 border-2 border-amber-100" />
-                  <div className="rounded-xl px-3 py-2 bg-amber-500/15 border border-amber-400/45 flex items-center gap-2">
-                    <span className="text-xs font-black text-amber-200">
+                  <span
+                    className="absolute -right-[23px] top-2.5 w-3.5 h-3.5 rounded-full border-2"
+                    style={{ backgroundColor: 'var(--gold)', borderColor: 'var(--bg)' }}
+                  />
+                  <div
+                    className="rounded-xl px-3 py-2 border flex items-center gap-2"
+                    style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)' }}
+                  >
+                    <span className="text-xs font-black" style={{ color: 'var(--ink)' }}>
                       النبي محمد ﷺ
                     </span>
                     {parsed.anchorMatched && (
-                      <span className="text-[11px] font-bold text-amber-100/80">
+                      <span className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                         ({parsed.anchorMatched})
                       </span>
                     )}
@@ -295,7 +380,10 @@ export const HadithCard: React.FC<HadithCardProps> = ({
               </ol>
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#0B1120] border border-slate-500/25 p-3.5 text-xs font-bold text-slate-300">
+            <div
+              className="rounded-2xl border p-3.5 text-xs font-bold"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+            >
               {isArabic
                 ? 'هذا الحديث معروض بنصه الكامل المتصل دون تقسيم إضافي.'
                 : 'This hadith is displayed in full without an inline chain split.'}
@@ -303,8 +391,11 @@ export const HadithCard: React.FC<HadithCardProps> = ({
           )}
 
           {/* Complete Verbatim Unedited Arabic Text */}
-          <div className="rounded-2xl bg-[#0B1120] border border-slate-500/25 p-4">
-            <div className="text-xs font-black text-slate-400 mb-2">
+          <div
+            className="rounded-2xl border p-4"
+            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+          >
+            <div className="text-xs font-black mb-2" style={{ color: 'var(--ink-muted)' }}>
               {isArabic
                 ? 'النص الكامل للحديث ( verbatim دون أي تعديل )'
                 : 'Complete Verbatim Arabic Text (Unedited)'}
@@ -312,8 +403,9 @@ export const HadithCard: React.FC<HadithCardProps> = ({
             <p
               dir="rtl"
               lang="ar"
-              className="text-slate-100 select-text break-words"
+              className="select-text break-words"
               style={{
+                color: 'var(--ink)',
                 fontFamily: "'Amiri', 'Readex Pro', serif",
                 fontSize: `${Math.max(17, matnFontPx - 2)}px`,
                 lineHeight: 1.95,
@@ -324,7 +416,10 @@ export const HadithCard: React.FC<HadithCardProps> = ({
           </div>
 
           {/* Book / Section Reference */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400 px-1">
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold px-1"
+            style={{ color: 'var(--ink-muted)' }}
+          >
             <span>
               {isArabic
                 ? `المرجع: صحيح البخاري · كتاب ${toArabicDigits(hadith.bookNumber)} (${bookMeta?.nameAr ?? ''}) · حديث رقم ${toArabicDigits(hadith.hadithNumber)}`
@@ -340,6 +435,16 @@ export const HadithCard: React.FC<HadithCardProps> = ({
           </div>
         </div>
       )}
+
+      {/* Official Scholarly Hadith Sharh Pop-Up (HadeethEnc.com API v1 — Zero AI Generation) */}
+      <HadithSharhModal
+        isOpen={sharhOpen}
+        hadithNumber={hadith.hadithNumber}
+        bookName={bookLabel}
+        matnText={parsed.matnText}
+        isArabic={isArabic}
+        onClose={() => setSharhOpen(false)}
+      />
     </article>
   );
 };

@@ -15,8 +15,9 @@ import {
 import { ENGLISH_COGNITIVE_CURRICULUM } from '../features/languages/engine/englishCurriculum';
 import { ARABIC_COGNITIVE_CURRICULUM } from '../features/languages/engine/arabicCurriculum';
 import { MUSHAF_TOTAL_PAGES, getMushafPageMeta, clampMushafPage } from '../features/quran/mushafPageMap';
-import { BUKHARI_BOOKS, getBukhariBookMeta } from '../features/hadith/bukhariBooks';
+import { BUKHARI_BOOKS, BUKHARI_THEMATIC_CHAPTERS, getBukhariBookMeta } from '../features/hadith/bukhariBooks';
 import { BUKHARI_STARTER_BOOK_1 } from '../features/hadith/bukhariStarterBook1';
+import { buildMatnSearchPhrases } from '../features/hadith/bukhariSharhService';
 import { NAHW_TOTAL_LEVELS, createInitialNahwState } from '../features/nahw/nahwEngine';
 import { MOLECULES_3D, ELEMENTS } from '../features/science/molecules3D';
 import { calculateMolarity } from '../features/science/engine/chemCalculators';
@@ -103,10 +104,20 @@ describe('All 6 Thinking Bridge Sections — Local Stability & Integrity Suite',
     assert.ok(p1 && p604);
   });
 
-  it('Section 4 (Sahih al-Bukhari): books index and starter Book 1 hadiths load cleanly', () => {
-    assert.ok(BUKHARI_BOOKS.length >= 90, 'Bukhari books catalog should be intact');
+  it('Section 4 (Sahih al-Bukhari): 97 books mapped into 7 thematic chapters + official Sharh phrase builder', () => {
+    assert.equal(BUKHARI_BOOKS.length, 97, 'Bukhari books catalog should contain all 97 books');
     assert.ok(getBukhariBookMeta(1), 'Book 1 metadata should resolve');
     assert.ok(BUKHARI_STARTER_BOOK_1.length >= 5, 'Starter Book 1 hadiths should be bundled offline');
+    assert.equal(BUKHARI_THEMATIC_CHAPTERS.length, 7, 'Bukhari should be organized into 7 thematic chapters');
+    const mapped = BUKHARI_THEMATIC_CHAPTERS.flatMap((c) => [...c.bookNumbers]);
+    const unique = new Set(mapped);
+    assert.equal(mapped.length, 97, 'Every book 1..97 should appear exactly once across thematic chapters');
+    assert.equal(unique.size, 97, 'No duplicate book numbers across thematic chapters');
+    for (let i = 1; i <= 97; i++) {
+      assert.ok(unique.has(i), `Book ${i} missing from thematic chapters`);
+    }
+    const phrases = buildMatnSearchPhrases('إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى');
+    assert.ok(phrases.length >= 1 && phrases[0].includes('الاعمال بالنيات'));
   });
 
   it('Section 5 (Arabic Grammar / Nahw): level engine initializes cleanly', () => {
