@@ -10,7 +10,13 @@ const isAndroidTarget =
 const BASE = isAndroidTarget ? './' : (process.env.VITE_BASE ?? '/');
 
 export default defineConfig(async ({ command, mode }) => {
-  const env = loadEnv(mode, '.', '');
+  const envDir = process.env.VITE_ENV_DIR || '.';
+  let env: Record<string, string> = {};
+  try {
+    env = loadEnv(mode, envDir, '');
+  } catch {
+    env = {};
+  }
   const isDev = command === 'serve';
 
   if (!process.env.GEMINI_API_KEY && env.GEMINI_API_KEY) {
@@ -78,6 +84,7 @@ export default defineConfig(async ({ command, mode }) => {
     : null;
 
   return {
+    envDir,
     base: BASE,
     define: {
       'import.meta.env.VITE_BUILD_TARGET': JSON.stringify(isAndroidTarget ? 'android' : 'web'),

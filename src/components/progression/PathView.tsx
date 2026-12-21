@@ -76,6 +76,7 @@ import type {
 import { VerticalProgressionRoad } from '../../features/languages/components/VerticalProgressionRoad';
 import { CognitiveStageRunner } from '../../features/languages/components/CognitiveStageRunner';
 import { DailyGoalsWidget } from '../../features/gamification/DailyGoalsWidget';
+import { AmrDailyBridgeCard } from '../AmrDailyBridgeCard';
 import { isChildProfile } from '../../utils/ageProfile';
 
 const langNamesAr: Record<string, string> = {
@@ -918,6 +919,13 @@ export function PathView({
           />
 
           <DailyGoalsWidget isArabic={isArabic} onToast={onToast} />
+
+          <AmrDailyBridgeCard
+            targetLang={targetLang}
+            isArabic={isArabic}
+            onOpenTeacherMode={onOpenTeacherMode}
+            onToast={onToast}
+          />
 
           {onOpenChess && (
             <button

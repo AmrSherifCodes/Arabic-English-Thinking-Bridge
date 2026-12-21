@@ -64,7 +64,9 @@ export function TopScoreboardBar({
   const { economy } = useEconomy();
   const xpStats = getUnifiedXpStats(progression);
 
-  const activeLevelLabel = isArabic ? xpStats.arabicLevelLabel : xpStats.cefrLabel;
+  const activeLevelLabel = isArabic
+    ? xpStats.arabicLevelLabel
+    : `Level ${Math.max(1, progression.overallLevel || 1)}`;
   const handleSwitchMode = onOpenWorkspaceSwitcher ?? onOpenHomeDoor;
   const targetMeta = TARGET_LANGUAGE_META[targetLang];
   const targetLangLabel = isArabic

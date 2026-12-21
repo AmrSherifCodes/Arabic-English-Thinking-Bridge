@@ -473,11 +473,9 @@ export const LanguageGame: React.FC<{ onBack: () => void; targetLang?: string; s
       if (avgAcc >= 0.9 && avgTime < expectedTime / 2) {
         if (newBand === '5-7') newBand = '8-9';
         else if (newBand === '8-9') newBand = '10-12';
-        alert('شكلك جاهز لمستوى أعلى! 🌟');
       } else if (avgAcc < 0.5) {
         if (newBand === '10-12') newBand = '8-9';
         else if (newBand === '8-9') newBand = '5-7';
-        alert('يلا نلعب مستوى أهدى شوية 🌱');
       }
       newStats.length = 0; // reset
     }

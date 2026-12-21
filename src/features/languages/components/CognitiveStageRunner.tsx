@@ -1274,7 +1274,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                             window.setTimeout(() => recallInputRef.current?.focus(), 60);
                           }
                         }}
-                        className="min-h-[42px] px-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-[48px] px-2 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         style={
                           active
                             ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }

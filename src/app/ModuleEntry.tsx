@@ -19,12 +19,15 @@ import {
   HelpCircle,
   Languages,
   Minus,
+  Moon,
   PenLine,
   Plane,
   Plus,
   ScrollText,
   Settings,
+  SlidersHorizontal,
   Sparkles,
+  Sun,
   Volume2,
   X,
   type LucideIcon,
@@ -36,6 +39,28 @@ import { WeeklyStreakStrip } from '../components/StreakExperience';
 import { AmrGuide } from '../components/AmrGuide';
 import { speakUnified } from '../utils/offlineTts';
 import { unlockAudio } from '../utils/audio';
+import { useThemeStore } from '../features/gamification/themeStore';
+import { useUiMode } from '../utils/uiMode';
+
+const ENTRY_NAME_KEY = 'tb.userName.v1';
+
+function loadSavedName(): string {
+  try {
+    return localStorage.getItem(ENTRY_NAME_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveUserName(name: string): void {
+  try {
+    const trimmed = name.trim();
+    if (trimmed) localStorage.setItem(ENTRY_NAME_KEY, trimmed);
+    else localStorage.removeItem(ENTRY_NAME_KEY);
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
   languages: Languages,
@@ -47,12 +72,12 @@ const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
 };
 
 const MODULE_TINTS: Record<ModuleId, { bg: string; color: string }> = {
-  languages: { bg: 'rgba(194, 87, 42, 0.12)', color: '#C2572A' },
-  literacy: { bg: 'rgba(180, 83, 9, 0.12)', color: '#B45309' },
-  quran: { bg: 'rgba(47, 111, 78, 0.12)', color: '#2F6F4E' },
-  hadith: { bg: 'rgba(120, 86, 42, 0.12)', color: '#78562A' },
-  nahw: { bg: 'rgba(154, 52, 18, 0.12)', color: '#9A3412' },
-  science: { bg: 'rgba(15, 118, 110, 0.12)', color: '#0F766E' },
+  languages: { bg: 'var(--accent-soft)', color: 'var(--accent)' },
+  literacy: { bg: 'var(--gold-soft)', color: 'var(--gold)' },
+  quran: { bg: 'var(--fever-soft)', color: 'var(--fever)' },
+  hadith: { bg: 'var(--gold-soft)', color: 'var(--gold)' },
+  nahw: { bg: 'var(--accent-soft)', color: 'var(--accent)' },
+  science: { bg: 'var(--fever-soft)', color: 'var(--fever)' },
 };
 
 const ACCENT = 'var(--accent)';
@@ -214,6 +239,8 @@ export interface ModulePickerProps {
   onQuickLink?: (link: AqsamQuickLink) => void;
   onOpenSettings?: () => void;
   onToggleLanguage?: () => void;
+  initialUserName?: string;
+  onSaveUserName?: (name: string) => void;
 }
 
 export function ModulePicker({
@@ -222,9 +249,23 @@ export function ModulePicker({
   onQuickLink,
   onOpenSettings,
   onToggleLanguage,
+  initialUserName,
+  onSaveUserName,
 }: ModulePickerProps) {
   const [speakingIntro, setSpeakingIntro] = useState(false);
+  const [userName, setUserName] = useState<string>(() => (initialUserName ?? '').trim() || loadSavedName());
+  const [showPersonalize, setShowPersonalize] = useState(false);
+  const { isDark, selectTheme } = useThemeStore();
+  const [uiMode, setUiMode] = useUiMode();
   const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
+  const trimmedName = userName.trim();
+
+  useEffect(() => {
+    const incoming = (initialUserName ?? '').trim();
+    if (incoming && !userName.trim()) {
+      setUserName(incoming);
+    }
+  }, [initialUserName, userName]);
 
   const handleHearAmrIntro = () => {
     haptics.tap();
@@ -312,7 +353,15 @@ export function ModulePicker({
                 style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
               >
                 <Sparkles size={12} className="shrink-0" />
-                <span>{isArabic ? 'أهلاً بيك مع عمرو' : 'Welcome with Amr'}</span>
+                <span>
+                  {trimmedName
+                    ? isArabic
+                      ? `أهلاً بيك يا ${trimmedName}`
+                      : `Welcome, ${trimmedName}`
+                    : isArabic
+                      ? 'أهلاً بيك مع عمرو'
+                      : 'Welcome with Amr'}
+                </span>
               </span>
               <button
                 type="button"
@@ -331,6 +380,157 @@ export function ModulePicker({
                 : 'Pick one section to start today — Home stays one calm focused track, and you can switch sections anytime from the top bar.'}
             </p>
           </div>
+        </section>
+
+        {/* Compact On-Entry Personalization Card */}
+        <section
+          data-testid="entry-personalize-card"
+          className="rounded-2xl border overflow-hidden"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
+          <button
+            type="button"
+            data-testid="entry-personalize-toggle"
+            aria-expanded={showPersonalize}
+            onClick={() => {
+              haptics.tap();
+              setShowPersonalize((prev) => !prev);
+            }}
+            className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-2 text-start cursor-pointer tb-pressable"
+            style={{ color: 'var(--ink)' }}
+          >
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-black min-w-0">
+              <SlidersHorizontal size={16} className="shrink-0" style={{ color: 'var(--accent)' }} />
+              <span className="truncate">
+                {isArabic ? 'خصّص تجربتك (الاسم · المظهر · الوضع)' : 'Personalize your experience (Name · Theme · Mode)'}
+              </span>
+            </span>
+            <span className="text-xs font-bold shrink-0" style={{ color: 'var(--accent)' }}>
+              {showPersonalize ? (isArabic ? 'إخفاء' : 'Hide') : isArabic ? 'تعديل' : 'Customize'}
+            </span>
+          </button>
+
+          {showPersonalize && (
+            <div
+              className="px-4 pb-4 pt-2 border-t space-y-3"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {/* Name / Nickname */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="entry-name-input"
+                  className="block text-xs font-black"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  {isArabic ? 'اسمك أو لقبك (اختياري)' : 'Your name or nickname (optional)'}
+                </label>
+                <input
+                  id="entry-name-input"
+                  data-testid="entry-name-input"
+                  type="text"
+                  value={userName}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setUserName(next);
+                    saveUserName(next);
+                    onSaveUserName?.(next);
+                  }}
+                  placeholder={isArabic ? 'مثال: سارة / أحمد' : 'e.g., Sarah / Lukas'}
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border text-sm font-bold outline-none"
+                  style={{
+                    backgroundColor: 'var(--surface-2)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--ink)',
+                  }}
+                />
+              </div>
+
+              {/* Theme & UI Mode Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic ? 'المظهر' : 'Theme'}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="entry-theme-light"
+                      onClick={() => {
+                        haptics.tap();
+                        selectTheme('warm-daylight');
+                      }}
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: !isDark ? 'var(--accent)' : 'var(--surface-2)',
+                        borderColor: !isDark ? 'var(--accent)' : 'var(--border)',
+                        color: !isDark ? 'var(--accent-ink)' : 'var(--ink)',
+                      }}
+                    >
+                      <Sun size={15} className="shrink-0" />
+                      <span>{isArabic ? 'فاتح' : 'Light'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="entry-theme-dark"
+                      onClick={() => {
+                        haptics.tap();
+                        selectTheme('midnight-navy');
+                      }}
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: isDark ? 'var(--accent)' : 'var(--surface-2)',
+                        borderColor: isDark ? 'var(--accent)' : 'var(--border)',
+                        color: isDark ? 'var(--accent-ink)' : 'var(--ink)',
+                      }}
+                    >
+                      <Moon size={15} className="shrink-0" />
+                      <span>{isArabic ? 'داكن' : 'Dark'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic ? 'وضع الواجهة' : 'Interface Mode'}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="entry-mode-simple"
+                      onClick={() => {
+                        haptics.tap();
+                        setUiMode('simple');
+                      }}
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: uiMode === 'simple' ? 'var(--accent)' : 'var(--surface-2)',
+                        borderColor: uiMode === 'simple' ? 'var(--accent)' : 'var(--border)',
+                        color: uiMode === 'simple' ? 'var(--accent-ink)' : 'var(--ink)',
+                      }}
+                    >
+                      <span>{isArabic ? 'مبسّط' : 'Easy'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="entry-mode-standard"
+                      onClick={() => {
+                        haptics.tap();
+                        setUiMode('standard');
+                      }}
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable"
+                      style={{
+                        backgroundColor: uiMode !== 'simple' ? 'var(--accent)' : 'var(--surface-2)',
+                        borderColor: uiMode !== 'simple' ? 'var(--accent)' : 'var(--border)',
+                        color: uiMode !== 'simple' ? 'var(--accent-ink)' : 'var(--ink)',
+                      }}
+                    >
+                      <span>{isArabic ? 'كامل' : 'Standard'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section Title */}

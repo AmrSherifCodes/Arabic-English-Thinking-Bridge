@@ -20,7 +20,7 @@ import './android-landing-page.css';
 
 const WEB_APP_URL = '/app';
 const GITHUB_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge';
-const APK_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.0.1.apk';
+const APK_URL = 'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v20.0.0.apk';
 const X_URL = 'https://x.com/SciAmrSherif';
 
 const FEATURES = [
@@ -148,7 +148,7 @@ export function AndroidLandingPage() {
               aria-label="تحميل تطبيق الأندرويد المباشر APK"
             >
               <Download size={18} aria-hidden="true" />
-              <span>تحميل تطبيق APK (v17.0.1 · 53.5 MB · Offline)</span>
+              <span>تحميل تطبيق APK (v20.0.0 · 53.5 MB · Offline)</span>
             </a>
           </div>
 
@@ -172,7 +172,7 @@ export function AndroidLandingPage() {
             }}
           >
             <a
-              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v17.0.1"
+              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/tag/v20.0.0"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -182,7 +182,7 @@ export function AndroidLandingPage() {
                 textDecoration: 'underline',
               }}
             >
-              صفحة الإصدار الرسمي والتحقق على GitHub (v17.0.1)
+              صفحة الإصدار الرسمي والتحقق على GitHub (v20.0.0)
             </a>
             <code
               dir="ltr"

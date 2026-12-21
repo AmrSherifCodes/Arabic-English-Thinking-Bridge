@@ -9,7 +9,6 @@ interface DualSpeedAudioProps {
   preferredVoice?: string;
   targetLang?: string;
   className?: string;
-  btnClassName?: string;
   showLabels?: boolean;
   isArabic?: boolean;
   autoPlayInEasyMode?: boolean;
@@ -20,7 +19,6 @@ export function DualSpeedAudio({
   preferredVoice,
   targetLang,
   className = 'grid grid-cols-2 gap-2 w-full max-w-md mx-auto',
-  btnClassName = 'px-3 py-2 rounded-2xl bg-[#1B2742] hover:bg-[#233254] text-[#F8FAFC] border border-slate-400/20 transition-colors flex items-center justify-center gap-1.5 text-xs font-bold active:translate-y-0.5 whitespace-nowrap',
   showLabels = true,
   isArabic = true,
   autoPlayInEasyMode = false,

@@ -19,6 +19,7 @@ import {
 import { chapter1 } from '../data/storyData';
 import { TeacherQRCode } from '../components/story/TeacherQRCode';
 import { ParentProgressCard } from '../components/teacher/ParentProgressCard';
+import { DailyBridgeStudio } from '../components/teacher/DailyBridgeStudio';
 import { useEntitlement } from '../hooks/useEntitlement';
 import {
   DEMO_COHORT_CODE,
@@ -33,11 +34,11 @@ interface Props {
   onBack: () => void;
 }
 
-type TeacherTab = 'cohort' | 'projector';
+type TeacherTab = 'cohort' | 'projector' | 'composer';
 
 export const TeacherView: React.FC<Props> = ({ onBack }) => {
   const { entitlement, isAcademyTeacher } = useEntitlement();
-  const [activeTab, setActiveTab] = useState<TeacherTab>('cohort');
+  const [activeTab, setActiveTab] = useState<TeacherTab>('composer');
 
   // Cohort Dashboard state
   const [liveStudents, setLiveStudents] = useState<CohortStudentSummary[]>([]);
@@ -158,6 +159,11 @@ export const TeacherView: React.FC<Props> = ({ onBack }) => {
     }
   };
 
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2600);
+  }, []);
+
   return (
     <div
       className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col pb-safe font-arabic print:bg-white print:text-black"
@@ -219,6 +225,20 @@ export const TeacherView: React.FC<Props> = ({ onBack }) => {
           >
             <Presentation className="w-4 h-4" />
             <span>السبورة</span>
+          </button>
+          <button
+            type="button"
+            data-testid="teacher-tab-composer"
+            onClick={() => setActiveTab('composer')}
+            className="min-h-[48px] flex items-center gap-1.5 px-4 py-2 rounded-xl border font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+            style={
+              activeTab === 'composer'
+                ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                : { backgroundColor: 'var(--bg)', color: 'var(--ink)', borderColor: 'var(--border)' }
+            }
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>باني الجسور 🇨🇭</span>
           </button>
         </div>
       </header>
@@ -637,6 +657,9 @@ export const TeacherView: React.FC<Props> = ({ onBack }) => {
           )}
         </>
       )}
+
+      {/* TAB 3: AMR'S DAILY BRIDGE COMPOSER & SWITZERLAND SURVIVAL PACK */}
+      {activeTab === 'composer' && <DailyBridgeStudio onToast={showToast} />}
 
       {/* Printable & WhatsApp-Copyable Parent Progress Card Modal */}
       {selectedStudent && (

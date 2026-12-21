@@ -811,11 +811,13 @@ html[dir='rtl'] .tb-amr-peek-in {
   animation: tb-amr-peek-in 260ms var(--ease-spring) both;
 }
 
-/* True 3D Flashcard Flip (zero layout shift via stacked CSS Grid, no clipping) */
+/* True 3D Flashcard Flip (isolated stacking context prevents Adreno WebView sibling layer squash) */
 .tb-flip-scene {
   perspective: 1100px;
   -webkit-perspective: 1100px;
   overflow: visible;
+  isolation: isolate;
+  contain: layout;
 }
 
 .tb-flip-card {
@@ -824,7 +826,6 @@ html[dir='rtl'] .tb-amr-peek-in {
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   transition: transform 280ms var(--ease-out);
-  will-change: transform;
 }
 
 .tb-flip-card[data-flipped="false"]:active:not(:disabled) {
@@ -853,7 +854,6 @@ html[dir='rtl'] .tb-amr-peek-in {
 /* Word Tile Tap & Placement Physics */
 .tb-word-tile {
   transition: transform 130ms var(--ease-out), opacity 130ms var(--ease-out);
-  will-change: transform;
 }
 
 .tb-word-tile:active:not(:disabled) {

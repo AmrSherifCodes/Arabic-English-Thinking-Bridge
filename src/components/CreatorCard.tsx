@@ -27,9 +27,6 @@ export function CreatorCard({ isArabic = true }: { isArabic?: boolean }) {
               <img
                 src="/amr.jpg"
                 data-amr-avatar="true"
-                onError={(e) => {
-                  e.currentTarget.src = '/amr-avatar.png';
-                }}
                 alt={isArabic ? 'عمرو شريف عبد العال' : 'Amr Sherif Abdelaal'}
                 className="relative h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover border-2 border-cyan-400 shadow-xl select-none active:scale-95 transition-transform"
                 title={isArabic ? 'عمرو شريف عبد العال · اضغط لفتح السيرة الذاتية' : 'Amr Sherif Abdelaal · Tap to view CV'}

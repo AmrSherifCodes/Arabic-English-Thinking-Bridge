@@ -40,7 +40,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </button>
           <div>
             <h1 className="text-base sm:text-lg font-black">
-              {isArabic ? 'سياسة الخصوصية — جسر التفكير v17.0.2' : 'Privacy Policy — Thinking Bridge v17.0.2'}
+              {isArabic ? 'سياسة الخصوصية — جسر التفكير v20.0.0' : 'Privacy Policy — Thinking Bridge v20.0.0'}
             </h1>
             <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? '١٠٠٪ محلي على جهازك · صفر تتبع · صفر إعلانات' : '100% On-Device · Zero Tracking · Zero Ads'}

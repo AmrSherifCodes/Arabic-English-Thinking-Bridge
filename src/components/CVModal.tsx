@@ -249,9 +249,6 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl p-1 bg-gradient-to-br from-cyan-400 via-teal-400 to-amber-400 shadow-lg shadow-cyan-500/20">
               <img
                 src="/amr.jpg"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/amr-avatar.png';
-                }}
                 alt="Amr Sherif Abdelaal"
                 className="w-full h-full object-cover rounded-[20px] bg-slate-900"
               />

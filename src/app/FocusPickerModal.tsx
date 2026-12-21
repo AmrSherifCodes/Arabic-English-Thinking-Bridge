@@ -30,12 +30,12 @@ const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
 };
 
 const MODULE_TINTS: Record<ModuleId, { bg: string; color: string }> = {
-  languages: { bg: 'rgba(194, 87, 42, 0.12)', color: '#C2572A' },
-  literacy: { bg: 'rgba(180, 83, 9, 0.12)', color: '#B45309' },
-  quran: { bg: 'rgba(47, 111, 78, 0.12)', color: '#2F6F4E' },
-  hadith: { bg: 'rgba(120, 86, 42, 0.12)', color: '#78562A' },
-  nahw: { bg: 'rgba(154, 52, 18, 0.12)', color: '#9A3412' },
-  science: { bg: 'rgba(15, 118, 110, 0.12)', color: '#0F766E' },
+  languages: { bg: 'var(--accent-soft)', color: 'var(--accent)' },
+  literacy: { bg: 'var(--gold-soft)', color: 'var(--gold)' },
+  quran: { bg: 'var(--fever-soft)', color: 'var(--fever)' },
+  hadith: { bg: 'var(--gold-soft)', color: 'var(--gold)' },
+  nahw: { bg: 'var(--accent-soft)', color: 'var(--accent)' },
+  science: { bg: 'var(--fever-soft)', color: 'var(--fever)' },
 };
 
 export interface FocusPickerModalProps {

@@ -644,6 +644,21 @@ export default function App() {
             else if (link === 'dictionary') setView({ name: 'dictionary' });
           }}
           onOpenSettings={() => setView({ name: 'preferences' })}
+          initialUserName={profile?.name}
+          onSaveUserName={(name) => {
+            const trimmed = name.trim();
+            saveProfile({
+              ...(profile ?? {
+                goal: 'general',
+                language: isArabic ? 'arabic' : 'english',
+                dialect: 'egyptian',
+                level: 'beginner',
+                learningStyle: 'visual',
+                focusArea: 'daily-speech',
+              }),
+              name: trimmed || undefined,
+            });
+          }}
           onToggleLanguage={() => {
             const nextIsAr = !isArabic;
             setGuideMode(nextIsAr ? 'egyptian_ar' : 'english_guided');
@@ -1179,7 +1194,7 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <a
               data-testid="banner-apk-download-btn"
-              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.0.1.apk"
+              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v20.0.0.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald"

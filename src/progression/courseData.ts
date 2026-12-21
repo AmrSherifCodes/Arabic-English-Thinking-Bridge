@@ -1568,7 +1568,6 @@ export function buildCourseStructure(
   const stageDefs = getLocalizedStageDefinitions(targetLang);
 
   if (lastRoutedTargetLang !== targetLang) {
-    console.log('[Curriculum Router] Loading language:', targetLang, 'Focus Area:', focusArea, 'Source:', sourceLang);
     lastRoutedTargetLang = targetLang;
   }
 

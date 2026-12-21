@@ -235,6 +235,19 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     onLaunchLevel(lvl, nextStage);
   };
 
+  const [lockedShakeId, setLockedShakeId] = React.useState<string | null>(null);
+  const handleLockedLessonTap = (lvl: CognitiveLevelDefinition) => {
+    haptics.gentleNudge();
+    setLockedShakeId(lvl.id);
+    window.setTimeout(() => setLockedShakeId((cur) => (cur === lvl.id ? null : cur)), 420);
+    const prevNum = Math.max(1, lvl.levelNumber - 1);
+    onToast?.(
+      isArabic
+        ? `أكمل المستوى ${prevNum} لفتح المستوى ${lvl.levelNumber}`
+        : `Complete Level ${prevNum} to unlock Level ${lvl.levelNumber}`
+    );
+  };
+
   const timelineNodes = useMemo<TimelineNode[]>(() => {
     const nodes: TimelineNode[] = [];
     const lastIdx = visibleCurriculum.length - 1;
@@ -572,11 +585,11 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
               return (
                 <div
                   key={m.id}
-                  className="px-1.5 py-1.5 rounded-xl border text-center flex items-center justify-center gap-1"
+                  className="px-2 py-2 rounded-xl border text-center flex items-center justify-center gap-1.5"
                   style={{
                     backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
                     borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
-                    opacity: unlocked ? 1 : 0.65,
+                    borderStyle: unlocked ? 'solid' : 'dashed',
                   }}
                 >
                   <MilestoneIcon
@@ -586,7 +599,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                     aria-hidden="true"
                   />
                   <span
-                    className="text-[10px] font-black leading-tight truncate"
+                    className="text-[11px] font-black leading-tight truncate"
                     style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
                   >
                     {isArabic ? m.ar : m.en}
@@ -666,16 +679,20 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 <div
                   ref={node.kind === 'lesson' && node.isCurrent ? activeNodeRef : undefined}
                   className="w-full flex flex-col items-center"
-                  style={{
-                    transform: `translate3d(${shiftPct}%, 0, 0)`,
-                  }}
+                  style={
+                    shiftPct !== 0
+                      ? { transform: `translateX(${shiftPct}%)` }
+                      : undefined
+                  }
                 >
                   {node.kind === 'lesson' && (
                     <LessonTimelineNode
                       node={node}
                       metrics={metrics}
                       isArabic={isArabic}
+                      isShaking={lockedShakeId === node.level.id}
                       onLaunch={handleLaunchLesson}
+                      onLockedTap={handleLockedLessonTap}
                     />
                   )}
 
@@ -740,12 +757,16 @@ function LessonTimelineNode({
   node,
   metrics,
   isArabic,
+  isShaking,
   onLaunch,
+  onLockedTap,
 }: {
   node: Extract<TimelineNode, { kind: 'lesson' }>;
   metrics: PresetMetrics;
   isArabic: boolean;
+  isShaking: boolean;
   onLaunch: (lvl: CognitiveLevelDefinition, stage: CognitiveStageKey) => void;
+  onLockedTap: (lvl: CognitiveLevelDefinition) => void;
 }) {
   const { level: lvl, unlocked, completed, isCurrent, stars, completedStages, nextStage } = node;
   const canLaunch = unlocked && lvl.status === 'ready';
@@ -758,28 +779,28 @@ function LessonTimelineNode({
       {isCurrent && (
         <div
           data-testid="you-are-here-beacon"
-          className="tb-beacon-float mb-2 px-3 py-1 rounded-full text-[11px] font-black border whitespace-nowrap shadow-sm inline-flex items-center gap-1"
+          className="tb-beacon-float mb-2.5 px-3.5 py-1 rounded-full text-xs font-black border-2 whitespace-nowrap shadow-sm inline-flex items-center gap-1.5"
           style={{
             backgroundColor: 'var(--accent)',
             color: 'var(--accent-ink)',
             borderColor: 'var(--accent-lip)',
           }}
         >
-          <MapPin size={11} className="shrink-0" />
+          <MapPin size={12} className="shrink-0" />
           <span>{isArabic ? 'أنت هنا الآن' : 'You are here'}</span>
         </div>
       )}
 
       {completed && (
         <div
-          className="flex items-center gap-0.5 mb-1 px-2 py-0.5 rounded-full border"
-          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--gold)' }}
+          className="flex items-center gap-1 mb-1.5 px-2.5 py-0.5 rounded-full border-2 shadow-sm"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)' }}
           aria-label={`${stars} stars`}
         >
           {[1, 2, 3].map((slot) => (
             <Star
               key={slot}
-              size={12}
+              size={13}
               fill={stars >= slot ? 'var(--gold)' : 'transparent'}
               style={{ color: stars >= slot ? 'var(--gold)' : 'var(--border)' }}
             />
@@ -791,7 +812,7 @@ function LessonTimelineNode({
         {isCurrent && (
           <span
             aria-hidden="true"
-            className="tb-breathing-halo absolute -inset-2.5 rounded-full border-2 pointer-events-none"
+            className="tb-breathing-halo absolute -inset-2.5 rounded-[30px] border-2 pointer-events-none"
             style={{ borderColor: 'var(--accent)' }}
           />
         )}
@@ -799,78 +820,79 @@ function LessonTimelineNode({
         <button
           type="button"
           data-testid={`road-level-card-${lvl.id}`}
-          disabled={!canLaunch}
-          onClick={() => canLaunch && onLaunch(lvl, nextStage)}
+          aria-disabled={!canLaunch}
+          onClick={() => (canLaunch ? onLaunch(lvl, nextStage) : onLockedTap(lvl))}
           aria-label={
             isArabic
               ? `المستوى ${lvl.levelNumber}: ${lvl.titleAr}`
               : `Level ${lvl.levelNumber}: ${lvl.titleEn}`
           }
-          className={`relative rounded-full border-[3px] flex flex-col items-center justify-center font-black transition-transform duration-150 ${
-            isCurrent
-              ? 'border-b-4 active:translate-y-[3px] cursor-pointer'
-              : canLaunch
-                ? 'border-b-4 active:translate-y-[3px] cursor-pointer'
-                : 'cursor-not-allowed opacity-70'
+          className={`relative rounded-[24px] border-2 flex flex-col items-center justify-center font-black transition-transform duration-150 cursor-pointer active:translate-y-[4px] ${
+            isShaking ? 'tb-boss-hit' : ''
           }`}
           style={{
-            width: `${metrics.nodePx}px`,
-            height: `${metrics.nodePx}px`,
-            minWidth: '48px',
-            minHeight: '48px',
+            width: `${metrics.nodePx + 6}px`,
+            height: `${metrics.nodePx + 6}px`,
+            minWidth: '56px',
+            minHeight: '56px',
             backgroundColor: isCurrent
               ? 'var(--accent)'
               : completed
-                ? 'var(--accent-soft)'
+                ? 'var(--fever)'
                 : 'var(--surface-2)',
             borderColor: isCurrent
               ? 'var(--accent-lip)'
               : completed
-                ? 'var(--accent)'
+                ? 'var(--fever-lip)'
                 : 'var(--border)',
-            color: isCurrent
-              ? 'var(--accent-ink)'
+            boxShadow: isCurrent
+              ? '0 6px 0 var(--accent-lip)'
               : completed
-                ? 'var(--accent)'
-                : 'var(--ink-muted)',
+                ? '0 5px 0 var(--fever-lip)'
+                : '0 4px 0 var(--border)',
+            color: isCurrent || completed
+              ? 'var(--accent-ink)'
+              : 'var(--ink-muted)',
           }}
         >
           {completed ? (
             <Check size={metrics.iconSize} strokeWidth={3} />
           ) : unlocked ? (
-            <BookOpen size={metrics.iconSize} />
+            <BookOpen size={metrics.iconSize} strokeWidth={2.4} />
           ) : (
-            <Lock size={Math.max(18, metrics.iconSize - 4)} />
+            <Lock size={Math.max(18, metrics.iconSize - 3)} strokeWidth={2.4} />
           )}
-          <span className="text-[10px] font-black leading-none mt-0.5 tabular-nums">
-            {isArabic ? `مستوى ${lvl.levelNumber}` : `${lvl.cefr} · ${lvl.levelNumber}`}
+          <span className="text-[11px] font-black leading-none mt-1 tabular-nums">
+            {isArabic ? `مستوى ${lvl.levelNumber}` : `Lv ${lvl.levelNumber}`}
           </span>
         </button>
       </div>
 
-      {/* Stage progress dots */}
-      <div className="flex items-center gap-1 mt-1.5" aria-hidden="true">
+      {/* Stage progress bar dots */}
+      <div className="flex items-center gap-1.5 mt-3" aria-hidden="true">
         {STAGE_ORDER.map((sKey) => {
           const stageDone = completedStages.includes(sKey);
           return (
             <span
               key={sKey}
-              className="w-2 h-2 rounded-full"
+              className="h-2 rounded-full transition-all"
               style={{
-                backgroundColor: stageDone ? 'var(--accent)' : 'var(--border)',
+                width: stageDone ? '14px' : '8px',
+                backgroundColor: stageDone ? 'var(--fever)' : 'var(--border)',
               }}
             />
           );
         })}
       </div>
 
-      {/* Concise label pill */}
+      {/* Crisp elevated title card */}
       <div
-        className={`mt-1.5 px-3 py-1 rounded-2xl border font-black text-center max-w-[180px] leading-snug break-words ${metrics.labelClass}`}
+        className={`mt-2 px-3.5 py-2 rounded-2xl border-2 font-black text-center max-w-[210px] leading-snug break-words shadow-sm ${metrics.labelClass}`}
         style={{
-          backgroundColor: isCurrent ? 'var(--accent-soft)' : 'var(--bg)',
-          borderColor: isCurrent ? 'var(--accent)' : 'var(--border)',
-          color: 'var(--ink)',
+          backgroundColor: isCurrent ? 'var(--surface-2)' : 'var(--surface)',
+          borderColor: isCurrent ? 'var(--accent)' : completed ? 'var(--fever)' : 'var(--border)',
+          borderStyle: unlocked ? 'solid' : 'dashed',
+          color: unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
         {isArabic ? renderBidiText(lvl.titleAr) : lvl.titleEn}
@@ -898,11 +920,11 @@ function PracticeTimelineNode({
       className="relative flex flex-col items-center text-center"
     >
       <span
-        className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap"
+        className="mb-1.5 px-3 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap"
         style={{
-          backgroundColor: 'var(--fever-soft)',
-          borderColor: 'var(--fever)',
-          color: 'var(--fever)',
+          backgroundColor: node.unlocked ? 'var(--fever-soft)' : 'var(--surface)',
+          borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
+          color: node.unlocked ? 'var(--fever)' : 'var(--ink-muted)',
         }}
       >
         {isArabic ? 'التدريب' : 'Practice'}
@@ -914,16 +936,15 @@ function PracticeTimelineNode({
         aria-disabled={!node.unlocked}
         onClick={() => onLaunch(node)}
         aria-label={isArabic ? node.titleAr : node.titleEn}
-        className={`relative rounded-2xl border-2 flex flex-col items-center justify-center font-black tb-node-press cursor-pointer ${
-          node.unlocked ? 'tb-btn-3d' : 'opacity-70'
-        }`}
+        className="relative rounded-2xl border-2 flex flex-col items-center justify-center font-black cursor-pointer transition-transform duration-150 active:translate-y-[4px]"
         style={{
           width: `${metrics.nodePx}px`,
           height: `${metrics.nodePx}px`,
-          minWidth: '48px',
-          minHeight: '48px',
+          minWidth: '52px',
+          minHeight: '52px',
           backgroundColor: node.unlocked ? 'var(--fever-soft)' : 'var(--surface-2)',
           borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
+          boxShadow: node.unlocked ? '0 5px 0 var(--fever-lip)' : '0 4px 0 var(--border)',
           color: node.unlocked ? 'var(--fever)' : 'var(--ink-muted)',
         }}
       >
@@ -934,7 +955,7 @@ function PracticeTimelineNode({
         )}
         {node.completed && (
           <span
-            className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full flex items-center justify-center border"
+            className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2"
             style={{
               backgroundColor: 'var(--fever)',
               color: 'var(--accent-ink)',
@@ -947,11 +968,12 @@ function PracticeTimelineNode({
       </button>
 
       <div
-        className={`mt-1.5 px-3 py-1 rounded-2xl border font-bold text-center max-w-[168px] leading-snug break-words ${metrics.subLabelClass}`}
+        className={`mt-2.5 px-3.5 py-1.5 rounded-2xl border-2 font-bold text-center max-w-[190px] leading-snug break-words ${metrics.subLabelClass}`}
         style={{
-          backgroundColor: 'var(--bg)',
+          backgroundColor: 'var(--surface)',
           borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
-          color: 'var(--ink)',
+          borderStyle: node.unlocked ? 'solid' : 'dashed',
+          color: node.unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
         {isArabic ? node.titleAr : node.titleEn}
@@ -980,7 +1002,7 @@ function BossTimelineNode({
       className="relative flex flex-col items-center text-center"
     >
       <span
-        className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap inline-flex items-center gap-1"
+        className="mb-1.5 px-3 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap inline-flex items-center gap-1"
         style={{
           backgroundColor: 'var(--gold)',
           borderColor: 'var(--gold)',
@@ -997,16 +1019,15 @@ function BossTimelineNode({
         aria-disabled={!node.unlocked}
         onClick={() => onLaunch(node)}
         aria-label={isArabic ? node.titleAr : node.titleEn}
-        className={`relative rounded-3xl border-[3px] flex flex-col items-center justify-center font-black tb-node-press cursor-pointer ${
-          node.unlocked ? 'tb-btn-3d' : 'opacity-70'
-        }`}
+        className="relative rounded-[26px] border-2 flex flex-col items-center justify-center font-black cursor-pointer transition-transform duration-150 active:translate-y-[4px]"
         style={{
           width: `${metrics.bossPx}px`,
           height: `${metrics.bossPx}px`,
-          minWidth: '48px',
-          minHeight: '48px',
+          minWidth: '56px',
+          minHeight: '56px',
           backgroundColor: node.unlocked ? 'var(--gold-soft)' : 'var(--surface-2)',
           borderColor: node.unlocked ? 'var(--gold)' : 'var(--border)',
+          boxShadow: node.unlocked ? '0 5px 0 var(--gold)' : '0 4px 0 var(--border)',
           color: node.unlocked ? 'var(--gold)' : 'var(--ink-muted)',
         }}
       >
@@ -1017,7 +1038,7 @@ function BossTimelineNode({
         )}
         {node.completed && (
           <span
-            className="absolute -top-1.5 -end-1.5 w-6 h-6 rounded-full flex items-center justify-center border"
+            className="absolute -top-1.5 -end-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2"
             style={{
               backgroundColor: 'var(--gold)',
               color: 'var(--gold-ink)',
@@ -1030,11 +1051,12 @@ function BossTimelineNode({
       </button>
 
       <div
-        className={`mt-1.5 px-3 py-1 rounded-2xl border font-black text-center max-w-[176px] leading-snug break-words ${metrics.subLabelClass}`}
+        className={`mt-2.5 px-3.5 py-1.5 rounded-2xl border-2 font-black text-center max-w-[196px] leading-snug break-words ${metrics.subLabelClass}`}
         style={{
-          backgroundColor: 'var(--bg)',
+          backgroundColor: 'var(--surface)',
           borderColor: node.unlocked ? 'var(--gold)' : 'var(--border)',
-          color: 'var(--ink)',
+          borderStyle: node.unlocked ? 'solid' : 'dashed',
+          color: node.unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
         {isArabic ? node.titleAr : node.titleEn}

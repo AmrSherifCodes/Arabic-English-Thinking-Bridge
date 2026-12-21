@@ -7,9 +7,9 @@ export const RELEASE_FLAGS = {
 } as const;
 
 export const ANDROID_APK_RELEASE = {
-  version: 'v17.0.1',
-  fileName: 'ThinkingBridge-v17.0.1.apk',
-  sizeMb: '53.5 MB',
+  version: 'v20.0.0',
+  fileName: 'ThinkingBridge-v20.0.0.apk',
+  sizeMb: '49.1 MB',
   downloadUrl:
-    'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v17.0.1.apk',
+    'https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v20.0.0.apk',
 } as const;
