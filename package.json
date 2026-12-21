@@ -2,7 +2,7 @@
   "name": "arabic-english-thinking-bridge",
   "private": true,
   "license": "MIT",
-  "version": "20.0.1",
+  "version": "20.0.2",
   "type": "module",
   "trustedDependencies": [
     "esbuild",
