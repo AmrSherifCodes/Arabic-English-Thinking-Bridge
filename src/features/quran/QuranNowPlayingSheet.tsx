@@ -411,7 +411,7 @@ export function QuranNowPlayingSheet({
                       key={rate}
                       type="button"
                       onClick={() => onSelectBitrate(rate)}
-                      className="h-9 px-3 rounded-lg text-[11px] font-black cursor-pointer transition"
+                      className="min-h-[48px] px-3 rounded-lg text-[11px] font-black cursor-pointer transition"
                       style={
                         active
                           ? {

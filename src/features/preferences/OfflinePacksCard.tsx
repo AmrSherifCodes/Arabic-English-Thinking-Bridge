@@ -93,14 +93,14 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
           <div className="flex items-center gap-2 min-w-0">
             <HardDrive size={18} className="text-primary shrink-0" />
             <h2 className="font-black text-base text-text m-0 break-words">
-              {isArabic ? 'حزم اللغات الأوفلاين' : 'Offline Storage & Language Packs'}
+              {isArabic ? 'حزم اللغات بدون إنترنت' : 'Offline Language Packs'}
             </h2>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black bg-success/15 text-success border border-success/30 shrink-0">
             <WifiOff size={12} />
             <span>
               {isArabic
-                ? `${footprint.totalMb} ميجابايت محلياً`
+                ? `${footprint.totalMb} ميجابايت على جهازك`
                 : `${footprint.totalMb} MB stored`}
             </span>
           </span>
@@ -108,16 +108,16 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
 
         <p className="text-xs text-muted leading-relaxed m-0">
           {isArabic
-            ? 'اللغات الست الأساسية والمصحف الشريف مُثبّتة وجاهزة بدون إنترنت. يمكنك تحميل حزم إضافية عند الحاجة أو إزالتها لتوفير المساحة.'
-            : 'All 6 core languages and the Madinah Mushaf are bundled offline out of the box. Download optional expansion packs on demand or remove them anytime.'}
+            ? 'اللغات الأساسية والمصحف جاهزة للعمل بدون إنترنت. يمكنك تحميل لغات إضافية عند الحاجة أو حذفها لتوفير المساحة.'
+            : 'Core languages and the Mushaf work offline out of the box. Download extra language packs anytime or remove them to free space.'}
         </p>
 
         {/* Bundled Core Packs */}
         <div className="space-y-2">
-          <div className="text-[11px] font-black uppercase tracking-wider text-muted">
+          <div className="text-xs font-black text-muted">
             {isArabic
-              ? `الحزم الأساسية (${footprint.coreMb} ميجابايت)`
-              : `Bundled Core Packs (${footprint.coreMb} MB)`}
+              ? `مثبّتة وجاهزة (${footprint.coreMb} ميجابايت)`
+              : `Included Offline (${footprint.coreMb} MB)`}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {corePacks.map((pack) => (
@@ -136,9 +136,11 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
                 <div className="flex flex-col items-end shrink-0">
                   <span className="inline-flex items-center gap-1 text-[11px] font-black text-success">
                     <CheckCircle2 size={12} />
-                    <span>{isArabic ? 'مُثبّت أوفلاين' : 'Installed'}</span>
+                    <span>{isArabic ? 'جاهز' : 'Ready'}</span>
                   </span>
-                  <span className="text-[10px] text-muted font-mono">{pack.sizeMb} MB</span>
+                  <span className="text-[11px] text-muted tabular-nums">
+                    {isArabic ? `${pack.sizeMb} ميجابايت` : `${pack.sizeMb} MB`}
+                  </span>
                 </div>
               </div>
             ))}
@@ -146,11 +148,11 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
         </div>
 
         {/* Optional Expansion Packs */}
-        <div className="space-y-2 pt-1 border-t border-border">
-          <div className="text-[11px] font-black uppercase tracking-wider text-muted">
+        <div className="space-y-2 pt-2 border-t border-border">
+          <div className="text-xs font-black text-muted">
             {isArabic
-              ? `حزم توسعية اختيارية (${footprint.optionalMb} ميجابايت مُثبّت)`
-              : `Optional Expansion Packs (${footprint.optionalMb} MB installed)`}
+              ? `لغات إضافية اختيارية (${footprint.optionalMb} ميجابايت)`
+              : `Optional Language Packs (${footprint.optionalMb} MB)`}
           </div>
           <div className="space-y-2">
             {optionalPacks.map((pack) => {
@@ -163,15 +165,15 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
                   className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-surface border border-border min-w-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-text truncate">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-text break-words">
                         {isArabic ? pack.nameAr : pack.nameEn}
                       </span>
-                      <span className="text-[11px] font-mono text-muted shrink-0">
-                        {pack.sizeMb} MB
+                      <span className="text-[11px] text-muted tabular-nums shrink-0">
+                        {isArabic ? `${pack.sizeMb} ميجابايت` : `${pack.sizeMb} MB`}
                       </span>
                     </div>
-                    <div className="text-[11px] text-muted truncate">
+                    <div className="text-xs text-muted break-words">
                       {isArabic ? pack.subtitleAr : pack.subtitleEn}
                     </div>
                     {isBusy && typeof pct === 'number' && (

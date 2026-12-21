@@ -36,6 +36,7 @@ import {
   isJuzFullyDownloaded,
   listDownloadedSurahs,
 } from './quranDownloadManager';
+import { FullQuranDownloadCard } from './FullQuranDownloadCard';
 
 export type LibraryTab = 'favorites' | 'downloads' | 'sources';
 
@@ -50,10 +51,13 @@ interface QuranLibrarySheetProps {
   activeDownload: ActiveDownloadProgress | null;
   onOpenSurah: (surahNumber: number, ayahNumber?: number, autoPlay?: boolean) => void;
   onTogglePinSurah: (surahNumber: number) => void;
+  onSelectReciter: (reciterId: QuranReciterId) => void;
   onSelectBitrate: (bitrate: QuranAudioBitrate) => void;
+  onDownloadFullQuran: (reciterId: QuranReciterId, bitrate: QuranAudioBitrate) => void;
   onDownloadJuz: (juzNumber: number) => void;
   onDeleteSurah: (sheikhId: QuranReciterId, bitrate: QuranAudioBitrate, surahNumber: number) => void;
   onDeleteJuz: (juzNumber: number) => void;
+  onDeleteReciter: (sheikhId: QuranReciterId) => Promise<void> | void;
   onPauseDownload: () => void;
   onResumeDownload: () => void;
   onCancelDownload: () => void;
@@ -70,10 +74,13 @@ export function QuranLibrarySheet({
   activeDownload,
   onOpenSurah,
   onTogglePinSurah,
+  onSelectReciter,
   onSelectBitrate,
+  onDownloadFullQuran,
   onDownloadJuz,
   onDeleteSurah,
   onDeleteJuz,
+  onDeleteReciter,
   onPauseDownload,
   onResumeDownload,
   onCancelDownload,
@@ -354,71 +361,49 @@ export function QuranLibrarySheet({
           {/* TAB 2: Downloads */}
           {activeTab === 'downloads' && (
             <>
-              {/* Storage & Quality Summary */}
+              {/* Whole-Quran Offline Download Card */}
+              <FullQuranDownloadCard
+                isArabic={isArabic}
+                reciterId={hifzState.reciterId}
+                bitrate={hifzState.audioBitrate || 64}
+                downloadIndex={downloadIndex}
+                activeDownload={activeDownload}
+                variant="sanctuary"
+                onSelectReciter={onSelectReciter}
+                onSelectBitrate={onSelectBitrate}
+                onStartFullDownload={onDownloadFullQuran}
+                onPauseDownload={onPauseDownload}
+                onResumeDownload={onResumeDownload}
+                onCancelDownload={onCancelDownload}
+                onDeleteReciter={onDeleteReciter}
+              />
+
+              {/* Storage Summary */}
               <div
-                className="rounded-2xl border p-3.5 space-y-3"
+                className="rounded-2xl border p-3.5 flex items-center justify-between gap-2"
                 style={{
                   backgroundColor: 'var(--qs-bg)',
                   borderColor: 'var(--qs-border)',
                 }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <HardDrive size={17} style={{ color: 'var(--qs-gold)' }} />
-                    <div>
-                      <p className="text-xs font-black">
-                        {isArabic ? 'المساحة المستخدمة' : 'Offline Storage Used'}
-                      </p>
-                      <p className="text-[11px]" style={{ color: 'var(--qs-ink-muted)' }}>
-                        {currentSheikhShort} · {isArabic ? `${hifzState.audioBitrate} كيلوبت/ث` : `${hifzState.audioBitrate} kbps`}
-                      </p>
-                    </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <HardDrive size={17} style={{ color: 'var(--qs-gold)' }} className="shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-black m-0">
+                      {isArabic ? 'إجمالي المساحة المستخدمة للقرآن' : 'Total Quran Offline Storage'}
+                    </p>
+                    <p className="text-[11px] truncate m-0" style={{ color: 'var(--qs-ink-muted)' }}>
+                      {currentSheikhShort} · {isArabic ? (hifzState.audioBitrate === 128 ? 'جودة عالية' : 'حجم خفيف') : `${hifzState.audioBitrate} kbps`}
+                    </p>
                   </div>
-                  <span className="text-sm font-black tabular-nums" style={{ color: 'var(--qs-accent)' }}>
-                    {formatBytesMb(totalBytes, isArabic)}
-                  </span>
                 </div>
-
-                {/* Quality Toggle: 64 kbps default vs 128 kbps */}
-                <div className="grid grid-cols-2 gap-2">
-                  {([64, 128] as const).map((rate) => {
-                    const active = hifzState.audioBitrate === rate;
-                    return (
-                      <button
-                        key={rate}
-                        type="button"
-                        data-testid={`quran-lib-bitrate-${rate}`}
-                        onClick={() => onSelectBitrate(rate)}
-                        className="h-12 px-2 rounded-xl border text-xs font-black cursor-pointer transition"
-                        style={
-                          active
-                            ? {
-                                backgroundColor: 'var(--qs-gold-soft)',
-                                borderColor: 'var(--qs-gold)',
-                                color: 'var(--qs-gold)',
-                              }
-                            : {
-                                backgroundColor: 'var(--qs-surface)',
-                                borderColor: 'var(--qs-border)',
-                                color: 'var(--qs-ink-muted)',
-                              }
-                        }
-                      >
-                        {rate === 64
-                          ? isArabic
-                            ? 'توفير البيانات (٦٤ كيلوبت/ث)'
-                            : '64 kbps · Data Saver'
-                          : isArabic
-                            ? 'جودة عالية (١٢٨ كيلوبت/ث)'
-                            : '128 kbps · High Quality'}
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="text-sm font-black tabular-nums shrink-0" style={{ color: 'var(--qs-accent)' }}>
+                  {formatBytesMb(totalBytes, isArabic)}
+                </span>
               </div>
 
-              {/* Active Download Progress Bar */}
-              {activeDownload && (
+              {/* Active Download Progress Bar (for Surah / Juz downloads; Full Quran shows inside FullQuranDownloadCard) */}
+              {activeDownload && activeDownload.scope !== 'full' && (
                 <div
                   data-testid="quran-download-progress"
                   className="rounded-2xl border p-3.5 space-y-2.5"

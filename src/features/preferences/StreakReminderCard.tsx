@@ -89,12 +89,12 @@ export const StreakReminderCard: React.FC<StreakReminderCardProps> = ({ isArabic
             )}
             <div className="min-w-0">
               <h2 className="font-black text-base text-text m-0">
-                {isArabic ? 'تذكير يومي هادئ (محلي 100%)' : 'Daily Practice Reminder (100% Local)'}
+                {isArabic ? 'التذكير اليومي' : 'Daily Streak Reminder'}
               </h2>
               <p className="text-xs text-muted m-0">
                 {isArabic
-                  ? 'اختياري ومغلق افتراضياً — تذكير لطيف على جهازك فقط بدون أي سيرفرات.'
-                  : 'Optional & off by default — stored strictly on your device with zero tracking.'}
+                  ? 'تذكير يومي لطيف على جهازك فقط للحفاظ على استمراريتك.'
+                  : 'A gentle daily reminder saved strictly on your device.'}
               </p>
             </div>
           </div>

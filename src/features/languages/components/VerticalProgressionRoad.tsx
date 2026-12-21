@@ -450,7 +450,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))',
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div
               className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
@@ -458,9 +458,9 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             >
               <MapPin size={20} />
             </div>
-            <div className="min-w-0 text-start">
+            <div className="min-w-0 flex-1 text-start">
               <div
-                className="text-[11px] font-black flex items-center gap-1.5 tabular-nums"
+                className="text-xs font-black flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums"
                 style={{ color: 'var(--accent)' }}
               >
                 <span>
@@ -475,7 +475,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 </span>
               </div>
               <h2
-                className="text-sm sm:text-base font-black truncate"
+                className="text-sm sm:text-base font-black break-words leading-snug mt-0.5"
                 style={{ color: 'var(--ink)' }}
               >
                 {activeLvl
@@ -487,7 +487,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               data-testid="beacon-launch-active-level"
@@ -498,7 +498,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                   STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
                 handleLaunchLesson(activeLvl, nextStage);
               }}
-              className={`${metrics.ctaMinH} px-4 sm:px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 shrink-0`}
+              className={`${metrics.ctaMinH} flex-1 sm:flex-none justify-center px-4 sm:px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 shrink-0`}
               style={{
                 backgroundColor: 'var(--accent)',
                 borderBottomColor: 'var(--accent-lip)',
@@ -565,7 +565,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             />
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
             {stageMilestones.map((m) => {
               const unlocked = completedLevelsCount >= m.minDone;
               const MilestoneIcon = unlocked ? m.Icon : Lock;

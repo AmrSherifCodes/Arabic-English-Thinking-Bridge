@@ -160,31 +160,18 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     labelAr: 'اهتزاز الموبايل عند الضغط',
     default: true,
   },
-  {
-    id: 'theme',
-    type: 'select',
-    category: 'system',
-    labelKey: 'Theme',
-    labelAr: 'مظهر الشاشة',
-    default: 'light',
-    options: [
-      { label: 'Warm Egyptian Paper (Default)', labelAr: 'ورق مصري دافئ (افتراضي)', value: 'light' },
-      { label: 'Dark Mode', labelAr: 'الوضع الليلي', value: 'dark' },
-      { label: 'System', labelAr: 'حسب إعدادات الجهاز', value: 'system' },
-    ],
-  },
 ];
 
 export const CATEGORY_LABELS: Record<PreferenceCategory, string> = {
-  audio: 'Audio & Voice',
-  pedagogy: 'Dictionary & Curriculum',
-  system: 'System',
+  audio: 'Voice & Audio',
+  pedagogy: 'Learning & Dictionary',
+  system: 'Focus & Comfort',
   advanced: 'Advanced',
 };
 
 export const CATEGORY_LABELS_AR: Record<PreferenceCategory, string> = {
-  audio: 'الصوت والمحادثة',
-  pedagogy: 'القاموس والمسار اللغوي (+10,000 كلمة)',
-  system: 'إعدادات النظام والتركيز',
+  audio: 'الصوت والنطق',
+  pedagogy: 'التعلّم والقاموس',
+  system: 'التركيز والراحة',
   advanced: 'متقدم',
 };

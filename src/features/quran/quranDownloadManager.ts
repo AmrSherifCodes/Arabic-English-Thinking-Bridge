@@ -6,6 +6,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import {
   QuranAudioBitrate,
   QuranReciterId,
+  SURAH_INDEX,
   buildAyahAudioUrls,
   buildEveryAyahUrl,
   getGlobalAyahNumber,
@@ -15,6 +16,8 @@ import {
 
 export const QURAN_DOWNLOAD_INDEX_KEY = 'tb.quranDownloads.v1';
 const WEB_AUDIO_CACHE_NAME = 'tb-quran-audio-v1';
+export const TOTAL_QURAN_SURAHS = 114;
+export const TOTAL_QURAN_AYAHS = 6236;
 
 export interface DownloadedSurahRecord {
   sheikhId: QuranReciterId;
@@ -26,23 +29,48 @@ export interface DownloadedSurahRecord {
   updatedAt: number;
 }
 
+export interface PersistedFullDownloadQueue {
+  sheikhId: QuranReciterId;
+  bitrate: QuranAudioBitrate;
+  currentSurahNumber: number;
+  startedAt: number;
+  updatedAt: number;
+  status: 'downloading' | 'paused';
+}
+
 export interface QuranDownloadIndex {
   version: 1;
   records: Record<string, DownloadedSurahRecord>;
+  fullQueue?: PersistedFullDownloadQueue | null;
 }
 
 export interface ActiveDownloadProgress {
-  scope: 'surah' | 'juz';
-  targetId: number; // surahNumber or juzNumber
+  scope: 'surah' | 'juz' | 'full';
+  targetId: number; // surahNumber, juzNumber, or 0 for full Quran
   sheikhId: QuranReciterId;
   bitrate: QuranAudioBitrate;
   labelAr: string;
   labelEn: string;
   completed: number;
   total: number;
+  completedSurahs?: number;
+  totalSurahs?: number;
+  currentSurahNumber?: number;
+  currentSurahNameAr?: string;
+  currentSurahNameEn?: string;
   bytesDownloaded: number;
   paused: boolean;
   error?: string;
+}
+
+export interface ReciterDownloadSummary {
+  sheikhId: QuranReciterId;
+  downloadedSurahs: number;
+  totalSurahs: number;
+  downloadedAyahs: number;
+  totalAyahs: number;
+  totalBytes: number;
+  isComplete: boolean;
 }
 
 export function makeDownloadRecordKey(
@@ -81,7 +109,7 @@ function getStorage(storageOverride?: Storage | null): Storage | null {
 }
 
 export function createEmptyDownloadIndex(): QuranDownloadIndex {
-  return { version: 1, records: {} };
+  return { version: 1, records: {}, fullQueue: null };
 }
 
 export function loadDownloadIndex(storageOverride?: Storage | null): QuranDownloadIndex {
@@ -94,9 +122,26 @@ export function loadDownloadIndex(storageOverride?: Storage | null): QuranDownlo
     if (!parsed || typeof parsed !== 'object' || !parsed.records || typeof parsed.records !== 'object') {
       return createEmptyDownloadIndex();
     }
+    const rawQueue = parsed.fullQueue;
+    const fullQueue: PersistedFullDownloadQueue | null =
+      rawQueue &&
+      typeof rawQueue === 'object' &&
+      typeof rawQueue.sheikhId === 'string' &&
+      (rawQueue.bitrate === 64 || rawQueue.bitrate === 128) &&
+      typeof rawQueue.currentSurahNumber === 'number'
+        ? {
+            sheikhId: rawQueue.sheikhId as QuranReciterId,
+            bitrate: rawQueue.bitrate,
+            currentSurahNumber: Math.max(1, Math.min(114, rawQueue.currentSurahNumber)),
+            startedAt: Number(rawQueue.startedAt) || Date.now(),
+            updatedAt: Number(rawQueue.updatedAt) || Date.now(),
+            status: rawQueue.status === 'paused' ? 'paused' : 'downloading',
+          }
+        : null;
     return {
       version: 1,
       records: parsed.records,
+      fullQueue,
     };
   } catch {
     return createEmptyDownloadIndex();
@@ -176,6 +221,62 @@ export function listDownloadedSurahs(
   return Object.values(index.records)
     .filter((rec) => rec.ayahNumbers.length > 0 && (!sheikhId || rec.sheikhId === sheikhId))
     .sort((a, b) => a.surahNumber - b.surahNumber || a.bitrate - b.bitrate);
+}
+
+export function getReciterDownloadSummary(
+  index: QuranDownloadIndex,
+  sheikhId: QuranReciterId,
+  bitrate?: QuranAudioBitrate
+): ReciterDownloadSummary {
+  const completedSurahSet = new Set<number>();
+  const ayahsBySurah = new Map<number, Set<number>>();
+  let totalBytes = 0;
+
+  for (const rec of Object.values(index.records)) {
+    if (rec.sheikhId !== sheikhId) continue;
+    if (bitrate !== undefined && rec.bitrate !== bitrate) continue;
+    totalBytes += Number(rec.totalBytes) || 0;
+    const meta = getSurahMeta(rec.surahNumber);
+    if (meta && (rec.complete || rec.ayahNumbers.length >= meta.ayahCount)) {
+      completedSurahSet.add(rec.surahNumber);
+    }
+    let set = ayahsBySurah.get(rec.surahNumber);
+    if (!set) {
+      set = new Set<number>();
+      ayahsBySurah.set(rec.surahNumber, set);
+    }
+    for (const a of rec.ayahNumbers) set.add(a);
+  }
+
+  let downloadedAyahs = 0;
+  for (const set of ayahsBySurah.values()) {
+    downloadedAyahs += set.size;
+  }
+
+  return {
+    sheikhId,
+    downloadedSurahs: completedSurahSet.size,
+    totalSurahs: TOTAL_QURAN_SURAHS,
+    downloadedAyahs: Math.min(TOTAL_QURAN_AYAHS, downloadedAyahs),
+    totalAyahs: TOTAL_QURAN_AYAHS,
+    totalBytes,
+    isComplete: completedSurahSet.size >= TOTAL_QURAN_SURAHS,
+  };
+}
+
+export function isFullQuranDownloaded(
+  index: QuranDownloadIndex,
+  sheikhId: QuranReciterId,
+  bitrate?: QuranAudioBitrate
+): boolean {
+  return getReciterDownloadSummary(index, sheikhId, bitrate).isComplete;
+}
+
+export function clearPersistedFullQueue(storageOverride?: Storage | null): QuranDownloadIndex {
+  const index = loadDownloadIndex(storageOverride);
+  index.fullQueue = null;
+  saveDownloadIndex(index, storageOverride);
+  return { version: 1, records: { ...index.records }, fullQueue: null };
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -376,7 +477,7 @@ export class QuranDownloadController {
   }
 
   public async downloadItems(params: {
-    scope: 'surah' | 'juz';
+    scope: 'surah' | 'juz' | 'full';
     targetId: number;
     sheikhId: QuranReciterId;
     bitrate: QuranAudioBitrate;
@@ -395,9 +496,31 @@ export class QuranDownloadController {
     const index = loadDownloadIndex();
     const total = params.items.length;
     let completed = 0;
-    let bytesDownloaded = 0;
+    let bytesDownloaded =
+      params.scope === 'full'
+        ? getReciterDownloadSummary(index, params.sheikhId, params.bitrate).totalBytes
+        : 0;
+    let currentSurahNumber = params.items[0]?.surahNumber ?? 1;
+
+    const persistFullQueueState = (status: 'downloading' | 'paused', surahNum: number) => {
+      if (params.scope !== 'full') return;
+      index.fullQueue = {
+        sheikhId: params.sheikhId,
+        bitrate: params.bitrate,
+        currentSurahNumber: surahNum,
+        startedAt: index.fullQueue?.startedAt ?? Date.now(),
+        updatedAt: Date.now(),
+        status,
+      };
+      saveDownloadIndex(index);
+    };
 
     const emit = (error?: string) => {
+      const surahMeta = getSurahMeta(currentSurahNumber);
+      const completedSurahs =
+        params.scope === 'full'
+          ? getReciterDownloadSummary(index, params.sheikhId, params.bitrate).downloadedSurahs
+          : undefined;
       params.onProgress({
         scope: params.scope,
         targetId: params.targetId,
@@ -407,30 +530,49 @@ export class QuranDownloadController {
         labelEn: params.labelEn,
         completed,
         total,
+        completedSurahs,
+        totalSurahs: params.scope === 'full' ? TOTAL_QURAN_SURAHS : undefined,
+        currentSurahNumber: params.scope === 'full' ? currentSurahNumber : undefined,
+        currentSurahNameAr: params.scope === 'full' ? surahMeta?.nameAr : undefined,
+        currentSurahNameEn: params.scope === 'full' ? surahMeta?.nameEn : undefined,
         bytesDownloaded,
         paused: this.paused,
         error,
       });
     };
 
+    persistFullQueueState('downloading', currentSurahNumber);
     emit();
 
     try {
       for (const item of params.items) {
+        currentSurahNumber = item.surahNumber;
         if (controller.signal.aborted) {
           this.active = false;
+          if (params.scope === 'full') {
+            index.fullQueue = null;
+            saveDownloadIndex(index);
+            params.onIndexUpdated({ version: 1, records: { ...index.records }, fullQueue: null });
+          }
           params.onProgress(null);
           return { completed: false, cancelled: true };
         }
 
         if (this.paused) {
+          persistFullQueueState('paused', currentSurahNumber);
           emit();
           await this.waitWhilePaused(controller.signal);
           if (controller.signal.aborted) {
             this.active = false;
+            if (params.scope === 'full') {
+              index.fullQueue = null;
+              saveDownloadIndex(index);
+              params.onIndexUpdated({ version: 1, records: { ...index.records }, fullQueue: null });
+            }
             params.onProgress(null);
             return { completed: false, cancelled: true };
           }
+          persistFullQueueState('downloading', currentSurahNumber);
           emit();
         }
 
@@ -470,24 +612,53 @@ export class QuranDownloadController {
             complete: Boolean(meta && nextAyahs.length >= meta.ayahCount),
             updatedAt: Date.now(),
           };
-          saveDownloadIndex(index);
-          params.onIndexUpdated({ version: 1, records: { ...index.records } });
+          if (params.scope === 'full') {
+            persistFullQueueState(this.paused ? 'paused' : 'downloading', item.surahNumber);
+          } else {
+            saveDownloadIndex(index);
+          }
+          params.onIndexUpdated({
+            version: 1,
+            records: { ...index.records },
+            fullQueue: index.fullQueue ?? null,
+          });
         }
 
         completed += 1;
-        emit();
+        // For full Quran, throttle progress emits slightly when skipping already-downloaded ayahs
+        if (!alreadyHave || completed === total || completed % 15 === 0) {
+          emit();
+        }
       }
 
       this.active = false;
       this.abortController = null;
+      if (params.scope === 'full') {
+        index.fullQueue = null;
+        saveDownloadIndex(index);
+        params.onIndexUpdated({ version: 1, records: { ...index.records }, fullQueue: null });
+      }
       params.onProgress(null);
       return { completed: true, cancelled: false };
     } catch (err) {
       this.active = false;
       this.abortController = null;
       if (controller.signal.aborted) {
+        if (params.scope === 'full') {
+          index.fullQueue = null;
+          saveDownloadIndex(index);
+          params.onIndexUpdated({ version: 1, records: { ...index.records }, fullQueue: null });
+        }
         params.onProgress(null);
         return { completed: false, cancelled: true };
+      }
+      if (params.scope === 'full') {
+        persistFullQueueState('paused', currentSurahNumber);
+        params.onIndexUpdated({
+          version: 1,
+          records: { ...index.records },
+          fullQueue: index.fullQueue ?? null,
+        });
       }
       const message = err instanceof Error ? err.message : 'DOWNLOAD_FAILED';
       emit(message);
@@ -547,6 +718,209 @@ export async function downloadJuzAudio(
     onProgress,
     onIndexUpdated,
   });
+}
+
+export async function downloadFullQuranAudio(
+  controller: QuranDownloadController,
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate,
+  onProgress: (p: ActiveDownloadProgress | null) => void,
+  onIndexUpdated: (idx: QuranDownloadIndex) => void
+): Promise<{ completed: boolean; cancelled: boolean }> {
+  const items: Array<{ surahNumber: number; ayahNumber: number; globalAyahNumber: number }> = [];
+  for (const meta of SURAH_INDEX) {
+    for (let a = 1; a <= meta.ayahCount; a += 1) {
+      const globalNum = getGlobalAyahNumber(meta.number, a);
+      if (globalNum !== null) {
+        items.push({ surahNumber: meta.number, ayahNumber: a, globalAyahNumber: globalNum });
+      }
+    }
+  }
+  return controller.downloadItems({
+    scope: 'full',
+    targetId: 0,
+    sheikhId,
+    bitrate,
+    labelAr: 'المصحف كاملاً (١١٤ سورة)',
+    labelEn: 'Full Quran (114 Surahs)',
+    items,
+    onProgress,
+    onIndexUpdated,
+  });
+}
+
+export async function deleteReciterAudio(
+  sheikhId: QuranReciterId,
+  bitrate?: QuranAudioBitrate
+): Promise<QuranDownloadIndex> {
+  const index = loadDownloadIndex();
+  const keysToDelete = Object.keys(index.records).filter((key) => {
+    const rec = index.records[key];
+    if (!rec || rec.sheikhId !== sheikhId) return false;
+    if (bitrate !== undefined && rec.bitrate !== bitrate) return false;
+    return true;
+  });
+
+  for (const key of keysToDelete) {
+    const rec = index.records[key];
+    if (!rec) continue;
+    for (const ayahNum of rec.ayahNumbers) {
+      await deleteAyahAudioFile(rec.sheikhId, rec.bitrate, rec.surahNumber, ayahNum);
+    }
+    delete index.records[key];
+  }
+
+  if (index.fullQueue && index.fullQueue.sheikhId === sheikhId && (bitrate === undefined || index.fullQueue.bitrate === bitrate)) {
+    index.fullQueue = null;
+  }
+
+  saveDownloadIndex(index);
+  return { version: 1, records: { ...index.records }, fullQueue: index.fullQueue ?? null };
+}
+
+// ============================================================================
+// Shared Background Download Coordinator (syncs Settings <-> Quran Sanctuary)
+// ============================================================================
+
+type DownloadListener = (state: {
+  activeDownload: ActiveDownloadProgress | null;
+  downloadIndex: QuranDownloadIndex;
+}) => void;
+
+export const sharedQuranDownloadController = new QuranDownloadController();
+let sharedActiveDownload: ActiveDownloadProgress | null = null;
+const downloadListeners = new Set<DownloadListener>();
+
+function broadcastDownloadState(nextIndex?: QuranDownloadIndex): void {
+  const idx = nextIndex ?? loadDownloadIndex();
+  for (const listener of downloadListeners) {
+    listener({ activeDownload: sharedActiveDownload, downloadIndex: idx });
+  }
+}
+
+export function getSharedActiveDownload(): ActiveDownloadProgress | null {
+  return sharedActiveDownload;
+}
+
+export function subscribeQuranDownloads(listener: DownloadListener): () => void {
+  downloadListeners.add(listener);
+  return () => {
+    downloadListeners.delete(listener);
+  };
+}
+
+export function startSharedSurahDownload(
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate,
+  surahNumber: number
+): Promise<{ completed: boolean; cancelled: boolean }> {
+  return downloadSurahAudio(
+    sharedQuranDownloadController,
+    sheikhId,
+    bitrate,
+    surahNumber,
+    (progress) => {
+      sharedActiveDownload = progress;
+      broadcastDownloadState();
+    },
+    (idx) => {
+      broadcastDownloadState(idx);
+    }
+  );
+}
+
+export function startSharedJuzDownload(
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate,
+  juzNumber: number
+): Promise<{ completed: boolean; cancelled: boolean }> {
+  return downloadJuzAudio(
+    sharedQuranDownloadController,
+    sheikhId,
+    bitrate,
+    juzNumber,
+    (progress) => {
+      sharedActiveDownload = progress;
+      broadcastDownloadState();
+    },
+    (idx) => {
+      broadcastDownloadState(idx);
+    }
+  );
+}
+
+export function startSharedFullQuranDownload(
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate
+): Promise<{ completed: boolean; cancelled: boolean }> {
+  return downloadFullQuranAudio(
+    sharedQuranDownloadController,
+    sheikhId,
+    bitrate,
+    (progress) => {
+      sharedActiveDownload = progress;
+      broadcastDownloadState();
+    },
+    (idx) => {
+      broadcastDownloadState(idx);
+    }
+  );
+}
+
+export function pauseSharedQuranDownload(): void {
+  sharedQuranDownloadController.pause();
+  if (sharedActiveDownload) {
+    sharedActiveDownload = { ...sharedActiveDownload, paused: true };
+    broadcastDownloadState();
+  }
+}
+
+export function resumeSharedQuranDownload(): void {
+  sharedQuranDownloadController.resume();
+  if (sharedActiveDownload) {
+    sharedActiveDownload = { ...sharedActiveDownload, paused: false };
+    broadcastDownloadState();
+  }
+}
+
+export function cancelSharedQuranDownload(): void {
+  sharedQuranDownloadController.cancel();
+  sharedActiveDownload = null;
+  const idx = clearPersistedFullQueue();
+  broadcastDownloadState(idx);
+}
+
+export async function deleteSharedSurahAudio(
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate,
+  surahNumber: number
+): Promise<QuranDownloadIndex> {
+  const next = await deleteSurahAudio(sheikhId, bitrate, surahNumber);
+  broadcastDownloadState(next);
+  return next;
+}
+
+export async function deleteSharedJuzAudio(
+  sheikhId: QuranReciterId,
+  bitrate: QuranAudioBitrate,
+  juzNumber: number
+): Promise<QuranDownloadIndex> {
+  const next = await deleteJuzAudio(sheikhId, bitrate, juzNumber);
+  broadcastDownloadState(next);
+  return next;
+}
+
+export async function deleteSharedReciterAudio(
+  sheikhId: QuranReciterId,
+  bitrate?: QuranAudioBitrate
+): Promise<QuranDownloadIndex> {
+  if (sharedActiveDownload && sharedActiveDownload.sheikhId === sheikhId) {
+    sharedQuranDownloadController.cancel();
+    sharedActiveDownload = null;
+  }
+  const next = await deleteReciterAudio(sheikhId, bitrate);
+  broadcastDownloadState(next);
+  return next;
 }
 
 export async function deleteSurahAudio(

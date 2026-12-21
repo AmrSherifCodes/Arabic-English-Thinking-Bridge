@@ -1,6 +1,7 @@
 package com.amrsherif.thinkingenglish;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -68,9 +69,25 @@ public class MainActivity extends BridgeActivity {
             settings.setAllowContentAccess(false);
             settings.setGeolocationEnabled(false);
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            applySystemFontScale(getResources().getConfiguration());
         }
 
         captureShortcutIntent(getIntent());
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applySystemFontScale(newConfig);
+    }
+
+    private void applySystemFontScale(Configuration config) {
+        if (config == null || this.bridge == null || this.bridge.getWebView() == null) {
+            return;
+        }
+        float scale = Math.max(0.85f, Math.min(1.5f, config.fontScale));
+        int zoom = Math.round(scale * 100f);
+        this.bridge.getWebView().getSettings().setTextZoom(zoom);
     }
 
     @Override

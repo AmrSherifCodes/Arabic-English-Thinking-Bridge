@@ -39,8 +39,13 @@ export function classifyGrammarRole(rawWord: string, index: number): GrammarRole
 
 export function ColorGrammarText({ sentence }: { sentence: string }) {
   const words = sentence.trim().split(/\s+/).filter(Boolean);
+  const isRtlSentence = /[\u0600-\u06FF]/.test(sentence);
   return (
-    <span dir="ltr" className="inline-flex flex-wrap items-baseline" style={{ unicodeBidi: 'isolate' }}>
+    <span
+      dir={isRtlSentence ? 'rtl' : 'ltr'}
+      className="inline-flex flex-wrap items-baseline justify-center"
+      style={{ unicodeBidi: 'isolate' }}
+    >
       {words.map((tok, i) => {
         const role = classifyGrammarRole(tok, i);
         const cls =
@@ -75,6 +80,8 @@ export function ThinkingBridgeCard({
 }) {
   const words = card.nativeTarget.split(/\s+/).filter(Boolean);
   const bridgeWord = words.find((w) => BRIDGE_WORDS.has(w.replace(/[.,!?;:]/g, '').toLowerCase())) || words[1] || words[0] || '';
+  const thoughtIsArabic = /[\u0600-\u06FF]/.test(card.arabicThought);
+  const targetIsArabic = /[\u0600-\u06FF]/.test(card.nativeTarget);
 
   return (
     <div
@@ -85,7 +92,7 @@ export function ThinkingBridgeCard({
         borderColor: 'var(--border)',
       }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
           {isArabic ? 'جسر التفكير البصري' : 'Visual Thinking Bridge'}
         </span>
@@ -96,14 +103,20 @@ export function ThinkingBridgeCard({
         </div>
       </div>
 
-      {/* Arabic Thought Row */}
+      {/* Thought Row */}
       <div
-        dir="rtl"
+        dir={thoughtIsArabic ? 'rtl' : 'ltr'}
         className="rounded-2xl px-3.5 py-2.5 border text-center"
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
       >
         <span className="text-[10px] font-black block mb-0.5" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic ? 'في عقلك بالعربي' : 'Arabic Thought'}
+          {thoughtIsArabic
+            ? isArabic
+              ? 'في عقلك بالعربي'
+              : 'Arabic Thought'
+            : isArabic
+              ? 'الفكرة الأصلية'
+              : 'Your Thought'}
         </span>
         <span className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
           {card.arabicThought}
@@ -119,7 +132,7 @@ export function ThinkingBridgeCard({
             haptics.tap();
             onSpeak(card.nativeTarget, 0.85);
           }}
-          className="min-h-[38px] px-3.5 py-1 rounded-full border-2 border-b-4 active:translate-y-[2px] transition-transform duration-150 inline-flex items-center gap-1.5 text-xs font-black cursor-pointer"
+          className="min-h-[48px] px-4 py-1.5 rounded-full border-2 border-b-4 active:translate-y-[2px] transition-transform duration-150 inline-flex items-center gap-1.5 text-xs font-black cursor-pointer"
           style={{
             backgroundColor: 'var(--accent)',
             borderColor: 'var(--accent-lip)',
@@ -127,13 +140,13 @@ export function ThinkingBridgeCard({
           }}
         >
           <ArrowDown size={13} className="shrink-0" />
-          <span dir="ltr">{bridgeWord}</span>
+          <span dir={targetIsArabic ? 'rtl' : 'ltr'} style={{ unicodeBidi: 'isolate' }}>{bridgeWord}</span>
           <Volume2 size={13} className="shrink-0 opacity-90" />
         </button>
         <span className="h-px flex-1" style={{ backgroundColor: 'var(--border)' }} />
       </div>
 
-      {/* English Native Row with Color Grammar */}
+      {/* Target Native Row with Color Grammar */}
       <button
         type="button"
         onClick={() => {
@@ -147,9 +160,15 @@ export function ThinkingBridgeCard({
         }}
       >
         <span className="text-[10px] font-black block mb-0.5" style={{ color: 'var(--accent)' }}>
-          {isArabic ? 'التركيب الطبيعي بالإنجليزي (اضغط للاستماع)' : 'Natural English Pattern (Tap to hear)'}
+          {targetIsArabic
+            ? isArabic
+              ? 'التركيب الطبيعي بالعربي (اضغط للاستماع)'
+              : 'Natural Arabic Pattern (Tap to hear)'
+            : isArabic
+              ? 'التركيب الطبيعي (اضغط للاستماع)'
+              : 'Natural Target Pattern (Tap to hear)'}
         </span>
-        <div className="text-base sm:text-lg">
+        <div className="text-base sm:text-lg" dir={targetIsArabic ? 'rtl' : 'ltr'}>
           <ColorGrammarText sentence={card.nativeTarget} />
         </div>
       </button>

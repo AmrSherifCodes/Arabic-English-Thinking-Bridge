@@ -30,11 +30,14 @@ html {
   color-scheme: light;
   width: 100%;
   max-width: 100vw;
+  overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
   overscroll-behavior-y: contain;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-size: calc(100% * var(--font-scale, 1));
   background-color: var(--bg);
   color: var(--ink);
@@ -140,6 +143,7 @@ html[data-ui-preset="pro_compact"] .tb-card-elevated {
 body {
   width: 100%;
   max-width: 100vw;
+  overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
   touch-action: pan-y;
@@ -159,9 +163,39 @@ body {
 }
 
 #root {
+  width: 100%;
+  max-width: 100vw;
   min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
   background-color: var(--bg);
   color: var(--ink);
+}
+
+/* Adaptive Device Scale & Zero-Clip Responsive Safeguards (1.0x–1.5x font_scale) */
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  overflow-wrap: break-word;
+}
+
+.tb-fluid-title {
+  font-size: clamp(1.125rem, 2.5vw + 0.65rem, 1.75rem);
+  line-height: 1.3;
+}
+
+.tb-fluid-body {
+  font-size: clamp(0.875rem, 1vw + 0.65rem, 1.05rem);
+  line-height: 1.6;
 }
 
 /* Single entry (module picker / launcher): safe-area aware, zero horizontal overflow. */

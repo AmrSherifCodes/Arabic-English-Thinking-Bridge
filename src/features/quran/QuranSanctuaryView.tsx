@@ -124,17 +124,23 @@ import {
 } from './QuranHifzDrawers';
 import {
   ActiveDownloadProgress,
-  QuranDownloadController,
   QuranDownloadIndex,
-  deleteJuzAudio,
-  deleteSurahAudio,
-  downloadJuzAudio,
-  downloadSurahAudio,
+  cancelSharedQuranDownload,
+  deleteSharedJuzAudio,
+  deleteSharedReciterAudio,
+  deleteSharedSurahAudio,
+  getSharedActiveDownload,
   isJuzFullyDownloaded,
   isSurahDownloadedAnyBitrate,
   isSurahFullyDownloaded,
   loadDownloadIndex,
+  pauseSharedQuranDownload,
   resolveLocalAyahAudioUrl,
+  resumeSharedQuranDownload,
+  startSharedFullQuranDownload,
+  startSharedJuzDownload,
+  startSharedSurahDownload,
+  subscribeQuranDownloads,
 } from './quranDownloadManager';
 import { QuranNowPlayingSheet } from './QuranNowPlayingSheet';
 import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
@@ -477,13 +483,18 @@ export function QuranSanctuaryView({
     return Boolean(initial.lastPlayedAt || initial.lastSurahNumber > 1 || initial.lastAyahNumber > 1);
   });
 
-  // Download manager state
+  // Download manager state (synced with shared coordinator so downloads survive screen switches)
   const [downloadIndex, setDownloadIndex] = useState<QuranDownloadIndex>(() => loadDownloadIndex());
-  const [activeDownload, setActiveDownload] = useState<ActiveDownloadProgress | null>(null);
-  const downloadControllerRef = useRef<QuranDownloadController | null>(null);
-  if (!downloadControllerRef.current) {
-    downloadControllerRef.current = new QuranDownloadController();
-  }
+  const [activeDownload, setActiveDownload] = useState<ActiveDownloadProgress | null>(() =>
+    getSharedActiveDownload()
+  );
+
+  useEffect(() => {
+    return subscribeQuranDownloads(({ activeDownload: nextActive, downloadIndex: nextIdx }) => {
+      setActiveDownload(nextActive);
+      setDownloadIndex(nextIdx);
+    });
+  }, []);
 
   // Instant Surah + Offline Verse Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -1623,39 +1634,32 @@ export function QuranSanctuaryView({
   };
 
   const handleDownloadSurah = (surahNum: number) => {
-    if (!downloadControllerRef.current) return;
-    void downloadSurahAudio(
-      downloadControllerRef.current,
-      hifzState.reciterId,
-      hifzState.audioBitrate || 64,
-      surahNum,
-      setActiveDownload,
-      setDownloadIndex
-    );
+    void startSharedSurahDownload(hifzState.reciterId, hifzState.audioBitrate || 64, surahNum);
   };
 
   const handleDownloadJuz = (juzNum: number) => {
-    if (!downloadControllerRef.current) return;
-    void downloadJuzAudio(
-      downloadControllerRef.current,
-      hifzState.reciterId,
-      hifzState.audioBitrate || 64,
-      juzNum,
-      setActiveDownload,
-      setDownloadIndex
-    );
+    void startSharedJuzDownload(hifzState.reciterId, hifzState.audioBitrate || 64, juzNum);
+  };
+
+  const handleDownloadFullQuran = (sheikhId: QuranReciterId, bitrate: QuranAudioBitrate) => {
+    void startSharedFullQuranDownload(sheikhId, bitrate);
   };
 
   const handleDeleteSurah = (sheikhId: QuranReciterId, bitrate: QuranAudioBitrate, surahNum: number) => {
-    void deleteSurahAudio(sheikhId, bitrate, surahNum).then((nextIdx) => {
+    void deleteSharedSurahAudio(sheikhId, bitrate, surahNum).then((nextIdx) => {
       setDownloadIndex(nextIdx);
     });
   };
 
   const handleDeleteJuz = (juzNum: number) => {
-    void deleteJuzAudio(hifzState.reciterId, hifzState.audioBitrate || 64, juzNum).then((nextIdx) => {
+    void deleteSharedJuzAudio(hifzState.reciterId, hifzState.audioBitrate || 64, juzNum).then((nextIdx) => {
       setDownloadIndex(nextIdx);
     });
+  };
+
+  const handleDeleteReciter = async (sheikhId: QuranReciterId) => {
+    const nextIdx = await deleteSharedReciterAudio(sheikhId);
+    setDownloadIndex(nextIdx);
   };
 
   const handleCycleMask = () => {
@@ -3249,8 +3253,8 @@ export function QuranSanctuaryView({
                           type="button"
                           onClick={() =>
                             activeDownload.paused
-                              ? downloadControllerRef.current?.resume()
-                              : downloadControllerRef.current?.pause()
+                              ? resumeSharedQuranDownload()
+                              : pauseSharedQuranDownload()
                           }
                           className="flex-1 h-12 rounded-xl border text-xs font-black cursor-pointer"
                           style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
@@ -3265,7 +3269,7 @@ export function QuranSanctuaryView({
                         </button>
                         <button
                           type="button"
-                          onClick={() => downloadControllerRef.current?.cancel()}
+                          onClick={() => cancelSharedQuranDownload()}
                           className="flex-1 h-12 rounded-xl border text-xs font-black cursor-pointer"
                           style={{
                             backgroundColor: 'var(--qs-surface)',
@@ -4182,13 +4186,16 @@ export function QuranSanctuaryView({
         activeDownload={activeDownload}
         onOpenSurah={(s, a = 1, autoPlay = false) => handleJumpTo(s, a, autoPlay)}
         onTogglePinSurah={handleTogglePinSurah}
+        onSelectReciter={handleSelectReciter}
         onSelectBitrate={handleSelectBitrate}
+        onDownloadFullQuran={handleDownloadFullQuran}
         onDownloadJuz={handleDownloadJuz}
         onDeleteSurah={handleDeleteSurah}
         onDeleteJuz={handleDeleteJuz}
-        onPauseDownload={() => downloadControllerRef.current?.pause()}
-        onResumeDownload={() => downloadControllerRef.current?.resume()}
-        onCancelDownload={() => downloadControllerRef.current?.cancel()}
+        onDeleteReciter={handleDeleteReciter}
+        onPauseDownload={pauseSharedQuranDownload}
+        onResumeDownload={resumeSharedQuranDownload}
+        onCancelDownload={cancelSharedQuranDownload}
       />
       {/* 8. MUTASHABIHAT GUARDIAN SHEET */}
       <QuranMutashabihatSheet
