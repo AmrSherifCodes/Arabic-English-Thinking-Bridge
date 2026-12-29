@@ -1917,7 +1917,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       {/* Fixed Bottom Thumb-Zone Action Bar (flex-shrink-0, stays pinned above soft keyboard) */}
       <footer
         data-testid="stage-thumb-bar"
-        className="flex-shrink-0 z-30 border-t backdrop-blur-md px-4 pt-2.5"
+        className="flex-shrink-0 z-30 border-t px-4 pt-2.5"
         style={{
           backgroundColor: 'var(--bg)',
           borderColor: 'var(--border)',

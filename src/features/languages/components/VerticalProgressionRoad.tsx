@@ -120,6 +120,60 @@ type TimelineNode =
       titleEn: string;
     };
 
+const STAGE_GUIDE_LABELS: Record<CognitiveStageKey, { num: number; ar: string; en: string }> = {
+  mental_model: { num: 1, ar: 'الفهم', en: 'Understand' },
+  micro_pattern: { num: 2, ar: 'التدريب', en: 'Practice' },
+  living_context: { num: 3, ar: 'الموقف', en: 'Real Scene' },
+  boss_recall: { num: 4, ar: 'الاختبار', en: 'Boss Check' },
+};
+
+function getNextUnlockGoal(completedCount: number, activeLevelNumber: number, isArabic: boolean): {
+  title: string;
+  progressText: string;
+  pct: number;
+} {
+  if (completedCount === 0) {
+    return {
+      title: isArabic
+        ? `أكمل المستوى ${activeLevelNumber} لفتح المستوى ${activeLevelNumber + 1} (+50 عملة)`
+        : `Finish Level ${activeLevelNumber} to unlock Level ${activeLevelNumber + 1} (+50 coins)`,
+      progressText: '0/1',
+      pct: 8,
+    };
+  }
+  const milestones: Array<{ target: number; ar: string; en: string }> = [
+    { target: 3, ar: 'فتح قسم محو الأمية وعلوم+', en: 'Unlock Literacy & Science+' },
+    { target: 10, ar: 'فتح تحدي فقاعات الكلمات (مستوى 10)', en: 'Unlock Word Bubbles (Level 10)' },
+    { target: 20, ar: 'التخرج من المرحلة 1 وفتح المرحلة 2', en: 'Graduate Band 1 & unlock Band 2' },
+    { target: 30, ar: 'فتح تحدي 60 ثانية (مستوى 30)', en: 'Unlock 60-Second Blitz (Level 30)' },
+    { target: 40, ar: 'فتح المرحلة 3 (المتوسط)', en: 'Unlock Band 3 (Intermediate)' },
+    { target: 50, ar: 'فتح القصة التفاعلية (مستوى 50)', en: 'Unlock Interactive Story (Level 50)' },
+    { target: 60, ar: 'فتح المرحلة 4 (فوق المتوسط)', en: 'Unlock Band 4 (Upper-Mid)' },
+    { target: 70, ar: 'فتح مترجم السفر (مستوى 70)', en: 'Unlock Travel Translator (Level 70)' },
+    { target: 80, ar: 'فتح المرحلة 5 (المتقدم)', en: 'Unlock Band 5 (Advanced)' },
+    { target: 90, ar: 'فتح مدرب الشطرنج اللغوي (مستوى 90)', en: 'Unlock Chess Trainer (Level 90)' },
+    { target: TOTAL_CEFR_LEVELS, ar: 'تحدي الإتقان النهائي (مستوى 100)', en: 'Final Mastery Boss (Level 100)' },
+  ];
+
+  const next = milestones.find((m) => completedCount < m.target);
+  if (!next) {
+    return {
+      title: isArabic ? 'أتممت المسار بالكامل — راجع أي مستوى بحرية!' : 'Full path mastered — review any level freely!',
+      progressText: `${TOTAL_CEFR_LEVELS}/${TOTAL_CEFR_LEVELS}`,
+      pct: 100,
+    };
+  }
+  const remaining = Math.max(1, next.target - completedCount);
+  const pct = Math.min(100, Math.max(6, Math.round((completedCount / next.target) * 100)));
+  return {
+    title: isArabic
+      ? `باقي ${remaining} ${remaining === 1 ? 'مستوى' : 'مستويات'}: ${next.ar}`
+      : `${remaining} more ${remaining === 1 ? 'level' : 'levels'}: ${next.en}`,
+    progressText: `${completedCount}/${next.target}`,
+    pct,
+  };
+}
+
 const S_CURVE_PATTERN = [0, 1, 0, -1] as const;
 
 interface PresetMetrics {
@@ -592,13 +646,37 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
 
   const toAr = (n: number | string) => String(n);
 
+  const activeLevelRec = activeLvl ? getLevelRecord(pathState, lang, activeLvl.id) : null;
+  const activeCompletedStages = activeLevelRec?.completedStages ?? [];
+  const activeNextStage: CognitiveStageKey =
+    STAGE_ORDER.find((s) => !activeCompletedStages.includes(s)) || 'mental_model';
+  const activeNextStageLabel = STAGE_GUIDE_LABELS[activeNextStage];
+  const activeStagesDoneCount = activeCompletedStages.length;
+  const nextUnlockGoal = getNextUnlockGoal(completedLevelsCount, activeLevelNumber, isArabic);
+
+  const ctaLabel = (() => {
+    if (activeStagesDoneCount === 0) {
+      return isArabic
+        ? `ابدأ المستوى ${toAr(activeLevelNumber)} — ${activeNextStageLabel.ar}`
+        : `Start Level ${activeLevelNumber} — ${activeNextStageLabel.en}`;
+    }
+    if (activeStagesDoneCount < STAGE_ORDER.length) {
+      return isArabic
+        ? `كمّل المستوى ${toAr(activeLevelNumber)} — ${activeNextStageLabel.ar} (${activeStagesDoneCount}/4)`
+        : `Continue Level ${activeLevelNumber} — ${activeNextStageLabel.en} (${activeStagesDoneCount}/4)`;
+    }
+    return isArabic
+      ? `ابدأ المستوى ${toAr(activeLevelNumber)}`
+      : `Start Level ${activeLevelNumber}`;
+  })();
+
   const rangeLabel = isArabic
     ? `المستويات ${toAr(selectedBand.startLevel)}–${toAr(selectedBand.endLevel)}`
     : `Levels ${selectedBand.startLevel}–${selectedBand.endLevel}`;
 
   return (
     <div data-testid="vertical-progression-road" className="relative space-y-3.5">
-      {/* Compact Unified Progress Strip (Active Level + CTA + Rank XP Bar + Milestones) */}
+      {/* Compact Unified Progress Strip (Active Level + 4-Step Guide + CTA + Next Unlock + Milestones) */}
       <section
         data-testid="progression-momentum-strip"
         className="tb-card-elevated rounded-3xl p-4 space-y-3"
@@ -622,8 +700,8 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
               >
                 <span>
                   {isArabic
-                    ? `المستوى ${toAr(activeLevelNumber)} من ${toAr(totalLevels)}`
-                    : `Level ${activeLevelNumber} of ${totalLevels}`}
+                    ? `خطوتك الجاية · المستوى ${toAr(activeLevelNumber)} من ${toAr(totalLevels)}`
+                    : `Your Next Step · Level ${activeLevelNumber} of ${totalLevels}`}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
@@ -650,12 +728,9 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
               data-testid="beacon-launch-active-level"
               onClick={() => {
                 if (!activeLvl || activeLvl.status === 'under_construction') return;
-                const rec = getLevelRecord(pathState, lang, activeLvl.id);
-                const nextStage =
-                  STAGE_ORDER.find((s) => !rec.completedStages.includes(s)) || 'mental_model';
-                handleLaunchLesson(activeLvl, nextStage);
+                handleLaunchLesson(activeLvl, activeNextStage);
               }}
-              className={`${metrics.ctaMinH} flex-1 sm:flex-none justify-center px-4 sm:px-5 rounded-2xl font-black text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 shrink-0`}
+              className={`${metrics.ctaMinH} flex-1 sm:flex-none justify-center px-4 sm:px-5 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 min-w-0`}
               style={{
                 backgroundColor: 'var(--accent)',
                 borderBottomColor: 'var(--accent-lip)',
@@ -663,7 +738,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
               }}
             >
               <Play size={15} className="fill-current shrink-0" />
-              <span>{isArabic ? 'ابدأ الآن' : 'Start Now'}</span>
+              <span className="truncate">{ctaLabel}</span>
             </button>
 
             {onGenerateFreshLevel && (
@@ -730,8 +805,92 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
           </div>
         </div>
 
-        {/* XP Bar + Streak + Milestones */}
+        {/* Visual 4-Step Level Guide (shows exactly how every level progresses) */}
+        <div
+          data-testid="active-level-stage-guide"
+          role="list"
+          aria-label={isArabic ? 'مراحل المستوى الحالي' : 'Current level stages'}
+          className="grid grid-cols-4 gap-1.5"
+        >
+          {STAGE_ORDER.map((sKey) => {
+            const meta = STAGE_GUIDE_LABELS[sKey];
+            const done = activeCompletedStages.includes(sKey);
+            const isNext = !done && sKey === activeNextStage;
+            return (
+              <div
+                key={sKey}
+                role="listitem"
+                className="min-w-0 px-1.5 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5"
+                style={{
+                  backgroundColor: done
+                    ? 'var(--fever-soft)'
+                    : isNext
+                      ? 'var(--surface)'
+                      : 'var(--bg)',
+                  borderColor: done
+                    ? 'var(--fever)'
+                    : isNext
+                      ? 'var(--accent)'
+                      : 'var(--border)',
+                }}
+              >
+                <span
+                  className="text-[10px] font-black tabular-nums leading-none"
+                  style={{
+                    color: done
+                      ? 'var(--fever)'
+                      : isNext
+                        ? 'var(--accent)'
+                        : 'var(--ink-muted)',
+                  }}
+                >
+                  {done ? '✓' : `${meta.num}/4`}
+                </span>
+                <span
+                  className="text-[10.5px] font-black leading-tight break-words max-w-full"
+                  style={{
+                    color: done
+                      ? 'var(--fever)'
+                      : isNext
+                        ? 'var(--ink)'
+                        : 'var(--ink-muted)',
+                  }}
+                >
+                  {isArabic ? meta.ar : meta.en}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Concrete Next Unlock Goal + XP Bar + Streak + Milestones */}
         <div className="space-y-2">
+          <div
+            data-testid="next-unlock-goal-strip"
+            className="px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-start"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          >
+            <div className="min-w-0 flex-1">
+              <span className="text-[10.5px] font-black block leading-tight" style={{ color: 'var(--accent)' }}>
+                {isArabic ? 'الهدف القادم' : 'Next Unlock'}
+              </span>
+              <span className="text-xs font-bold block leading-snug break-words" style={{ color: 'var(--ink)' }}>
+                {nextUnlockGoal.title}
+              </span>
+            </div>
+            <span
+              dir="ltr"
+              className="px-2 py-0.5 rounded-lg text-[11px] font-black tabular-nums shrink-0 border"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent)',
+                color: 'var(--accent)',
+              }}
+            >
+              {nextUnlockGoal.progressText}
+            </span>
+          </div>
+
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
               {isArabic
@@ -766,27 +925,37 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
             {stageMilestones.map((m) => {
               const unlocked = completedLevelsCount >= m.minDone;
               const MilestoneIcon = unlocked ? m.Icon : Lock;
+              const progressCount = Math.min(completedLevelsCount, m.minDone);
               return (
                 <div
                   key={m.id}
-                  className="px-2 py-2 rounded-xl border text-center flex items-center justify-center gap-1.5"
+                  className="px-2 py-2 rounded-xl border text-center flex items-center justify-between gap-1.5"
                   style={{
                     backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
                     borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
                     borderStyle: unlocked ? 'solid' : 'dashed',
                   }}
                 >
-                  <MilestoneIcon
-                    size={13}
-                    style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <MilestoneIcon
+                      size={13}
+                      style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="text-[11px] font-black leading-tight truncate"
+                      style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
+                    >
+                      {isArabic ? m.ar : m.en}
+                    </span>
+                  </span>
                   <span
-                    className="text-[11px] font-black leading-tight truncate"
+                    dir="ltr"
+                    className="text-[10px] font-black tabular-nums shrink-0"
                     style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
                   >
-                    {isArabic ? m.ar : m.en}
+                    {unlocked ? '✓' : `${progressCount}/${m.minDone}`}
                   </span>
                 </div>
               );
@@ -799,8 +968,8 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       <nav
         aria-label={isArabic ? 'مراحل المسار اللغوي' : 'Language Progression Bands'}
         data-testid="cefr-band-switcher"
-        className="sticky top-0 z-20 py-1.5 backdrop-blur-md"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
+        className="sticky top-0 z-20 py-1.5"
+        style={{ backgroundColor: 'var(--bg)' }}
       >
         <div
           role="tablist"
@@ -1279,9 +1448,9 @@ function LessonTimelineNode({
         })}
       </div>
 
-      {/* Crisp elevated title card */}
+      {/* Crisp elevated title card with clear next-action hint */}
       <div
-        className={`mt-2 px-3 py-2 rounded-2xl border-2 font-black text-center max-w-[min(210px,calc(100%-24px))] leading-snug break-words shadow-sm ${metrics.labelClass}`}
+        className={`mt-2 px-3 py-2 rounded-2xl border-2 font-black text-center max-w-[min(220px,calc(100%-24px))] leading-snug break-words shadow-sm ${metrics.labelClass}`}
         style={{
           backgroundColor: isCurrent ? 'var(--surface-2)' : 'var(--surface)',
           borderColor: isCurrent ? 'var(--accent)' : completed ? 'var(--fever)' : 'var(--border)',
@@ -1289,7 +1458,21 @@ function LessonTimelineNode({
           color: unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
-        {isArabic ? renderBidiText(lvl.titleAr) : lvl.titleEn}
+        <div>{isArabic ? renderBidiText(lvl.titleAr) : lvl.titleEn}</div>
+        {isCurrent && (
+          <span
+            className="mt-1 block text-[11px] font-bold leading-tight"
+            style={{ color: 'var(--accent)' }}
+          >
+            {completedStages.length === 0
+              ? isArabic
+                ? 'اضغط للبدء · 4 خطوات سريعة'
+                : 'Tap to start · 4 quick steps'
+              : isArabic
+                ? `كمّل: ${STAGE_GUIDE_LABELS[nextStage].ar} (${completedStages.length}/4)`
+                : `Resume: ${STAGE_GUIDE_LABELS[nextStage].en} (${completedStages.length}/4)`}
+          </span>
+        )}
       </div>
     </div>
   );
