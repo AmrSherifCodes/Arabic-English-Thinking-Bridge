@@ -3,9 +3,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  BookmarkCheck,
   Brain,
   CheckCircle2,
   Flame,
@@ -25,7 +28,7 @@ import {
 } from 'lucide-react';
 import { renderBidiText } from '../../../utils/bidiText';
 import { useVisualViewportHeight } from '../../../hooks/useVisualViewportHeight';
-import { playCorrectChime, playWoodClick, playWrongThud } from '../../../lib/uiSound';
+import { normalizeWordKey, useWordBank } from '../../../utils/wordBank';
 import { recordMistake, recordRecallAttempt } from '../../../lib/mistakeBank';
 import {
   resolveDictationLocale,
@@ -79,10 +82,8 @@ export interface CognitiveStageRunnerProps {
   onClose: () => void;
 }
 
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
-
 function toArabicDigits(value: number | string): string {
-  return String(value).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+  return String(value);
 }
 
 const STAGE_META: Record<CognitiveStageKey, { num: number; ar: string; en: string }> = {
@@ -136,6 +137,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   }, []);
 
   // Stage 2 state: Flashcards + Sentence Rearrange Builder
+  const { words: savedWords, unlockWord } = useWordBank();
+  const savedWordKeySet = useMemo(() => new Set(savedWords.map((w) => w.id)), [savedWords]);
+  const [savedToastWord, setSavedToastWord] = useState<string | null>(null);
   const [cardIdx, setCardIdx] = useState(0);
   const [cardFlipped, setCardFlipped] = useState(false);
   const [drillMode, setDrillMode] = useState<'cards' | 'builder'>('cards');
@@ -145,6 +149,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [coachHint, setCoachHint] = useState<string | null>(null);
   const [drillCorrect, setDrillCorrect] = useState(false);
   const [trayShakeKey, setTrayShakeKey] = useState(0);
+  const [recallShakeKey, setRecallShakeKey] = useState(0);
 
   // Stage 3 state: Living Context dialogue
   const [turnIdx, setTurnIdx] = useState(0);
@@ -356,7 +361,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       setCoachHint(slip);
       setTrayShakeKey((k) => k + 1);
       soundFX.playError();
-      haptics.gentleNudge();
+      haptics.warning();
       return;
     }
 
@@ -371,8 +376,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       speakTargetAfterDelay(currentDrill.targetSentence, 420);
     } else {
       if (pickedWord) speakTarget(pickedWord, 0.95);
-      haptics.tap();
-      soundFX.playChipSelect();
+      haptics.snap();
+      soundFX.playTileSnap();
     }
   };
 
@@ -481,9 +486,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     if (isRecallCorrect || recallPlacedIndices.includes(tileIdx)) return;
     const word = recallTilePool[tileIdx];
     if (word) speakTarget(word, 0.95);
-    haptics.tap();
-    playWoodClick();
-    soundFX.playChipSelect();
+    haptics.snap();
+    soundFX.playTileSnap();
     const next = [...recallPlacedIndices, tileIdx];
     setRecallPlacedIndices(next);
     setRecallInput(next.map((i) => recallTilePool[i]).join(' '));
@@ -493,6 +497,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handleRemoveRecallTile = (pos: number) => {
     if (isRecallCorrect) return;
     haptics.tap();
+    soundFX.playChipSelect();
     const next = recallPlacedIndices.filter((_, i) => i !== pos);
     setRecallPlacedIndices(next);
     setRecallInput(next.map((i) => recallTilePool[i]).join(' '));
@@ -506,7 +511,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
     if (grade.isCorrect) {
       setRecallChecked(grade.matchType === 'canonical' ? 'canonical' : 'alternative');
-      playCorrectChime();
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(20);
@@ -521,9 +525,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     } else {
       setRecallChecked('wrong');
       setRecallMistakes((m) => m + 1);
-      playWrongThud();
+      setRecallShakeKey((k) => k + 1);
       soundFX.playError();
-      haptics.gentleNudge();
+      haptics.warning();
       recordMistake({
         lang: level.lang,
         lessonId: level.id,
@@ -566,6 +570,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
     if (res.passed) {
       haptics.celebrate();
+      soundFX.playFanfare();
       onLevelPassed?.({
         starsEarned: res.starsEarned,
         xpEarned: res.xpEarned,
@@ -659,7 +664,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <span>
                     {isArabic
                       ? level.levelNumber === 1
-                        ? 'المستوى ١ (البداية)'
+                        ? 'المستوى 1 (البداية)'
                         : `المستوى ${toArabicDigits(level.levelNumber)}`
                       : `Level ${level.levelNumber}`}
                   </span>
@@ -715,7 +720,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   }}
                   className={`${
                     isKeyboardOpen ? 'min-h-[32px] py-1 text-[10px]' : 'min-h-[48px] py-1.5 text-[10.5px] sm:text-xs'
-                  } px-1 sm:px-2 rounded-xl border font-black leading-[1.2] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-center whitespace-normal break-words cursor-pointer tb-pressable`}
+                  } px-1 sm:px-2 rounded-xl border border-b-[3px] active:translate-y-[2px] active:border-b-0 transition-transform duration-75 font-black leading-[1.2] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-center whitespace-normal break-words cursor-pointer`}
                   style={
                     isCurrent
                       ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
@@ -734,7 +739,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       </header>
 
       {/* Single Full-Width Scrollable Body (zero nested inner scrollbar) */}
-      <div className="min-h-0 flex-1 w-full overflow-y-auto overscroll-contain">
+      <div
+        className="min-h-0 flex-1 w-full overflow-y-auto overscroll-contain"
+        style={{ scrollPaddingBottom: '96px' }}
+      >
       <main className="w-full max-w-2xl mx-auto px-4 py-4 sm:py-5 space-y-4">
         {/* =============================================================== */}
         {/* STAGE 1: MENTAL MODEL CONTRAST                                  */}
@@ -761,7 +769,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
                   <Brain size={18} />
-                  <span>{isArabic ? 'المرحلة ١ · سر التفكير' : 'Stage 1 · Mental Model Contrast'}</span>
+                  <span>{isArabic ? 'المرحلة 1 · سر التفكير' : 'Stage 1 · Mental Model Contrast'}</span>
                 </div>
                 <button
                   type="button"
@@ -851,7 +859,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 }
               >
                 {isArabic
-                  ? `١. البطاقات (${toArabicDigits(cardIdx + 1)}/${toArabicDigits(level.stage2.flashcards.length)})`
+                  ? `1. البطاقات (${toArabicDigits(cardIdx + 1)}/${toArabicDigits(level.stage2.flashcards.length)})`
                   : `1. Flashcards (${cardIdx + 1}/${level.stage2.flashcards.length})`}
               </button>
               <button
@@ -869,7 +877,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 }
               >
                 {isArabic
-                  ? `٢. بناء النمط (${toArabicDigits(drillIdx + 1)}/${toArabicDigits(level.stage2.sentenceDrills.length)})`
+                  ? `2. بناء النمط (${toArabicDigits(drillIdx + 1)}/${toArabicDigits(level.stage2.sentenceDrills.length)})`
                   : `2. Pattern Builder (${drillIdx + 1}/${level.stage2.sentenceDrills.length})`}
               </button>
             </div>
@@ -908,8 +916,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       aria-pressed={cardFlipped}
                       data-flipped={cardFlipped ? 'true' : 'false'}
                       onClick={() => {
-                        haptics.tap();
-                        soundFX.playChipSelect();
+                        haptics.select();
+                        soundFX.playCardFlip();
                         setCardFlipped((f) => !f);
                         if (!cardFlipped) speakTarget(card.frontTarget);
                       }}
@@ -959,24 +967,72 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     </button>
                   </div>
 
-                  <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div className="flex-1 min-w-0">
+                      <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
+                    </div>
+                    {(() => {
+                      const isSaved = savedWordKeySet.has(normalizeWordKey(card.frontTarget, level.lang));
+                      return (
+                        <button
+                          type="button"
+                          data-testid="flashcard-save-word-btn"
+                          onClick={() => {
+                            haptics.select();
+                            soundFX.playChipSelect();
+                            unlockWord({
+                              word: card.frontTarget,
+                              translationAr: card.backAr || card.backEn,
+                              egyptianHook: card.exampleAr,
+                              targetLang: level.lang,
+                            });
+                            setSavedToastWord(card.frontTarget);
+                            window.setTimeout(() => setSavedToastWord((cur) => (cur === card.frontTarget ? null : cur)), 2000);
+                          }}
+                          aria-label={isArabic ? 'حفظ في بنك الكلمات' : 'Save to Word Bank'}
+                          className="min-h-[48px] min-w-[48px] px-4 rounded-2xl border-2 border-b-[3px] active:translate-y-[2px] active:border-b-0 transition-transform duration-75 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          style={
+                            isSaved
+                              ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }
+                              : { backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                          }
+                        >
+                          {isSaved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+                          <span>
+                            {savedToastWord === card.frontTarget
+                              ? isArabic
+                                ? 'تم الحفظ في بنك الكلمات ✓'
+                                : 'Saved to Word Bank ✓'
+                              : isSaved
+                                ? isArabic
+                                  ? 'محفوظة في بنك الكلمات'
+                                  : 'Saved'
+                                : isArabic
+                                  ? 'حفظ في بنك الكلمات'
+                                  : 'Save Word'}
+                          </span>
+                        </button>
+                      );
+                    })()}
+                  </div>
                 </div>
               );
             })()}
 
             {drillMode === 'builder' && currentDrill && (
               <div key={currentDrill.id} className="tb-card-elevated tb-tab-panel rounded-3xl p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-black" style={{ color: 'var(--accent)' }}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="text-xs font-black leading-relaxed" style={{ color: 'var(--accent)' }}>
                     {isArabic ? 'رتّب الكلمات بالنمط الصحيح (اضغط لسماع الكلمة)' : 'Build the Native Pattern'}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isArabic && level.lang === 'en' && (
                       <button
                         type="button"
                         data-testid="toggle-arabic-phonetics-btn"
                         onClick={() => {
-                          haptics.tap();
+                          haptics.select();
+                          soundFX.playChipSelect();
                           setShowArabicPhonetics((v) => !v);
                         }}
                         className="min-h-[48px] px-3 rounded-xl border text-[11px] font-black cursor-pointer tb-pressable"
@@ -1008,8 +1064,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   dir={level.lang === 'ar' ? 'rtl' : 'ltr'}
                   className={`min-h-[76px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${trayShakeKey > 0 && coachHint ? 'tb-boss-hit' : ''}`}
                   style={{
-                    backgroundColor: 'var(--bg)',
-                    borderColor: drillCorrect ? 'var(--accent)' : coachHint ? '#F43F5E' : 'var(--border)',
+                    backgroundColor: drillCorrect ? 'var(--fever-soft)' : 'var(--bg)',
+                    borderColor: drillCorrect ? 'var(--fever)' : coachHint ? 'var(--danger)' : 'var(--border)',
                   }}
                 >
                   {placedChipIndices.length === 0 && (
@@ -1018,8 +1074,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     </span>
                   )}
                   {placedChipIndices.map((chipIdx, pos) => (
-                    <button
-                      key={`${chipIdx}-${pos}`}
+                    <motion.button
+                      key={`placed-${currentDrill.id}-${chipIdx}`}
+                      layoutId={`s2-tile-${currentDrill.id}-${chipIdx}`}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                       type="button"
                       disabled={drillCorrect}
                       onClick={() => {
@@ -1028,11 +1086,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         setPlacedChipIndices((prev) => prev.filter((_, i) => i !== pos));
                         setCoachHint(null);
                       }}
-                      className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile tb-tile-snap"
-                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                      className="min-h-[48px] px-3.5 py-2 rounded-xl border-2 font-bold text-sm cursor-pointer tb-word-tile"
+                      style={{
+                        backgroundColor: drillCorrect ? 'var(--surface)' : 'var(--surface-2)',
+                        borderColor: drillCorrect ? 'var(--fever)' : 'var(--accent)',
+                        color: 'var(--ink)',
+                      }}
                     >
                       {shuffledChips[chipIdx]}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
 
@@ -1058,18 +1120,19 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
                 {drillCorrect && (
                   <div
-                    className="p-3.5 rounded-2xl border flex items-center justify-between gap-2 tb-tab-panel"
-                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                    data-testid="stage2b-success-banner"
+                    className="p-3.5 rounded-2xl border-2 flex items-center justify-between gap-2 tb-tab-panel"
+                    style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
                   >
-                    <div className="flex items-center gap-2 font-black text-sm">
-                      <CheckCircle2 size={18} style={{ color: 'var(--accent)' }} />
-                      <span>{isArabic ? 'ممتاز! تركيب سليم ١٠٠٪' : 'Spot-on native order!'}</span>
+                    <div className="flex items-center gap-2 font-black text-sm" style={{ color: 'var(--fever)' }}>
+                      <CheckCircle2 size={18} style={{ color: 'var(--fever)' }} />
+                      <span>{isArabic ? 'ممتاز! تركيب سليم 100%' : 'Spot-on native order!'}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakTarget(currentDrill.targetSentence)}
                       className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer tb-pressable"
-                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                      style={{ backgroundColor: 'var(--fever)', color: 'var(--accent-ink)' }}
                       aria-label={isArabic ? 'اسمع' : 'Listen'}
                     >
                       <Volume2 size={18} />
@@ -1077,41 +1140,56 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </div>
                 )}
 
-                {/* Word chips pool — used slots stay in place as quiet ghosts for zero layout shift */}
-                <div dir={level.lang === 'ar' ? 'rtl' : 'ltr'} className="flex flex-wrap gap-2 justify-center pt-1">
-                  {shuffledChips.map((word, idx) => {
-                    const used = placedChipIndices.includes(idx);
-                    const isHinted = !used && hintedChipIdx === idx;
-                    const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
-                    return (
-                      <button
-                        key={`${word}-${idx}`}
-                        type="button"
-                        disabled={used || drillCorrect}
-                        onClick={() => handlePickChip(idx)}
-                        className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile transition-colors duration-200 ${
-                          used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
-                        } ${isHinted ? 'tb-ai-aura' : ''}`}
-                        style={{
-                          backgroundColor: isHinted ? 'var(--accent-soft)' : 'var(--surface-2)',
-                          borderColor: isHinted ? 'var(--accent)' : 'var(--border)',
-                          borderStyle: used ? 'dashed' : 'solid',
-                          color: used ? 'transparent' : 'var(--ink)',
-                        }}
-                      >
-                        <span className="inline-flex items-center gap-1">
-                          <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: used ? 'transparent' : 'var(--accent)' }} />
-                          <span>{word}</span>
-                        </span>
-                        {phoneticAr && (
-                          <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: used ? 'transparent' : 'var(--gold)' }}>
-                            {phoneticAr}
+                {/* Word chips pool — unmounted cleanly once Stage 2b is solved */}
+                {!drillCorrect && (
+                  <div dir={level.lang === 'ar' ? 'rtl' : 'ltr'} className="flex flex-wrap gap-2 justify-center pt-1">
+                    {shuffledChips.map((word, idx) => {
+                      const used = placedChipIndices.includes(idx);
+                      const isHinted = !used && hintedChipIdx === idx;
+                      const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
+                      if (used) {
+                        return (
+                          <div
+                            key={`ghost-${word}-${idx}`}
+                            aria-hidden="true"
+                            className="min-h-[54px] px-4 py-2 rounded-2xl border-2 border-dashed opacity-25 pointer-events-none select-none flex flex-col items-center justify-center leading-tight"
+                            style={{ borderColor: 'var(--border)', color: 'transparent' }}
+                          >
+                            <span className="text-sm font-bold">{word}</span>
+                            {phoneticAr && <span className="text-[11px] font-bold mt-0.5">{phoneticAr}</span>}
+                          </div>
+                        );
+                      }
+                      return (
+                        <motion.button
+                          key={`bank-${currentDrill.id}-${idx}`}
+                          layoutId={`s2-tile-${currentDrill.id}-${idx}`}
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          type="button"
+                          onClick={() => handlePickChip(idx)}
+                          className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-75 font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile cursor-pointer ${
+                            isHinted ? 'tb-ai-aura' : ''
+                          }`}
+                          style={{
+                            backgroundColor: isHinted ? 'var(--accent-soft)' : 'var(--surface-2)',
+                            borderColor: isHinted ? 'var(--accent)' : 'var(--border)',
+                            color: 'var(--ink)',
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: 'var(--accent)' }} />
+                            <span>{word}</span>
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                          {phoneticAr && (
+                            <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: 'var(--gold)' }}>
+                              {phoneticAr}
+                            </span>
+                          )}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1134,7 +1212,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
                   <MessageCircle size={17} />
-                  <span>{isArabic ? 'المرحلة ٣ · السياق والواقع' : 'Stage 3 · Living Context'}</span>
+                  <span>{isArabic ? 'المرحلة 3 · السياق والواقع' : 'Stage 3 · Living Context'}</span>
                 </div>
                 <h2 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
                   {isArabic ? level.stage3.sceneTitleAr : level.stage3.sceneTitleEn}
@@ -1194,13 +1272,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
                     <Zap size={17} />
-                    <span>{isArabic ? 'المرحلة ٤أ · التوصيل السريع' : 'Stage 4A · Lightning Match'}</span>
+                    <span>{isArabic ? 'المرحلة 4أ · التوصيل السريع' : 'Stage 4A · Lightning Match'}</span>
                   </div>
                   <span
                     className="text-xs font-black tabular-nums px-2.5 py-1 rounded-full border"
                     style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--accent)' }}
                   >
-                    {matchedPairIds.length}/{level.stage4.lightningPairs.length}
+                    {isArabic
+                      ? `${toArabicDigits(matchedPairIds.length)}/${toArabicDigits(level.stage4.lightningPairs.length)}`
+                      : `${matchedPairIds.length}/${level.stage4.lightningPairs.length}`}
                   </span>
                 </div>
 
@@ -1324,7 +1404,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                     {isArabic
-                      ? `المرحلة ٤ب · كوّن الجملة بنفسك (${recallIdx + 1}/${level.stage4.recallPrompts.length})`
+                      ? `المرحلة 4ب · كوّن الجملة بنفسك (${toArabicDigits(recallIdx + 1)}/${toArabicDigits(level.stage4.recallPrompts.length)})`
                       : `Stage 4B · Build the Sentence (${recallIdx + 1}/${level.stage4.recallPrompts.length})`}
                   </span>
                   <button
@@ -1410,11 +1490,14 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <div className="space-y-3" data-testid="recall-tile-builder">
                     {/* Assembled tray */}
                     <div
+                      key={`recall-tray-${recallShakeKey}`}
                       dir={level.lang === 'ar' ? 'rtl' : 'ltr'}
-                      className="min-h-[68px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2"
+                      className={`min-h-[68px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${
+                        recallShakeKey > 0 && recallChecked === 'wrong' ? 'tb-boss-hit' : ''
+                      }`}
                       style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: isRecallCorrect ? 'var(--accent)' : recallChecked === 'wrong' ? '#F43F5E' : 'var(--border)',
+                        backgroundColor: isRecallCorrect ? 'var(--fever-soft)' : 'var(--bg)',
+                        borderColor: isRecallCorrect ? 'var(--fever)' : recallChecked === 'wrong' ? 'var(--danger)' : 'var(--border)',
                       }}
                     >
                       {recallPlacedIndices.length === 0 ? (
@@ -1423,59 +1506,82 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         </span>
                       ) : (
                         recallPlacedIndices.map((tileIdx, pos) => (
-                          <button
-                            key={`${tileIdx}-${pos}`}
+                          <motion.button
+                            key={`r-placed-${recallIdx}-${tileIdx}`}
+                            layoutId={`s4-tile-${recallIdx}-${tileIdx}`}
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                             type="button"
                             disabled={isRecallCorrect}
                             onClick={() => handleRemoveRecallTile(pos)}
-                            className="min-h-[48px] px-3.5 py-2 rounded-xl border font-bold text-sm cursor-pointer tb-word-tile"
-                            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
+                            className="min-h-[48px] px-3.5 py-2 rounded-xl border-2 font-bold text-sm cursor-pointer tb-word-tile"
+                            style={{
+                              backgroundColor: isRecallCorrect ? 'var(--surface)' : 'var(--surface-2)',
+                              borderColor: isRecallCorrect ? 'var(--fever)' : 'var(--accent)',
+                              color: 'var(--ink)',
+                            }}
                           >
                             {recallTilePool[tileIdx]}
-                          </button>
+                          </motion.button>
                         ))
                       )}
                     </div>
 
-                    {/* Word tile pool */}
-                    <div dir="ltr" className="flex flex-wrap gap-2 justify-center">
-                      {recallTilePool.map((word, idx) => {
-                        const used = recallPlacedIndices.includes(idx);
-                        const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
-                        return (
-                          <button
-                            key={`${word}-${idx}`}
-                            type="button"
-                            disabled={used || isRecallCorrect}
-                            onClick={() => handlePickRecallTile(idx)}
-                            className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight ${
-                              used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
-                            }`}
-                            style={{
-                              backgroundColor: 'var(--surface-2)',
-                              borderColor: 'var(--border)',
-                              color: used ? 'transparent' : 'var(--ink)',
-                            }}
-                          >
-                            <span className="inline-flex items-center gap-1">
-                              <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: used ? 'transparent' : 'var(--accent)' }} />
-                              <span>{word}</span>
-                            </span>
-                            {phoneticAr && (
-                              <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: used ? 'transparent' : 'var(--gold)' }}>
-                                {phoneticAr}
+                    {/* Word tile pool — unmounted once solved */}
+                    {!isRecallCorrect && (
+                      <div dir="ltr" className="flex flex-wrap gap-2 justify-center">
+                        {recallTilePool.map((word, idx) => {
+                          const used = recallPlacedIndices.includes(idx);
+                          const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
+                          if (used) {
+                            return (
+                              <div
+                                key={`r-ghost-${word}-${idx}`}
+                                aria-hidden="true"
+                                className="min-h-[54px] px-4 py-2 rounded-2xl border-2 border-dashed opacity-25 pointer-events-none select-none flex flex-col items-center justify-center leading-tight"
+                                style={{ borderColor: 'var(--border)', color: 'transparent' }}
+                              >
+                                <span className="text-sm font-bold">{word}</span>
+                                {phoneticAr && <span className="text-[11px] font-bold mt-0.5">{phoneticAr}</span>}
+                              </div>
+                            );
+                          }
+                          return (
+                            <motion.button
+                              key={`r-bank-${recallIdx}-${idx}`}
+                              layoutId={`s4-tile-${recallIdx}-${idx}`}
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              type="button"
+                              onClick={() => handlePickRecallTile(idx)}
+                              className="min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-75 font-bold text-sm flex flex-col items-center justify-center leading-tight cursor-pointer"
+                              style={{
+                                backgroundColor: 'var(--surface-2)',
+                                borderColor: 'var(--border)',
+                                color: 'var(--ink)',
+                              }}
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <Volume2 size={12} className="opacity-65 shrink-0" style={{ color: 'var(--accent)' }} />
+                                <span>{word}</span>
                               </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                              {phoneticAr && (
+                                <span dir="rtl" className="text-[11px] font-bold mt-0.5" style={{ color: 'var(--gold)' }}>
+                                  {phoneticAr}
+                                </span>
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2.5">
                     {/* WhatsApp-style input bar with inline Mic button */}
                     <div
-                      className="flex items-center gap-2 p-1.5 rounded-2xl border-2"
+                      key={`recall-input-${recallShakeKey}`}
+                      className={`flex items-center gap-2 p-1.5 rounded-2xl border-2 scroll-mb-24 ${
+                        recallShakeKey > 0 && recallChecked === 'wrong' ? 'tb-boss-hit' : ''
+                      }`}
                       style={{
                         backgroundColor: 'var(--bg)',
                         borderColor: dictation.isListening
@@ -1490,7 +1596,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       <input
                         ref={recallInputRef}
                         type="text"
-                        dir="ltr"
+                        dir={recallInput.trim() ? 'ltr' : isArabic ? 'rtl' : 'ltr'}
                         data-testid="active-recall-input"
                         value={recallInput}
                         onFocus={(e) => {
@@ -1498,7 +1604,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           const targetEl = e.currentTarget;
                           window.setTimeout(() => {
                             targetEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                          }, 120);
+                          }, 150);
                         }}
                         onBlur={() => setRecallInputFocused(false)}
                         onChange={(e) => {
@@ -1648,8 +1754,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {recallChecked === 'canonical' && (
                   <div
                     data-testid="active-recall-feedback-correct"
-                    className="p-3 rounded-2xl border flex items-center gap-2 text-xs font-black"
-                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                    className="p-3 rounded-2xl border-2 flex items-center gap-2 text-xs font-black"
+                    style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                   >
                     <CheckCircle2 size={18} className="shrink-0" />
                     <span>{isArabic ? 'ممتاز! إجابة متقنة.' : 'Accurate recall!'}</span>
@@ -1659,8 +1765,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {recallChecked === 'alternative' && (
                   <div
                     data-testid="active-recall-feedback-alternative"
-                    className="p-3 rounded-2xl border flex items-start gap-2 text-xs font-black leading-relaxed"
-                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                    className="p-3 rounded-2xl border-2 flex items-start gap-2 text-xs font-black leading-relaxed"
+                    style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                   >
                     <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
                     <span>
@@ -1980,7 +2086,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <span>{isArabic ? 'وصّل العبارة بمعناها' : 'Match each phrase'}</span>
               </span>
               <span className="tabular-nums" style={{ color: 'var(--accent)' }}>
-                {matchedPairIds.length}/{level.stage4.lightningPairs.length}
+                {isArabic
+                  ? `${toArabicDigits(matchedPairIds.length)}/${toArabicDigits(level.stage4.lightningPairs.length)}`
+                  : `${matchedPairIds.length}/${level.stage4.lightningPairs.length}`}
               </span>
             </div>
           )}

@@ -6,8 +6,8 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 /**
  * Tactile Android/iOS Capacitor + Web Haptics Engine.
- * Uses native `@capacitor/haptics` on Capacitor platforms and safely falls back
- * to `navigator.vibrate?.()` on web browsers.
+ * Uses native `@capacitor/haptics` on Capacitor platforms (never double-firing
+ * `navigator.vibrate`) and safely falls back to `navigator.vibrate?.()` on web.
  * Respects both user preference toggle (default ON) and `prefers-reduced-motion: reduce`.
  */
 
@@ -15,7 +15,9 @@ export const HAPTICS_STORAGE_KEY = 'tb.haptics.enabled';
 const PREFS_STORAGE_KEY = 'tb.preferences.v1';
 
 export const HAPTIC_PATTERNS = {
+  select: 6,
   tap: 10,
+  snap: 14,
   combo: [14, 24, 18] as number[],
   warning: [22, 30, 18] as number[],
   success: [15, 35, 25] as number[],
@@ -23,7 +25,15 @@ export const HAPTIC_PATTERNS = {
   celebrate: [20, 40, 20, 40, 40] as number[],
 } as const;
 
-type HapticKind = 'tap' | 'combo' | 'warning' | 'success' | 'gentleNudge' | 'celebrate';
+type HapticKind =
+  | 'select'
+  | 'tap'
+  | 'snap'
+  | 'combo'
+  | 'warning'
+  | 'success'
+  | 'gentleNudge'
+  | 'celebrate';
 
 export function prefersReducedMotion(): boolean {
   try {
@@ -74,17 +84,25 @@ export function setHapticsEnabled(enabled: boolean): void {
 function fireNativeHaptic(kind: HapticKind): boolean {
   try {
     if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform()) {
-      if (kind === 'tap') {
+      if (kind === 'select') {
+        void Haptics.selectionChanged().catch(() => {});
+      } else if (kind === 'tap') {
         void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
-      } else if (kind === 'combo' || kind === 'gentleNudge') {
+      } else if (kind === 'snap' || kind === 'combo' || kind === 'gentleNudge') {
         void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
       } else if (kind === 'warning') {
         void Haptics.notification({ type: NotificationType.Warning }).catch(() => {});
       } else if (kind === 'success') {
         void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
       } else {
-        void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
-        void Haptics.impact({ style: ImpactStyle.Heavy }).catch(() => {});
+        // Staggered 3-beat celebratory cadence: 0ms Light -> 70ms Medium -> 150ms Success
+        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        globalThis.setTimeout(() => {
+          void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+        }, 70);
+        globalThis.setTimeout(() => {
+          void Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+        }, 150);
       }
       return true;
     }
@@ -96,21 +114,34 @@ function fireNativeHaptic(kind: HapticKind): boolean {
 
 function firePattern(pattern: number | number[], kind: HapticKind): boolean {
   if (!isHapticsEnabled()) return false;
-  const nativeFired = fireNativeHaptic(kind);
+  // Prevent Android double-fire bug: if native Capacitor haptics handled it, return immediately.
+  if (fireNativeHaptic(kind)) {
+    return true;
+  }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      return navigator.vibrate(pattern) || nativeFired;
+      return Boolean(navigator.vibrate(pattern));
     }
   } catch {
     // Ignore unsupported or blocked vibration calls
   }
-  return nativeFired;
+  return false;
 }
 
 export const haptics = {
-  /** Subtle light impact for word-tile / letter-tile tap, card flips, and nav tabs. */
+  /** Micro selection tick for flashcard flips, word saves, and toggle switches. */
+  select(): boolean {
+    return firePattern(HAPTIC_PATTERNS.select, 'select');
+  },
+
+  /** Subtle light impact for buttons and nav tabs. */
   tap(): boolean {
     return firePattern(HAPTIC_PATTERNS.tap, 'tap');
+  },
+
+  /** Medium tactile snap when a word tile clicks into a sentence slot. */
+  snap(): boolean {
+    return firePattern(HAPTIC_PATTERNS.snap, 'snap');
   },
 
   /** Medium tactile pulse on combo streaks (x2 / x3 / x5). */
@@ -139,7 +170,7 @@ export const haptics = {
     return firePattern(HAPTIC_PATTERNS.gentleNudge, 'gentleNudge');
   },
 
-  /** Celebratory cascade for streak ignition, level-up, and Name Forge completion. */
+  /** Celebratory staggered 3-beat cadence for streak ignition, onboarding win, and level-up. */
   celebrate(): boolean {
     return firePattern(HAPTIC_PATTERNS.celebrate, 'celebrate');
   },

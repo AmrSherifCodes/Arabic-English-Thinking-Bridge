@@ -163,6 +163,7 @@ type IndexSheetTab = 'surahs' | 'juz' | 'jump';
 const BISMILLAH_UTHMANI = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const DEDICATION_AR = 'صدقة جارية على جميع أموات المسلمين — مجاني بالكامل مدى الحياة';
 const DEDICATION_EN = 'Sadaqah Jariyah for all deceased Muslims — 100% Free Forever';
+const QURAN_ATTRIBUTION_TEXT = 'Source: QuranEnc.com · en.sahih / ar.muyassar';
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
 
@@ -191,7 +192,9 @@ function maskModeToFadeStage(mode: PageMaskMode): FadeStage {
   return 100;
 }
 
-function tajweedColorForBucket(bucket: TajweedColorBucket): string {
+function tajweedColorForBucket(bucket: TajweedColorBucket, rule?: string | null): string {
+  if (rule === 'noon_ikhfa') return 'var(--qs-tj-ikhfa)';
+  if (rule === 'noon_idgham') return 'var(--qs-tj-idgham)';
   switch (bucket) {
     case 'qalqalah':
       return 'var(--qs-tj-qalqalah)';
@@ -332,7 +335,7 @@ const QuranAyahRow = React.memo(function QuranAyahRow({
                   ) : tajweedEnabled && tok.bucket ? (
                     <span
                       title={isArabic ? (tok.labelAr ?? undefined) : (tok.labelEn ?? undefined)}
-                      style={{ color: tajweedColorForBucket(tok.bucket) }}
+                      style={{ color: tajweedColorForBucket(tok.bucket, tok.rule) }}
                     >
                       {tok.word}
                     </span>
@@ -2089,7 +2092,7 @@ export function QuranSanctuaryView({
               onClick={handleHeaderThemeToggle}
               aria-label={isArabic ? (isDarkMushaf ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Light Mode' : 'Dark Mode')}
               title={isArabic ? (isDarkMushaf ? 'ورق المدينة النهاري' : 'الوضع الليلي') : (isDarkMushaf ? 'Daylight Parchment' : 'Night Mode')}
-              className="h-12 min-h-[48px] w-12 rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              className="hidden sm:inline-flex h-12 min-h-[48px] w-12 rounded-xl border items-center justify-center shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--qs-surface-alt)',
                 borderColor: 'var(--qs-border)',
@@ -2594,14 +2597,27 @@ export function QuranSanctuaryView({
           />
         )}
 
-        {/* Tajweed Color Legend sits cleanly UNDER the Mushaf page so the Mushaf stays front and center */}
+        {/* Tajweed Color Legend + Dedication & Mandatory QuranEnc Attribution UNDER the Mushaf page */}
         {readerLayout === 'mushaf' && (
-          <div className="mt-3">
+          <div className="mt-3 space-y-2">
             <QuranTajweedLegend
               isArabic={isArabic}
               tajweedEnabled={tajweedEnabled}
               onToggleTajweed={() => setTajweedEnabled((v) => !v)}
             />
+            <div
+              data-testid="quran-attribution-footer"
+              className="pt-1 pb-2 text-center space-y-1"
+              style={{ color: 'var(--qs-ink-muted)' }}
+            >
+              <p className="text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <Heart size={12} style={{ color: 'var(--qs-gold)' }} />
+                <span>{isArabic ? DEDICATION_AR : DEDICATION_EN}</span>
+              </p>
+              <p dir="ltr" className="text-[11px] font-semibold opacity-85" style={{ unicodeBidi: 'isolate' }}>
+                {QURAN_ATTRIBUTION_TEXT}
+              </p>
+            </div>
           </div>
         )}
 
@@ -2757,14 +2773,20 @@ export function QuranSanctuaryView({
               />
             </div>
 
-            {/* Discreet Sadaqah Jariyah Dedication */}
-            <p
-              className="pt-2 pb-2 text-center text-[11px] font-bold flex items-center justify-center gap-1.5"
+            {/* Discreet Sadaqah Jariyah Dedication + Mandatory Attribution */}
+            <div
+              data-testid="quran-attribution-footer-list"
+              className="pt-2 pb-2 text-center space-y-1"
               style={{ color: 'var(--qs-ink-muted)' }}
             >
-              <Heart size={12} style={{ color: 'var(--qs-gold)' }} />
-              <span>{isArabic ? DEDICATION_AR : DEDICATION_EN}</span>
-            </p>
+              <p className="text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <Heart size={12} style={{ color: 'var(--qs-gold)' }} />
+                <span>{isArabic ? DEDICATION_AR : DEDICATION_EN}</span>
+              </p>
+              <p dir="ltr" className="text-[11px] font-semibold opacity-85" style={{ unicodeBidi: 'isolate' }}>
+                {QURAN_ATTRIBUTION_TEXT}
+              </p>
+            </div>
           </div>
         )}
       </main>
@@ -3702,8 +3724,36 @@ export function QuranSanctuaryView({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] space-y-5">
-              {/* Mobile Quick Access: My Quran Library */}
-              <div className="sm:hidden">
+              {/* Mobile Quick Access: Day/Night Display Toggle + My Quran Library */}
+              <div className="sm:hidden space-y-2">
+                <button
+                  type="button"
+                  data-testid="quran-sheet-theme-toggle"
+                  onClick={handleHeaderThemeToggle}
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold cursor-pointer tb-pressable"
+                  style={{
+                    backgroundColor: 'var(--qs-surface-alt)',
+                    borderColor: 'var(--qs-border)',
+                    color: 'var(--qs-ink)',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {isDarkMushaf ? (
+                      <Sun size={16} style={{ color: 'var(--qs-gold)' }} />
+                    ) : (
+                      <Moon size={16} style={{ color: 'var(--qs-gold)' }} />
+                    )}
+                    <span>
+                      {isArabic
+                        ? isDarkMushaf
+                          ? 'التبديل لورق المدينة النهاري'
+                          : 'التبديل للوضع الليلي الهادئ'
+                        : isDarkMushaf
+                          ? 'Switch to Daylight Parchment'
+                          : 'Switch to Night Mode'}
+                    </span>
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {

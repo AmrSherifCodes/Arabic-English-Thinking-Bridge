@@ -249,8 +249,7 @@ export function getModuleAccessState(
   }
   const completed = getCompletedLanguagesLevelCount(storage);
   const progress = Math.min(required, completed);
-  const userPicked = loadSelectedModules(storage).includes(id);
-  const unlocked = userPicked || isSecondaryModulesOverrideEnabled(storage) || completed >= required;
+  const unlocked = isSecondaryModulesOverrideEnabled(storage) || completed >= required;
   return { id, hidden: false, gated: true, unlocked, progress, required };
 }
 

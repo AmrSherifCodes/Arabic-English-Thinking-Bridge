@@ -3,6 +3,7 @@ import { SETTINGS_SCHEMA, PreferenceField } from './settingsSchema';
 import type { LanguageCode, FocusArea, LearningStyle } from '../../progression/profileMatcherEngine';
 import type { CEFRLevel } from '../../progression/cefrSorter';
 import { isHapticsEnabled, setHapticsEnabled } from '../../utils/haptics';
+import { isSfxEnabled, setSfxEnabled } from '../../utils/soundFX';
 import {
   getSelectedArabicVoice,
   normalizeArabicVoiceId,
@@ -114,6 +115,9 @@ function load(): PreferenceMap {
     if (parsed.hapticsEnabled === undefined) {
       d.hapticsEnabled = isHapticsEnabled();
     }
+    if (parsed.sfxEnabled === undefined) {
+      d.sfxEnabled = isSfxEnabled();
+    }
     if (parsed.knownLanguages && typeof parsed.knownLanguages === 'object') {
       d.knownLanguages = parsed.knownLanguages as Value;
     }
@@ -136,6 +140,9 @@ export function usePreferences() {
       }
       if (typeof values.hapticsEnabled === 'boolean') {
         setHapticsEnabled(values.hapticsEnabled);
+      }
+      if (typeof values.sfxEnabled === 'boolean') {
+        setSfxEnabled(values.sfxEnabled);
       }
       if (typeof values.arabicVoice === 'string') {
         setSelectedArabicVoice(normalizeArabicVoiceId(values.arabicVoice));

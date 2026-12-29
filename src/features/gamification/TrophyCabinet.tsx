@@ -12,10 +12,13 @@ import {
 } from './achievements';
 import { ProgressionState } from '../../progression/types';
 import { getUnifiedXpStats } from '../../progression/xpSelector';
+import { COGNITIVE_PATH_UPDATED_EVENT } from '../languages/engine/cognitiveEngine';
 import { ParentGateLink } from '../../components/ParentGateLink';
+import { formatLocaleDigits } from '../../utils/numerals';
 
 interface TrophyCabinetProps {
   state: ProgressionState;
+  targetLang?: string;
   playerName: string;
   hasCustomName?: boolean;
   isPro: boolean;
@@ -56,6 +59,7 @@ const RARITY_CARD_STYLES: Record<
 
 export function TrophyCabinet({
   state,
+  targetLang = 'en',
   playerName,
   hasCustomName = false,
   isPro,
@@ -64,6 +68,17 @@ export function TrophyCabinet({
 }: TrophyCabinetProps) {
   const [store, setStore] = useState<GamificationStore>(() => loadGamificationStore());
   const [copiedCard, setCopiedCard] = useState(false);
+  const [, setCogTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => setCogTick((t) => t + 1);
+    window.addEventListener(COGNITIVE_PATH_UPDATED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(COGNITIVE_PATH_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   useEffect(() => {
     const reviewedCardsCount = Object.values(state.srsItems || {}).reduce(
@@ -97,7 +112,7 @@ export function TrophyCabinet({
   }, []);
 
   // Single source of truth for XP, Level, and Rank across HUD, Sidebar, Path, and Profile
-  const xpStats = getUnifiedXpStats(state);
+  const xpStats = getUnifiedXpStats(state, targetLang);
   const shareRank = getRpgRankProgress(xpStats.totalXp);
   const unlockedCount = STEAM_ACHIEVEMENTS.filter((a) => Boolean(store.unlocked[a.id])).length;
 
@@ -177,7 +192,7 @@ export function TrophyCabinet({
               }}
             >
               <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-              <span dir="ltr" className="[unicode-bidi:isolate]">{xpStats.totalXp.toLocaleString()} XP</span>
+              <bdi dir="ltr" className="[unicode-bidi:isolate]">{formatLocaleDigits(xpStats.totalXp, isArabic)} XP</bdi>
             </span>
             {isPro && (
               <span
@@ -190,7 +205,7 @@ export function TrophyCabinet({
               >
                 <Shield className="w-3.5 h-3.5" />
                 {isArabic
-                  ? `${store.streakFreezeShields} درع`
+                  ? `${formatLocaleDigits(store.streakFreezeShields, true)} درع`
                   : `${store.streakFreezeShields} Shields`}
               </span>
             )}
@@ -201,7 +216,7 @@ export function TrophyCabinet({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
             <span>
-              {isArabic ? `المستوى ${xpStats.levelNumber}` : `Level ${xpStats.levelNumber}`}
+              {isArabic ? xpStats.arabicLevelLabel : xpStats.englishLevelLabel}
             </span>
             <span
               data-testid="profile-xp-ratio"
@@ -209,7 +224,7 @@ export function TrophyCabinet({
               className="font-mono font-black tabular-nums inline-block [unicode-bidi:isolate]"
               style={{ color: 'var(--accent)' }}
             >
-              {`${xpStats.xpIntoLevel} / ${xpStats.xpForNextLevel} XP (${xpStats.levelProgressPct}%)`}
+              {`${formatLocaleDigits(xpStats.xpIntoLevel, isArabic)} / ${formatLocaleDigits(xpStats.xpForNextLevel, isArabic)} XP (${formatLocaleDigits(xpStats.levelProgressPct, isArabic)}%)`}
             </span>
           </div>
           <div
@@ -234,9 +249,9 @@ export function TrophyCabinet({
           <div>
             <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'خزانة الجوائز ' : 'Trophy Cabinet '}
-              <span dir="ltr" className="inline-block [unicode-bidi:isolate] tabular-nums">
-                ({unlockedCount} / {STEAM_ACHIEVEMENTS.length})
-              </span>
+              <bdi dir="ltr" className="inline-block [unicode-bidi:isolate] tabular-nums">
+                ({formatLocaleDigits(unlockedCount, isArabic)} / {formatLocaleDigits(STEAM_ACHIEVEMENTS.length, isArabic)})
+              </bdi>
             </h4>
             <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
               {isArabic
@@ -250,7 +265,7 @@ export function TrophyCabinet({
           <ParentGateLink
             href={whatsappUrl}
             isArabic={isArabic}
-            className="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95"
+            className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95"
             style={{
               backgroundColor: 'var(--accent-soft)',
               borderColor: 'var(--accent)',
@@ -263,7 +278,7 @@ export function TrophyCabinet({
           <button
             type="button"
             onClick={handleCopyTrophyCard}
-            className="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer"
+            className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer"
             style={{
               backgroundColor: 'var(--surface-2)',
               borderColor: 'var(--border)',

@@ -17,10 +17,10 @@ interface StreakReminderCardProps {
 }
 
 const PRESET_TIMES: ReadonlyArray<{ hour: number; minute: number; labelAr: string; labelEn: string }> = [
-  { hour: 9, minute: 0, labelAr: '٩ صباحاً', labelEn: '9:00 AM' },
-  { hour: 16, minute: 0, labelAr: '٤ عصراً', labelEn: '4:00 PM' },
-  { hour: 20, minute: 0, labelAr: '٨ مساءً', labelEn: '8:00 PM' },
-  { hour: 21, minute: 30, labelAr: '٩:٣٠ مساءً', labelEn: '9:30 PM' },
+  { hour: 9, minute: 0, labelAr: '9 صباحاً', labelEn: '9:00 AM' },
+  { hour: 16, minute: 0, labelAr: '4 عصراً', labelEn: '4:00 PM' },
+  { hour: 20, minute: 0, labelAr: '8 مساءً', labelEn: '8:00 PM' },
+  { hour: 21, minute: 30, labelAr: '9:30 مساءً', labelEn: '9:30 PM' },
 ];
 
 export const StreakReminderCard: React.FC<StreakReminderCardProps> = ({ isArabic, onToast }) => {
@@ -142,7 +142,7 @@ export const StreakReminderCard: React.FC<StreakReminderCardProps> = ({ isArabic
             );
           })}
 
-          <label className="relative min-h-[48px] px-3 py-2 rounded-xl bg-surface border border-border inline-flex items-center gap-2 text-xs font-bold text-text cursor-pointer">
+          <label className="relative min-h-[48px] h-12 px-3 py-2 rounded-xl bg-surface border border-border inline-flex items-center gap-2 text-xs font-bold text-text cursor-pointer">
             <Clock size={14} className="text-primary shrink-0" />
             <span>{isArabic ? 'وقت مخصص' : 'Custom'}</span>
             <span className="font-black tabular-nums" style={{ color: 'var(--accent)' }}>
@@ -153,7 +153,7 @@ export const StreakReminderCard: React.FC<StreakReminderCardProps> = ({ isArabic
               value={timeValue}
               aria-label={isArabic ? 'اختيار وقت التذكير اليومي' : 'Choose daily reminder time'}
               onChange={(e) => handleTimeInput(e.target.value)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              className="absolute inset-0 w-full h-full min-h-[48px] opacity-0 cursor-pointer"
             />
           </label>
         </div>

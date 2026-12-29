@@ -1,24 +1,21 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
+import { useEffect, useState } from 'react';
 import { ChevronDown, Coins, HelpCircle, LayoutGrid, Settings } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import type { ProgressionState } from '../progression/types';
 import { getUnifiedXpStats } from '../progression/xpSelector';
+import { COGNITIVE_PATH_UPDATED_EVENT } from '../features/languages/engine/cognitiveEngine';
 import { useEconomy } from '../features/gamification/economy';
 import { WORKSPACE_META, type WorkspaceId } from './workspaceStore';
 import { MODULE_META, type ModuleId } from './modules';
 import { LivingFlame } from '../components/StreakExperience';
 import { LanguageFlag } from '../components/LanguageFlag';
+import { AnimatedCounter } from '../components/AnimatedCounter';
+import { formatLocaleDigits } from '../utils/numerals';
 import { haptics } from '../utils/haptics';
-
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
-
-function formatLocaleNumber(n: number, isArabic: boolean): string {
-  const s = String(n);
-  return isArabic ? s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d) : s;
-}
 
 export interface GuideBadgeInfo {
   icon: string;
@@ -69,11 +66,23 @@ export function TopScoreboardBar({
   onOpenManual,
 }: TopScoreboardBarProps) {
   const { economy } = useEconomy();
-  const xpStats = getUnifiedXpStats(progression);
+  const [, setCogTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => setCogTick((t) => t + 1);
+    window.addEventListener(COGNITIVE_PATH_UPDATED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(COGNITIVE_PATH_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const xpStats = getUnifiedXpStats(progression, targetLang);
 
   const activeLevelLabel = isArabic
     ? xpStats.arabicLevelLabel
-    : `Level ${Math.max(1, progression.overallLevel || 1)}`;
+    : xpStats.englishLevelLabel;
   const handleSwitchMode = onOpenWorkspaceSwitcher ?? onOpenHomeDoor;
   const targetMeta = TARGET_LANGUAGE_META[targetLang];
   const targetLangLabel = isArabic
@@ -125,7 +134,7 @@ export function TopScoreboardBar({
               }}
             >
               <LayoutGrid size={16} style={{ color: 'var(--accent)' }} className="shrink-0" />
-              <span className="hidden min-[430px]:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
+              <span className="hidden min-[500px]:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
               <span
                 data-testid="workspace-switcher-live-label"
                 className="hidden sm:inline text-[11px] font-bold opacity-80"
@@ -186,7 +195,7 @@ export function TopScoreboardBar({
               onOpenScoreboard();
             }}
             aria-label={isArabic ? `السلسلة اليومية: ${progression.streak || 0}` : `Daily streak: ${progression.streak || 0}`}
-            className="hidden min-[420px]:inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            className="hidden min-[420px]:inline-flex min-h-[48px] min-w-[48px] h-12 px-2.5 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -194,7 +203,7 @@ export function TopScoreboardBar({
             }}
           >
             <LivingFlame active={(progression.streak || 0) > 0} size={18} />
-            <span className="tabular-nums">{formatLocaleNumber(progression.streak || 0, isArabic)}</span>
+            <span className="tabular-nums">{formatLocaleDigits(progression.streak || 0, isArabic)}</span>
           </button>
 
           {onOpenShop && (
@@ -206,7 +215,7 @@ export function TopScoreboardBar({
                 onOpenShop();
               }}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="inline-flex min-h-[48px] min-w-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="inline-flex min-h-[48px] min-w-[48px] h-12 px-2.5 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--gold-soft)',
                 borderColor: 'var(--gold)',
@@ -214,7 +223,7 @@ export function TopScoreboardBar({
               }}
             >
               <Coins size={15} aria-hidden="true" className="shrink-0" />
-              <span className="tabular-nums">{formatLocaleNumber(economy.coins, isArabic)}</span>
+              <AnimatedCounter value={economy.coins} isArabic={isArabic} />
               <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
             </button>
           )}

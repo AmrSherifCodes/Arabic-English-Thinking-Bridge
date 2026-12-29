@@ -209,11 +209,16 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
           })}
         </div>
 
-        <div className="relative h-3 w-full bg-stone-800 rounded-full shadow-inner overflow-visible">
+        <div className="relative min-h-[48px] h-12 w-full flex items-center overflow-visible">
           <div
-            className="absolute top-0 bottom-0 bg-gradient-to-r from-teal-500 to-amber-500 rounded-full transition-all duration-200"
-            style={fillStyle}
-          />
+            className="relative h-3 w-full rounded-full shadow-inner overflow-hidden"
+            style={{ backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)' }}
+          >
+            <div
+              className="absolute top-0 bottom-0 bg-gradient-to-r from-teal-500 to-amber-500 rounded-full transition-all duration-200"
+              style={fillStyle}
+            />
+          </div>
           <input
             type="range"
             min="1"
@@ -223,7 +228,7 @@ export function AgeTrackSlider({ value, ageBand, onChange, isArabic, examSubTrac
             onChange={(e) => selectStop(parseInt(e.target.value, 10))}
             onPointerUp={handlePointerUp}
             onTouchEnd={handlePointerUp}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-grab active:cursor-grabbing"
+            className="absolute inset-0 w-full h-12 min-h-[48px] opacity-0 cursor-grab active:cursor-grabbing"
             aria-valuetext={`${selectedStop.labelAr} ${selectedStop.ageRange}`}
             style={{ direction: isArabic ? 'rtl' : 'ltr' }}
           />

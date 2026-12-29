@@ -9,6 +9,17 @@ import type { CefrLevelId, CefrStage, LessonNode, PhaseId, ProgressionState } fr
 import type { GuideMode } from '../utils/guideMode';
 import type { AppView } from './useAppNavigation';
 
+// Named route loaders for idle prefetching (eliminates route-switch flashes)
+export const loadPreferencesView = () => import('../features/preferences/PreferencesView');
+export const loadDictionaryView = () => import('./DictionaryView');
+export const loadQuranSanctuaryView = () => import('../features/quran/QuranSanctuaryView');
+
+export function prefetchCoreRoutes(): void {
+  void loadQuranSanctuaryView();
+  void loadDictionaryView();
+  void loadPreferencesView();
+}
+
 // Aggressive code splitting for secondary routes, heavy modals, and V10.2/V10.3 datasets
 const LessonRunner = lazyWithRetry(() => import('../components/progression/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 const LightningBlitzModal = lazyWithRetry(() => import('../features/gamification/LightningBlitzModal').then((m) => ({ default: m.LightningBlitzModal })));
@@ -17,7 +28,7 @@ const PrivacyPolicyModal = lazyWithRetry(() => import('../components/progression
 const VoicePracticeView = lazyWithRetry(() => import('../features/voice/VoicePracticeView').then((m) => ({ default: m.VoicePracticeView })));
 const FlashcardsView = lazyWithRetry(() => import('../features/flashcards/FlashcardsView').then((m) => ({ default: m.FlashcardsView })));
 const CorporateBridgeView = lazyWithRetry(() => import('../features/corporate/CorporateBridgeView').then((m) => ({ default: m.CorporateBridgeView })));
-const PreferencesView = lazyWithRetry(() => import('../features/preferences/PreferencesView').then((m) => ({ default: m.PreferencesView })));
+export const LazyPreferencesView = lazyWithRetry(() => loadPreferencesView().then((m) => ({ default: m.PreferencesView })));
 const FeedbackModal = lazyWithRetry(() => import('../components/FeedbackModal').then((m) => ({ default: m.FeedbackModal })));
 const LanguageSelectorModal = lazyWithRetry(() => import('../components/LanguageSelectorModal').then((m) => ({ default: m.LanguageSelectorModal })));
 const AdminFeedbackView = lazyWithRetry(() => import('../components/AdminFeedbackView').then((m) => ({ default: m.AdminFeedbackView })));
@@ -30,7 +41,7 @@ const HackerTerminal = lazyWithRetry(() => import('../components/story/HackerTer
 const StoryModeView = lazyWithRetry(() => import('../features/storyMode/StoryModeView').then((m) => ({ default: m.StoryModeView })));
 const TeacherView = lazyWithRetry(() => import('../pages/TeacherView').then((m) => ({ default: m.TeacherView })));
 const ExamPage = lazyWithRetry(() => import('../features/exam/ExamPage').then((m) => ({ default: m.ExamPage })));
-const DictionaryView = lazyWithRetry(() => import('./DictionaryView').then((m) => ({ default: m.DictionaryView })));
+export const LazyDictionaryView = lazyWithRetry(() => loadDictionaryView().then((m) => ({ default: m.DictionaryView })));
 const NameForge = lazyWithRetry(() => import('../components/NameForge').then((m) => ({ default: m.NameForge })));
 const BubbleArcadeGame = lazyWithRetry(() => import('../components/BubbleArcadeGame').then((m) => ({ default: m.BubbleArcadeGame })));
 const BridgeBuilderGame = lazyWithRetry(() => import('../features/gamification/BridgeBuilderGame').then((m) => ({ default: m.BridgeBuilderGame })));
@@ -39,33 +50,81 @@ const LiveTranslatorModal = lazyWithRetry(() => import('../components/LiveTransl
 const TravelScenariosModal = lazyWithRetry(() => import('../components/TravelScenariosModal').then((m) => ({ default: m.TravelScenariosModal })));
 const TravelSprintModal = lazyWithRetry(() => import('../components/TravelSprintModal').then((m) => ({ default: m.TravelSprintModal })));
 import { WordBankModal } from '../components/WordBankModal';
-const QuranSanctuaryView = lazyWithRetry(() => import('../features/quran/QuranSanctuaryView').then((m) => ({ default: m.QuranSanctuaryView })));
+const QuranSanctuaryView = lazyWithRetry(() => loadQuranSanctuaryView().then((m) => ({ default: m.QuranSanctuaryView })));
 const NahwAcademyView = lazyWithRetry(() => import('../features/nahw/NahwAcademyView').then((m) => ({ default: m.NahwAcademyView })));
 const BukhariExplorerView = lazyWithRetry(() => import('../features/hadith/BukhariExplorerView').then((m) => ({ default: m.BukhariExplorerView })));
 const LiteracyHubView = lazyWithRetry(() => import('../features/literacy/LiteracyHubView').then((m) => ({ default: m.LiteracyHubView })));
 const SciencePlusView = lazyWithRetry(() => import('../features/science/SciencePlusView').then((m) => ({ default: m.SciencePlusView })));
 const PrivacyPolicyView = lazyWithRetry(() => import('../pages/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })));
 
-/** Subtle, theme-aware route transition loader — delayed fade prevents bare skeleton flashes on fast switches */
+/** Clean, CSS-token-styled skeleton cards used inside persistent shell <main> */
+export function ShellContentSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading content"
+      className="w-full max-w-2xl mx-auto py-3 space-y-4"
+    >
+      <div
+        className="rounded-3xl border p-5 space-y-3"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="w-11 h-11 rounded-2xl animate-pulse shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)' }}
+          />
+          <div className="flex-1 space-y-2">
+            <div
+              className="h-3.5 w-1/3 rounded-full animate-pulse"
+              style={{ backgroundColor: 'var(--surface-2)' }}
+            />
+            <div
+              className="h-4 w-2/3 rounded-full animate-pulse"
+              style={{ backgroundColor: 'var(--surface-2)' }}
+            />
+          </div>
+        </div>
+        <div
+          className="h-2.5 w-full rounded-full animate-pulse"
+          style={{ backgroundColor: 'var(--surface-2)' }}
+        />
+      </div>
+
+      <div
+        className="rounded-3xl border p-5 space-y-3"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <div
+          className="h-4 w-1/2 rounded-full animate-pulse"
+          style={{ backgroundColor: 'var(--surface-2)' }}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <div
+            className="h-20 rounded-2xl animate-pulse"
+            style={{ backgroundColor: 'var(--surface-2)' }}
+          />
+          <div
+            className="h-20 rounded-2xl animate-pulse"
+            style={{ backgroundColor: 'var(--surface-2)' }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Calm, theme-aware full-page skeleton fallback (zero bare dark screen or spinner flash) */
 export function InlineFallback() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-6"
+      className="min-h-[100dvh] w-full px-4 sm:px-6 py-6"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink-muted)' }}
     >
-      <div
-        className="flex flex-col items-center gap-3 opacity-0 animate-[tbFadeIn_220ms_ease-out_140ms_forwards]"
-      >
-        <div
-          className="w-8 h-8 rounded-full border-2 animate-spin"
-          style={{
-            borderColor: 'var(--border)',
-            borderTopColor: 'var(--accent)',
-          }}
-        />
-      </div>
+      <ShellContentSkeleton />
     </div>
   );
 }
@@ -265,23 +324,6 @@ export function LazyRouteOverlays({
         </div>
       )}
 
-      {view.name === 'preferences' && (
-        <PreferencesView
-          onBack={goHome}
-          profile={profile}
-          onSaveProfile={saveProfile}
-          progress={progress}
-          progression={progression}
-          onToast={onRawToast}
-          sourceLang={sourceLang as any}
-          targetLang={targetLang}
-          isArabic={isArabic}
-          onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
-          onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
-          onOpenHome={!Capacitor.isNativePlatform() ? openLanding : undefined}
-        />
-      )}
-
       {view.name === 'studio' && <StudioDashboard onBack={goHome} isArabic={isArabic} />}
 
       {view.name === 'language-game' && (
@@ -302,7 +344,6 @@ export function LazyRouteOverlays({
       {view.name === 'hacker-terminal' && <HackerTerminal onComplete={goHome} />}
       {view.name === 'teacher' && <TeacherView onBack={goHome} />}
       {view.name === 'exam' && <ExamPage onBack={goHome} />}
-      {view.name === 'dictionary' && <DictionaryView onBack={goHome} isArabic={isArabic} targetLang={targetLang} />}
 
       {view.name === 'name-forge' && (
         <div

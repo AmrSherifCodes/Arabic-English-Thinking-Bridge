@@ -20,10 +20,11 @@ import {
   MODULE_META,
   SELECTED_MODULES_EVENT,
   UNLOCK_SECONDARY_MODULES_EVENT,
-  getDisplayedModuleIds,
+  VISIBLE_MODULE_IDS,
   getModuleAccessState,
   type ModuleId,
 } from './modules';
+import { formatLocaleRatio } from '../utils/numerals';
 import { workspaceToModuleId, type WorkspaceId } from './workspaceStore';
 import { AmrGuide } from '../components/AmrGuide';
 import { haptics } from '../utils/haptics';
@@ -176,7 +177,7 @@ export function FocusPickerModal({
               </h2>
               <p className="text-xs font-medium leading-relaxed break-words" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
-                  ? 'ركّز على اللغات والقرآن الآن، والتخصصات الإضافية تُفتح تلقائياً بعد المستوى ٣.'
+                  ? 'ركّز على اللغات والقرآن الآن، والتخصصات الإضافية تُفتح تلقائياً بعد المستوى 3.'
                   : 'Focus on Languages & Quran now — specialty tracks unlock after Level 3.'}
               </p>
             </div>
@@ -202,7 +203,7 @@ export function FocusPickerModal({
 
         {/* Tailored Active & Unlockable Modules */}
         {(() => {
-          const displayedIds = getDisplayedModuleIds();
+          const displayedIds = VISIBLE_MODULE_IDS;
           return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tb-ai-reveal">
           {displayedIds.map((id, idx) => {
@@ -271,7 +272,7 @@ export function FocusPickerModal({
                         }}
                       >
                         <Lock size={10} />
-                        <span>{access.progress}/{access.required}</span>
+                        <span>{formatLocaleRatio(access.progress, access.required, isArabic)}</span>
                       </span>
                     )}
                   </div>

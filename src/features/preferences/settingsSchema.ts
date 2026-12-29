@@ -160,6 +160,14 @@ export const SETTINGS_SCHEMA: readonly PreferenceField[] = [
     labelAr: 'اهتزاز الموبايل عند الضغط',
     default: true,
   },
+  {
+    id: 'sfxEnabled',
+    type: 'toggle',
+    category: 'system',
+    labelKey: 'Sound Effects (Micro-SFX)',
+    labelAr: 'المؤثرات الصوتية الهادئة',
+    default: true,
+  },
 ];
 
 export const CATEGORY_LABELS: Record<PreferenceCategory, string> = {

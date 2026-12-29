@@ -159,7 +159,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
               return (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl border flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-3"
                   style={{
                     backgroundColor: 'var(--surface)',
                     borderColor: isPriority ? 'var(--accent)' : 'var(--border)',
@@ -206,13 +206,13 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 w-full min-[480px]:w-auto shrink-0 pt-2 min-[480px]:pt-0 border-t min-[480px]:border-t-0" style={{ borderColor: 'var(--border)' }}>
                     <button
                       type="button"
                       onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, defaultRate, 'normal')}
                       aria-label={isArabic ? 'اسمع عادي' : 'Listen normal'}
                       aria-pressed={speakingKey === `${item.id}:normal`}
-                      className={`${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
+                      className={`flex-1 min-[480px]:flex-none ${isSimple ? 'min-h-[56px] min-w-[56px] px-4' : 'min-h-[48px] px-3'} rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                         speakingKey === `${item.id}:normal` ? 'ring-2 ring-[var(--accent)]' : ''
                       }`}
                       style={
@@ -234,7 +234,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
                         onClick={() => handleSpeakWord(item.id, item.word, item.targetLang, 0.75, 'slow')}
                         aria-label={isArabic ? 'اسمع بطيء' : 'Listen slow'}
                         aria-pressed={speakingKey === `${item.id}:slow`}
-                        className={`min-h-[48px] px-2.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer active:scale-95 ${
+                        className={`flex-1 min-[480px]:flex-none min-h-[48px] px-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                           speakingKey === `${item.id}:slow` ? 'ring-2 ring-[var(--gold)]' : ''
                         }`}
                         style={

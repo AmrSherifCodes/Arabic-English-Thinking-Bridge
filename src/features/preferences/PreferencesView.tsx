@@ -19,7 +19,6 @@ import {
   Sun,
   Upload,
   Volume2,
-  X,
   Youtube,
 } from 'lucide-react';
 import { ANDROID_APK_RELEASE, APP_VERSION_LABEL } from '../../config/releaseFlags';
@@ -37,7 +36,7 @@ import { getUserGeminiKey, setUserGeminiKey } from '../../services/geminiLexicon
 import { AgeTrackSlider } from '../../components/AgeTrack';
 import { ParentGateLink } from '../../components/ParentGateLink';
 import { useThemeStore } from '../gamification/themeStore';
-import { usePwaInstall } from '../../hooks/usePWAInstall';
+import { PwaInstallBanner } from '../../components/PwaInstallBanner';
 import { haptics, setHapticsEnabled } from '../../utils/haptics';
 import {
   ARABIC_VOICE_PREVIEW_TEXT,
@@ -102,17 +101,11 @@ import {
 } from '../../app/modules';
 import './preferences.css';
 
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
-
-function toArabicDigits(n: number): string {
-  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
-}
-
 function formatArabicActiveSections(count: number): string {
   if (count === 1) return 'قسم واحد مفعّل';
   if (count === 2) return 'قسمين مفعّلين';
-  if (count >= 3 && count <= 10) return `${toArabicDigits(count)} أقسام مفعّلة`;
-  return `${toArabicDigits(count)} قسماً مفعّلاً`;
+  if (count >= 3 && count <= 10) return `${count} أقسام مفعّلة`;
+  return `${count} قسماً مفعّلاً`;
 }
 
 interface PreferencesViewProps {
@@ -130,6 +123,7 @@ interface PreferencesViewProps {
   onOpenLanguageSelector?: () => void;
   onOpenLaunchGate?: () => void;
   onOpenHome?: () => void;
+  embeddedInShell?: boolean;
 }
 
 export function PreferencesView({
@@ -147,6 +141,7 @@ export function PreferencesView({
   onOpenLanguageSelector,
   onOpenLaunchGate,
   onOpenHome,
+  embeddedInShell = false,
 }: PreferencesViewProps) {
   const [showGuide, setShowGuide] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -234,8 +229,6 @@ export function PreferencesView({
       window.removeEventListener(UNLOCK_SECONDARY_MODULES_EVENT, syncModules);
     };
   }, []);
-  const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } =
-    usePwaInstall();
 
   const [customGeminiKey, setCustomGeminiKey] = useState<string>(() => getUserGeminiKey());
   const [isTestingKey, setIsTestingKey] = useState(false);
@@ -322,19 +315,20 @@ export function PreferencesView({
           ? 'تم تفعيل النص الكبير والمريح'
           : preset === 'pro_compact'
             ? 'تم تفعيل الحجم المضغوط'
-            : 'تم تفعيل الحجم التلقائي حسب جهازك'
+            : 'تم تفعيل الحجم المتوازن'
         : preset === 'beginner_big'
           ? 'Large comfortable scale enabled'
           : preset === 'pro_compact'
             ? 'Compact scale enabled'
-            : 'Auto device scale enabled'
+            : 'Balanced scale enabled'
     );
   };
 
   const handleToggleUiSound = () => {
     const next = !uiSoundOn;
-    haptics.tap();
+    haptics.select();
     setUiSoundEnabled(next);
+    set('sfxEnabled', next);
     setUiSoundOn(next);
     if (next) playWoodClick();
     onToast?.(
@@ -425,7 +419,12 @@ export function PreferencesView({
     set(fId, v);
     if (fId === 'hapticsEnabled' && typeof v === 'boolean') {
       setHapticsEnabled(v);
-      if (v) haptics.tap();
+      if (v) haptics.select();
+    }
+    if (fId === 'sfxEnabled' && typeof v === 'boolean') {
+      setUiSoundEnabled(v);
+      setUiSoundOn(v);
+      if (v) playWoodClick();
     }
     if (profile && onSaveProfile) {
       if (fId === 'dialect' || fId === 'level' || fId === 'goal') {
@@ -536,8 +535,8 @@ export function PreferencesView({
   };
 
   return (
-    <div className="pref-page" dir={isArabic ? 'rtl' : 'ltr'}>
-      <header className="pref-header sticky top-0 z-40 backdrop-blur-md pt-safe">
+    <div className={embeddedInShell ? 'pref-page pref-page--embedded' : 'pref-page'} dir={isArabic ? 'rtl' : 'ltr'}>
+      <header className={embeddedInShell ? 'pref-header pref-header--embedded' : 'pref-header sticky top-0 z-40 backdrop-blur-md pt-safe'}>
         <button
           type="button"
           onClick={onBack}
@@ -596,52 +595,7 @@ export function PreferencesView({
         </button>
       </header>
 
-      <main className="pref-content space-y-5">
-        {/* Optional PWA Install Pill (Web only, dismissible) */}
-        {isInstallable && !isStandalone && !pwaDismissed && (
-          <div
-            data-testid="settings-pwa-install-pill"
-            className="p-3 rounded-2xl border flex items-center justify-between gap-2.5"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--accent)',
-              color: 'var(--ink)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={async () => {
-                haptics.tap();
-                const accepted = await triggerInstall();
-                if (accepted) {
-                  haptics.success();
-                  onToast?.(isArabic ? 'تم تثبيت التطبيق بنجاح' : 'App installed');
-                }
-              }}
-              className="flex-1 min-h-[48px] flex items-center gap-2.5 text-start cursor-pointer"
-            >
-              <Download size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
-              <span className="text-xs sm:text-sm font-black leading-snug">
-                {isArabic
-                  ? 'ثبّت التطبيق على جهازك للعمل بدون إنترنت'
-                  : 'Install app on your device to use offline'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                dismissInstallPill();
-              }}
-              aria-label={isArabic ? 'إخفاء' : 'Dismiss'}
-              className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer shrink-0 opacity-75 hover:opacity-100"
-              style={{ color: 'var(--ink-muted)' }}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
+      <div className="pref-content space-y-5">
         {/* ============================================================
             ESSENTIAL 1: Language Pair & Guide Language
            ============================================================ */}
@@ -805,8 +759,8 @@ export function PreferencesView({
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={isArabic ? 'حجم النص' : 'Text Scale'}>
               {(
                 [
-                  { id: 'standard' as const, ar: 'تلقائي', en: 'Auto' },
                   { id: 'beginner_big' as const, ar: 'كبير ومريح', en: 'Large' },
+                  { id: 'standard' as const, ar: 'متوازن', en: 'Balanced' },
                   { id: 'pro_compact' as const, ar: 'مضغوط', en: 'Compact' },
                 ] as const
               ).map((opt) => {
@@ -1472,7 +1426,13 @@ export function PreferencesView({
             </div>
           </div>
         </section>
-      </main>
+        {/* Optional PWA Install Card placed cleanly at the bottom of Settings */}
+        <PwaInstallBanner
+          inline={true}
+          isArabic={isArabic}
+          onInstalled={() => onToast?.(isArabic ? 'تم تثبيت التطبيق بنجاح' : 'App installed')}
+        />
+      </div>
 
       {resetConfirmOpen && (
         <div

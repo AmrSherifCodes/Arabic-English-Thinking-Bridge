@@ -916,9 +916,10 @@ html[dir='rtl'] .tb-amr-peek-in {
 
 @keyframes tb-shake {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  50% { transform: translateX(5px); }
-  75% { transform: translateX(-5px); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+  88% { transform: translateX(3px); }
 }
 
 @keyframes tb-fever-cyan-pulse {
@@ -956,7 +957,7 @@ html[dir='rtl'] .tb-amr-peek-in {
 }
 
 .tb-boss-hit {
-  animation: tb-shake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: tb-shake 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .btn-shiny {
@@ -1225,6 +1226,8 @@ html[dir='rtl'] body { line-height: 1.8; }
   --qs-page-shadow: 0 2px 8px rgba(0, 0, 0, 0.40), 0 14px 32px -12px rgba(0, 0, 0, 0.55);
   --qs-tj-qalqalah: #38BDF8;
   --qs-tj-ghunnah: #34D399;
+  --qs-tj-ikhfa: #C084FC;
+  --qs-tj-idgham: #FB923C;
   --qs-tj-iqlab: #FBBF24;
   --qs-tj-madd: #FB7185;
   --quran-scale: 1;
@@ -1254,6 +1257,8 @@ html[dir='rtl'] body { line-height: 1.8; }
   --qs-page-shadow: 0 1px 3px rgba(58, 42, 18, 0.08), 0 12px 28px -12px rgba(58, 42, 18, 0.16);
   --qs-tj-qalqalah: #0284C7;
   --qs-tj-ghunnah: #047857;
+  --qs-tj-ikhfa: #7E22CE;
+  --qs-tj-idgham: #C2410C;
   --qs-tj-iqlab: #B45309;
   --qs-tj-madd: #BE123C;
 }
@@ -1329,7 +1334,9 @@ html[dir='rtl'] body { line-height: 1.8; }
   --qs-page-shadow: 0 1px 3px rgba(58, 42, 18, 0.10), 0 12px 28px -12px rgba(58, 42, 18, 0.20);
   --qs-tj-qalqalah: #0369A1;
   --qs-tj-ghunnah: #065F46;
-  --qs-tj-iqlab: #9A3412;
+  --qs-tj-ikhfa: #6B21A8;
+  --qs-tj-idgham: #9A3412;
+  --qs-tj-iqlab: #A16207;
   --qs-tj-madd: #9F1239;
 }
 
@@ -1711,13 +1718,21 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .mushaf-word-token {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   white-space: nowrap;
   border-radius: 0.32rem;
-  padding-inline: 0.12em;
+  padding-inline: 0.14em;
   cursor: pointer;
   transition: background-color 140ms ease;
+}
+
+/* Expanded transparent touch hitbox without disturbing Uthmani line flow */
+.mushaf-word-token::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
 }
 
 .mushaf-word-token[data-selected="true"] {
@@ -1752,12 +1767,13 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .mushaf-ayah-rosette {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.38em;
-  height: 1.38em;
-  padding-inline: 0.18em;
+  min-width: 1.48em;
+  height: 1.48em;
+  padding-inline: 0.2em;
   margin-inline-start: 0.3em;
   margin-inline-end: 0.1em;
   border-radius: 9999px;
@@ -1765,12 +1781,19 @@ html[dir='rtl'] body { line-height: 1.8; }
   background-color: var(--qs-surface-alt);
   color: var(--qs-ink);
   font-family: 'Readex Pro', 'Amiri', sans-serif;
-  font-size: 0.54em;
+  font-size: 0.56em;
   font-weight: 800;
   line-height: 1;
   vertical-align: middle;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+/* Expanded >= 36-44px transparent touch hitbox around ayah rosettes without breaking line justification */
+.mushaf-ayah-rosette::after {
+  content: "";
+  position: absolute;
+  inset: -10px -8px;
 }
 
 @keyframes tbFadeIn {
@@ -1798,6 +1821,8 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tb-breathing-halo,
+  .tb-boss-hit,
   .tb-story-wave-bar,
   .tb-story-rain-layer,
   .tb-stamp-drop,

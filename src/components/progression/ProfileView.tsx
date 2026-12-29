@@ -2,27 +2,19 @@ import React, { Suspense, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ProgressionState } from '../../progression/types';
 import { UserProfile } from '../../types';
-import { Shield, Download, Upload, Trash2, Settings, Brain, Cloud, Crown, Gauge, Palette, RefreshCw, Copy, Check, Bug, Send, Globe, Gamepad2, Compass, Wrench, Share2, Smartphone } from 'lucide-react';
+import { Shield, Download, Upload, Trash2, Brain, Cloud, Crown, RefreshCw, Copy, Check, Bug, Send, Gamepad2, Compass, Wrench, Share2, Smartphone } from 'lucide-react';
 import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { buildLanguageFamilySharePayload, triggerFamilyShare } from '../../utils/familyShare';
 import { shareAchievementCard } from '../../utils/shareAchievementCard';
 import { getUnifiedXpStats } from '../../progression/xpSelector';
 import { buildDiagnosticPayload, loadErrorLog, sendApprovedErrorReport } from '../../utils/errorLogger';
 import { GlobalTutorBrain } from '../../utils/OnlineLearningEngine';
-import { useUiMode, useUiPreset, type UiPreset } from '../../utils/uiMode';
+import { useUiMode } from '../../utils/uiMode';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type { CommsMission } from '../../features/commsTimeline/types';
-import {
-  GuideMode,
-  LearnerTrack,
-  getLearnerTrackMeta,
-  useGuidePreferences,
-} from '../../utils/guideMode';
 import { EntitlementState, EntitlementTier } from '../../types/entitlement';
 import { getOrCreateDeviceId, hasProAccess, saveCachedEntitlement } from '../../services/entitlementService';
 import { TrophyCabinet } from '../../features/gamification/TrophyCabinet';
-import { LanguageFlag } from '../LanguageFlag';
-import { PerfModeSetting, usePerfMode } from '../../utils/devicePerf';
 import { AVATAR_FRAME_MAP, COMMS_BADGE_MAP, EconomyState, loadEconomyState, saveEconomyState, useEconomy } from '../../features/gamification/economy';
 import { useStoreCatalog } from '../../features/gamification/storeCatalog';
 import { loadUserProgress, saveUserProgress } from '../../utils/storage';
@@ -247,6 +239,7 @@ interface ProfileViewProps {
   onSelectCommsMission?: (mission: CommsMission) => void;
   onNavigateToPath?: () => void;
   onToast?: (message: string) => void;
+  targetLang?: string;
   isArabic?: boolean;
 }
 
@@ -256,8 +249,6 @@ export function ProfileView({
   entitlement,
   onOpenActivateCode,
   onOpenShop,
-  onOpenTeacherMode,
-  onOpenPreferences,
   onExportData,
   onDeleteData,
   onOpenPrivacyPolicy,
@@ -275,18 +266,11 @@ export function ProfileView({
   onSelectCommsMission,
   onNavigateToPath,
   onToast,
+  targetLang = 'en',
   isArabic = true,
 }: ProfileViewProps) {
-  const [uiMode, setUiMode] = useUiMode();
-  const [uiPreset, setUiPreset] = useUiPreset();
+  const [uiMode] = useUiMode();
   const [extraHubTab, setExtraHubTab] = useState<'challenges' | 'az' | 'tools'>('challenges');
-  const {
-    guideMode,
-    learnerTrack,
-    setGuideMode,
-    setLearnerTrack,
-  } = useGuidePreferences();
-  const { setting: perfSetting, resolved: resolvedPerf, setPerfMode } = usePerfMode();
   const { economy } = useEconomy();
   const { equippedTitleDef } = useStoreCatalog();
   const activeFrame = AVATAR_FRAME_MAP[economy.equippedFrame] || AVATAR_FRAME_MAP.classic;
@@ -755,252 +739,6 @@ export function ProfileView({
     </div>
   );
 
-  const perfControlCard = (
-    <div
-      className="tb-card-surface p-4 rounded-3xl border space-y-3 text-start"
-      style={{
-        backgroundColor: 'var(--surface)',
-        borderColor: 'var(--border)',
-        color: 'var(--ink)',
-      }}
-    >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <Gauge size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />
-          <div className="min-w-0">
-            <h4 className="text-sm font-black break-words" style={{ color: 'var(--ink)' }}>
-              {isArabic ? 'الوضع الخفيف للأجهزة البسيطة' : 'Lite Mode for Low-End Devices'}
-            </h4>
-            <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic
-                ? `الأداء الحالي: ${resolvedPerf === 'lite' ? 'خفيف (سريع وسلس)' : 'كامل (تأثيرات بصرية)'}`
-                : `Active engine: ${resolvedPerf === 'lite' ? 'Lite (Flat 60 FPS)' : 'Rich (Visual FX)'}`}
-            </p>
-          </div>
-        </div>
-        {onOpenShop && (
-          <button
-            type="button"
-            onClick={onOpenShop}
-            className="min-h-[48px] px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border cursor-pointer"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--accent)',
-              color: 'var(--accent)',
-            }}
-          >
-            <Palette size={15} />
-            <span>{isArabic ? `ألوان التطبيق (🪙 ${economy.coins} عملة)` : `App Colors (🪙 ${economy.coins})`}</span>
-          </button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            { id: 'auto', ar: 'تلقائي', en: 'Auto' },
-            { id: 'lite', ar: 'خفيف ⚡', en: 'Lite ⚡' },
-            { id: 'rich', ar: 'كامل ✨', en: 'Rich ✨' },
-          ] as Array<{ id: PerfModeSetting; ar: string; en: string }>
-        ).map((opt) => {
-          const selected = perfSetting === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                setPerfMode(opt.id);
-                onToast?.(
-                  isArabic
-                    ? `تم ضبط وضع الأداء: ${opt.ar}`
-                    : `Performance mode set to: ${opt.en}`
-                );
-              }}
-              className="min-h-[48px] px-2.5 py-2 rounded-xl text-xs font-black border cursor-pointer transition"
-              style={
-                selected
-                  ? {
-                    backgroundColor: 'var(--accent)',
-                    color: 'var(--accent-ink)',
-                    borderColor: 'var(--accent)',
-                  }
-                  : {
-                    backgroundColor: 'var(--bg)',
-                    color: 'var(--ink)',
-                    borderColor: 'var(--border)',
-                  }
-              }
-            >
-              {isArabic ? opt.ar : opt.en}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const guidePreferenceCard = (
-    <div
-      className="tb-card-surface p-4 rounded-3xl border space-y-3.5 text-start"
-      style={{
-        backgroundColor: 'var(--surface)',
-        borderColor: 'var(--border)',
-        color: 'var(--ink)',
-      }}
-    >
-      <div className="flex items-center gap-2 min-w-0">
-        <Globe size={18} className="shrink-0" style={{ color: 'var(--accent)' }} />
-        <div className="min-w-0">
-          <h4 className="text-sm font-black break-words" style={{ color: 'var(--ink)' }}>
-            {isArabic ? 'لغة الشرح ومسار التعلم' : 'Guidance Language & Track'}
-          </h4>
-          <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-            {isArabic
-              ? 'اختار لغة الشرح اللي تريحك (مصري بسيط، فصحى، أو إنجليزي)'
-              : 'Switch between Everyday Egyptian, Standard Arabic, or English'}
-          </p>
-        </div>
-      </div>
-
-      {/* 3-Mode Guidance Selector (uniform single-line buttons with inline SVG flags) */}
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            { id: 'egyptian_ar', flagCode: 'ar', ar: 'مصري', en: 'Egyptian' },
-            { id: 'standard_ar', flagCode: 'msa', ar: 'فصحى', en: 'Standard' },
-            { id: 'english_guided', flagCode: 'en', ar: 'English', en: 'English' },
-          ] as Array<{ id: GuideMode; flagCode: string; ar: string; en: string }>
-        ).map((opt) => {
-          const selected = guideMode === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                setGuideMode(opt.id);
-                onToast?.(
-                  opt.id === 'english_guided'
-                    ? 'Switched to English'
-                    : opt.id === 'standard_ar'
-                    ? 'تم التبديل إلى العربية الفصحى'
-                    : 'تم التبديل إلى المصري'
-                );
-              }}
-              className="h-12 px-2 rounded-xl text-xs font-black border cursor-pointer transition flex items-center justify-center gap-1.5 whitespace-nowrap"
-              style={
-                selected
-                  ? {
-                      backgroundColor: 'var(--accent)',
-                      color: 'var(--accent-ink)',
-                      borderColor: 'var(--accent)',
-                    }
-                  : {
-                      backgroundColor: 'var(--bg)',
-                      color: 'var(--ink)',
-                      borderColor: 'var(--border)',
-                    }
-              }
-            >
-              <LanguageFlag code={opt.flagCode} size={15} />
-              <span>{isArabic ? opt.ar : opt.en}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tailored UI Preset Selector (beginner_big / standard / pro_compact) */}
-      <div className="space-y-1.5 pt-1">
-        <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic ? 'حجم وكثافة الشاشة:' : 'Screen Layout Preset:'}
-        </span>
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              { id: 'beginner_big' as UiPreset, ar: 'كبير وواضح', en: 'Big & Clear' },
-              { id: 'standard' as UiPreset, ar: 'متوازن', en: 'Standard' },
-              { id: 'pro_compact' as UiPreset, ar: 'مضغوط سريع', en: 'Pro Compact' },
-            ] as const
-          ).map((presetOpt) => {
-            const active = uiPreset === presetOpt.id;
-            return (
-              <button
-                key={presetOpt.id}
-                type="button"
-                data-testid={`profile-preset-${presetOpt.id}`}
-                onClick={() => {
-                  setUiPreset(presetOpt.id);
-                  setUiMode(presetOpt.id === 'pro_compact' ? 'pro' : 'standard');
-                  onToast?.(isArabic ? `✅ تم تفعيل: ${presetOpt.ar}` : `✅ Preset: ${presetOpt.en}`);
-                }}
-                className="min-h-[48px] px-2 rounded-xl text-xs font-black border cursor-pointer transition whitespace-nowrap"
-                style={
-                  active
-                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
-                    : { backgroundColor: 'var(--bg)', color: 'var(--ink)', borderColor: 'var(--border)' }
-                }
-              >
-                {isArabic ? presetOpt.ar : presetOpt.en}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4-Track Learner Role Selector */}
-      <div className="space-y-1.5">
-        <span className="text-[11px] font-bold block" style={{ color: 'var(--ink-muted)' }}>
-          {isArabic ? 'مسارك الحالي:' : 'Your Track:'}
-        </span>
-        <div className="grid grid-cols-2 gap-2">
-          {(['starter', 'school_igcse', 'uni_career', 'teacher'] as LearnerTrack[]).map((trackId) => {
-            const meta = getLearnerTrackMeta(trackId);
-            const selected = learnerTrack === trackId;
-            const label = isArabic
-              ? guideMode === 'standard_ar'
-                ? meta.labelMsa
-                : meta.labelEg
-              : meta.labelEn;
-            return (
-              <button
-                key={trackId}
-                type="button"
-                onClick={() => {
-                  setLearnerTrack(trackId);
-                  if (trackId === 'teacher' && onOpenTeacherMode) {
-                    onOpenTeacherMode();
-                    return;
-                  }
-                  onToast?.(
-                    isArabic
-                      ? `${meta.icon} تم اختيار مسار: ${label}`
-                      : `${meta.icon} Track updated: ${meta.labelEn}`
-                  );
-                }}
-                className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-black border cursor-pointer transition flex items-center justify-center gap-1.5"
-                style={
-                  selected
-                    ? {
-                        backgroundColor: 'var(--accent-soft)',
-                        color: 'var(--accent)',
-                        borderColor: 'var(--accent)',
-                      }
-                    : {
-                        backgroundColor: 'var(--bg)',
-                        color: 'var(--ink)',
-                        borderColor: 'var(--border)',
-                      }
-                }
-              >
-                <span>{meta.icon}</span>
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-
   const extraHubCard = (
     <section
       data-testid="profile-extra-hub"
@@ -1218,21 +956,6 @@ export function ProfileView({
             <h3 className="text-[22px] font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
               {isArabic ? 'ملفي وإنجازاتي' : 'My Progress'}
             </h3>
-            {onOpenPreferences && (
-              <button
-                type="button"
-                onClick={onOpenPreferences}
-                className="h-11 px-4 rounded-full border text-sm font-bold flex items-center gap-1.5 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent)',
-                  color: 'var(--accent)',
-                }}
-              >
-                <Settings size={16} />
-                <span>{isArabic ? 'الإعدادات' : 'Settings'}</span>
-              </button>
-            )}
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="p-3.5 rounded-2xl border text-center" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>
@@ -1249,8 +972,6 @@ export function ProfileView({
             </div>
           </div>
         </section>
-
-        {guidePreferenceCard}
 
         {extraHubCard}
 
@@ -1318,7 +1039,7 @@ export function ProfileView({
               {activeFrame.badge}
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg font-black break-words" style={{ color: 'var(--ink)' }}>{isArabic ? 'الملف الشخصي والإعدادات' : 'Profile & Settings'}</h3>
+              <h3 className="text-lg font-black break-words" style={{ color: 'var(--ink)' }}>{isArabic ? 'ملفي وإنجازاتي' : 'My Profile & Progress'}</h3>
               <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'بياناتك على موبايلك بس — مفيش أي تجسس' : '100% local-first data & privacy'}</p>
               <div
                 data-testid="profile-equipped-title-badge"
@@ -1349,17 +1070,6 @@ export function ProfileView({
               </div>
             </div>
           </div>
-          {onOpenPreferences && (
-            <button
-              type="button"
-              onClick={onOpenPreferences}
-              className="px-3.5 py-2 min-h-[48px] rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-              style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
-            >
-              <Settings size={14} />
-              <span>{isArabic ? 'الإعدادات' : 'Preferences'}</span>
-            </button>
-          )}
         </div>
 
         {/* 100% Free Forever Status Strip (Zero Paywalls) */}
@@ -1390,7 +1100,7 @@ export function ProfileView({
               type="button"
               data-testid="profile-achievement-share-btn"
               onClick={async () => {
-                const stats = getUnifiedXpStats(state);
+                const stats = getUnifiedXpStats(state, targetLang);
                 const outcome = await shareAchievementCard({
                   kind: 'level-up',
                   titleAr: 'بطاقة إنجازي في جسر التفكير',
@@ -1502,14 +1212,23 @@ export function ProfileView({
         )}
       </div>
 
-      {guidePreferenceCard}
-
       {extraHubCard}
+
+      <TrophyCabinet
+        state={state}
+        targetLang={targetLang}
+        playerName={profile?.name || state.anonymousAlias || (isArabic ? 'بطل جسر التفكير' : 'Learner')}
+        hasCustomName={Boolean(profile?.name && profile.name.trim().length > 0)}
+        isPro={entitlement ? hasProAccess(entitlement) : false}
+        isArabic={isArabic}
+        onOpenActivateCode={onOpenActivateCode}
+        onToast={onToast}
+      />
 
       {/* Collapsed Advanced / Academic Report Drawer */}
       <details className="tb-card-elevated rounded-3xl border text-start overflow-hidden">
         <summary className="min-h-[54px] px-5 py-3.5 text-xs sm:text-sm font-black cursor-pointer select-none flex items-center justify-between" style={{ color: 'var(--ink-muted)' }}>
-          <span>⚙️ {isArabic ? 'إعدادات متقدمة وتقارير المعلمين' : 'Advanced & Academic Reports'}</span>
+          <span>⚙️ {isArabic ? 'تقارير الإنجاز والمنهج' : 'Academic Reports & Syllabus'}</span>
         </summary>
         <div className="px-5 pb-5 pt-2 space-y-3 border-t" style={{ borderColor: 'var(--border)' }}>
           <h4 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
@@ -1542,8 +1261,6 @@ export function ProfileView({
         </div>
       </details>
 
-      {perfControlCard}
-
       <AcademicSyllabusModal
         isOpen={syllabusOpen}
         isArabic={isArabic}
@@ -1555,16 +1272,6 @@ export function ProfileView({
         progression={state}
         learnerName={profile?.name}
         onClose={() => setReportOpen(false)}
-        onToast={onToast}
-      />
-
-      <TrophyCabinet
-        state={state}
-        playerName={profile?.name || state.anonymousAlias || (isArabic ? 'بطل جسر التفكير' : 'Learner')}
-        hasCustomName={Boolean(profile?.name && profile.name.trim().length > 0)}
-        isPro={entitlement ? hasProAccess(entitlement) : false}
-        isArabic={isArabic}
-        onOpenActivateCode={onOpenActivateCode}
         onToast={onToast}
       />
 

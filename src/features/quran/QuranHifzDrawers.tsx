@@ -326,13 +326,13 @@ export function QuranTajweedLegend({
     },
     {
       key: 'ikhfa',
-      color: 'var(--qs-tj-ghunnah)',
+      color: 'var(--qs-tj-ikhfa)',
       ar: 'إخفاء (نون ساكنة)',
       en: 'Ikhfa (Conceal)',
     },
     {
       key: 'idgham',
-      color: 'var(--qs-tj-ghunnah)',
+      color: 'var(--qs-tj-idgham)',
       ar: 'إدغام (يرملون)',
       en: 'Idgham (Merge)',
     },
@@ -367,6 +367,8 @@ export function QuranTajweedLegend({
             <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-ghunnah)' }} />
             <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-qalqalah)' }} />
             <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-madd)' }} />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-ikhfa)' }} />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-idgham)' }} />
             <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-iqlab)' }} />
           </div>
           <span className="truncate">

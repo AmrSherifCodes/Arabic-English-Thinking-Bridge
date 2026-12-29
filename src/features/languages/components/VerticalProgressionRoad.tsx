@@ -590,8 +590,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     );
   }
 
-  const toAr = (n: number | string) =>
-    String(n).replace(/\d/g, (d) => ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'][Number(d)] ?? d);
+  const toAr = (n: number | string) => String(n);
 
   const rangeLabel = isArabic
     ? `المستويات ${toAr(selectedBand.startLevel)}–${toAr(selectedBand.endLevel)}`
@@ -632,7 +631,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                   {isArabic ? `الرتبة ${toAr(playerRank)}` : `Rank ${playerRank}`}
                 </span>
               </div>
-              <h2
+              <h1
                 className="text-sm sm:text-base font-black break-words leading-snug mt-0.5"
                 style={{ color: 'var(--ink)' }}
               >
@@ -641,7 +640,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                     ? renderBidiText(activeLvl.titleAr)
                     : activeLvl.titleEn
                   : ''}
-              </h2>
+              </h1>
             </div>
           </div>
 
@@ -735,14 +734,16 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? `${xp % 120}/120 للرتبة الجاية` : `${xp % 120}/120 to next rank`}
+              {isArabic
+                ? `${toAr(xp % 120)}/${toAr(120)} للرتبة الجاية`
+                : `${xp % 120}/120 to next rank`}
             </span>
             <span
               className="inline-flex items-center gap-1 font-black tabular-nums"
               style={{ color: 'var(--gold)' }}
             >
               <Flame size={13} />
-              <span>{isArabic ? `سلسلة ${streak} يوم` : `${streak}d streak`}</span>
+              <span>{isArabic ? `سلسلة ${toAr(streak)} يوم` : `${streak}d streak`}</span>
             </span>
           </div>
 
@@ -852,7 +853,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                         : 'var(--ink-muted)',
                   }}
                 >
-                  {completed}/{total}
+                  {isArabic ? `${toAr(completed)}/${toAr(total)}` : `${completed}/${total}`}
                 </span>
                 {/* Non-color-only active shape indicator (WCAG 1.4.1) */}
                 {isSelected && (
@@ -875,7 +876,7 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         dir="ltr"
         role="tabpanel"
         aria-labelledby={`band-tab-${selectedBand.key}`}
-        className="tb-timeline-scroll max-w-[440px] w-full mx-auto overflow-x-clip"
+        className="tb-timeline-scroll max-w-2xl w-full mx-auto overflow-x-clip"
       >
         <section
           key={selectedBand.key}

@@ -76,7 +76,16 @@ import { preloadB2C1FlagshipModules } from './progression/cefrHierarchy';
 import type { CommsMission } from './features/commsTimeline/types';
 
 // Focused workspace entry & switcher — tiny, zero module code pulled upfront.
-import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
+import {
+  LazyRouteOverlays,
+  InlineFallback,
+  ShellContentSkeleton,
+  LazyPreferencesView,
+  LazyDictionaryView,
+  prefetchCoreRoutes,
+} from './app/LazyRouteOverlays';
+import { TopScoreboardBar } from './app/TopScoreboardBar';
+import { DesktopSidebar, BottomTabDock } from './app/ShellChrome';
 import { useAppNavigation, moduleForView, type AppTab } from './app/useAppNavigation';
 import { saveSelectedModules } from './app/modules';
 import { ModuleLauncher, ModulePicker } from './app/ModuleEntry';
@@ -92,17 +101,13 @@ import { V14OnboardingFlow } from './components/Onboarding/V14OnboardingFlow';
 import { AcademicSyllabusModal } from './components/academic/AcademicSyllabusModal';
 
 // Languages workspace: lazy so Quran/Hadith/Nahw/Literacy-only learners never download it.
-// Sibling tabs are prefetched once the workspace mounts → no loading flash on tab switches.
+// Sibling tabs + core routes are prefetched on idle → zero loading flash on tab/route switches.
 const loadPathView = () => import('./components/progression/PathView');
 const loadPracticeHubView = () => import('./components/progression/PracticeHubView');
 const loadProfileView = () => import('./components/progression/ProfileView');
-const loadShellChrome = () => import('./app/ShellChrome');
 const PathView = lazyWithRetry(() => loadPathView().then((m) => ({ default: m.PathView })));
 const PracticeHubView = lazyWithRetry(() => loadPracticeHubView().then((m) => ({ default: m.PracticeHubView })));
 const ProfileView = lazyWithRetry(() => loadProfileView().then((m) => ({ default: m.ProfileView })));
-const TopScoreboardBar = lazyWithRetry(() => import('./app/TopScoreboardBar').then((m) => ({ default: m.TopScoreboardBar })));
-const DesktopSidebar = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.DesktopSidebar })));
-const BottomTabDock = lazyWithRetry(() => loadShellChrome().then((m) => ({ default: m.BottomTabDock })));
 const CommsMissionRunner = lazyWithRetry(() => import('./features/commsTimeline/CommsMissionRunner').then((m) => ({ default: m.CommsMissionRunner })));
 const LevelSwitcherSheet = lazyWithRetry(() => import('./components/LevelSwitcherSheet').then((m) => ({ default: m.LevelSwitcherSheet })));
 const DialectModePopover = lazyWithRetry(() => import('./components/DialectModePopover').then((m) => ({ default: m.DialectModePopover })));
@@ -193,7 +198,7 @@ export default function App() {
   const { entitlement } = useEntitlement();
   const [uiMode] = useUiMode();
   const isSimpleMode = uiMode === 'simple';
-  const { guideMode, learnerTrack, isArabicGuide: isArabic, setGuideMode } = useGuidePreferences();
+  const { guideMode, learnerTrack, isArabicGuide: isArabic, setGuideMode, setLearnerTrack } = useGuidePreferences();
   const guideBadge = getGuideModeBadge(guideMode);
   const { profile, saveProfile } = useUserProfile();
   const { sourceLang, targetLang, setPair } = useLanguagePair();
@@ -281,7 +286,7 @@ export default function App() {
     initTheme();
     if (
       hasSavedProgression() &&
-      ((progression.xp || 0) > 0 || (progression.completedLessonIds?.length || 0) > 0)
+      ((progression.completedLessonIds?.length || 0) > 0 || (progression.streak || 0) > 0)
     ) {
       awardDailyStreakCoins(true);
     }
@@ -323,17 +328,18 @@ export default function App() {
     }
   }, [view, activeWorkspace, pickWorkspace]);
 
-  // Warm the sibling Languages tabs once the workspace is open (keeps tab switches instant).
+  // Warm sibling Languages tabs + Quran, Dictionary, Settings on idle (eliminates route-switch flashes).
   useEffect(() => {
     if (view.name !== 'shell') return;
     const idle = (cb: () => void) => {
       const ric = (window as Window & { requestIdleCallback?: (fn: () => void) => number }).requestIdleCallback;
       if (typeof ric === 'function') ric(cb);
-      else globalThis.setTimeout(cb, 600);
+      else globalThis.setTimeout(cb, 400);
     };
     idle(() => {
       void loadPracticeHubView();
       void loadProfileView();
+      prefetchCoreRoutes();
     });
   }, [view.name]);
 
@@ -716,8 +722,7 @@ export default function App() {
         />
       )}
 
-      {view.name === 'shell' && (
-        <Suspense fallback={<InlineFallback />}>
+      {(view.name === 'shell' || view.name === 'preferences' || view.name === 'dictionary') && (
         <div
           className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col"
           style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
@@ -733,7 +738,10 @@ export default function App() {
             onBack={backFromModule}
             onOpenLevelSwitcher={() => modals.setLevelSwitcherOpen(true)}
             onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
-            onOpenScoreboard={() => setActiveTab('profile')}
+            onOpenScoreboard={() => {
+              if (view.name !== 'shell') setView({ name: 'shell' });
+              setActiveTab('profile');
+            }}
             onOpenModePopover={() => modals.setDialectPopoverOpen(true)}
             onOpenHomeDoor={() => modals.setLaunchGateOpen(true)}
             onOpenWorkspaceSwitcher={() => modals.setLaunchGateOpen(true)}
@@ -747,15 +755,48 @@ export default function App() {
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
               <DesktopSidebar
                 isArabic={isArabic}
+                targetLang={targetLang}
                 progression={progression}
                 wordBankCount={wordBankCount}
                 activeTab={activeTab}
-                onSelectTab={handleSelectTab}
+                onSelectTab={(tab) => {
+                  if (view.name !== 'shell') setView({ name: 'shell' });
+                  handleSelectTab(tab);
+                }}
                 onOpenWordBank={() => modals.setWordBankOpen(true)}
                 onOpenShop={() => modals.setShopOpen(true)}
               />
 
               <div className="lg:col-span-8 min-w-0">
+                <Suspense fallback={<ShellContentSkeleton />}>
+                {view.name === 'preferences' ? (
+                  <div key="preferences" className="tb-tab-panel">
+                    <LazyPreferencesView
+                      onBack={goHome}
+                      profile={profile}
+                      onSaveProfile={saveProfile}
+                      progress={progress}
+                      progression={progression}
+                      onToast={(msg) => showToast(T(msg, msg))}
+                      sourceLang={sourceLang as any}
+                      targetLang={targetLang}
+                      isArabic={isArabic}
+                      embeddedInShell={true}
+                      onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
+                      onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
+                      onOpenHome={!Capacitor.isNativePlatform() ? openLanding : undefined}
+                    />
+                  </div>
+                ) : view.name === 'dictionary' ? (
+                  <div key="dictionary" className="tb-tab-panel">
+                    <LazyDictionaryView
+                      onBack={goHome}
+                      isArabic={isArabic}
+                      targetLang={targetLang}
+                      embeddedInShell={true}
+                    />
+                  </div>
+                ) : (
                 <div key={activeTab} className="tb-tab-panel">
                 {activeTab === 'path' && (
                   <PathView
@@ -884,17 +925,26 @@ export default function App() {
                     onSelectCommsMission={setActiveCommsMission}
                     onNavigateToPath={() => handleSelectTab('path')}
                     onToast={(msg: string) => showToast(T(msg, msg))}
+                    targetLang={targetLang}
                     isArabic={isArabic}
                   />
                 )}
                 </div>
+                )}
+                </Suspense>
               </div>
             </div>
           </main>
 
-          <BottomTabDock isArabic={isArabic} activeTab={activeTab} onSelectTab={handleSelectTab} />
+          <BottomTabDock
+            isArabic={isArabic}
+            activeTab={activeTab}
+            onSelectTab={(tab) => {
+              if (view.name !== 'shell') setView({ name: 'shell' });
+              handleSelectTab(tab);
+            }}
+          />
         </div>
-        </Suspense>
       )}
 
       <LazyRouteOverlays
@@ -1063,10 +1113,14 @@ export default function App() {
           saveAgeProfile(res.ageBand);
           setPair(res.sourceLang, res.targetLang);
           setGuideMode(res.guideMode);
+          if (res.guideLearnerTrack) {
+            setLearnerTrack(res.guideLearnerTrack);
+          }
           setUiPreset(res.uiPreset);
           setUiMode(res.uiPreset === 'pro_compact' ? 'pro' : 'standard');
           setAudioGuideAutoEnabled(Boolean(res.autoAudio));
           saveProfile({
+            name: res.userName,
             goal: res.learnerTrack === 'uni_career' ? 'work' : 'general',
             language: res.guideMode === 'english_guided' ? 'english' : 'arabic',
             dialect: res.guideMode === 'standard_ar' ? 'msa' : 'egyptian',
@@ -1087,6 +1141,9 @@ export default function App() {
             leagueOptOut: res.ageBand === 'child' ? true : prev.leagueOptOut,
           }));
           setOnboardingOpen(false);
+          if (res.bonusXp && res.bonusXp > 0) {
+            showToast(T(`🎉 أهلاً بيك! كسبت +15 XP وأنت دلوقتي على المستوى 1`, `🎉 Welcome! Earned +15 XP — Level 1 ready`));
+          }
           if (res.startingDoor === 'literacy') {
             openLiteracy();
           } else if (res.startingDoor === 'quran') {

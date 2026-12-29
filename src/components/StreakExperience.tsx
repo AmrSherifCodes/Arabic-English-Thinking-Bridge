@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useMemo, type CSSProperties } from 'react';
 import { haptics } from '../utils/haptics';
+import { formatLocaleDigits } from '../utils/numerals';
 
 const STREAK_DAYS_STORAGE_KEY = 'tb.streakDays.v1';
 export const STREAK_IGNITED_EVENT = 'tb:streak-ignited';
@@ -135,8 +136,8 @@ export function LivingFlame({
   );
 }
 
-const ARABIC_WEEKDAYS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] as const;
-const ENGLISH_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
+const ARABIC_WEEKDAYS_SAT_START = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] as const;
+const ENGLISH_WEEKDAYS_SAT_START = ['S', 'S', 'M', 'T', 'W', 'T', 'F'] as const;
 
 export interface WeeklyStreakStripProps {
   streak: number;
@@ -146,8 +147,8 @@ export interface WeeklyStreakStripProps {
 }
 
 /**
- * 7-Day Alive Streak Strip: ignited flame dots, pulsing active ring for today,
- * and warm milestone feedback.
+ * 7-Day Alive Streak Strip (Saturday -> Friday): ignited flame dots,
+ * pulsing active ring for today, and warm milestone feedback.
  */
 export function WeeklyStreakStrip({
   streak,
@@ -160,6 +161,12 @@ export function WeeklyStreakStrip({
   const days = useMemo(() => {
     const savedSet = new Set(getSavedStreakDays());
     const now = new Date();
+    const todayIso = toLocalIsoDate(now);
+    // Days elapsed since Saturday (Sat=6 -> 0, Sun=0 -> 1, Mon=1 -> 2, ..., Fri=5 -> 6)
+    const daysSinceSaturday = (now.getDay() + 1) % 7;
+    const saturdayStart = new Date(now);
+    saturdayStart.setDate(now.getDate() - daysSinceSaturday);
+
     const list: Array<{
       iso: string;
       label: string;
@@ -167,23 +174,24 @@ export function WeeklyStreakStrip({
       ignited: boolean;
     }> = [];
 
-    for (let offset = 6; offset >= 0; offset -= 1) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - offset);
+    for (let idx = 0; idx < 7; idx += 1) {
+      const d = new Date(saturdayStart);
+      d.setDate(saturdayStart.getDate() + idx);
       const iso = toLocalIsoDate(d);
-      const dayIdx = d.getDay();
-      const inferredFromStreak = safeStreak > 0 && offset < Math.min(7, safeStreak);
+      const daysBackFromToday = daysSinceSaturday - idx;
+      const inferredFromStreak =
+        safeStreak > 0 && daysBackFromToday >= 0 && daysBackFromToday < Math.min(7, safeStreak);
       list.push({
         iso,
-        label: isArabic ? ARABIC_WEEKDAYS[dayIdx] : ENGLISH_WEEKDAYS[dayIdx],
-        isToday: offset === 0,
+        label: isArabic ? ARABIC_WEEKDAYS_SAT_START[idx] : ENGLISH_WEEKDAYS_SAT_START[idx],
+        isToday: iso === todayIso,
         ignited: savedSet.has(iso) || inferredFromStreak,
       });
     }
     return list;
   }, [safeStreak, isArabic]);
 
-  const todayIgnited = days[days.length - 1]?.ignited ?? false;
+  const todayIgnited = days.find((d) => d.isToday)?.ignited ?? false;
 
   const milestoneText = useMemo(() => {
     if (safeStreak >= 30) {
@@ -216,7 +224,7 @@ export function WeeklyStreakStrip({
                 className="text-base sm:text-lg font-black tabular-nums leading-none"
                 style={{ color: 'var(--ink)' }}
               >
-                {safeStreak}
+                {formatLocaleDigits(safeStreak, isArabic)}
               </span>
               <span className="text-xs font-bold truncate" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic

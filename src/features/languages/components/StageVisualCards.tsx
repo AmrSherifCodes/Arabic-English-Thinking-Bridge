@@ -2,7 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useState } from 'react';
-import { ArrowDown, Check, Lightbulb, RotateCw, Volume2, X } from 'lucide-react';
+import { ArrowDown, Check, Lightbulb, RotateCw, User, Volume2, X } from 'lucide-react';
 import { haptics } from '../../../utils/haptics';
 import { getPhrasePhoneticAr } from '../../../utils/arabicPhonetics';
 import type { MentalModelContrastCard, DialogueTurn } from '../engine/types';
@@ -80,6 +80,10 @@ export function ThinkingBridgeCard({
 }) {
   const words = card.nativeTarget.split(/\s+/).filter(Boolean);
   const bridgeWord = words.find((w) => BRIDGE_WORDS.has(w.replace(/[.,!?;:]/g, '').toLowerCase())) || words[1] || words[0] || '';
+  const presentRoles = new Set(words.map((w, idx) => classifyGrammarRole(w, idx)));
+  const hasSubject = presentRoles.has('subject') || presentRoles.has('other');
+  const hasBridge = presentRoles.has('bridge');
+  const hasAction = presentRoles.has('action');
   const thoughtIsArabic = /[\u0600-\u06FF]/.test(card.arabicThought);
   const targetIsArabic = /[\u0600-\u06FF]/.test(card.nativeTarget);
 
@@ -96,10 +100,25 @@ export function ThinkingBridgeCard({
         <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
           {isArabic ? 'جسر التفكير البصري' : 'Visual Thinking Bridge'}
         </span>
-        <div className="flex items-center gap-2 text-[10px] font-black">
-          <span className="tb-grammar-subject">{isArabic ? 'الفاعل' : 'Subject'}</span>
-          <span className="tb-grammar-bridge">{isArabic ? 'الجسر' : 'Bridge'}</span>
-          <span className="tb-grammar-action">{isArabic ? 'الفعل' : 'Action'}</span>
+        <div className="flex items-center gap-2.5 text-[10px] font-black">
+          {hasSubject && (
+            <span className="inline-flex items-center gap-1 tb-grammar-subject">
+              <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: 'var(--ink)' }} aria-hidden="true" />
+              <span>{isArabic ? 'الفاعل' : 'Subject'}</span>
+            </span>
+          )}
+          {hasBridge && (
+            <span className="inline-flex items-center gap-1 tb-grammar-bridge">
+              <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: 'var(--accent)' }} aria-hidden="true" />
+              <span>{isArabic ? 'الجسر' : 'Bridge'}</span>
+            </span>
+          )}
+          {hasAction && (
+            <span className="inline-flex items-center gap-1 tb-grammar-action">
+              <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: 'var(--fever)' }} aria-hidden="true" />
+              <span>{isArabic ? 'الفعل' : 'Action'}</span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -360,6 +379,9 @@ export function LivingContextBubble({
   onSpeak: (text: string, rate: number) => void;
 }) {
   const isLearner = turn.speaker === 'learner';
+  const targetIsRtl = /[\u0600-\u06FF]/.test(turn.targetText);
+  const speakerName = isArabic ? turn.speakerNameAr : turn.speakerNameEn;
+  const speakerInitial = (speakerName || 'A').trim().charAt(0).toUpperCase();
 
   return (
     <div
@@ -367,7 +389,7 @@ export function LivingContextBubble({
       className={`flex flex-col ${isLearner ? 'items-end' : 'items-start'}`}
     >
       <div
-        className={`w-[92%] sm:w-[86%] rounded-3xl p-4 border-2 space-y-2.5 ${
+        className={`w-[94%] sm:w-[88%] rounded-3xl p-4 border-2 space-y-2.5 ${
           isLearner ? 'rounded-ee-md' : 'rounded-es-md'
         }`}
         style={{
@@ -376,15 +398,28 @@ export function LivingContextBubble({
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          <span
-            className="text-[11px] font-black px-2.5 py-0.5 rounded-full"
-            style={{
-              backgroundColor: isLearner ? 'var(--accent)' : 'var(--surface-2)',
-              color: isLearner ? 'var(--accent-ink)' : 'var(--ink-muted)',
-            }}
-          >
-            {isArabic ? turn.speakerNameAr : turn.speakerNameEn}
-          </span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-black shrink-0"
+              style={
+                isLearner
+                  ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent-lip)', color: 'var(--accent-ink)' }
+                  : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+              }
+            >
+              {isLearner ? <User size={13} /> : speakerInitial}
+            </span>
+            <span
+              className="text-[11px] font-black px-2.5 py-0.5 rounded-full truncate"
+              style={{
+                backgroundColor: isLearner ? 'var(--accent)' : 'var(--surface-2)',
+                color: isLearner ? 'var(--accent-ink)' : 'var(--ink-muted)',
+              }}
+            >
+              {speakerName}
+            </span>
+          </div>
 
           {(!isCurrentLearnerTurn || isResolved) && (
             <div className="flex items-center gap-1.5">
@@ -419,15 +454,19 @@ export function LivingContextBubble({
 
         {!isCurrentLearnerTurn || isResolved ? (
           <div className="space-y-1">
-            <div className="text-base">
+            <div
+              dir={targetIsRtl ? 'rtl' : 'ltr'}
+              className={`text-base ${targetIsRtl ? 'text-right' : 'text-left'}`}
+              style={{ unicodeBidi: 'isolate' }}
+            >
               <ColorGrammarText sentence={turn.targetText} />
             </div>
             {isArabic && lang === 'en' && (
-              <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+              <p className="text-xs font-bold text-start" style={{ color: 'var(--gold)' }}>
                 ({getPhrasePhoneticAr(turn.targetText)})
               </p>
             )}
-            <p dir="auto" className="text-xs font-medium" style={{ color: 'var(--ink-muted)', unicodeBidi: 'plaintext' }}>
+            <p dir="auto" className="text-xs font-medium text-start" style={{ color: 'var(--ink-muted)', unicodeBidi: 'plaintext' }}>
               {turn.arabicMeaning}
             </p>
           </div>

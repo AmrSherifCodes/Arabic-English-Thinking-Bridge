@@ -260,10 +260,9 @@ export const SceneIllustration: React.FC<SceneIllustrationProps> = ({
     <div
       data-testid="scene-illustration"
       data-scene={sceneKey}
-      className={`relative overflow-hidden rounded-2xl border ${compact ? 'h-[88px]' : 'h-[104px] sm:h-[112px]'} w-full ${className}`}
+      className={`relative overflow-hidden rounded-2xl ${compact ? 'h-[88px]' : 'h-[104px] sm:h-[112px]'} w-full ${className}`}
       style={{
-        backgroundColor: 'var(--surface-2)',
-        borderColor: 'var(--border)',
+        background: 'radial-gradient(ellipse at 50% 60%, var(--accent-soft) 0%, transparent 78%)',
       }}
     >
       <svg
@@ -272,14 +271,12 @@ export const SceneIllustration: React.FC<SceneIllustrationProps> = ({
         className="w-full h-full block"
         aria-hidden="true"
       >
-        {/* Subtle editorial grid rule */}
-        <rect x="0" y="0" width="240" height="112" fill="var(--surface-2)" />
-        <circle cx="32" cy="22" r="26" fill="var(--accent-soft)" opacity="0.55" />
+        <circle cx="32" cy="22" r="26" fill="var(--accent-soft)" opacity="0.45" />
         {renderSceneArtwork(sceneKey)}
       </svg>
 
       <span
-        className={`absolute top-2 ${isArabic ? 'right-2' : 'left-2'} px-2.5 py-0.5 rounded-full border text-[10px] font-black`}
+        className={`absolute top-1.5 ${isArabic ? 'right-1.5' : 'left-1.5'} px-2.5 py-0.5 rounded-full border text-[10px] font-black`}
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',

@@ -57,7 +57,14 @@ export function FieldRenderer({ field, value, isArabic, onChange }: Props) {
         <label className="pref-row pref-row--stack">
           <div className="pref-row__header">
             <span className="pref-row__label">{displayLabel}</span>
-            <span className="pref-row__value font-mono font-bold text-teal-400 bg-teal-950/70 border border-teal-800/60 px-2 py-0.5 rounded text-xs">
+            <span
+              className="pref-row__value font-mono font-bold border px-2 py-0.5 rounded text-xs"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--border)',
+                color: 'var(--accent)',
+              }}
+            >
               {numVal.toFixed(1)}×
             </span>
           </div>

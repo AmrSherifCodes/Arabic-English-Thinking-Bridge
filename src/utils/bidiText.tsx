@@ -3,13 +3,17 @@
 
 import React from 'react';
 
+/**
+ * Matches inline Latin/English phrases, CEFR ranges (e.g. `(A0 → C1)`, `Pre-A0 -> C1`),
+ * and slash-separated grammar chips (e.g. `(am / is / are)`) as a single atomic LTR run.
+ */
 const LATIN_RUN_RE =
-  /(\(?[A-Za-z\u00C0-\u024F](?:[A-Za-z0-9\u00C0-\u024F/+'’.:,&-]|\s+(?=[A-Za-z0-9\u00C0-\u024F]))*\)?)/g;
+  /(\(?[A-Za-z\u00C0-\u024F](?:[A-Za-z0-9\u00C0-\u024F/+'’.:,&→➔–-]|\s+(?=[A-Za-z0-9\u00C0-\u024F/→➔–-]))*\)?)/g;
 
 /**
- * Wraps inline Latin/English phrases (including surrounding parentheses) in
- * `<bdi dir="ltr">` so RTL Arabic titles never break parentheses across lines
- * or collapse surrounding spaces.
+ * Wraps inline Latin/English phrases (including surrounding parentheses and arrows)
+ * in `<bdi dir="ltr">` with `unicode-bidi: isolate` so RTL Arabic titles never flip
+ * parentheses, slashes, or arrows across lines.
  */
 export function renderBidiText(text: string): React.ReactNode {
   if (!text || !/[A-Za-z\u00C0-\u024F]/.test(text)) return text;
