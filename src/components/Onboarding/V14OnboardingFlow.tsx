@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti } from '../../utils/devicePerf';
 import {
   ArrowLeft,
   ArrowRight,
@@ -158,6 +158,30 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
     setSolved(false);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return undefined;
+    const handleBack = (event: Event) => {
+      event.preventDefault();
+      haptics.tap();
+      if (step > 1) {
+        setStep((prev) => (prev > 1 ? ((prev - 1) as OnboardingStep) : 1));
+      } else {
+        onSkip();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleBack(event);
+      }
+    };
+    window.addEventListener('tb:hardware-back', handleBack);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('tb:hardware-back', handleBack);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, step, onSkip]);
+
   if (!isOpen) return null;
 
   const speakPhrase = (text: string, rate = 0.94) => {
@@ -203,15 +227,11 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       haptics.celebrate();
       soundFX.playFanfare();
       window.setTimeout(() => speakPhrase('I am ready', 0.92), 360);
-      try {
-        void confetti({
-          particleCount: 42,
-          spread: 58,
-          origin: { y: 0.65 },
-        });
-      } catch {
-        // Ignore in headless environments
-      }
+      fireSafeConfetti({
+        particleCount: 42,
+        spread: 58,
+        origin: { y: 0.65 },
+      });
     }
   };
 
@@ -490,7 +510,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                   {liveIsArabic ? 'رتّب الكلمات عشان تقول بالإنجليزي:' : 'Tap the 3 tiles in order to say:'}
                 </span>
                 <h2 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
-                  «أنا جاهز»
+                  {liveIsArabic ? '«أنا جاهز»' : '“I am ready” (أنا جاهز)'}
                 </h2>
               </div>
 

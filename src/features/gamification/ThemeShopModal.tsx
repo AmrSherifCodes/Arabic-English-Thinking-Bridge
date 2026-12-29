@@ -147,7 +147,7 @@ export function ThemeShopModal({
                 data-testid={`store-tab-${id}`}
                 onClick={() => selectTab(id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className="relative min-h-[48px] px-1 sm:px-2 py-1 rounded-xl text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer transition-colors duration-150 text-center leading-tight"
+                className="relative min-w-0 min-h-[48px] px-1.5 sm:px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer transition-colors duration-150 text-center leading-tight overflow-hidden"
                 style={
                   active
                     ? {
@@ -159,7 +159,7 @@ export function ThemeShopModal({
                 }
               >
                 <Icon size={14} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{isArabic ? ar : en}</span>
+                <span className="max-w-full break-words leading-tight">{isArabic ? ar : en}</span>
               </button>
             );
           })}

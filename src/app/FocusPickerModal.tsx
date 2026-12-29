@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import {
   MODULE_META,
+  MODULES_CUSTOMIZED_STORAGE_KEY,
   SELECTED_MODULES_EVENT,
   UNLOCK_SECONDARY_MODULES_EVENT,
   VISIBLE_MODULE_IDS,
+  getDisplayedModuleIds,
   getModuleAccessState,
   type ModuleId,
 } from './modules';
@@ -203,7 +205,15 @@ export function FocusPickerModal({
 
         {/* Tailored Active & Unlockable Modules */}
         {(() => {
-          const displayedIds = VISIBLE_MODULE_IDS;
+          let isCustomized = false;
+          try {
+            isCustomized =
+              typeof window !== 'undefined' &&
+              window.localStorage?.getItem(MODULES_CUSTOMIZED_STORAGE_KEY) === 'true';
+          } catch {
+            isCustomized = false;
+          }
+          const displayedIds = isCustomized ? getDisplayedModuleIds() : VISIBLE_MODULE_IDS;
           return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tb-ai-reveal">
           {displayedIds.map((id, idx) => {

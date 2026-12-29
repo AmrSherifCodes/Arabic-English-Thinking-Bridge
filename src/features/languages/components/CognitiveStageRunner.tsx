@@ -151,7 +151,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [coachHint, setCoachHint] = useState<string | null>(null);
   const [drillCorrect, setDrillCorrect] = useState(false);
   const [trayShakeKey, setTrayShakeKey] = useState(0);
-  const [recallShakeKey, setRecallShakeKey] = useState(0);
+  const [recallShaking, setRecallShaking] = useState(false);
+  const recallShakeTimerRef = useRef<number | null>(null);
 
   // Stage 3 state: Living Context dialogue
   const [turnIdx, setTurnIdx] = useState(0);
@@ -291,6 +292,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       if (speechDelayTimerRef.current !== null) {
         window.clearTimeout(speechDelayTimerRef.current);
         speechDelayTimerRef.current = null;
+      }
+      if (recallShakeTimerRef.current !== null) {
+        window.clearTimeout(recallShakeTimerRef.current);
+        recallShakeTimerRef.current = null;
       }
     };
   }, []);
@@ -527,7 +532,14 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     } else {
       setRecallChecked('wrong');
       setRecallMistakes((m) => m + 1);
-      setRecallShakeKey((k) => k + 1);
+      setRecallShaking(true);
+      if (recallShakeTimerRef.current !== null) {
+        window.clearTimeout(recallShakeTimerRef.current);
+      }
+      recallShakeTimerRef.current = window.setTimeout(() => {
+        setRecallShaking(false);
+        recallShakeTimerRef.current = null;
+      }, 360);
       soundFX.playError();
       haptics.warning();
       recordMistake({
@@ -1492,10 +1504,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <div className="space-y-3" data-testid="recall-tile-builder">
                     {/* Assembled tray */}
                     <div
-                      key={`recall-tray-${recallShakeKey}`}
                       dir={level.lang === 'ar' ? 'rtl' : 'ltr'}
                       className={`min-h-[68px] p-3 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${
-                        recallShakeKey > 0 && recallChecked === 'wrong' ? 'tb-boss-hit' : ''
+                        recallShaking ? 'tb-boss-hit' : ''
                       }`}
                       style={{
                         backgroundColor: isRecallCorrect ? 'var(--fever-soft)' : 'var(--bg)',
@@ -1580,9 +1591,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   <div className="space-y-2.5">
                     {/* WhatsApp-style input bar with inline Mic button */}
                     <div
-                      key={`recall-input-${recallShakeKey}`}
                       className={`flex items-center gap-2 p-1.5 rounded-2xl border-2 scroll-mb-24 ${
-                        recallShakeKey > 0 && recallChecked === 'wrong' ? 'tb-boss-hit' : ''
+                        recallShaking ? 'tb-boss-hit' : ''
                       }`}
                       style={{
                         backgroundColor: 'var(--bg)',
