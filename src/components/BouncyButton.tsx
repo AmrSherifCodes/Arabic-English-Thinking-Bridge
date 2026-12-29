@@ -2,13 +2,15 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import type React from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
 import { haptics } from '../utils/haptics';
 
-export interface BouncyButtonProps extends HTMLMotionProps<'button'> {
+export interface BouncyButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   disableHaptic?: boolean;
 }
 
+/**
+ * Zero-JS-overhead tactile button using GPU-composited CSS transforms (`scale(0.97)` on active).
+ */
 export function BouncyButton({
   children,
   className = '',
@@ -27,16 +29,16 @@ export function BouncyButton({
   };
 
   return (
-    <motion.button
+    <button
+      type="button"
       {...props}
       disabled={disabled}
       onClick={handleClick}
-      whileHover={disabled ? undefined : { scale: 1.02 }}
-      whileTap={disabled ? undefined : { scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-      className={`min-h-[48px] min-w-[48px] ${className}`}
+      className={`min-h-[48px] min-w-[48px] transition-transform duration-75 ease-out ${
+        disabled ? '' : 'active:scale-[0.97]'
+      } ${className}`}
     >
       {children}
-    </motion.button>
+    </button>
   );
 }

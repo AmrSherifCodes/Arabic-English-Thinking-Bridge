@@ -55,7 +55,7 @@ export function ThemePreviewCard({
       }
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
       data-testid={`store-theme-card-${theme.id}`}
-      className="p-3.5 rounded-2xl border flex flex-col justify-between gap-3 text-start transition-colors duration-200"
+      className="tb-cv-card p-3.5 rounded-2xl border flex flex-col justify-between gap-3 text-start transition-colors duration-200"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: isEquipped || isPreviewing ? 'var(--accent)' : 'var(--border)',

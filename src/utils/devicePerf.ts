@@ -43,7 +43,7 @@ export function detectHardwareLite(): boolean {
   const lowMemory =
     typeof nav.deviceMemory === 'number' &&
     nav.deviceMemory > 0 &&
-    nav.deviceMemory <= 3;
+    nav.deviceMemory <= 4;
 
   let reducedMotion = false;
   try {
@@ -82,7 +82,7 @@ export function setPerfModeSetting(setting: PerfModeSetting): ResolvedPerfMode {
 
 /**
  * Silent 800ms requestAnimationFrame probe at boot.
- * If average frame time exceeds 34ms (< ~30 FPS) and mode is 'auto', switches to 'lite'.
+ * If average frame time exceeds 28ms (< ~35 FPS) and mode is 'auto', switches to 'lite'.
  */
 export function runBootFrameProbe(durationMs = 800): void {
   if (probeStarted || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
@@ -109,7 +109,7 @@ export function runBootFrameProbe(durationMs = 800): void {
     }
 
     const avgFrameMs = frameCount > 1 ? elapsed / (frameCount - 1) : elapsed;
-    if (avgFrameMs > 34) {
+    if (avgFrameMs > 28) {
       probeDetectedLite = true;
       if (getSavedPerfSetting() === 'auto') {
         applyPerfMode('lite');
@@ -165,8 +165,8 @@ export async function fireSafeConfetti(options?: {
   }
 
   const lite = isLitePerfMode();
-  const baseCount = options?.particleCount ?? 50;
-  const particleCount = lite ? Math.min(14, Math.max(8, Math.round(baseCount * 0.25))) : baseCount;
+  if (lite) return;
+  const particleCount = options?.particleCount ?? 50;
 
   try {
     if (confettiResetTimer !== null) {

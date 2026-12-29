@@ -85,7 +85,7 @@ export function LanguageSelectorModal({
   const modalContent = (
     <div
       data-testid="language-selector-modal"
-      className="tb-modal-backdrop fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-5 sm:pt-safe sm:pb-safe bg-black/50 backdrop-blur-sm"
+      className="tb-modal-backdrop fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-5 sm:pt-safe sm:pb-safe bg-black/68"
       dir={isArabic ? 'rtl' : 'ltr'}
       role="dialog"
       aria-modal="true"

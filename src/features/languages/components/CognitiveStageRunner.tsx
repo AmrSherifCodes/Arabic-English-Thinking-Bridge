@@ -27,6 +27,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { renderBidiText } from '../../../utils/bidiText';
+import { isLitePerfMode } from '../../../utils/devicePerf';
 import { useVisualViewportHeight } from '../../../hooks/useVisualViewportHeight';
 import { normalizeWordKey, useWordBank } from '../../../utils/wordBank';
 import { recordMistake, recordRecallAttempt } from '../../../lib/mistakeBank';
@@ -1090,7 +1091,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   {placedChipIndices.map((chipIdx, pos) => (
                     <motion.button
                       key={`placed-${currentDrill.id}-${chipIdx}`}
-                      layoutId={`s2-tile-${currentDrill.id}-${chipIdx}`}
+                      layoutId={isLitePerfMode() ? undefined : `s2-tile-${currentDrill.id}-${chipIdx}`}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                       type="button"
                       disabled={drillCorrect}
@@ -1177,7 +1178,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       return (
                         <motion.button
                           key={`bank-${currentDrill.id}-${idx}`}
-                          layoutId={`s2-tile-${currentDrill.id}-${idx}`}
+                          layoutId={isLitePerfMode() ? undefined : `s2-tile-${currentDrill.id}-${idx}`}
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                           type="button"
                           onClick={() => handlePickChip(idx)}
@@ -1521,7 +1522,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         recallPlacedIndices.map((tileIdx, pos) => (
                           <motion.button
                             key={`r-placed-${recallIdx}-${tileIdx}`}
-                            layoutId={`s4-tile-${recallIdx}-${tileIdx}`}
+                            layoutId={isLitePerfMode() ? undefined : `s4-tile-${recallIdx}-${tileIdx}`}
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                             type="button"
                             disabled={isRecallCorrect}
@@ -1561,7 +1562,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                           return (
                             <motion.button
                               key={`r-bank-${recallIdx}-${idx}`}
-                              layoutId={`s4-tile-${recallIdx}-${idx}`}
+                              layoutId={isLitePerfMode() ? undefined : `s4-tile-${recallIdx}-${idx}`}
                               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                               type="button"
                               onClick={() => handlePickRecallTile(idx)}

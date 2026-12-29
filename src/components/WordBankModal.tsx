@@ -98,7 +98,7 @@ export const WordBankModal: React.FC<WordBankModalProps> = ({
   const modalNode = (
     <div
       data-testid="word-bank-modal"
-      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[9999] bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isArabic ? 'rtl' : 'ltr'}
       style={{ isolation: 'isolate' }}
       onClick={onClose}

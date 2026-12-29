@@ -83,6 +83,7 @@ import {
   LazyPreferencesView,
   LazyDictionaryView,
   prefetchCoreRoutes,
+  shouldSkipBackgroundPrefetch,
 } from './app/LazyRouteOverlays';
 import { TopScoreboardBar } from './app/TopScoreboardBar';
 import { DesktopSidebar, BottomTabDock } from './app/ShellChrome';
@@ -328,19 +329,36 @@ export default function App() {
     }
   }, [view, activeWorkspace, pickWorkspace]);
 
-  // Warm sibling Languages tabs + Quran, Dictionary, Settings on idle (eliminates route-switch flashes).
+  // Defer sibling tab & core route prefetching by >= 3.5s via requestIdleCallback
+  // (skipped completely in lite perf mode or saveData) so boot and first taps stay unblocked.
   useEffect(() => {
-    if (view.name !== 'shell') return;
-    const idle = (cb: () => void) => {
-      const ric = (window as Window & { requestIdleCallback?: (fn: () => void) => number }).requestIdleCallback;
-      if (typeof ric === 'function') ric(cb);
-      else globalThis.setTimeout(cb, 400);
+    if (view.name !== 'shell') return undefined;
+    if (shouldSkipBackgroundPrefetch()) return undefined;
+    let idleId: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-    idle(() => {
-      void loadPracticeHubView();
-      void loadProfileView();
-      prefetchCoreRoutes();
-    });
+    const timerId = window.setTimeout(() => {
+      if (shouldSkipBackgroundPrefetch()) return;
+      const runPrefetch = () => {
+        if (shouldSkipBackgroundPrefetch()) return;
+        void loadPracticeHubView();
+        void loadProfileView();
+        prefetchCoreRoutes();
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(runPrefetch, { timeout: 2500 });
+      } else {
+        runPrefetch();
+      }
+    }, 3500);
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+    };
   }, [view.name]);
 
   useEffect(() => {

@@ -799,7 +799,7 @@ export function LessonRunner({
 
   if (!currentExercise) {
     return (
-      <div className="fixed inset-0 z-50 bg-bg/95 backdrop-blur-xl flex items-center justify-center p-4" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="fixed inset-0 z-50 bg-bg flex items-center justify-center p-4" dir={isArabic ? 'rtl' : 'ltr'}>
         <div className="w-full max-w-md rounded-3xl bg-surface border border-border p-6 text-center space-y-4 shadow-2xl">
           <p className="text-base font-black text-text">
             {isArabic ? '🚧 جاري بناء تمارين هذا الدرس يومياً' : '🚧 Exercises for this lesson are being built daily'}
@@ -818,7 +818,7 @@ export function LessonRunner({
 
   if (showNameForge) {
     return (
-      <div className="fixed inset-0 z-[100] bg-bg/90 backdrop-blur-xl flex items-center justify-center p-2 sm:p-6">
+      <div className="fixed inset-0 z-[100] bg-bg flex items-center justify-center p-2 sm:p-6">
         <NameForge targetLang={activeTargetLang} onComplete={() => setShowNameForge(false)} />
       </div>
     );
@@ -842,7 +842,7 @@ export function LessonRunner({
     const earnedXp = sessionXpEarned + (accuracy > 80 ? 20 : 0) + bossBonusXp;
 
     return (
-      <div className="fixed inset-0 z-50 bg-bg/90 backdrop-blur-xl flex items-center justify-center p-2 pt-safe pb-safe sm:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="fixed inset-0 z-50 bg-bg flex items-center justify-center p-2 pt-safe pb-safe sm:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
         <div
           className={`w-full h-full max-h-[100dvh] sm:h-auto sm:max-h-[88dvh] sm:max-w-[520px] md:max-w-xl sm:rounded-3xl bg-bg border shadow-2xl flex flex-col items-center justify-start overflow-y-auto overscroll-y-contain tb-touch-scroll p-6 pb-safe text-center ${isBossGate ? 'border-[#F59E0B]/70 tb-fever-gold' : 'border-border'
             }`}
@@ -951,7 +951,7 @@ export function LessonRunner({
         : 'Hero Mode! 🔥';
 
   return (
-    <div className="fixed inset-0 z-[130] bg-bg/90 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4 md:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="fixed inset-0 z-[130] bg-bg flex items-center justify-center p-0 sm:p-4 md:p-6" dir={isArabic ? 'rtl' : 'ltr'}>
       <div
         ref={runnerFrameRef}
         className={`w-full h-full max-h-[100dvh] flex flex-col sm:h-auto sm:max-h-[88dvh] sm:max-w-xl md:max-w-2xl lg:max-w-4xl sm:rounded-3xl bg-bg border-2 shadow-2xl overflow-hidden relative transition-all duration-300 ${isGoldFever
@@ -993,7 +993,7 @@ export function LessonRunner({
 
         {/* Top Header Progress Bar (un-squeezed on narrow screens & Fever Mode) */}
         <div
-          className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b flex items-center gap-2 backdrop-blur-md shrink-0 overflow-hidden"
+          className="sticky top-0 z-40 px-3 sm:px-4 pb-2.5 pt-safe border-b flex items-center gap-2 shrink-0 overflow-hidden"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <button
@@ -1892,7 +1892,7 @@ export function LessonRunner({
         )}
 
         {showExitConfirm && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 p-4">
             <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 text-center space-y-4 shadow-2xl">
               <h3 className="text-base font-black text-text">
                 {isArabic ? 'إنهاء الدرس؟' : 'Leave the lesson?'}

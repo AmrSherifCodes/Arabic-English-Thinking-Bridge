@@ -1168,7 +1168,7 @@ function LessonTimelineNode({
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="relative flex flex-col items-center text-center"
+      className="tb-cv-card relative flex flex-col items-center text-center"
     >
       {isCurrent && (
         <div
@@ -1311,7 +1311,7 @@ function PracticeTimelineNode({
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="relative flex flex-col items-center text-center"
+      className="tb-cv-card relative flex flex-col items-center text-center"
     >
       <div className="mb-1.5 flex items-center gap-1.5">
         <span
@@ -1410,7 +1410,7 @@ function BossTimelineNode({
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="relative flex flex-col items-center text-center"
+      className="tb-cv-card relative flex flex-col items-center text-center"
     >
       <div className="mb-1.5 flex items-center gap-1.5">
         <span

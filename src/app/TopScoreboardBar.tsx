@@ -108,7 +108,7 @@ export function TopScoreboardBar({
   return (
     <header
       data-testid="top-scoreboard-hud"
-      className="tb-hud-bar sticky top-0 z-40 w-full border-b backdrop-blur-md"
+      className="tb-hud-bar sticky top-0 z-40 w-full border-b"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: 'var(--border)',

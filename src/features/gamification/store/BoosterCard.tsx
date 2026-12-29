@@ -76,7 +76,7 @@ export function BoosterCard({
       animate={isJustBought && !reduced ? { scale: [0.97, 1.02, 1] } : { scale: 1 }}
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
       data-testid={`store-booster-card-${item.id}`}
-      className="p-3.5 rounded-2xl border space-y-3 text-start"
+      className="tb-cv-card p-3.5 rounded-2xl border space-y-3 text-start"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: isLiveTimer ? 'var(--fever)' : 'var(--border)',

@@ -3415,7 +3415,7 @@ export function QuranSanctuaryView({
                           <div
                             key={surah.number}
                             data-testid={`quran-surah-row-${surah.number}`}
-                            className="w-full px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 transition"
+                            className="tb-cv-row w-full px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 transition"
                             style={
                               isSelected
                                 ? {

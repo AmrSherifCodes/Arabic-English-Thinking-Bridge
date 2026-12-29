@@ -536,7 +536,7 @@ export function PreferencesView({
 
   return (
     <div className={embeddedInShell ? 'pref-page pref-page--embedded' : 'pref-page'} dir={isArabic ? 'rtl' : 'ltr'}>
-      <header className={embeddedInShell ? 'pref-header pref-header--embedded' : 'pref-header sticky top-0 z-40 backdrop-blur-md pt-safe'}>
+      <header className={embeddedInShell ? 'pref-header pref-header--embedded' : 'pref-header sticky top-0 z-40 pt-safe'}>
         <button
           type="button"
           onClick={onBack}
@@ -1445,7 +1445,7 @@ export function PreferencesView({
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-black/55 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/68"
             onClick={() => setResetConfirmOpen(false)}
           />
           <div

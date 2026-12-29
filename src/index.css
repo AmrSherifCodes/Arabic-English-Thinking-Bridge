@@ -1015,8 +1015,6 @@ html[dir='rtl'] .tb-amr-peek-in {
   top: 0;
   z-index: 40;
   background-color: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   padding-top: max(env(safe-area-inset-top, 0px), 0.75rem);
 }
 
@@ -1072,7 +1070,7 @@ html[dir='rtl'] body { line-height: 1.8; }
   }
 }
 
-/* Auto-Adaptive Lite Performance Mode ([data-perf="lite"]) */
+/* Auto-Adaptive Lite Performance Mode ([data-perf="lite"]) & Native Android WebView Blur Guard */
 [data-perf="lite"] *,
 [data-perf="lite"] *::before,
 [data-perf="lite"] *::after {
@@ -1082,6 +1080,33 @@ html[dir='rtl'] body { line-height: 1.8; }
   text-shadow: none !important;
   animation: none !important;
   transition-duration: 0.01ms !important;
+}
+
+html.tb-native-android *,
+html.tb-native-android *::before,
+html.tb-native-android *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Off-screen paint skipping for long scroll lists (roadmap nodes, store cards, dictionary/Quran rows) */
+.tb-cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.tb-cv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
 }
 
 [data-perf="lite"] body::before {
@@ -1413,8 +1438,7 @@ html[dir='rtl'] body { line-height: 1.8; }
 }
 
 .quran-sheet-backdrop {
-  background-color: rgba(2, 6, 23, 0.62);
-  backdrop-filter: blur(4px);
+  background-color: rgba(2, 6, 23, 0.72);
 }
 
 .quran-sanctuary[data-qs-theme="light"] .quran-sheet-backdrop {

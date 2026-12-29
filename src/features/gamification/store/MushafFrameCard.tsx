@@ -81,7 +81,7 @@ export function MushafFrameCard({
       animate={isJustEquipped && !reduced ? { scale: [0.97, 1.025, 1] } : { scale: 1 }}
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
       data-testid={`store-mushaf-card-${border.id}`}
-      className="p-3 rounded-2xl border flex flex-col justify-between gap-2.5 text-start"
+      className="tb-cv-card p-3 rounded-2xl border flex flex-col justify-between gap-2.5 text-start"
       style={{
         backgroundColor: 'var(--bg)',
         borderColor: isEquipped ? 'var(--accent)' : 'var(--border)',

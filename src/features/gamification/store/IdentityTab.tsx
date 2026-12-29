@@ -125,7 +125,7 @@ export function IdentityTab({
                 animate={isJustBought && !reduced ? { scale: [0.97, 1.025, 1] } : { scale: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                 data-testid={`store-frame-${frame.id}`}
-                className="p-3 rounded-2xl border flex flex-col items-center justify-between gap-2.5 text-center"
+                className="tb-cv-card p-3 rounded-2xl border flex flex-col items-center justify-between gap-2.5 text-center"
                 style={{
                   backgroundColor: 'var(--bg)',
                   borderColor: isEquipped ? 'var(--accent)' : 'var(--border)',
@@ -247,7 +247,7 @@ export function IdentityTab({
                 animate={isJustBought && !reduced ? { scale: [0.97, 1.025, 1] } : { scale: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                 data-testid={`store-title-${title.id}`}
-                className="p-3 rounded-2xl border space-y-2.5 text-start"
+                className="tb-cv-card p-3 rounded-2xl border space-y-2.5 text-start"
                 style={{
                   backgroundColor: 'var(--bg)',
                   borderColor: isEquipped ? 'var(--accent)' : 'var(--border)',

@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { fireSafeConfetti } from '../../utils/devicePerf';
+import { fireSafeConfetti, isLitePerfMode } from '../../utils/devicePerf';
 import {
   ArrowLeft,
   ArrowRight,
@@ -146,6 +146,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
   const [solved, setSolved] = useState(false);
 
   const liveIsArabic = guideMode !== 'english_guided';
+  const liteMotion = isLitePerfMode();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -272,7 +273,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={liveIsArabic ? 'أهلاً بيك في جسر التفكير' : 'Welcome to Thinking Bridge'}
-      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-0 sm:p-4 sm:pt-safe sm:pb-safe"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 sm:pt-safe sm:pb-safe"
       style={{ isolation: 'isolate' }}
     >
       <div
@@ -534,7 +535,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                   placedIndices.map((tileIdx, pos) => (
                     <motion.button
                       key={`placed-${tileIdx}`}
-                      layoutId={`onb-tile-${tileIdx}`}
+                      layoutId={liteMotion ? undefined : `onb-tile-${tileIdx}`}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                       type="button"
                       disabled={solved}
@@ -584,7 +585,7 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
                     return (
                       <motion.button
                         key={`bank-${word}`}
-                        layoutId={`onb-tile-${idx}`}
+                        layoutId={liteMotion ? undefined : `onb-tile-${idx}`}
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         type="button"
                         data-testid={`onboarding-tile-${word.toLowerCase()}`}

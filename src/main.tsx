@@ -1,5 +1,6 @@
 /// <reference types="vite-plugin-pwa/client" />
 import { createRoot } from 'react-dom/client';
+import { MotionConfig } from 'framer-motion';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import './i18n';
@@ -7,6 +8,7 @@ import App from './App.tsx';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { attemptChunkReload, isChunkLoadError } from './utils/lazyWithRetry';
+import { usePerfMode } from './utils/devicePerf';
 
 window.addEventListener(
   'error',
@@ -48,8 +50,11 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 });
 
-// Configure native Android/iOS StatusBar immediately on boot
+// Configure native Android/iOS StatusBar & Android WebView perf class immediately on boot
 if (Capacitor.isNativePlatform()) {
+  if (Capacitor.getPlatform() === 'android') {
+    document.documentElement.classList.add('tb-native-android');
+  }
   StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
   StatusBar.setBackgroundColor({ color: '#06101c' }).catch(() => {});
@@ -63,12 +68,19 @@ if (!Capacitor.isNativePlatform()) {
   if ('caches' in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
 }
 
+function PerfMotionRoot() {
+  const { resolved } = usePerfMode();
+  return (
+    <MotionConfig reducedMotion={resolved === 'lite' ? 'always' : 'user'}>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </MotionConfig>
+  );
+}
+
 // Render React application immediately without blocking render on heavy dictionary preloads
-createRoot(document.getElementById('root')!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
-);
+createRoot(document.getElementById('root')!).render(<PerfMotionRoot />);
 document.documentElement.dataset.appReady = 'true';
 const staticLanding = document.getElementById('static-landing-content');
 if (staticLanding) {

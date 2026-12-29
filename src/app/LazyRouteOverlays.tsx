@@ -4,6 +4,7 @@
 import { Suspense } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { isLitePerfMode } from '../utils/devicePerf';
 import type { UserProfile, UserProgress, TargetLanguage } from '../types';
 import type { CefrLevelId, CefrStage, LessonNode, PhaseId, ProgressionState } from '../progression/types';
 import type { GuideMode } from '../utils/guideMode';
@@ -14,7 +15,20 @@ export const loadPreferencesView = () => import('../features/preferences/Prefere
 export const loadDictionaryView = () => import('./DictionaryView');
 export const loadQuranSanctuaryView = () => import('../features/quran/QuranSanctuaryView');
 
+let coreRoutesPrefetched = false;
+
+export function shouldSkipBackgroundPrefetch(): boolean {
+  if (isLitePerfMode()) return true;
+  if (typeof navigator !== 'undefined') {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return true;
+  }
+  return false;
+}
+
 export function prefetchCoreRoutes(): void {
+  if (coreRoutesPrefetched || shouldSkipBackgroundPrefetch()) return;
+  coreRoutesPrefetched = true;
   void loadQuranSanctuaryView();
   void loadDictionaryView();
   void loadPreferencesView();

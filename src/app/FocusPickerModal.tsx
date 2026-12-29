@@ -149,7 +149,7 @@ export function FocusPickerModal({
     >
       <div
         aria-hidden="true"
-        className="tb-modal-backdrop absolute inset-0 bg-black/40 backdrop-blur-sm"
+        className="tb-modal-backdrop absolute inset-0 bg-black/68"
         onClick={() => {
           if (dismissible && onClose) onClose();
         }}

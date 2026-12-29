@@ -231,7 +231,7 @@ export function DictionaryView({
         className={
           embeddedInShell
             ? 'w-full border-b pb-3'
-            : 'shrink-0 sticky top-0 z-40 backdrop-blur-md border-b px-4 sm:px-6 pb-3 pt-safe'
+            : 'shrink-0 sticky top-0 z-40 border-b px-4 sm:px-6 pb-3 pt-safe'
         }
         style={{
           backgroundColor: embeddedInShell ? 'transparent' : 'var(--surface)',
@@ -352,7 +352,7 @@ export function DictionaryView({
                   <div
                     key={`${item.displayWord}-${idx}`}
                     data-testid="dictionary-result-card"
-                    className="p-4 rounded-2xl border shadow-md flex flex-col gap-3"
+                    className="tb-cv-card p-4 rounded-2xl border shadow-md flex flex-col gap-3"
                     style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                   >
                     <div className="flex items-center justify-between gap-3">
