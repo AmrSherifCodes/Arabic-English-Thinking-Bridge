@@ -42,6 +42,8 @@ import { LanguageFlag } from '../LanguageFlag';
 import { useUiMode, useUiPreset } from '../../utils/uiMode';
 import { GuideMode, LearnerTrack, getLearnerTrackMeta } from '../../utils/guideMode';
 import { ChestTier, StarRating, useEconomy } from '../../features/gamification/economy';
+import { BridgeCoinIcon } from '../../features/gamification/store/BridgeCoinIcon';
+import { toWesternDigits } from '../../utils/numerals';
 import { ChestModal } from '../../features/gamification/ChestModal';
 import { CommsTimelineView } from '../../features/commsTimeline/CommsTimelineView';
 import { CommunityChannelsCard } from '../../features/commsTimeline/CommunityChannelsCard';
@@ -1777,10 +1779,16 @@ export function PathView({
               <h3 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
                 {isArabic ? levelUpCelebration.titleAr : levelUpCelebration.titleEn}
               </h3>
-              <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic
-                  ? `كسبت +${levelUpCelebration.xpEarned} نقطة و +${levelUpCelebration.coinsEarned} عملة!`
-                  : `You earned +${levelUpCelebration.xpEarned} XP & +${levelUpCelebration.coinsEarned} coins!`}
+              <p className="text-xs font-bold inline-flex items-center justify-center gap-1.5 flex-wrap" style={{ color: 'var(--ink-muted)' }}>
+                <span>
+                  {isArabic
+                    ? `كسبت +${toWesternDigits(levelUpCelebration.xpEarned)} نقطة و`
+                    : `You earned +${toWesternDigits(levelUpCelebration.xpEarned)} XP &`}
+                </span>
+                <span className="inline-flex items-center gap-1 font-black tabular-nums" style={{ color: 'var(--gold)' }}>
+                  <BridgeCoinIcon size={16} />
+                  <span>+{toWesternDigits(levelUpCelebration.coinsEarned)}</span>
+                </span>
               </p>
             </div>
             <button

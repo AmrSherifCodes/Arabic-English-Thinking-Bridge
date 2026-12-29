@@ -4,7 +4,10 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DOUBLE_XP_BOOST_COST,
   ECONOMY_STORAGE_KEY,
+  POWER_UP_MAP,
+  STREAK_FREEZE_COST,
   awardArcadeWinCoins,
   awardDailyStreakCoins,
   awardLevelCompletion,
@@ -12,6 +15,8 @@ import {
   loadEconomyState,
   openMilestoneChest,
   purchaseAvatarFrame,
+  purchaseBooster,
+  purchasePowerUp,
   purchaseThemeUnlock,
 } from './economy';
 import { THEME_STORAGE_KEY } from './themeStore';
@@ -135,5 +140,29 @@ describe('v7.2 Gamification Economy (Coins, Stars, Chests, Themes)', () => {
     // Persisted cleanly in tb.economy.v1
     const raw = localStorage.getItem(ECONOMY_STORAGE_KEY);
     assert.ok(raw);
+  });
+
+  it('uses Day-1 reachable booster pricing (Streak Freeze 100, 2x XP 120, Accuracy Shield 60)', () => {
+    assert.equal(STREAK_FREEZE_COST, 100);
+    assert.equal(DOUBLE_XP_BOOST_COST, 120);
+    assert.equal(POWER_UP_MAP['shield-pack'].cost, 60);
+
+    // Earn 280 coins (e.g. crown/golden milestones or lessons) and buy all three curated boosters
+    openMilestoneChest('chest-day1-crown', 'crown', false);
+    assert.equal(loadEconomyState().coins, 300);
+
+    const freezeRes = purchaseBooster('streak-freeze');
+    assert.equal(freezeRes.ok, true);
+    assert.equal(freezeRes.state.streakFreezes, 1);
+    assert.equal(freezeRes.state.coins, 200);
+
+    const xpRes = purchaseBooster('double-xp-15m', 1_000_000);
+    assert.equal(xpRes.ok, true);
+    assert.ok(xpRes.state.doubleXpExpiresAt && xpRes.state.doubleXpExpiresAt > 1_000_000);
+    assert.equal(xpRes.state.coins, 80);
+
+    const shieldRes = purchasePowerUp('shield-pack');
+    assert.equal(shieldRes.ok, true);
+    assert.equal(shieldRes.state.coins, 20);
   });
 });

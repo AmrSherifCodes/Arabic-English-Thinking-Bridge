@@ -46,6 +46,8 @@ import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { AmrGuide } from '../../../components/AmrGuide';
 import { SceneIllustration } from './SceneIllustration';
 import { isDoubleXpActive } from '../../gamification/economy';
+import { BridgeCoinIcon } from '../../gamification/store/BridgeCoinIcon';
+import { toWesternDigits } from '../../../utils/numerals';
 import {
   buildDerangedMatchingColumns,
   fisherYatesShuffle,
@@ -1855,7 +1857,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     </div>
                     <div className="p-3 rounded-2xl border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
                       <span className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'العملات' : 'Coins'}</span>
-                      <span className="text-lg font-black tabular-nums" style={{ color: 'var(--gold)' }}>+{bossResult.coinsEarned} 🪙</span>
+                      <span className="text-lg font-black tabular-nums inline-flex items-center justify-center gap-1" style={{ color: 'var(--gold)' }}>
+                        <span>+{toWesternDigits(bossResult.coinsEarned)}</span>
+                        <BridgeCoinIcon size={18} />
+                      </span>
                     </div>
                   </div>
                 )}

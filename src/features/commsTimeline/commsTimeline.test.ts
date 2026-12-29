@@ -292,7 +292,8 @@ describe('A-to-Z Comms Missions Timeline, Fun Coins & Community Channels', () =>
         onClose: () => {},
       })
     );
-    assert.ok(shopHtml.includes('Unlock All A–Z Missions Free'));
+    assert.ok(shopHtml.includes('Bridge Coin Store'));
+    assert.equal(shopHtml.includes('Unlock All A–Z Missions Free'), false);
     assert.equal(ARABIC_SCRIPT_RE.test(shopHtml), false, 'ThemeShopModal leaked Arabic');
   });
 });

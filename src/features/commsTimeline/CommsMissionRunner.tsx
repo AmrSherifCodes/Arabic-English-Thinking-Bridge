@@ -26,6 +26,8 @@ import {
   consumeShield,
   useEconomy,
 } from '../gamification/economy';
+import { BridgeCoinIcon } from '../gamification/store/BridgeCoinIcon';
+import { toWesternDigits } from '../../utils/numerals';
 import {
   appendPlacedTileId,
   createWordBankTiles,
@@ -517,8 +519,9 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
                 <div className="text-[11px] font-bold text-slate-400">
                   {isArabic ? 'عملات الجسر' : 'Bridge Coins'}
                 </div>
-                <div className="text-lg font-black text-amber-300 mt-0.5 tabular-nums">
-                  +{debrief.coinsEarned} 🪙
+                <div className="text-lg font-black text-amber-300 mt-0.5 tabular-nums inline-flex items-center justify-center gap-1">
+                  <span>+{toWesternDigits(debrief.coinsEarned)}</span>
+                  <BridgeCoinIcon size={17} />
                 </div>
                 {debrief.boostUsed && (
                   <div className="text-[10px] font-black text-cyan-300 mt-0.5">2× Boost!</div>
@@ -546,7 +549,10 @@ export const CommsMissionRunner: React.FC<CommsMissionRunnerProps> = ({
             <div className="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-[#0B1120] border border-slate-400/20">
               <div className="text-xs font-bold text-slate-300">
                 {isArabic ? 'رصيدك الحالي:' : 'Updated Wallet:'}{' '}
-                <span className="text-amber-300 font-black tabular-nums">{economy.coins} 🪙</span>
+                <span className="text-amber-300 font-black tabular-nums inline-flex items-center gap-1">
+                  <span>{toWesternDigits(economy.coins)}</span>
+                  <BridgeCoinIcon size={15} />
+                </span>
               </div>
               {onOpenShop && (
                 <button

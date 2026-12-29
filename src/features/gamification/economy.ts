@@ -24,8 +24,8 @@ export type CommsBadgeId =
   | 'boardroom-ace'
   | 'zenith-master';
 
-export const STREAK_FREEZE_COST = 150;
-export const DOUBLE_XP_BOOST_COST = 250;
+export const STREAK_FREEZE_COST = 100;
+export const DOUBLE_XP_BOOST_COST = 120;
 export const DOUBLE_XP_DURATION_MS = 15 * 60 * 1000;
 export const BAND_JUMP_TOKEN_COST = 400;
 
@@ -52,9 +52,9 @@ export const STORE_BOOSTERS: readonly BoosterDef[] = [
   {
     id: 'double-xp-15m',
     icon: '⚡',
-    nameAr: 'مضاعف الخبرة 2× XP (١٥ دقيقة)',
+    nameAr: 'مضاعف النقاط 2× XP (15 دقيقة)',
     nameEn: '2× XP Boost (15 Min)',
-    descAr: 'يضاعف كل نقاط الخبرة XP المكتسبة من الدروس والتحديات لمدة ١٥ دقيقة',
+    descAr: 'يضاعف كل نقاط الخبرة XP المكتسبة من الدروس والتحديات لمدة 15 دقيقة',
     descEn: 'Doubles all XP earned from lessons and challenges for 15 minutes',
     cost: DOUBLE_XP_BOOST_COST,
   },

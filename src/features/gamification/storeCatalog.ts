@@ -67,7 +67,7 @@ export const MUSHAF_BORDERS: readonly MushafBorderDef[] = [
     id: 'clean-minimal',
     nameAr: 'بسيط بدون زخرفة',
     nameEn: 'Minimalist Clean',
-    descAr: 'إطار رفيع هادئ يركز ١٠٠٪ على الآيات',
+    descAr: 'إطار رفيع هادئ يركز 100% على الآيات',
     descEn: 'Clean hairline frame for distraction-free focus',
     previewColor: '#94A3B8',
     cost: 0,

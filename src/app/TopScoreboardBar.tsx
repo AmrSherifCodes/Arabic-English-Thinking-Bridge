@@ -2,13 +2,14 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Coins, HelpCircle, LayoutGrid, Settings } from 'lucide-react';
+import { ChevronDown, HelpCircle, LayoutGrid, Settings } from 'lucide-react';
 import { TARGET_LANGUAGE_META } from '../data/languages';
 import type { TargetLanguage } from '../types';
 import type { ProgressionState } from '../progression/types';
 import { getUnifiedXpStats } from '../progression/xpSelector';
 import { COGNITIVE_PATH_UPDATED_EVENT } from '../features/languages/engine/cognitiveEngine';
 import { useEconomy } from '../features/gamification/economy';
+import { BridgeCoinIcon } from '../features/gamification/store/BridgeCoinIcon';
 import { WORKSPACE_META, type WorkspaceId } from './workspaceStore';
 import { MODULE_META, type ModuleId } from './modules';
 import { LivingFlame } from '../components/StreakExperience';
@@ -222,7 +223,7 @@ export function TopScoreboardBar({
                 color: 'var(--gold)',
               }}
             >
-              <Coins size={15} aria-hidden="true" className="shrink-0" />
+              <BridgeCoinIcon size={18} />
               <AnimatedCounter value={economy.coins} isArabic={isArabic} />
               <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
             </button>
