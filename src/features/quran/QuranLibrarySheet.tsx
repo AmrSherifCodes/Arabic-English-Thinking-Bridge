@@ -687,6 +687,25 @@ export function QuranLibrarySheet({
                   borderColor: 'var(--qs-border)',
                 }}
               >
+                <div className="flex items-center gap-1.5 text-xs font-black" style={{ color: 'var(--qs-gold)' }}>
+                  <Info size={14} />
+                  <span>{isArabic ? 'مصادر النص والتفسير والترجمة' : 'Quran Text, Tafsir & Translation Credits'}</span>
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--qs-ink-muted)' }}>
+                  <strong style={{ color: 'var(--qs-ink)' }}>Source: QuranEnc.com</strong> —{' '}
+                  {isArabic
+                    ? 'التفسير الميسر (ar.muyassar) وترجمة معاني القرآن Saheeh International (en.sahih). يُعرض النص القرآني الكريم كما هو دون أي تغيير أو تعديل.'
+                    : 'Tafsir al-Muyassar (ar.muyassar) and Saheeh International (en.sahih). The Quran text is displayed unchanged.'}
+                </p>
+              </div>
+
+              <div
+                className="rounded-2xl border p-4 space-y-2.5"
+                style={{
+                  backgroundColor: 'var(--qs-bg)',
+                  borderColor: 'var(--qs-border)',
+                }}
+              >
                 <p className="text-xs font-black" style={{ color: 'var(--qs-gold)' }}>
                   {isArabic ? 'القراء وحقوق التلاوة' : 'Reciters & Estates'}
                 </p>

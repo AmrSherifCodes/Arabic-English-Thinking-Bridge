@@ -302,6 +302,14 @@ export const AyahActionSheet: React.FC<AyahActionSheetProps> = ({
                 {ayah.translationEn}
               </p>
             )}
+            <p
+              className="pt-1.5 border-t text-[10px] opacity-70"
+              style={{ borderColor: 'var(--qs-border, var(--border))', color: 'var(--qs-ink-muted, var(--ink-muted))' }}
+            >
+              {isArabic
+                ? 'Source: QuranEnc.com — التفسير الميسر (ar.muyassar) و Saheeh International (en.sahih). النص القرآني معروض دون تعديل.'
+                : 'Source: QuranEnc.com — Tafsir al-Muyassar (ar.muyassar) & Saheeh International (en.sahih). Quran text is displayed unchanged.'}
+            </p>
           </div>
         )}
       </div>

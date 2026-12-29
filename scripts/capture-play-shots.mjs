@@ -175,6 +175,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('tb.selectedModules.v1', JSON.stringify(['languages', 'quran']));
     localStorage.setItem('tb.onboardingComplete', 'true');
+    localStorage.setItem('tb.helpPromptDismissed.v1', 'true');
     localStorage.setItem('hide_download_banner', 'true');
     localStorage.setItem('tb.pwaBannerDismissedAt', String(Date.now()));
   });
@@ -220,6 +221,8 @@ try {
         if (await firstPlank.isVisible().catch(() => false)) {
           await firstPlank.click();
           await page.waitForTimeout(300);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(150);
         }
       },
     },

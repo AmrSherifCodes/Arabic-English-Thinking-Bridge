@@ -7,13 +7,14 @@ const STORAGE_KEY = 'tb.userProfile';
 
 const VALID_GOALS: readonly string[] = ['academic', 'travel', 'business', 'work', 'general'];
 const VALID_STYLES: readonly string[] = ['visual', 'audio', 'text'];
+const VALID_DIALECTS: readonly string[] = ['egyptian', 'msa', 'gulf', 'levantine', 'maghrebi'];
 
 function isUserProfile(value: unknown): value is UserProfile {
   if (typeof value !== 'object' || value === null) return false;
 
   const profile = value as Record<string, unknown>;
   const hasValidLang = profile.language === undefined || profile.language === 'english' || profile.language === 'arabic';
-  const hasValidDialect = profile.dialect === undefined || profile.dialect === 'egyptian' || profile.dialect === 'msa';
+  const hasValidDialect = profile.dialect === undefined || (typeof profile.dialect === 'string' && VALID_DIALECTS.includes(profile.dialect));
   const hasValidLevel = profile.level === undefined || profile.level === 'beginner' || profile.level === 'intermediate' || profile.level === 'advanced';
   const hasValidGoal = typeof profile.goal === 'string' && VALID_GOALS.includes(profile.goal);
 

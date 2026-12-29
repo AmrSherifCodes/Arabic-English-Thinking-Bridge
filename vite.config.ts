@@ -143,8 +143,9 @@ export default defineConfig(async ({ command, mode }) => {
                 'fonts/amiri-quran-latin-400.woff2',
                 'fonts/ibm-plex-sans-arabic-arabic-400-5.woff2',
                 'fonts/ibm-plex-sans-arabic-arabic-700-11.woff2',
+                'data/quran/1.json',
               ]);
-              const coreAssetRe = /^assets\/(index|react-vendor|rolldown-runtime|icons-vendor)-.*\.(js|css)$/;
+              const coreAssetRe = /^assets\/(index|react-vendor|rolldown-runtime|icons-vendor|capacitor-vendor|i18n|themeStore|modules|economy|releaseFlags|orAdaptiveEngine|lessons|languages|api|arabicWordLexicon|offlineTranslator|offlineTts|haptics|entitlement|entitlementService|turkishCurriculum|offlinePackManager|dictionaries|curriculumRegistry|_provider|ParentGateLink|virtual_pwa-register|workbox-window\.prod\.es5|mushafHighlights|mushaf-lines-1|QuranSanctuaryView|FullQuranDownloadCard|PrivacyPolicyView)-.*\.(js|css)$/;
               const manifest = entries.filter((entry) => {
                 const normalized = entry.url.replace(/^(?:\.\/|\/)+/, '');
                 return coreShellFiles.has(normalized) || coreAssetRe.test(normalized);

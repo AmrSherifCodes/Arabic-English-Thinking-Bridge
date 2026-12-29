@@ -301,7 +301,7 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
             <span className="text-xs text-slate-400">رتب المقاطع لتكوين الاسم:</span>
             <div className="flex flex-wrap justify-center gap-2 min-h-[54px] p-3 bg-stone-950 rounded-xl items-center cursor-pointer" dir="ltr">
               {assembledTiles.length === 0 ? (
-                <span className="text-xs text-slate-500 font-sans">Tap tiles below...</span>
+                <span className="text-xs text-slate-500">اضغط على المقاطع بالأسفل...</span>
               ) : (
                 assembledTiles.map(t => (
                   <motion.div
@@ -309,7 +309,7 @@ export function NameForge({ onComplete, targetLang = 'en' }: NameForgeProps) {
                     key={t.id}
                     onClick={() => handleAssembledTileClick(t)}
                     className="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-500 rounded-xl text-slate-950 font-black text-lg cursor-pointer hover:opacity-80 transition"
-                    title="Click to return"
+                    title="اضغط لإرجاع المقطع"
                   >
                     {t.chunk}
                   </motion.div>

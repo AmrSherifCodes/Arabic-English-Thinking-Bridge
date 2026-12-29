@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-export const APP_VERSION = '20.0.4';
+export const APP_VERSION = '20.0.5';
 export const APP_VERSION_LABEL = `v${APP_VERSION}`;
 
 export const RELEASE_FLAGS = {

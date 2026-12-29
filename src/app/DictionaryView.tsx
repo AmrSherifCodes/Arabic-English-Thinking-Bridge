@@ -210,12 +210,12 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
 
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip pb-safe"
+      className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       <header
-        className="sticky top-0 z-40 backdrop-blur-md border-b px-4 sm:px-6 pb-3 pt-safe"
+        className="shrink-0 z-40 backdrop-blur-md border-b px-4 sm:px-6 pb-3 pt-safe"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
@@ -232,10 +232,11 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
         </div>
       </header>
 
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-clip pb-safe">
       <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
         {/* Live Search Bar */}
         <div
-          className="p-4 rounded-3xl border space-y-3 shadow-xl"
+          className="p-4 rounded-3xl border space-y-3 shadow-xl scroll-mt-4"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <label className="text-xs font-bold block" style={{ color: 'var(--ink-muted)' }}>
@@ -439,6 +440,7 @@ export function DictionaryView({ onBack, isArabic, targetLang }: DictionaryViewP
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

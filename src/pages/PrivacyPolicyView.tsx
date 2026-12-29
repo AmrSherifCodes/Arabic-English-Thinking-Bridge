@@ -4,6 +4,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Lock, Shield, Sparkles } from 'lucide-react';
 import { ParentGateLink } from '../components/ParentGateLink';
+import { APP_VERSION_LABEL } from '../config/releaseFlags';
 
 const OFFICIAL_PRIVACY_POLICY_URL = 'https://tb-eg.vercel.app/privacy';
 
@@ -40,7 +41,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </button>
           <div>
             <h1 className="text-base sm:text-lg font-black">
-              {isArabic ? 'سياسة الخصوصية — جسر التفكير v20.0.4' : 'Privacy Policy — Thinking Bridge v20.0.4'}
+              {isArabic ? `سياسة الخصوصية — جسر التفكير ${APP_VERSION_LABEL}` : `Privacy Policy — Thinking Bridge ${APP_VERSION_LABEL}`}
             </h1>
             <p className="text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? '١٠٠٪ محلي على جهازك · صفر تتبع · صفر إعلانات' : '100% On-Device · Zero Tracking · Zero Ads'}
@@ -85,7 +86,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </h2>
           <ul className="space-y-2 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
             <li>• {isArabic ? 'تخزين محلي ١٠٠٪: تقدم الدروس، خريطة حفظ القرآن الكريم، تقدم علوم+، وأهدافك اليومية تُحفظ محلياً في IndexedDB و localStorage على جهازك فقط.' : '100% Local Storage: Lesson stars, Mushaf highlights, Science+ progress, and daily goals remain strictly in local IndexedDB/localStorage.'}</li>
-            <li>• {isArabic ? 'صفر كاميرا أو موقع جغرافي أو تسجيل صوتي سحابي: لا يطلب التطبيق أذونات الكاميرا أو الموقع أو رفع التسجيلات الصوتية لأي خادم.' : 'Zero Camera, Location, or Mic Uploads: No camera, location, or microphone recording permissions are required or uploaded.'}</li>
+            <li>• {isArabic ? 'الميزات الاختيارية عبر الإنترنت: تحميل تلاوات القرآن الكريم، الترجمة/المدرب الذكي الاختياري، والنسخ الاحتياطي أو تقارير الأخطاء لا ترسل أي بيانات إلا عند استخدامك الصريح لها. لا يطلب التطبيق أذونات الكاميرا أو الموقع الجغرافي أبداً، ويُطلب الميكروفون فقط عند بدء تدريب النطق.' : 'Optional Online Features & Permissions: Core learning is 100% offline. Optional Quran audio streaming/downloads, optional online translation/AI coach, and user-submitted feedback/backups connect only when explicitly triggered. Camera and location are never requested; microphone is optional only for speaking practice.'}</li>
             <li>• {isArabic ? 'صفر حزم إعلانية أو تتبع: لا يحتوي التطبيق على Google Analytics أو Facebook SDK أو أي شبكات إعلانية.' : 'Zero Third-Party Ad/Tracking SDKs: No advertising identifiers, analytics trackers, or tracking pixels.'}</li>
             <li>• {isArabic ? 'الامتثال لسياسة العائلات للأطفال (Families Policy): عند اختيار ملف طفل (كي جي / تحت ١٣ سنة)، يتم إخفاء محتوى القصص غير المناسب للأطفال ولوحات الصدارة تلقائياً، وحماية الروابط الخارجية ببوابة ولي أمر.' : 'Google Play Families Policy Compliance: Selecting the child/KG profile automatically disables leaderboard sync, age-gates mature story scenarios, and guards external links behind a parent check.'}</li>
           </ul>

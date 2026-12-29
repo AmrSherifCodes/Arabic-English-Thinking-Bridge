@@ -30,7 +30,7 @@ const BRIDGE_PUZZLES: readonly BridgePuzzle[] = [
     decoyPlanks: ['is', 'are'],
     trapHintAr: 'في الإنجليزي لازم نضيف الرابط «am» بعد «I» قبل الصفة — ماينفعش «I ready».',
     trapHintEn: 'English needs the link word "am" after "I" before an adjective.',
-    tagAr: 'الرابط الخفي (am / is / are)',
+    tagAr: 'الرابط الخفي \u2066(am / is / are)\u2069',
     tagEn: 'Hidden Link (am / is / are)',
   },
   {

@@ -50,8 +50,8 @@ export function PrivacyPolicyModal({ isOpen, onClose, isArabic = true }: Privacy
         <div className="space-y-3 text-xs leading-relaxed font-medium" style={{ color: 'var(--ink-muted)' }}>
           <p className="font-bold" style={{ color: 'var(--ink)' }}>
             {isArabic
-              ? 'تطبيق جسر التفكير مصمم بالكامل بمبدأ الخصوصية أولاً (Privacy by Default). ١٠٠٪ محلي على جهازك بدون جمع بيانات أو كاميرا أو تتبع.'
-              : 'Thinking Bridge is strictly Privacy-by-Default: 100% local-only storage, zero data collection, and zero camera or mic uploads.'}
+              ? 'تطبيق جسر التفكير مصمم بمبدأ الخصوصية أولاً (Privacy by Default): الميزات الأساسية تعمل ١٠٠٪ محلياً بدون إنترنت وبدون إعلانات أو تتبع، والميزات السحابية الاختيارية (مثل تحميل التلاوات أو تقارير الأخطاء أو النسخ الاحتياطي) لا تتصل بالإنترنت إلا عند طلبك الصريح.'
+              : 'Thinking Bridge is Privacy-by-Default: core learning runs 100% locally offline with zero ads or tracking. Optional online features (Quran audio downloads, optional translation/AI coach, or user-submitted feedback/backups) connect only when you explicitly use them.'}
           </p>
 
           <div className="space-y-2 p-3 rounded-2xl border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}>

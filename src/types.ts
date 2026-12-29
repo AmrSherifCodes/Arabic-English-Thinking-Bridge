@@ -129,7 +129,7 @@ export interface UserProfile {
   learningStyle?: LearningStyle;
   focusArea?: FocusArea;
   language: 'english' | 'arabic';
-  dialect: 'egyptian' | 'msa';
+  dialect: 'egyptian' | 'msa' | 'gulf' | 'levantine' | 'maghrebi';
   uiPreset?: UiPreset;
   level:
     | 'beginner'
