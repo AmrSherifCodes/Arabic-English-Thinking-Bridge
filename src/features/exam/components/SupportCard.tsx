@@ -20,26 +20,44 @@ export const SupportCard: React.FC<SupportCardProps> = ({
   onProceed,
 }) => {
   return (
-    <div className="w-full max-w-lg bg-stone-900 border border-amber-500/30 rounded-3xl p-6 shadow-2xl font-arabic text-stone-100 flex flex-col gap-5 text-right backdrop-blur-xl">
+    <div
+      dir="rtl"
+      className="w-full max-w-lg border rounded-3xl p-6 shadow-md font-arabic flex flex-col gap-5 text-right"
+      style={{
+        backgroundColor: 'var(--surface)',
+        borderColor: 'var(--border)',
+        color: 'var(--ink)',
+      }}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-stone-800 pb-3">
-        <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 font-bold border border-amber-500/20">
-          CC0 1.0 — مجاني للأبد
+      <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border)' }}>
+        <span
+          className="text-xs px-2.5 py-1 rounded-full font-black border shrink-0"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+            color: 'var(--accent)',
+          }}
+        >
+          مجاني بالكامل
         </span>
-        <h3 className="text-xl font-bold text-amber-400">الامتحان مجاني بالكامل — CC0</h3>
+        <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
+          اختبار المستوى مجاني ١٠٠٪
+        </h3>
       </div>
 
       {/* Body text */}
-      <p className="text-sm text-stone-300 leading-relaxed">
-        مفيش حساب، مفيش اشتراك إجباري، مفيش تتبع.
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+        بدون حساب، بدون اشتراك إجباري، بدون تتبع.
         {!IS_PLAY_STORE_BUILD && (
           <>
             <br />
-            بس لو حاب تدعم القناة، اشترك في{' '}
+            لو حابب تدعم القناة، اشترك في{' '}
             <ParentGateLink
               href="https://www.youtube.com/@SciAmrSherif"
               isArabic={true}
-              className="inline-flex items-center gap-1 text-red-400 underline hover:text-red-300 font-bold"
+              className="inline-flex items-center gap-1 underline font-bold"
+              style={{ color: 'var(--accent)' }}
             >
               <Youtube className="w-4 h-4 inline" /> @SciAmrSherif
             </ParentGateLink>{' '}
@@ -47,26 +65,37 @@ export const SupportCard: React.FC<SupportCardProps> = ({
           </>
         )}
         <br />
-        واللي يشترك — هياخد Supporter Mode: شكل أحلى، كارت مذهّب، كونفيتي، ولمسة القاهرة في النتيجة. المحتوى نفسه واحد للكل.
+        Supporter Mode يضيف كارت نتيجة مذهّب فقط — المحتوى والأسئلة واحد للكل.
       </p>
 
       {/* Action Buttons */}
-      <div className="flex flex-col gap-3 mt-2">
+      <div className="flex flex-col gap-3 mt-1">
         <button
+          type="button"
           onClick={() => {
             onEnableSupporterMode();
             onProceed();
           }}
-          className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-base shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+          className="w-full min-h-[52px] py-3 px-4 rounded-2xl font-black text-base shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: 'var(--accent-ink)',
+          }}
         >
           ✅ اشتركت — فعّل Supporter Mode
         </button>
 
         <button
+          type="button"
           onClick={onProceed}
-          className="w-full py-3 px-4 rounded-2xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition-all"
+          className="w-full min-h-[48px] py-3 px-4 rounded-2xl border font-bold text-sm transition-all cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--surface-2)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
         >
-          بعدين (الامتحان زي ما هو، يا باشا)
+          متابعة مباشرة للاختبار
         </button>
       </div>
     </div>

@@ -106,27 +106,27 @@ export const NPC_MOOD_META: Record<
   friendly: {
     labelAr: 'ودود',
     emoji: '🙂',
-    chipClass: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+    chipClass: 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--border)]',
   },
   surprised: {
     labelAr: 'متفاجئ',
     emoji: '😮',
-    chipClass: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+    chipClass: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]',
   },
   happy: {
     labelAr: 'مبسوط',
     emoji: '😊',
-    chipClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45',
+    chipClass: 'bg-[var(--fever-soft)] text-[var(--fever)] border-[var(--fever)]',
   },
   serious: {
     labelAr: 'جدي',
     emoji: '🧐',
-    chipClass: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
+    chipClass: 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]',
   },
   laughing: {
     labelAr: 'بيضحك',
     emoji: '😄',
-    chipClass: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+    chipClass: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]',
   },
 };
 
@@ -917,20 +917,20 @@ export function tokenizeDialogueLine(
 export function getArticleBadgeStyle(gender?: WordArticleGender): string {
   switch (gender) {
     case 'masc':
-      return 'bg-sky-500/20 text-sky-200 border-sky-400/45';
+      return 'bg-[var(--cefr-a2-bg)] text-[var(--cefr-a2-accent)] border-[var(--cefr-a2-border)]';
     case 'fem':
-      return 'bg-rose-500/20 text-rose-200 border-rose-400/45';
+      return 'bg-[var(--cefr-c1-bg)] text-[var(--cefr-c1-accent)] border-[var(--cefr-c1-border)]';
     case 'neut':
-      return 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45';
+      return 'bg-[var(--cefr-a1-bg)] text-[var(--cefr-a1-accent)] border-[var(--cefr-a1-border)]';
     case 'plural':
-      return 'bg-amber-500/20 text-amber-200 border-amber-400/45';
+      return 'bg-[var(--cefr-b2-bg)] text-[var(--cefr-b2-accent)] border-[var(--cefr-b2-border)]';
     case 'verb':
-      return 'bg-violet-500/20 text-violet-200 border-violet-400/45';
+      return 'bg-[var(--cefr-b1-bg)] text-[var(--cefr-b1-accent)] border-[var(--cefr-b1-border)]';
     case 'prep':
-      return 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45';
+      return 'bg-[var(--cefr-a2-bg)] text-[var(--cefr-a2-accent)] border-[var(--cefr-a2-border)]';
     case 'adj':
-      return 'bg-teal-500/20 text-teal-200 border-teal-400/45';
+      return 'bg-[var(--cefr-a1-bg)] text-[var(--cefr-a1-accent)] border-[var(--cefr-a1-border)]';
     default:
-      return 'bg-slate-700/60 text-slate-200 border-slate-500/40';
+      return 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--border)]';
   }
 }

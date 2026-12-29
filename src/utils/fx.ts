@@ -1,4 +1,4 @@
-import confettiFromCanvas from 'canvas-confetti';
+import { fireSafeConfetti } from './devicePerf';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { UserProgress } from '../types';
 import { calculateSM2, SM2Grade } from './sm2';
@@ -199,9 +199,9 @@ export function confetti() {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   try {
-    confettiFromCanvas({
-      particleCount: 80,
-      spread: 70,
+    void fireSafeConfetti({
+      particleCount: 70,
+      spread: 68,
       origin: { y: 0.6 }
     });
   } catch {

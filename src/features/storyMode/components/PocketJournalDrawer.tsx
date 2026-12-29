@@ -33,17 +33,30 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
       aria-modal="true"
       aria-label="مذكرة المسافر"
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+      onClick={onClose}
     >
-      <div className="w-full max-w-xl max-h-[88dvh] rounded-t-3xl sm:rounded-3xl bg-[#131C31] border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-slate-500/25 flex items-center justify-between gap-2 bg-[#0B1120]/80">
+      <div
+        className="w-full max-w-xl max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border shadow-2xl flex flex-col overflow-hidden"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="px-4 py-3.5 border-b flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+        >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-9 h-9 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-amber-300 shrink-0">
+            <span
+              className="w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+            >
               <Bookmark size={18} />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-black text-[#F8FAFC] truncate">مذكرة المسافر 📌</h2>
-              <p className="text-[11px] font-bold text-slate-300">
+              <h2 className="text-base font-black truncate" style={{ color: 'var(--ink)' }}>
+                مذكرة المسافر 📌
+              </h2>
+              <p className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                 كلماتك المحفوظة من الحلقات ({entries.length} كلمة)
               </p>
             </div>
@@ -54,7 +67,8 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
             data-testid="story-journal-close-btn"
             onClick={onClose}
             aria-label="إغلاق المذكرة"
-            className="min-h-[48px] min-w-[48px] rounded-2xl bg-[#1B2742] text-slate-200 flex items-center justify-center cursor-pointer"
+            className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <X size={20} />
           </button>
@@ -62,17 +76,22 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {grouped.length === 0 ? (
-            <div className="rounded-3xl bg-[#0B1120]/70 border border-slate-600/30 p-6 text-center space-y-2">
+            <div
+              className="rounded-3xl border p-6 text-center space-y-2"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+            >
               <div className="text-3xl">📌</div>
-              <p className="text-sm font-black text-[#F8FAFC]">مذكرتك فاضية دلوقتي</p>
-              <p className="text-xs font-bold text-slate-300 leading-relaxed">
-                اضغط على أي كلمة أثناء الحوار، وبعدين اضغط &quot;احفظ في مذكرتي 📌&quot; عشان تراجعها هنا بصوت ناطق أصلي!
+              <p className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+                مذكرتك فاضية دلوقتي
+              </p>
+              <p className="text-xs font-bold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                اضغط على أي كلمة أثناء الحوار، وبعدين اضغط &quot;احفظ في مذكرتي 📌&quot; عشان تراجعها هنا بصوت ناطق!
               </p>
             </div>
           ) : (
             grouped.map((cityGroup) => (
               <div key={cityGroup.lang} className="space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-black text-emerald-300">
+                <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
                   <span>{cityGroup.flag}</span>
                   <span>{cityGroup.cityAr}</span>
                 </div>
@@ -80,9 +99,10 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
                 {cityGroup.episodes.map((epGroup) => (
                   <div
                     key={epGroup.episodeId}
-                    className="rounded-2xl bg-[#0B1120]/75 border border-slate-600/30 p-3 space-y-2"
+                    className="rounded-2xl border p-3 space-y-2"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                   >
-                    <div className="text-[11px] font-black text-amber-300">
+                    <div className="text-[11px] font-black" style={{ color: 'var(--gold)' }}>
                       {epGroup.band} · {epGroup.episodeTitleAr}
                     </div>
 
@@ -91,11 +111,12 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
                         <div
                           key={item.id}
                           data-testid={`story-journal-item-${item.id}`}
-                          className="rounded-xl bg-[#1B2742]/80 border border-slate-500/25 p-2.5 space-y-1.5"
+                          className="rounded-xl border p-2.5 space-y-1.5"
+                          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 flex-wrap min-w-0">
-                              <span dir="ltr" className="text-sm font-black text-emerald-300">
+                              <span dir="ltr" className="text-sm font-black" style={{ color: 'var(--fever)' }}>
                                 {item.word}
                               </span>
                               {item.grammarBadge && (
@@ -109,12 +130,17 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
                               )}
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => void speakText(item.word, cityGroup.ttsLang, speechRate)}
                                 aria-label="نطق الكلمة"
-                                className="min-h-[44px] min-w-[44px] rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center cursor-pointer"
+                                className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+                                style={{
+                                  backgroundColor: 'var(--fever-soft)',
+                                  borderColor: 'var(--fever)',
+                                  color: 'var(--fever)',
+                                }}
                               >
                                 <Volume2 size={16} />
                               </button>
@@ -123,22 +149,37 @@ export const PocketJournalDrawer: React.FC<PocketJournalDrawerProps> = ({
                                 data-testid={`story-journal-remove-${item.id}`}
                                 onClick={() => onRemoveEntry(item.id)}
                                 aria-label="حذف من المذكرة"
-                                className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 text-rose-300 flex items-center justify-center cursor-pointer"
+                                className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+                                style={{
+                                  backgroundColor: 'var(--danger-soft)',
+                                  borderColor: 'var(--danger)',
+                                  color: 'var(--danger)',
+                                }}
                               >
                                 <Trash2 size={16} />
                               </button>
                             </div>
                           </div>
 
-                          <p className="text-xs font-bold text-[#F8FAFC]">{item.meaningAr}</p>
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-600/25">
-                            <span dir="ltr" className="text-left text-[11px] font-bold text-slate-300 truncate">
+                          <p className="text-xs font-bold" style={{ color: 'var(--ink)' }}>
+                            {item.meaningAr}
+                          </p>
+                          <div
+                            className="flex items-center justify-between gap-2 pt-1 border-t"
+                            style={{ borderColor: 'var(--border)' }}
+                          >
+                            <span
+                              dir="ltr"
+                              className="text-left text-[11px] font-bold truncate"
+                              style={{ color: 'var(--ink-muted)' }}
+                            >
                               &ldquo;{item.quoteTarget}&rdquo;
                             </span>
                             <button
                               type="button"
                               onClick={() => void speakText(item.quoteTarget, cityGroup.ttsLang, speechRate)}
-                              className="text-[11px] font-black text-sky-300 shrink-0 cursor-pointer"
+                              className="min-h-[48px] px-2.5 text-[11px] font-black shrink-0 cursor-pointer"
+                              style={{ color: 'var(--accent)' }}
                             >
                               اسمع الجملة 🔊
                             </button>

@@ -127,16 +127,33 @@ export function isLitePerfMode(): boolean {
   return resolvePerfMode() === 'lite';
 }
 
+let confettiResetTimer: number | null = null;
+
+/** Immediately clears any active canvas-confetti particles so WebView never freezes them. */
+export function resetConfetti(): void {
+  if (typeof window === 'undefined') return;
+  if (confettiResetTimer !== null) {
+    window.clearTimeout(confettiResetTimer);
+    confettiResetTimer = null;
+  }
+  try {
+    confetti.reset();
+  } catch {
+    // Ignore reset errors
+  }
+}
+
 /**
  * Hardware-aware confetti dispatcher for low-RAM Android devices (deviceMemory <= 3)
  * and users with `prefers-reduced-motion: reduce`.
- * Dynamically imports `canvas-confetti` only when actually needed.
+ * Guarantees automatic canvas cleanup so particles never freeze in Android WebView.
  */
 export async function fireSafeConfetti(options?: {
   particleCount?: number;
   spread?: number;
   origin?: { x?: number; y?: number };
   colors?: string[];
+  ticks?: number;
 }): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
@@ -152,13 +169,25 @@ export async function fireSafeConfetti(options?: {
   const particleCount = lite ? Math.min(14, Math.max(8, Math.round(baseCount * 0.25))) : baseCount;
 
   try {
-    confetti({
+    if (confettiResetTimer !== null) {
+      window.clearTimeout(confettiResetTimer);
+    }
+    void confetti({
       spread: options?.spread ?? (lite ? 45 : 70),
       origin: options?.origin ?? { y: 0.65 },
       colors: options?.colors,
+      ticks: options?.ticks ?? 140,
       particleCount,
       disableForReducedMotion: true,
     });
+    confettiResetTimer = window.setTimeout(() => {
+      confettiResetTimer = null;
+      try {
+        confetti.reset();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }, 2600);
   } catch {
     // Non-critical celebratory visual
   }

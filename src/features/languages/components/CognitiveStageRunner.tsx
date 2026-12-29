@@ -16,6 +16,7 @@ import {
   Mic,
   MicOff,
   RotateCcw,
+  Share2,
   Sparkles,
   Star,
   Volume2,
@@ -25,7 +26,7 @@ import {
 import { renderBidiText } from '../../../utils/bidiText';
 import { useVisualViewportHeight } from '../../../hooks/useVisualViewportHeight';
 import { playCorrectChime, playWoodClick, playWrongThud } from '../../../lib/uiSound';
-import { recordMistake } from '../../../lib/mistakeBank';
+import { recordMistake, recordRecallAttempt } from '../../../lib/mistakeBank';
 import {
   resolveDictationLocale,
   useSpeechDictation,
@@ -40,17 +41,20 @@ import {
 import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { AmrGuide } from '../../../components/AmrGuide';
+import { SceneIllustration } from './SceneIllustration';
+import { isDoubleXpActive } from '../../gamification/economy';
 import {
   buildDerangedMatchingColumns,
   fisherYatesShuffle,
   shuffleMcqOptions,
 } from '../../../utils/shuffle';
-import { speakWithEngine } from '../../../utils/speechEngine';
+import { preloadSpeechClip, speakWithEngine } from '../../../utils/speechEngine';
 import { speakUnified } from '../../../utils/offlineTts';
 import { getPhrasePhoneticAr, getWordPhoneticAr } from '../../../utils/arabicPhonetics';
 import { unlockAudio } from '../../../utils/audio';
 import { soundFX } from '../../../utils/soundFX';
 import { haptics } from '../../../utils/haptics';
+import { shareAchievementCard } from '../../../utils/shareAchievementCard';
 import {
   STAGE_ORDER,
   completeBossGate,
@@ -94,20 +98,27 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 }) => {
   const [stage, setStage] = useState<CognitiveStageKey>(initialStage);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
+  const [comboCount, setComboCount] = useState(0);
+  const [xpBurst, setXpBurst] = useState<{ id: number; amount: number; combo: number } | null>(null);
   const xpTimerRef = useRef<number | null>(null);
   const matchTimerRef = useRef<number | null>(null);
   const wrongTimerRef = useRef<number | null>(null);
 
   const triggerXpBurst = (amount = 10) => {
+    const nextCombo = comboCount + 1;
+    setComboCount(nextCombo);
+    const baseScaled = amount + Math.min(15, (nextCombo - 1) * 5);
+    const doubleActive = typeof window !== 'undefined' && isDoubleXpActive();
+    const scaledAmount = doubleActive ? baseScaled * 2 : baseScaled;
+    soundFX.playComboChord(nextCombo);
     if (xpTimerRef.current !== null) {
       window.clearTimeout(xpTimerRef.current);
     }
-    setXpBurst({ id: Date.now(), amount });
+    setXpBurst({ id: Date.now(), amount: scaledAmount, combo: nextCombo });
     xpTimerRef.current = window.setTimeout(() => {
       setXpBurst(null);
       xpTimerRef.current = null;
-    }, 980);
+    }, 1050);
   };
 
   useEffect(() => {
@@ -124,6 +135,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const [drillMode, setDrillMode] = useState<'cards' | 'builder'>('cards');
   const [drillIdx, setDrillIdx] = useState(0);
   const [placedChipIndices, setPlacedChipIndices] = useState<number[]>([]);
+  const [hintedChipIdx, setHintedChipIdx] = useState<number | null>(null);
   const [coachHint, setCoachHint] = useState<string | null>(null);
   const [drillCorrect, setDrillCorrect] = useState(false);
   const [trayShakeKey, setTrayShakeKey] = useState(0);
@@ -207,12 +219,83 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     return out.slice(0, 6);
   }, [level.stage1.explanationAr]);
 
+  const speechDelayTimerRef = useRef<number | null>(null);
+
+  // Zero-lag next-card audio preload: while on card/drill i, silently warm offline/cached audio for i + 1.
+  useEffect(() => {
+    const candidates: string[] = [];
+    if (stage === 'mental_model') {
+      if (level.stage1.contrastCards[1]?.nativeTarget) {
+        candidates.push(level.stage1.contrastCards[1].nativeTarget);
+      }
+      if (level.stage2.flashcards[0]?.frontTarget) {
+        candidates.push(level.stage2.flashcards[0].frontTarget);
+      }
+    } else if (stage === 'micro_pattern' && drillMode === 'cards') {
+      const nextCard = level.stage2.flashcards[cardIdx + 1];
+      if (nextCard) {
+        if (nextCard.frontTarget) candidates.push(nextCard.frontTarget);
+        if (nextCard.exampleTarget) candidates.push(nextCard.exampleTarget);
+      } else if (level.stage2.sentenceDrills[0]?.targetSentence) {
+        candidates.push(level.stage2.sentenceDrills[0].targetSentence);
+      }
+    } else if (stage === 'micro_pattern' && drillMode === 'builder') {
+      const nextDrill = level.stage2.sentenceDrills[drillIdx + 1];
+      if (nextDrill?.targetSentence) {
+        candidates.push(nextDrill.targetSentence);
+      } else if (level.stage3.turns[0]?.targetText) {
+        candidates.push(level.stage3.turns[0].targetText);
+      }
+    } else if (stage === 'living_context') {
+      const nextTurn = level.stage3.turns[turnIdx + 1];
+      if (nextTurn?.targetText) {
+        candidates.push(nextTurn.targetText);
+      }
+    } else if (stage === 'boss_recall' && bossStep === 'recall') {
+      const nextRecall = level.stage4.recallPrompts[recallIdx + 1];
+      if (nextRecall?.targetAnswer) {
+        candidates.push(nextRecall.targetAnswer);
+      }
+    }
+
+    for (const phrase of candidates) {
+      void preloadSpeechClip(phrase, level.lang);
+    }
+  }, [stage, drillMode, cardIdx, drillIdx, turnIdx, recallIdx, bossStep, level]);
+
+  useEffect(() => {
+    return () => {
+      if (speechDelayTimerRef.current !== null) {
+        window.clearTimeout(speechDelayTimerRef.current);
+        speechDelayTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const clearPendingSpeech = () => {
+    if (speechDelayTimerRef.current !== null) {
+      window.clearTimeout(speechDelayTimerRef.current);
+      speechDelayTimerRef.current = null;
+    }
+  };
+
   const speakTarget = (text: string, rate = 1.0) => {
+    clearPendingSpeech();
     unlockAudio();
     void speakWithEngine({ text, lang: level.lang, rate });
   };
 
+  const speakTargetAfterDelay = (text: string, delayMs = 380, rate = 1.0) => {
+    clearPendingSpeech();
+    unlockAudio();
+    speechDelayTimerRef.current = window.setTimeout(() => {
+      speechDelayTimerRef.current = null;
+      void speakWithEngine({ text, lang: level.lang, rate });
+    }, delayMs);
+  };
+
   const speakExplanation = () => {
+    clearPendingSpeech();
     unlockAudio();
     void speakUnified({
       text: isArabic ? level.stage1.explanationAr : level.stage1.explanationEn,
@@ -223,6 +306,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   };
 
   const advanceToStage = (next: CognitiveStageKey) => {
+    clearPendingSpeech();
     haptics.tap();
     recordStageCompletion(level.lang, level.id, stage);
     onStageCompleted?.(stage);
@@ -238,10 +322,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handlePickChip = (chipIndex: number) => {
     if (!currentDrill || drillCorrect) return;
     if (placedChipIndices.includes(chipIndex)) return;
+    setHintedChipIdx(null);
     const pickedWord = shuffledChips[chipIndex];
-    if (pickedWord) {
-      speakTarget(pickedWord, 0.95);
-    }
     const nextIndices = [...placedChipIndices, chipIndex];
     setPlacedChipIndices(nextIndices);
 
@@ -253,6 +335,8 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       isArabic ? currentDrill.cognitiveCoachHintAr : currentDrill.cognitiveCoachHintEn
     );
     if (slip) {
+      if (pickedWord) speakTarget(pickedWord, 0.95);
+      setComboCount(0);
       setCoachHint(slip);
       setTrayShakeKey((k) => k + 1);
       soundFX.playError();
@@ -267,8 +351,10 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(15);
-      speakTarget(currentDrill.targetSentence);
+      // Clean latency handoff so full-sentence voice never overlaps with tile-tap audio
+      speakTargetAfterDelay(currentDrill.targetSentence, 420);
     } else {
+      if (pickedWord) speakTarget(pickedWord, 0.95);
       haptics.tap();
       soundFX.playChipSelect();
     }
@@ -277,7 +363,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   const handleUseBuilderHint = () => {
     if (!currentDrill || drillCorrect) return;
     haptics.gentleNudge();
-    // 100% Unlimited Hints everywhere — zero hint token limit or cost
+    // 100% Unlimited Hints — softly highlight the next correct word chip so the learner taps it
     setHintsUsed((h) => h + 1);
     const targetWords = currentDrill.targetSentence.split(/\s+/);
     const nextPos = placedChipIndices.length;
@@ -287,7 +373,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       (chip, idx) => !placedChipIndices.includes(idx) && normalizeRecallText(chip) === neededWord
     );
     if (availableIdx >= 0) {
-      handlePickChip(availableIdx);
+      setHintedChipIdx(availableIdx);
+      const word = shuffledChips[availableIdx];
+      if (word) speakTarget(word, 0.92);
     }
   };
 
@@ -406,7 +494,14 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       soundFX.playCorrect();
       haptics.success();
       triggerXpBurst(20);
-      speakTarget(currentRecall.targetAnswer);
+      speakTargetAfterDelay(currentRecall.targetAnswer, 380);
+      recordRecallAttempt({
+        lang: level.lang,
+        lessonId: level.id,
+        promptEn: currentRecall.promptEn,
+        targetAnswer: currentRecall.targetAnswer,
+        isCorrect: true,
+      });
     } else {
       setRecallChecked('wrong');
       setRecallMistakes((m) => m + 1);
@@ -415,6 +510,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       haptics.gentleNudge();
       recordMistake({
         lang: level.lang,
+        lessonId: level.id,
         promptAr: currentRecall.promptAr,
         promptEn: currentRecall.promptEn,
         targetAnswer: currentRecall.targetAnswer,
@@ -484,6 +580,16 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     };
   }, [onClose]);
 
+  useEffect(() => {
+    return () => {
+      try {
+        confetti.reset();
+      } catch {
+        // Ignore in headless environments
+      }
+    };
+  }, []);
+
   const stageIndex = STAGE_ORDER.indexOf(stage);
 
   const runnerContent = (
@@ -545,16 +651,27 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               </h1>
             </div>
 
-            <div
-              data-testid="unlimited-hints-badge"
-              className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
-              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
-              aria-label={isArabic ? 'تلميحات غير محدودة مجاناً' : 'Unlimited free hints'}
-              title={isArabic ? 'التلميحات مفتوحة بدون حدود مجاناً' : 'Unlimited free hints'}
-            >
-              <Lightbulb size={14} className="shrink-0" />
-              <span>∞</span>
-              <span className="text-[10.5px] sm:text-[11px]">{isArabic ? 'تلميحات' : 'Hints'}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {comboCount >= 2 && (
+                <span
+                  data-testid="lesson-combo-badge"
+                  className="min-h-[36px] px-2 rounded-xl border flex items-center gap-1 text-xs font-black tb-ai-reveal"
+                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                >
+                  <span>🔥 x{comboCount}</span>
+                </span>
+              )}
+              <div
+                data-testid="unlimited-hints-badge"
+                className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
+                style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
+                aria-label={isArabic ? 'تلميحات غير محدودة مجاناً' : 'Unlimited free hints'}
+                title={isArabic ? 'التلميحات مفتوحة بدون حدود مجاناً' : 'Unlimited free hints'}
+              >
+                <Lightbulb size={14} className="shrink-0" />
+                <span>∞</span>
+                <span className="text-[10.5px] sm:text-[11px]">{isArabic ? 'تلميحات' : 'Hints'}</span>
+              </div>
             </div>
           </div>
 
@@ -612,7 +729,15 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
               />
             )}
 
-            <div className="tb-card-elevated rounded-3xl p-5 space-y-3">
+            <div data-testid="stage1-scene-header" className="tb-card-elevated rounded-3xl p-4 sm:p-5 space-y-3">
+              {/* Editorial SVG Scene Card + Amr Guide Pose */}
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="flex-1 min-w-0">
+                  <SceneIllustration level={level} isArabic={isArabic} compact />
+                </div>
+                <AmrGuide mood="study" isArabic={isArabic} size={74} className="shrink-0" />
+              </div>
+
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
                   <Brain size={18} />
@@ -974,6 +1099,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 <div dir={level.lang === 'ar' ? 'rtl' : 'ltr'} className="flex flex-wrap gap-2 justify-center pt-1">
                   {shuffledChips.map((word, idx) => {
                     const used = placedChipIndices.includes(idx);
+                    const isHinted = !used && hintedChipIdx === idx;
                     const phoneticAr = isArabic && showArabicPhonetics && level.lang === 'en' ? getWordPhoneticAr(word) : '';
                     return (
                       <button
@@ -981,12 +1107,12 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         type="button"
                         disabled={used || drillCorrect}
                         onClick={() => handlePickChip(idx)}
-                        className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile ${
+                        className={`min-h-[54px] px-4 py-2 rounded-2xl border-2 border-b-4 font-bold text-sm flex flex-col items-center justify-center leading-tight tb-word-tile transition-colors duration-200 ${
                           used ? 'opacity-25 pointer-events-none' : 'cursor-pointer tb-tactile-btn'
-                        }`}
+                        } ${isHinted ? 'tb-ai-aura' : ''}`}
                         style={{
-                          backgroundColor: 'var(--surface-2)',
-                          borderColor: 'var(--border)',
+                          backgroundColor: isHinted ? 'var(--accent-soft)' : 'var(--surface-2)',
+                          borderColor: isHinted ? 'var(--accent)' : 'var(--border)',
                           borderStyle: used ? 'dashed' : 'solid',
                           color: used ? 'transparent' : 'var(--ink)',
                         }}
@@ -1014,17 +1140,27 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         {/* =============================================================== */}
         {stage === 'living_context' && (
           <div key="living_context" className="space-y-4 tb-tab-panel">
-            <div className="tb-card-elevated rounded-3xl p-5 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
-                <MessageCircle size={17} />
-                <span>{isArabic ? 'المرحلة ٣ · السياق والواقع' : 'Stage 3 · Living Context'}</span>
+            <div data-testid="stage3-scene-header" className="tb-card-elevated rounded-3xl p-4 sm:p-5 space-y-3">
+              {/* Editorial SVG Scene Card + Amr Guide Pose */}
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="flex-1 min-w-0">
+                  <SceneIllustration level={level} isArabic={isArabic} compact />
+                </div>
+                <AmrGuide mood="encourage" isArabic={isArabic} size={74} className="shrink-0" />
               </div>
-              <h2 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
-                {isArabic ? level.stage3.sceneTitleAr : level.stage3.sceneTitleEn}
-              </h2>
-              <p className="text-xs sm:text-sm" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic ? level.stage3.sceneSettingAr : level.stage3.sceneSettingEn}
-              </p>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-black" style={{ color: 'var(--fever)' }}>
+                  <MessageCircle size={17} />
+                  <span>{isArabic ? 'المرحلة ٣ · السياق والواقع' : 'Stage 3 · Living Context'}</span>
+                </div>
+                <h2 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? level.stage3.sceneTitleAr : level.stage3.sceneTitleEn}
+                </h2>
+                <p className="text-xs sm:text-sm" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? level.stage3.sceneSettingAr : level.stage3.sceneSettingEn}
+                </p>
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -1219,7 +1355,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       }
                       setShowRecallHint(true);
                     }}
-                    className="min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center gap-1 cursor-pointer tb-pressable"
+                    className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black flex items-center gap-1 shrink-0 cursor-pointer tb-pressable"
                     style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                   >
                     <Lightbulb size={14} />
@@ -1494,7 +1630,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                               haptics.tap();
                               void dictation.triggerDownloadPack();
                             }}
-                            className="min-h-[44px] px-3.5 rounded-xl border-b-[3px] active:translate-y-[2px] transition-transform duration-150 font-black text-xs cursor-pointer"
+                            className="min-h-[48px] px-3.5 rounded-xl border-b-[3px] active:translate-y-[2px] transition-transform duration-150 font-black text-xs cursor-pointer"
                             style={{
                               backgroundColor: 'var(--accent)',
                               borderBottomColor: 'var(--accent-lip)',
@@ -1634,6 +1770,38 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                       <span className="text-lg font-black tabular-nums" style={{ color: 'var(--gold)' }}>+{bossResult.coinsEarned} 🪙</span>
                     </div>
                   </div>
+                )}
+
+                {bossResult.passed && (
+                  <button
+                    type="button"
+                    data-testid="share-level-card-btn"
+                    onClick={() => {
+                      void shareAchievementCard({
+                        kind: 'level-up',
+                        titleAr: `أتممت المستوى ${level.levelNumber} (${level.cefr})`,
+                        titleEn: `Completed Level ${level.levelNumber} (${level.cefr})`,
+                        headline: isArabic ? level.titleAr : level.titleEn,
+                        subtitle: isArabic ? level.subtitleAr : level.subtitleEn,
+                        stars: bossResult.starsEarned,
+                        stats: [
+                          { label: isArabic ? 'المستوى' : 'Level', value: `${level.levelNumber}/100` },
+                          { label: isArabic ? 'الدقة' : 'Accuracy', value: `${Math.round(bossResult.accuracyPercent)}%` },
+                          { label: isArabic ? 'النقاط' : 'XP', value: `+${bossResult.xpEarned}` },
+                        ],
+                        isArabic,
+                      });
+                    }}
+                    className="w-full min-h-[48px] px-4 rounded-2xl border-2 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]"
+                    style={{
+                      backgroundColor: 'var(--surface-2)',
+                      borderColor: 'var(--gold)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <Share2 size={16} style={{ color: 'var(--gold)' }} />
+                    <span>{isArabic ? 'شارك بطاقة إنجازك 📸' : 'Share Achievement Card 📸'}</span>
+                  </button>
                 )}
               </div>
             )}

@@ -3,6 +3,8 @@
 
 export type SupportedCognitiveLang = 'en' | 'ar' | 'de' | 'fr' | 'es' | 'tr' | 'it';
 
+export type CefrBandKey = 'a1' | 'a2' | 'b1' | 'b2' | 'c1';
+
 export type LanguageLevelStatus = 'ready' | 'under_construction';
 
 export type CognitiveStageKey = 'mental_model' | 'micro_pattern' | 'living_context' | 'boss_recall';
@@ -98,7 +100,7 @@ export interface Stage4BossRecall {
 
 export interface CognitiveLevelDefinition {
   id: string;
-  levelNumber: number; // 1..10
+  levelNumber: number; // 1..100
   lang: SupportedCognitiveLang;
   cefr: 'Pre-A0' | 'A0' | 'A1' | 'A1+' | 'A2' | 'B1' | 'B1+' | 'B2' | 'C1' | 'C1+';
   status: LanguageLevelStatus;

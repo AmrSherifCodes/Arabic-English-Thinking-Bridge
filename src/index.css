@@ -14,9 +14,12 @@ html.light .chip-selected {
   color: var(--ink) !important;
 }
 
-html.light .tb-btn-emerald:not(:disabled),
+html.light .tb-btn-emerald:not(:disabled) {
+  color: var(--accent-ink, #FFFFFF);
+}
+
 html.light .tb-btn-gold:not(:disabled) {
-  color: #FFFFFF;
+  color: var(--gold-ink, #FFFFFF);
 }
 
 html.light .tb-btn-emerald:disabled,
@@ -1255,6 +1258,55 @@ html[dir='rtl'] body { line-height: 1.8; }
   --qs-tj-madd: #BE123C;
 }
 
+/* ============================================================
+   v21 Minimal Futuristic-AI Micro-Animations (GPU-only)
+   ============================================================ */
+@keyframes tb-ai-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tb-ai-aura-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--accent-soft), 0 8px 24px -10px var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-soft), 0 12px 30px -8px var(--accent-soft);
+  }
+}
+
+.tb-ai-reveal {
+  animation: tb-ai-reveal 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tb-ai-stagger-1 { animation-delay: 40ms; }
+.tb-ai-stagger-2 { animation-delay: 85ms; }
+.tb-ai-stagger-3 { animation-delay: 130ms; }
+.tb-ai-stagger-4 { animation-delay: 175ms; }
+
+.tb-ai-aura {
+  animation: tb-ai-aura-pulse 3.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-ai-reveal,
+  .tb-ai-aura {
+    animation: none !important;
+  }
+}
+
+[data-motion="lite"] .tb-ai-reveal,
+[data-motion="lite"] .tb-ai-aura {
+  animation: none !important;
+}
+
+
 .quran-sanctuary[data-qs-theme="sepia"] {
   /* Warm Sepia Aged Mushaf Parchment */
   --qs-bg: #E5D6B8;
@@ -1604,6 +1656,24 @@ html[dir='rtl'] body { line-height: 1.8; }
   gap: 0.14em;
 }
 
+@media (orientation: landscape) and (max-height: 540px) {
+  .mushaf-page-canvas {
+    max-width: 540px;
+    margin-inline: auto;
+    font-size: clamp(15px, 2.6vw, 20px) !important;
+  }
+
+  .mushaf-page-canvas[data-opening-page="true"] {
+    min-height: 240px;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .mushaf-line-row {
+    min-height: 1.62em;
+    line-height: 1.58;
+  }
+}
+
 .mushaf-surah-line-banner {
   position: relative;
   width: 100%;
@@ -1691,8 +1761,8 @@ html[dir='rtl'] body { line-height: 1.8; }
   margin-inline-start: 0.14em;
   border-radius: 9999px;
   border: 1px solid var(--qs-gold);
-  background-color: var(--qs-gold-soft);
-  color: var(--qs-gold);
+  background-color: var(--qs-surface-alt);
+  color: var(--qs-ink);
   font-family: 'Readex Pro', 'Amiri', sans-serif;
   font-size: 0.54em;
   font-weight: 800;

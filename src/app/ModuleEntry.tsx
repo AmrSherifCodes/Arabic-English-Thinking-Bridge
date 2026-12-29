@@ -18,6 +18,7 @@ import {
   GraduationCap,
   HelpCircle,
   Languages,
+  Lock,
   Minus,
   Moon,
   PenLine,
@@ -32,7 +33,13 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
+import {
+  MODULE_META,
+  VISIBLE_MODULE_IDS,
+  getModuleAccessState,
+  isModuleHidden,
+  type ModuleId,
+} from './modules';
 import { usePwaInstall } from '../hooks/usePWAInstall';
 import { haptics } from '../utils/haptics';
 import { WeeklyStreakStrip } from '../components/StreakExperience';
@@ -232,7 +239,7 @@ function ModuleTile({ id, isArabic, selected = false, onClick, className = '', p
         <span
           aria-hidden="true"
           className="absolute top-2.5 start-2.5 w-6 h-6 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: ACCENT, color: '#04130D' }}
+          style={{ backgroundColor: ACCENT, color: 'var(--accent-ink)' }}
         >
           <Check size={14} strokeWidth={3} />
         </span>
@@ -424,7 +431,7 @@ export function ModulePicker({
                   haptics.tap();
                   setStep(idx);
                 }}
-                className="min-h-[40px] px-2 rounded-xl border text-[11px] font-black transition cursor-pointer truncate"
+                className="min-h-[48px] px-2 rounded-xl border text-[11px] font-black transition cursor-pointer truncate"
                 style={
                   active
                     ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
@@ -469,7 +476,7 @@ export function ModulePicker({
                     type="button"
                     data-testid="amr-intro-speak-btn"
                     onClick={handleHearAmrIntro}
-                    className="min-h-[44px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                    className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
                     style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--accent)' }}
                   >
                     <Volume2 size={15} className={speakingIntro ? 'animate-pulse' : ''} />
@@ -776,65 +783,104 @@ export function ModulePicker({
               </span>
             </div>
 
-            {/* All 6 Core Modules Grid */}
+            {/* Core & Unlockable Modules Grid */}
             <div
               role="group"
               aria-label={isArabic ? 'الأقسام' : 'Sections'}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5"
             >
-              {MODULE_IDS.map((id) => {
+              {VISIBLE_MODULE_IDS.map((id) => {
                 const Icon = MODULE_ICONS[id];
                 const meta = MODULE_META[id];
                 const tint = MODULE_TINTS[id];
+                const access = getModuleAccessState(id);
+                const isLocked = !access.unlocked;
                 return (
                   <button
                     key={id}
                     type="button"
                     data-testid={`module-tile-${id}`}
-                    onClick={() => handleFinishWithModule(id)}
+                    aria-disabled={isLocked || undefined}
+                    onClick={() => {
+                      if (isLocked) {
+                        haptics.gentleNudge();
+                        return;
+                      }
+                      handleFinishWithModule(id);
+                    }}
                     className="group min-h-[82px] sm:min-h-[112px] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border text-start flex items-center sm:flex-col sm:items-start sm:justify-between gap-3 cursor-pointer tb-card-interactive"
                     style={{
-                      backgroundColor: 'var(--surface)',
+                      backgroundColor: isLocked ? 'var(--surface-2)' : 'var(--surface)',
                       borderColor: 'var(--border)',
+                      borderStyle: isLocked ? 'dashed' : 'solid',
                       color: 'var(--ink)',
+                      opacity: isLocked ? 0.85 : 1,
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 sm:w-full shrink-0">
                       <div
                         className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: tint.bg, color: tint.color }}
+                        style={{
+                          backgroundColor: isLocked ? 'var(--surface)' : tint.bg,
+                          color: isLocked ? 'var(--ink-muted)' : tint.color,
+                        }}
                       >
-                        <Icon size={22} strokeWidth={2} />
+                        {isLocked ? <Lock size={20} strokeWidth={2.2} /> : <Icon size={22} strokeWidth={2} />}
                       </div>
-                      <ArrowIcon
-                        size={16}
-                        className="hidden sm:block opacity-50 group-hover:opacity-100 transition-opacity"
-                        style={{ color: tint.color }}
-                      />
+                      {isLocked ? (
+                        <span
+                          data-testid={`module-lock-badge-${id}`}
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black border tabular-nums"
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--border)',
+                            color: 'var(--ink-muted)',
+                          }}
+                        >
+                          <Lock size={10} />
+                          <span>{access.progress}/{access.required}</span>
+                        </span>
+                      ) : (
+                        <ArrowIcon
+                          size={16}
+                          className="hidden sm:block opacity-50 group-hover:opacity-100 transition-opacity"
+                          style={{ color: tint.color }}
+                        />
+                      )}
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="text-sm sm:text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
                         {renderModuleLabel(id, isArabic)}
                       </div>
                       <div className="text-xs font-medium leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
-                        {isArabic ? meta.subAr : meta.subEn}
+                        {isLocked
+                          ? isArabic
+                            ? `يُفتح بعد إكمال ${access.required} مستويات في اللغات`
+                            : `Unlocks after ${access.required} Languages levels`
+                          : isArabic
+                            ? meta.subAr
+                            : meta.subEn}
                       </div>
-                      <span
-                        data-testid={`module-offline-badge-${id}`}
-                        className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
-                        style={{
-                          backgroundColor: meta.offlineTone === 'full' ? 'var(--accent-soft)' : 'var(--gold-soft)',
-                          color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
-                        }}
-                      >
-                        {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
-                      </span>
+                      {!isLocked && (
+                        <span
+                          data-testid={`module-offline-badge-${id}`}
+                          className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
+                          style={{
+                            backgroundColor: meta.offlineTone === 'full' ? 'var(--accent-soft)' : 'var(--gold-soft)',
+                            color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
+                          }}
+                        >
+                          {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
+                        </span>
+                      )}
                     </div>
-                    <ArrowIcon
-                      size={16}
-                      className="sm:hidden shrink-0 opacity-60"
-                      style={{ color: tint.color }}
-                    />
+                    {!isLocked && (
+                      <ArrowIcon
+                        size={16}
+                        className="sm:hidden shrink-0 opacity-60"
+                        style={{ color: tint.color }}
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -910,7 +956,9 @@ export function ModuleLauncher({
   onOpenSettings,
   onToggleLanguage,
 }: ModuleLauncherProps) {
-  const singleColumnMobile = modules.length <= 3;
+  const visibleModules = modules.filter((id) => !isModuleHidden(id) && getModuleAccessState(id).unlocked);
+  const displayModules: readonly ModuleId[] = visibleModules.length > 0 ? visibleModules : ['languages', 'quran'];
+  const singleColumnMobile = displayModules.length <= 3;
   const { isInstallable, isStandalone, showIosHint, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } = usePwaInstall();
   const [hasInteracted, setHasInteracted] = useState(false);
   const [isOffline, setIsOffline] = useState(() =>
@@ -1064,15 +1112,15 @@ export function ModuleLauncher({
           className={`w-full grid auto-rows-[minmax(112px,1fr)] gap-3 md:h-56 md:gap-4 md:[grid-template-columns:repeat(var(--tb-cols),minmax(0,1fr))] ${
             singleColumnMobile ? 'grid-cols-1' : 'grid-cols-2'
           }`}
-          style={{ '--tb-cols': modules.length } as CSSProperties}
+          style={{ '--tb-cols': displayModules.length } as CSSProperties}
         >
-          {modules.map((id, i) => (
+          {displayModules.map((id, i) => (
             <ModuleTile
               key={id}
               id={id}
               isArabic={isArabic}
               onClick={() => onOpenModule(id)}
-              className={!singleColumnMobile && modules.length % 2 === 1 && i === modules.length - 1 ? 'col-span-2 md:col-span-1' : ''}
+              className={!singleColumnMobile && displayModules.length % 2 === 1 && i === displayModules.length - 1 ? 'col-span-2 md:col-span-1' : ''}
             />
           ))}
         </div>
@@ -1196,7 +1244,8 @@ export function ModulesSheet({
 
   if (!isOpen) return null;
 
-  const ordered = [...selected, ...MODULE_IDS.filter((id) => !selected.includes(id))];
+  const visibleSelected = selected.filter((id) => !isModuleHidden(id));
+  const ordered = [...visibleSelected, ...VISIBLE_MODULE_IDS.filter((id) => !visibleSelected.includes(id))];
   const rowClass =
     'flex-1 min-w-0 min-h-[52px] px-3 rounded-2xl flex items-center gap-3 text-start text-base font-bold cursor-pointer transition active:scale-[0.99]';
 
@@ -1242,24 +1291,42 @@ export function ModulesSheet({
         <ul className="flex flex-col gap-1.5">
           {ordered.map((id) => {
             const Icon = MODULE_ICONS[id];
-            const isSelected = selected.includes(id);
-            const isCurrent = current === id;
+            const access = getModuleAccessState(id);
+            const isLocked = !access.unlocked;
+            const isSelected = !isLocked && visibleSelected.includes(id);
+            const isCurrent = !isLocked && current === id;
             return (
               <li key={id} className="flex items-center gap-1.5">
                 <button
                   type="button"
                   data-testid={`modules-sheet-open-${id}`}
-                  onClick={() => onOpenModule(id)}
+                  aria-disabled={isLocked || undefined}
+                  onClick={() => {
+                    if (isLocked) {
+                      haptics.gentleNudge();
+                      return;
+                    }
+                    onOpenModule(id);
+                  }}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={rowClass}
                   style={{
-                    backgroundColor: isCurrent ? 'var(--accent-soft)' : 'var(--surface)',
-                    color: 'var(--ink)',
+                    backgroundColor: isCurrent ? 'var(--accent-soft)' : isLocked ? 'var(--surface-2)' : 'var(--surface)',
+                    color: isLocked ? 'var(--ink-muted)' : 'var(--ink)',
+                    opacity: isLocked ? 0.85 : 1,
                   }}
                 >
-                  <Icon size={22} strokeWidth={1.75} className="shrink-0" style={{ color: isSelected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }} />
+                  {isLocked ? (
+                    <Lock size={20} strokeWidth={2} className="shrink-0" style={{ color: 'var(--ink-muted)' }} />
+                  ) : (
+                    <Icon size={22} strokeWidth={1.75} className="shrink-0" style={{ color: isSelected ? ACCENT : 'var(--ink-muted, #CBD5E1)' }} />
+                  )}
                   <span className="flex-1 truncate">{renderModuleLabel(id, isArabic)}</span>
-                  {isSelected ? (
+                  {isLocked ? (
+                    <span className="text-xs font-black tabular-nums shrink-0" style={{ color: 'var(--ink-muted)' }}>
+                      {access.progress}/{access.required}
+                    </span>
+                  ) : isSelected ? (
                     <Check size={18} className="shrink-0" style={{ color: ACCENT }} aria-hidden="true" />
                   ) : (
                     <Plus size={18} className="shrink-0 opacity-70" aria-hidden="true" />

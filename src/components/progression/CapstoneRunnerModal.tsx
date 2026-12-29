@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { CefrLevelId, PhaseId, ProgressionState, LessonNode, ExerciseItem } from '../../progression/types';
 import { generateCapstoneLesson, generatePhaseMasteryCheck } from '../../progression/cefrHierarchy';
 import { X, Crown, CheckCircle2, XCircle, ArrowLeft, ArrowRight, Award } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../../utils/devicePerf';
 
 interface CapstoneRunnerModalProps {
   isOpen: boolean;

@@ -218,13 +218,13 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
     >
       <div
         className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden"
-        style={{ backgroundColor: '#0B1120', borderColor: 'rgba(245, 158, 11, 0.45)' }}
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div
           className="shrink-0 px-4 py-3.5 border-b flex items-center justify-between gap-2"
-          style={{ backgroundColor: '#131C31', borderColor: 'var(--border)' }}
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-2 min-w-0">
             {activeScenario && (
@@ -232,20 +232,21 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                 type="button"
                 onClick={exitScenario}
                 aria-label={isArabic ? 'رجوع' : 'Back'}
-                className="min-h-[38px] min-w-[38px] rounded-xl bg-[#1B2742] text-[#F8FAFC] flex items-center justify-center cursor-pointer shrink-0"
+                className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
                 <ChevronLeft size={18} className={isArabic ? 'rotate-180' : ''} />
               </button>
             )}
             <div className="min-w-0 text-start">
-              <h2 className="text-base font-black text-[#F8FAFC] truncate">
+              <h2 className="text-base font-black truncate" style={{ color: 'var(--ink)' }}>
                 {activeScenario
                   ? `${activeScenario.icon} ${isArabic ? activeScenario.titleAr : activeScenario.titleEn}`
                   : isArabic
                     ? 'محاكي التحدث مع أجنبي ✈️🎭'
                     : 'Talk to a Stranger Abroad ✈️🎭'}
               </h2>
-              <p className="text-[11px] text-[#CBD5E1] truncate">
+              <p className="text-[11px] truncate" style={{ color: 'var(--ink-muted)' }}>
                 {activeScenario
                   ? isArabic
                     ? `الدور ${Math.min(turnIndex + 1, activeScenario.turns.length)} من ${activeScenario.turns.length} · صوت أو ضغطة زر`
@@ -262,7 +263,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
             data-testid="travel-scenarios-close"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#1B2742] text-[#CBD5E1] flex items-center justify-center cursor-pointer shrink-0"
+            className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <X size={18} />
           </button>
@@ -272,7 +274,7 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
         {!activeScenario && (
           <div
             className="shrink-0 px-4 py-2.5 border-b flex items-center gap-1.5 overflow-x-auto"
-            style={{ backgroundColor: '#0E172A', borderColor: 'var(--border)' }}
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             {(['en', 'de', 'es', 'it', 'fr', 'ar'] as ScenarioLang[]).map((code) => {
               const selected = activeLang === code;
@@ -283,11 +285,11 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                   type="button"
                   data-testid={`scenario-lang-${code}`}
                   onClick={() => setActiveLang(code)}
-                  className="min-h-[34px] px-3 rounded-xl text-xs font-black border cursor-pointer shrink-0 transition"
+                  className="min-h-[48px] px-3 rounded-xl text-xs font-black border cursor-pointer shrink-0 transition"
                   style={
                     selected
-                      ? { backgroundColor: '#F59E0B', color: '#0B1120', borderColor: '#F59E0B' }
-                      : { backgroundColor: '#131C31', color: '#CBD5E1', borderColor: 'rgba(148,163,184,0.25)' }
+                      ? { backgroundColor: 'var(--gold)', color: 'var(--gold-ink)', borderColor: 'var(--gold)' }
+                      : { backgroundColor: 'var(--surface-2)', color: 'var(--ink)', borderColor: 'var(--border)' }
                   }
                 >
                   {pill.flag} {pill.label}
@@ -312,30 +314,39 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                     onClick={() => startScenario(sc)}
                     className="p-3.5 rounded-2xl border text-start flex flex-col justify-between gap-2.5 cursor-pointer transition active:scale-[0.98]"
                     style={{
-                      backgroundColor: done ? 'rgba(16, 185, 129, 0.12)' : '#131C31',
-                      borderColor: done ? '#10B981' : 'rgba(148, 163, 184, 0.25)',
+                      backgroundColor: done ? 'var(--fever-soft)' : 'var(--surface)',
+                      borderColor: done ? 'var(--fever)' : 'var(--border)',
                     }}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="w-11 h-11 rounded-2xl bg-[#0B1120] border border-slate-700 flex items-center justify-center text-2xl shrink-0">
+                      <span
+                        className="w-11 h-11 rounded-2xl border flex items-center justify-center text-2xl shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                      >
                         {sc.icon}
                       </span>
                       {done ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#10B981]/20 text-[#10B981] text-[10px] font-black">
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black"
+                          style={{ backgroundColor: 'var(--fever-soft)', color: 'var(--fever)' }}
+                        >
                           <CheckCircle2 size={12} />
                           <span>{isArabic ? 'مكتمل' : 'Cleared'}</span>
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#FBBF24] text-[10px] font-black">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-black"
+                          style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
+                        >
                           +50 XP
                         </span>
                       )}
                     </div>
                     <div className="space-y-0.5">
-                      <h3 className="text-sm font-black text-[#F8FAFC] leading-snug">
+                      <h3 className="text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
                         {isArabic ? sc.titleAr : sc.titleEn}
                       </h3>
-                      <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
                         {isArabic ? sc.subtitleAr : sc.subtitleEn}
                       </p>
                     </div>
@@ -351,23 +362,32 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
               data-testid="scenario-completion-screen"
               className="py-4 flex flex-col items-center text-center space-y-4"
             >
-              <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#FBBF24] to-[#F59E0B] text-[#0B1120] flex items-center justify-center text-4xl shadow-2xl">
+              <div
+                className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl shadow-xl"
+                style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
+              >
                 {activeScenario.icon}
               </div>
 
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#10B981]/50 text-[#10B981] text-xs font-black">
+              <div
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-black"
+                style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
+              >
                 <Award size={14} />
                 <span>{isArabic ? activeScenario.badgeAr : activeScenario.badgeEn}</span>
               </div>
 
-              <h3 className="text-xl font-black text-[#F8FAFC]">
+              <h3 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
                 {isArabic ? 'عاش يا بطل! خلّصت الموقف بطلاقة!' : 'Mission Accomplished!'}
               </h3>
 
               <div className="flex items-center justify-center gap-3">
-                <div className="px-4 py-2 rounded-2xl bg-[#131C31] border border-[#F59E0B]/40">
-                  <div className="text-lg font-black text-[#FBBF24]">+{50 + voiceBonusXp} XP</div>
-                  <div className="text-[10px] font-bold text-[#CBD5E1]">
+                <div
+                  className="px-4 py-2 rounded-2xl border"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)' }}
+                >
+                  <div className="text-lg font-black" style={{ color: 'var(--gold)' }}>+{50 + voiceBonusXp} XP</div>
+                  <div className="text-[10px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? 'اتضافت لرصيدك والمتصدرين' : 'Added to Daily Battle & League'}
                   </div>
                 </div>
@@ -378,7 +398,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                 data-testid="scenario-save-all-wordbank"
                 disabled={savedAllPhrases}
                 onClick={handleSaveAllScenarioPhrases}
-                className="w-full min-h-[48px] px-4 rounded-2xl bg-[#131C31] border-2 border-[#22D3EE]/60 text-[#22D3EE] font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-60"
+                className="w-full min-h-[48px] px-4 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-60"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
               >
                 <BookmarkPlus size={18} />
                 <span>
@@ -406,28 +427,31 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
           {activeScenario && !isCompleted && currentTurn && (
             <div className="space-y-4" data-testid="scenario-active-turn">
               {/* Progress Bar */}
-              <div className="h-2 w-full rounded-full bg-[#1B2742] overflow-hidden">
+              <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--surface-2)' }}>
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#F59E0B] transition-all duration-300"
-                  style={{ width: `${((turnIndex + 1) / activeScenario.turns.length) * 100}%` }}
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{ width: `${((turnIndex + 1) / activeScenario.turns.length) * 100}%`, backgroundColor: 'var(--fever)' }}
                 />
               </div>
 
               {/* Stranger Speech Card */}
               <div
                 className="p-4 rounded-3xl border space-y-3"
-                style={{ backgroundColor: '#131C31', borderColor: 'rgba(34, 211, 238, 0.35)' }}
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-11 h-11 rounded-2xl bg-[#0B1120] border border-slate-700 flex items-center justify-center text-2xl">
+                    <span
+                      className="w-11 h-11 rounded-2xl border flex items-center justify-center text-2xl"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                    >
                       {activeScenario.strangerAvatar}
                     </span>
                     <div>
-                      <div className="text-xs font-black text-[#22D3EE]">
+                      <div className="text-xs font-black" style={{ color: 'var(--accent)' }}>
                         {isArabic ? activeScenario.strangerRoleAr : activeScenario.strangerRoleEn}
                       </div>
-                      <div className="text-[10px] font-bold text-[#94A3B8]">
+                      <div className="text-[10px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                         {LANG_PILL[activeLang].flag} {LANG_PILL[activeLang].label}
                       </div>
                     </div>
@@ -439,7 +463,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                       type="button"
                       data-testid="scenario-stranger-audio-normal"
                       onClick={() => speakLine(currentTurn.strangerLine[activeLang], 1.0)}
-                      className="min-h-[36px] px-2.5 rounded-xl bg-[#0B1120] border border-[#10B981]/50 text-[#10B981] text-xs font-black inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center gap-1 cursor-pointer"
+                      style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                     >
                       <Volume2 size={14} />
                       <span>1.0x</span>
@@ -448,7 +473,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                       type="button"
                       data-testid="scenario-stranger-audio-slow"
                       onClick={() => speakLine(currentTurn.strangerLine[activeLang], 0.75)}
-                      className="min-h-[36px] px-2.5 rounded-xl bg-[#0B1120] border border-[#22D3EE]/50 text-[#22D3EE] text-xs font-black cursor-pointer"
+                      className="min-h-[48px] px-3 rounded-xl border text-xs font-black cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                     >
                       🐢 0.75x
                     </button>
@@ -459,7 +485,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                 <p
                   data-testid="scenario-stranger-line"
                   dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
-                  className="text-lg font-black text-[#F8FAFC] leading-relaxed"
+                  className="text-lg font-black leading-relaxed"
+                  style={{ color: 'var(--ink)' }}
                 >
                   {currentTurn.strangerLine[activeLang]}
                 </p>
@@ -470,9 +497,10 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                     type="button"
                     data-testid="scenario-peek-translation-btn"
                     onClick={() => setShowPeekTranslation((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1120] border border-slate-700 text-[#CBD5E1] text-xs font-bold cursor-pointer"
+                    className="min-h-[48px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                   >
-                    {showPeekTranslation ? <EyeOff size={13} /> : <Eye size={13} />}
+                    {showPeekTranslation ? <EyeOff size={14} /> : <Eye size={14} />}
                     <span>
                       {showPeekTranslation
                         ? isArabic
@@ -486,7 +514,8 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                   {showPeekTranslation && (
                     <p
                       data-testid="scenario-peek-translation-text"
-                      className="mt-2 text-xs font-bold text-[#FBBF24] bg-[#0B1120]/80 rounded-xl p-2.5 border border-[#F59E0B]/30"
+                      className="mt-2 text-xs font-bold rounded-xl p-3 border"
+                      style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
                     >
                       {activeLang === 'ar' ? currentTurn.strangerMeaningEn : currentTurn.strangerMeaningAr}
                     </p>
@@ -499,10 +528,13 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                 <div
                   data-testid="scenario-voice-feedback"
                   className={`p-3 rounded-2xl border text-xs font-black flex items-center gap-2 ${
-                    voiceGrade.passed
-                      ? 'bg-[#10B981]/15 border-[#10B981]/50 text-[#10B981] animate-bounce'
-                      : 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#FBBF24]'
+                    voiceGrade.passed ? 'animate-bounce' : ''
                   }`}
+                  style={
+                    voiceGrade.passed
+                      ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }
+                      : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                  }
                 >
                   <Sparkles size={16} className="shrink-0" />
                   <span>{isArabic ? voiceGrade.feedbackAr : voiceGrade.feedbackEn}</span>
@@ -516,21 +548,22 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                     data-testid="scenario-stranger-reaction"
                     className="p-4 rounded-2xl border space-y-1.5"
                     style={{
-                      backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                      borderColor: '#10B981',
+                      backgroundColor: 'var(--fever-soft)',
+                      borderColor: 'var(--fever)',
                     }}
                   >
-                    <div className="text-[11px] font-black text-[#10B981]">
+                    <div className="text-[11px] font-black" style={{ color: 'var(--fever)' }}>
                       {activeScenario.strangerAvatar}{' '}
                       {isArabic ? 'رد الشخص قدامك:' : 'Stranger replies:'}
                     </div>
                     <p
                       dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
-                      className="text-base font-black text-[#F8FAFC]"
+                      className="text-base font-black"
+                      style={{ color: 'var(--ink)' }}
                     >
                       {selectedChoice.strangerReaction[activeLang]}
                     </p>
-                    <p className="text-xs text-[#CBD5E1]">
+                    <p className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
                       {activeLang === 'ar'
                         ? selectedChoice.strangerReactionEn
                         : selectedChoice.strangerReactionAr}
@@ -564,10 +597,13 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                     data-testid="scenario-voice-reply-btn"
                     onClick={() => void handleVoiceReply()}
                     className={`w-full min-h-[52px] px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-lg ${
-                      isListeningVoice
-                        ? 'bg-rose-500 text-white border-2 border-rose-300 animate-pulse'
-                        : 'bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#0B1120] border-b-4 border-[#B45309]'
+                      isListeningVoice ? 'border-2 animate-pulse' : ''
                     }`}
+                    style={
+                      isListeningVoice
+                        ? { backgroundColor: 'var(--danger)', color: '#FFFFFF', borderColor: 'var(--danger)' }
+                        : { backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }
+                    }
                   >
                     <Mic size={18} />
                     <span>
@@ -581,7 +617,7 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                     </span>
                   </button>
 
-                  <div className="text-center text-[11px] font-bold text-[#94A3B8]">
+                  <div className="text-center text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic ? '— أو اختار رد بضغطة إبهام —' : '— or pick a thumb-zone reply —'}
                   </div>
 
@@ -595,24 +631,26 @@ export const TravelScenariosModal: React.FC<TravelScenariosModalProps> = ({
                           type="button"
                           data-testid={`scenario-choice-${idx}`}
                           onClick={() => handleChooseReply(choice)}
-                          className="w-full p-3.5 rounded-2xl bg-[#131C31] border border-slate-700/80 hover:border-[#22D3EE] text-start space-y-1 cursor-pointer transition active:scale-[0.99]"
+                          className="w-full min-h-[56px] p-3.5 rounded-2xl border text-start space-y-1 cursor-pointer transition active:scale-[0.99]"
+                          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className="px-2 py-0.5 rounded-full text-[10px] font-black"
-                              style={{ backgroundColor: badge.bg, color: badge.color }}
+                              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                             >
                               {isArabic ? badge.ar : badge.en}
                             </span>
-                            <Volume2 size={14} className="text-[#94A3B8]" />
+                            <Volume2 size={14} style={{ color: 'var(--ink-muted)' }} />
                           </div>
                           <p
                             dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
-                            className="text-sm font-black text-[#F8FAFC] leading-snug"
+                            className="text-sm font-black leading-snug"
+                            style={{ color: 'var(--ink)' }}
                           >
                             {choice.text[activeLang]}
                           </p>
-                          <p className="text-[11px] text-[#94A3B8]">
+                          <p className="text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
                             {activeLang === 'ar' ? choice.meaningEn : choice.meaningAr}
                           </p>
                         </button>

@@ -30,6 +30,23 @@
   --danger: #B91C1C;
   --danger-soft: rgba(185, 28, 28, 0.10);
 
+  /* CEFR-Banded Progressive Chapter Zones — Light (WCAG AA >= 4.5:1) */
+  --cefr-a1-bg: #ECF8F1;
+  --cefr-a1-border: #A7DFC0;
+  --cefr-a1-accent: #0F6A43;
+  --cefr-a2-bg: #EDF6FC;
+  --cefr-a2-border: #A8D4F0;
+  --cefr-a2-accent: #0B5D8C;
+  --cefr-b1-bg: #EFF2FC;
+  --cefr-b1-border: #BAC4F2;
+  --cefr-b1-accent: #3743A6;
+  --cefr-b2-bg: #FCF3E8;
+  --cefr-b2-border: #E8C59B;
+  --cefr-b2-accent: #9A4109;
+  --cefr-c1-bg: #F9EFF6;
+  --cefr-c1-border: #E2B8D6;
+  --cefr-c1-accent: #822061;
+
   /* Crisp Paper Elevation (Zero Neon, Zero Heavy Dark Shadows) */
   --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
   --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.06), 0 10px 24px -8px rgba(28, 25, 23, 0.09);
@@ -81,6 +98,23 @@ html[data-theme="warm-daylight"] {
   --gold-soft: rgba(154, 68, 7, 0.10);
   --danger: #B91C1C;
   --danger-soft: rgba(185, 28, 28, 0.10);
+
+  /* CEFR-Banded Progressive Chapter Zones — Light (WCAG AA >= 4.5:1) */
+  --cefr-a1-bg: #ECF8F1;
+  --cefr-a1-border: #A7DFC0;
+  --cefr-a1-accent: #0F6A43;
+  --cefr-a2-bg: #EDF6FC;
+  --cefr-a2-border: #A8D4F0;
+  --cefr-a2-accent: #0B5D8C;
+  --cefr-b1-bg: #EFF2FC;
+  --cefr-b1-border: #BAC4F2;
+  --cefr-b1-accent: #3743A6;
+  --cefr-b2-bg: #FCF3E8;
+  --cefr-b2-border: #E8C59B;
+  --cefr-b2-accent: #9A4109;
+  --cefr-c1-bg: #F9EFF6;
+  --cefr-c1-border: #E2B8D6;
+  --cefr-c1-accent: #822061;
   --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px -4px rgba(28, 25, 23, 0.07);
   --shadow-elevated: 0 2px 6px rgba(28, 25, 23, 0.06), 0 10px 24px -8px rgba(28, 25, 23, 0.09);
   --color-bg: var(--bg);
@@ -133,6 +167,23 @@ html[data-theme="midnight-navy"] {
   --color-on-primary: var(--accent-ink);
   --color-success: #62B88C;
   --color-danger: #F87171;
+
+  /* CEFR-Banded Progressive Chapter Zones — Dark (WCAG AA >= 4.5:1) */
+  --cefr-a1-bg: #13231C;
+  --cefr-a1-border: #254F3B;
+  --cefr-a1-accent: #6EE7B7;
+  --cefr-a2-bg: #11202B;
+  --cefr-a2-border: #224B66;
+  --cefr-a2-accent: #7DD3FC;
+  --cefr-b1-bg: #161A2E;
+  --cefr-b1-border: #313B6E;
+  --cefr-b1-accent: #A5B4FC;
+  --cefr-b2-bg: #261B12;
+  --cefr-b2-border: #5E3F24;
+  --cefr-b2-accent: #FBBF77;
+  --cefr-c1-bg: #251524;
+  --cefr-c1-border: #5E2E59;
+  --cefr-c1-accent: #F0ABFC;
 }
 
 /* 2nd Dark Theme — AMOLED Obsidian */
@@ -152,6 +203,21 @@ html[data-theme="amoled-obsidian"] {
   --color-text: var(--text);
   --color-text-soft: var(--muted);
   --color-muted: var(--muted);
+  --cefr-a1-bg: #0C1A14;
+  --cefr-a1-border: #204634;
+  --cefr-a1-accent: #6EE7B7;
+  --cefr-a2-bg: #0A1722;
+  --cefr-a2-border: #1D435C;
+  --cefr-a2-accent: #7DD3FC;
+  --cefr-b1-bg: #101428;
+  --cefr-b1-border: #2D3766;
+  --cefr-b1-accent: #A5B4FC;
+  --cefr-b2-bg: #1E150D;
+  --cefr-b2-border: #543820;
+  --cefr-b2-accent: #FBBF77;
+  --cefr-c1-bg: #1D101D;
+  --cefr-c1-border: #52284E;
+  --cefr-c1-accent: #F0ABFC;
 }
 
 /* Unlockable Store Theme 1 — Alexandria Sea Breeze (Light Coastal) */
@@ -168,13 +234,13 @@ html[data-theme="alexandria-sea-breeze"] {
   --accent-lip: #155E75;
   --accent-ink: #FFFFFF;
   --accent-soft: rgba(14, 116, 144, 0.12);
-  --accent-teal: #0284C7;
-  --fever: #0284C7;
-  --fever-soft: rgba(2, 132, 199, 0.12);
-  --gold: #D97706;
-  --gold-glow: #F59E0B;
+  --accent-teal: #0369A1;
+  --fever: #0369A1;
+  --fever-soft: rgba(3, 105, 161, 0.12);
+  --gold: #9A4407;
+  --gold-glow: #B45309;
   --gold-ink: #FFFFFF;
-  --gold-soft: rgba(217, 119, 6, 0.12);
+  --gold-soft: rgba(154, 68, 7, 0.12);
 }
 
 /* Unlockable Store Theme 2 — Midnight Gold (Luxury Dark) */
@@ -198,6 +264,21 @@ html[data-theme="midnight-gold"] {
   --gold-glow: #FDE68A;
   --gold-ink: #090C15;
   --gold-soft: rgba(251, 191, 36, 0.18);
+  --cefr-a1-bg: #101F1A;
+  --cefr-a1-border: #244C3B;
+  --cefr-a1-accent: #6EE7B7;
+  --cefr-a2-bg: #0F1D2B;
+  --cefr-a2-border: #224B66;
+  --cefr-a2-accent: #7DD3FC;
+  --cefr-b1-bg: #151930;
+  --cefr-b1-border: #333E73;
+  --cefr-b1-accent: #A5B4FC;
+  --cefr-b2-bg: #231910;
+  --cefr-b2-border: #5C3E22;
+  --cefr-b2-accent: #FBBF77;
+  --cefr-c1-bg: #221424;
+  --cefr-c1-border: #5A2C56;
+  --cefr-c1-accent: #F0ABFC;
 }
 
 /* Unlockable Store Theme 3 — Warm Parchment (Light Scholarly) */
@@ -244,6 +325,21 @@ html[data-theme="chemistry-neon-dark"] {
   --gold-glow: #FBBF24;
   --gold-ink: #071018;
   --gold-soft: rgba(245, 158, 11, 0.16);
+  --cefr-a1-bg: #0C1F1B;
+  --cefr-a1-border: #1F4E42;
+  --cefr-a1-accent: #6EE7B7;
+  --cefr-a2-bg: #0B1D2A;
+  --cefr-a2-border: #1E4A66;
+  --cefr-a2-accent: #7DD3FC;
+  --cefr-b1-bg: #121830;
+  --cefr-b1-border: #2F3C70;
+  --cefr-b1-accent: #A5B4FC;
+  --cefr-b2-bg: #211811;
+  --cefr-b2-border: #593B20;
+  --cefr-b2-accent: #FBBF77;
+  --cefr-c1-bg: #201324;
+  --cefr-c1-border: #562A53;
+  --cefr-c1-accent: #F0ABFC;
 }
 
 /* Unlockable Store Theme 5 — Olive Academic (Light University) */

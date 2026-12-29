@@ -2,6 +2,11 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import {
+  translateArabicToEnglish,
+  translateEnglishToArabic,
+} from '../services/offlineTranslator';
+import { getTargetDictionary } from '../data/dictionaries';
 
 export type TranslatorLangCode = 'ar' | 'en' | 'de' | 'es' | 'it' | 'fr';
 
@@ -32,10 +37,62 @@ export interface DownloadModelResult {
 export interface TranslateResult {
   translatedText: string;
   latencyMs: number;
-  engine: 'mlkit-offline' | 'phrasebook-offline' | 'byok-gemini' | 'passthrough';
+  engine: 'mlkit-offline' | 'phrasebook-offline' | 'dictionary-offline' | 'byok-gemini' | 'passthrough';
   matchedScore?: number;
   isWebFallback?: boolean;
 }
+
+export interface TravelCategoryMeta {
+  id: 'airport' | 'hotel' | 'food' | 'taxi' | 'emergency';
+  emoji: string;
+  labelAr: string;
+  labelEn: string;
+  phrasesAr: readonly string[];
+  phrasesEn: readonly string[];
+}
+
+export const TRAVEL_SURVIVAL_CATEGORIES: readonly TravelCategoryMeta[] = [
+  {
+    id: 'emergency',
+    emoji: '🆘',
+    labelAr: 'طوارئ',
+    labelEn: 'Emergency',
+    phrasesAr: ['أين الحمام؟', 'أحتاج مساعدة', 'أين أقرب صيدلية؟', 'بكم هذا؟'],
+    phrasesEn: ['Where is the bathroom?', 'I need help, please.', 'Where is the nearest pharmacy?', 'How much is this?'],
+  },
+  {
+    id: 'airport',
+    emoji: '✈️',
+    labelAr: 'المطار',
+    labelEn: 'Airport',
+    phrasesAr: ['هذا جواز سفري', 'أين بوابة الصعود؟', 'أين استلام الأمتعة؟', 'أنا هنا للسياحة'],
+    phrasesEn: ['Here is my passport.', 'Where is the boarding gate?', 'Where is baggage claim?', 'I am here for tourism.'],
+  },
+  {
+    id: 'hotel',
+    emoji: '🏨',
+    labelAr: 'الفندق',
+    labelEn: 'Hotel',
+    phrasesAr: ['لدي حجز باسمي', 'ما هي كلمة سر الواي فاي؟', 'هل الإفطار مشمول في السعر؟', 'أريد تسجيل الدخول'],
+    phrasesEn: ['I have a reservation under my name.', 'What is the Wi-Fi password?', 'Is breakfast included?', 'I would like to check in.'],
+  },
+  {
+    id: 'food',
+    emoji: '🍽️',
+    labelAr: 'الطعام',
+    labelEn: 'Food',
+    phrasesAr: ['هل هذا حلال؟', 'قائمة الطعام من فضلك', 'الحساب من فضلك', 'زجاجة ماء من فضلك'],
+    phrasesEn: ['Is this Halal?', 'The menu, please.', 'The bill, please.', 'A bottle of water, please.'],
+  },
+  {
+    id: 'taxi',
+    emoji: '🚕',
+    labelAr: 'تاكسي',
+    labelEn: 'Taxi',
+    phrasesAr: ['إلى هذا العنوان من فضلك', 'كم ستكلف الرحلة؟', 'توقف هنا من فضلك', 'أين أقرب محطة مترو؟'],
+    phrasesEn: ['To this address, please.', 'How much will the ride cost?', 'Stop here, please.', 'Where is the nearest metro station?'],
+  },
+];
 
 export interface DeleteModelResult {
   deleted: boolean;
@@ -508,6 +565,82 @@ export async function deleteLocalTranslatorModel(options: {
   return NativeLocalTranslator.deleteModel({ lang });
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = globalThis.setTimeout(() => reject(new Error('TIMEOUT')), ms);
+    promise
+      .then((val) => {
+        globalThis.clearTimeout(timer);
+        resolve(val);
+      })
+      .catch((err) => {
+        globalThis.clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+function lookupTargetDictionaryOffline(
+  text: string,
+  sourceLang: TranslatorLangCode,
+  targetLang: TranslatorLangCode
+): string | null {
+  const norm = normalizeForMatch(text);
+  if (!norm) return null;
+
+  // Determine which non-Arabic dictionary holds the pair
+  const dictLang = sourceLang === 'ar' ? targetLang : targetLang === 'ar' ? sourceLang : targetLang;
+  try {
+    const entries = getTargetDictionary(dictLang);
+    if (!entries || entries.length === 0) return null;
+    for (const entry of entries) {
+      if (sourceLang === 'ar') {
+        if (entry.arabicWord && normalizeForMatch(entry.arabicWord) === norm && entry.englishTranslation) {
+          return entry.englishTranslation;
+        }
+      } else if (targetLang === 'ar') {
+        if (entry.englishTranslation && normalizeForMatch(entry.englishTranslation) === norm && entry.arabicWord) {
+          return entry.arabicWord;
+        }
+      }
+    }
+  } catch {
+    // Ignore dictionary lookup errors
+  }
+  return null;
+}
+
+function translateViaOfflineEngine(
+  text: string,
+  sourceLang: TranslatorLangCode,
+  targetLang: TranslatorLangCode
+): string | null {
+  // 1. Direct bilingual dictionary lookup for any supported target language
+  const dictHit = lookupTargetDictionaryOffline(text, sourceLang, targetLang);
+  if (dictHit) return dictHit;
+
+  // 2. Deterministic Arabic <-> English offline translator (corpus + morphology + syntax)
+  if (sourceLang === 'ar' && targetLang === 'en') {
+    const res = translateArabicToEnglish(text);
+    if (res.text && res.coverage > 0) return res.text;
+  }
+  if (sourceLang === 'en' && targetLang === 'ar') {
+    const res = translateEnglishToArabic(text);
+    if (res.text && res.coverage > 0) return res.text;
+  }
+
+  // 3. Bridge AR -> EN -> phrasebook target if target is DE/ES/IT/FR
+  if (sourceLang === 'ar' && targetLang !== 'en') {
+    const enRes = translateArabicToEnglish(text);
+    if (enRes.text && enRes.coverage > 0) {
+      const bridged = matchTravelPhrasebook(enRes.text, 'en', targetLang);
+      if (bridged && bridged.score >= 0.55) return bridged.translatedText;
+    }
+  }
+
+  return null;
+}
+
 export async function translateLocally(options: {
   text: string;
   sourceLang: string;
@@ -526,10 +659,25 @@ export async function translateLocally(options: {
     return { translatedText: text, latencyMs: 0, engine: 'passthrough' };
   }
 
-  // 1. Native Android ML Kit On-Device Translation (<150ms, 100% offline once downloaded)
+  // 1. Instant 0ms exact/high-confidence match in 210+ Travel Phrasebook (works on both Native & Web with zero wait)
+  const phraseMatch = matchTravelPhrasebook(text, sourceLang, targetLang);
+  if (phraseMatch && phraseMatch.score >= 0.72) {
+    return {
+      translatedText: phraseMatch.translatedText,
+      latencyMs: 0,
+      engine: 'phrasebook-offline',
+      matchedScore: phraseMatch.score,
+      isWebFallback: !Capacitor.isNativePlatform(),
+    };
+  }
+
+  // 2. Native Android ML Kit On-Device Translation with 2.5s timeout guard (never hangs)
   if (Capacitor.isNativePlatform()) {
     try {
-      const nativeRes = await NativeLocalTranslator.translate({ text, sourceLang, targetLang });
+      const nativeRes = await withTimeout(
+        NativeLocalTranslator.translate({ text, sourceLang, targetLang }),
+        2500
+      );
       if (nativeRes && nativeRes.translatedText) {
         return {
           translatedText: nativeRes.translatedText,
@@ -538,36 +686,40 @@ export async function translateLocally(options: {
         };
       }
     } catch {
-      // If ML Kit model isn't downloaded yet, seamlessly fall back to instant 210+ phrasebook
-      const offlineHit = matchTravelPhrasebook(text, sourceLang, targetLang);
-      if (offlineHit) {
-        return {
-          translatedText: offlineHit.translatedText,
-          latencyMs: 0,
-          engine: 'phrasebook-offline',
-          matchedScore: offlineHit.score,
-        };
-      }
-      throw new Error('MODEL_NOT_DOWNLOADED');
+      // Seamlessly fall through to 100% offline dictionary + structural translator
     }
   }
 
-  // 2. Web Fallback (tb-eg.vercel.app): Instant 0ms offline Travel Phrasebook (210+ sentences)
-  const phraseMatch = matchTravelPhrasebook(text, sourceLang, targetLang);
-  if (phraseMatch && phraseMatch.score >= 0.65) {
+  // 3. Deterministic 100% offline engine (offlineTranslator.ts + offline bilingual dictionary)
+  const offlineEngineText = translateViaOfflineEngine(text, sourceLang, targetLang);
+  if (offlineEngineText) {
+    const elapsed = Math.max(
+      1,
+      Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt)
+    );
+    return {
+      translatedText: offlineEngineText,
+      latencyMs: elapsed,
+      engine: 'dictionary-offline',
+      isWebFallback: !Capacitor.isNativePlatform(),
+    };
+  }
+
+  // 4. Fuzzy phrasebook match if available
+  if (phraseMatch) {
     return {
       translatedText: phraseMatch.translatedText,
       latencyMs: 0,
       engine: 'phrasebook-offline',
       matchedScore: phraseMatch.score,
-      isWebFallback: true,
+      isWebFallback: !Capacitor.isNativePlatform(),
     };
   }
 
-  // 3. Optional BYOK Gemini fallback on Web if user configured a key and is online
+  // 5. Optional BYOK Gemini fallback on Web if user configured a key and is online
   const byokKey = getOptionalByokGeminiKey();
   const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
-  if (byokKey && isOnline) {
+  if (!Capacitor.isNativePlatform() && byokKey && isOnline) {
     const geminiText = await translateViaByokGemini(text, sourceLang, targetLang, byokKey);
     if (geminiText) {
       const elapsed = Math.round(
@@ -582,21 +734,10 @@ export async function translateLocally(options: {
     }
   }
 
-  // 4. Return best fuzzy phrasebook match if available, otherwise polite passthrough
-  if (phraseMatch) {
-    return {
-      translatedText: phraseMatch.translatedText,
-      latencyMs: 0,
-      engine: 'phrasebook-offline',
-      matchedScore: phraseMatch.score,
-      isWebFallback: true,
-    };
-  }
-
   return {
     translatedText: text,
     latencyMs: 0,
     engine: 'passthrough',
-    isWebFallback: true,
+    isWebFallback: !Capacitor.isNativePlatform(),
   };
 }

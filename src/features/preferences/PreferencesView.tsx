@@ -10,6 +10,7 @@ import {
   Database,
   Download,
   Globe,
+  Heart,
   Key,
   Loader2,
   Moon,
@@ -87,6 +88,17 @@ import {
   type MotionTier,
 } from '../../lib/motionTier';
 import { isUiSoundEnabled, playWoodClick, setUiSoundEnabled } from '../../lib/uiSound';
+import {
+  CORE_UNLOCKED_MODULE_IDS,
+  MODULE_META,
+  VISIBLE_MODULE_IDS,
+  getDisplayedModuleIds,
+  isSecondaryModulesOverrideEnabled,
+  markModulesCustomized,
+  saveSelectedModules,
+  setSecondaryModulesOverride,
+  type ModuleId,
+} from '../../app/modules';
 import './preferences.css';
 
 interface PreferencesViewProps {
@@ -190,6 +202,10 @@ export function PreferencesView({
   const [motionPref, setMotionPrefState] = useState<MotionPreference>(() => getMotionPreference());
   const [activeMotionTier, setActiveMotionTier] = useState<MotionTier>(() => getCurrentMotionTier());
   const [uiSoundOn, setUiSoundOn] = useState<boolean>(() => isUiSoundEnabled());
+  const [secondaryUnlocked, setSecondaryUnlocked] = useState<boolean>(() =>
+    isSecondaryModulesOverrideEnabled()
+  );
+  const [activeModules, setActiveModules] = useState<ModuleId[]>(() => getDisplayedModuleIds());
   const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } =
     usePwaInstall();
 
@@ -978,6 +994,100 @@ export function PreferencesView({
                   {uiSoundOn ? (isArabic ? 'مُفعّل' : 'On') : isArabic ? 'صامت' : 'Off'}
                 </button>
               </div>
+
+              <div className="p-3.5 rounded-xl bg-surface border border-border space-y-2.5">
+                <div className="min-w-0">
+                  <span className="font-bold text-xs text-text block">
+                    {isArabic ? 'خصّص أقسام تطبيقك' : 'Customize Your Active Modules'}
+                  </span>
+                  <span className="text-[11px] text-muted">
+                    {isArabic
+                      ? 'اختار الأقسام اللي تظهر في قائمة الأقسام — تقدر تضيف أو تخفي أي قسم في أي وقت'
+                      : 'Choose which sections appear in your workspace — add or hide anytime'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {VISIBLE_MODULE_IDS.map((modId) => {
+                    const meta = MODULE_META[modId];
+                    const enabled = activeModules.includes(modId);
+                    return (
+                      <button
+                        key={modId}
+                        type="button"
+                        data-testid={`pref-module-toggle-${modId}`}
+                        aria-pressed={enabled}
+                        onClick={() => {
+                          haptics.tap();
+                          const next = enabled
+                            ? activeModules.length > 1
+                              ? activeModules.filter((m) => m !== modId)
+                              : activeModules
+                            : [...activeModules, modId];
+                          markModulesCustomized();
+                          const saved = saveSelectedModules(next);
+                          setActiveModules(saved.length > 0 ? saved : [...CORE_UNLOCKED_MODULE_IDS]);
+                          onToast?.(
+                            isArabic
+                              ? `تم تحديث الأقسام (${saved.length} قسم مفعّل)`
+                              : `Workspace updated (${saved.length} active)`
+                          );
+                        }}
+                        className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black text-start flex items-center justify-between gap-2 cursor-pointer tb-pressable"
+                        style={
+                          enabled
+                            ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
+                            : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                        }
+                      >
+                        <span className="truncate">{isArabic ? meta.ar : meta.en}</span>
+                        <span className="text-[10px] shrink-0">{enabled ? '✓' : '+'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="font-bold text-xs text-text block">
+                    {isArabic ? 'فتح التخصصات الإضافية فوراً' : 'Unlock Secondary Specialties Now'}
+                  </span>
+                  <span className="text-[11px] text-muted">
+                    {isArabic
+                      ? 'يفتح محو الأمية وعلوم+ مباشرة بدون انتظار المستوى ٣'
+                      : 'Unlocks Literacy & Science+ immediately without waiting for Level 3'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={secondaryUnlocked}
+                  data-testid="pref-unlock-secondary-modules-toggle"
+                  onClick={() => {
+                    const next = !secondaryUnlocked;
+                    haptics.tap();
+                    setSecondaryModulesOverride(next);
+                    setSecondaryUnlocked(next);
+                    onToast?.(
+                      isArabic
+                        ? next
+                          ? 'تم فتح التخصصات الإضافية في قائمة الأقسام'
+                          : 'تم إعادة قفل التخصصات حتى المستوى ٣'
+                        : next
+                          ? 'Secondary specialties unlocked in Sections'
+                          : 'Secondary specialties restored to Level 3 gate'
+                    );
+                  }}
+                  className="min-h-[48px] px-4 rounded-xl border text-xs font-black shrink-0 cursor-pointer"
+                  style={
+                    secondaryUnlocked
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
+                  }
+                >
+                  {secondaryUnlocked ? (isArabic ? 'مفتوح' : 'Unlocked') : isArabic ? 'مغلق' : 'Gated'}
+                </button>
+              </div>
             </div>
 
             {/* Schema Categories (Audio, Pedagogy, System) */}
@@ -1115,61 +1225,7 @@ export function PreferencesView({
               </div>
             )}
 
-            {/* Optional Personal AI Key */}
-            <div className="p-4 rounded-xl bg-surface border border-border space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-xs text-text inline-flex items-center gap-1.5">
-                  <Key size={15} className="text-primary" />
-                  <span>{isArabic ? 'مفتاح الذكاء الاصطناعي الشخصي (اختياري)' : 'Personal Gemini API Key (Optional)'}</span>
-                </span>
-              </div>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
-                  type="password"
-                  value={customGeminiKey}
-                  onChange={(e) => setCustomGeminiKey(e.target.value)}
-                  placeholder={isArabic ? 'أدخل المفتاح هنا…' : 'Enter API key…'}
-                  className="flex-1 min-h-[48px] px-3 rounded-xl bg-surface-2 border border-border text-text text-sm font-mono focus:outline-none"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveGeminiKey(customGeminiKey)}
-                    className="flex-1 sm:flex-none min-h-[48px] px-4 rounded-xl bg-primary text-on-primary font-black text-xs cursor-pointer"
-                  >
-                    {isArabic ? 'حفظ' : 'Save'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isTestingKey || !customGeminiKey.trim()}
-                    onClick={handleTestKey}
-                    className="flex-1 sm:flex-none min-h-[48px] px-4 rounded-xl bg-surface-2 border border-border text-text font-bold text-xs disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {isTestingKey ? (
-                      <Loader2 size={14} className="animate-spin text-primary" />
-                    ) : (
-                      <span>{isArabic ? 'اختبار' : 'Test'}</span>
-                    )}
-                  </button>
-                </div>
-              </div>
-              {testResult && (
-                <div
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
-                    testResult.status === 'success'
-                      ? 'bg-success/20 border-success text-success'
-                      : 'bg-danger/20 border-danger text-danger'
-                  }`}
-                >
-                  {testResult.status === 'success' ? (
-                    <CheckCircle2 size={15} className="shrink-0" />
-                  ) : (
-                    <XCircle size={15} className="shrink-0" />
-                  )}
-                  <span>{testResult.msg}</span>
-                </div>
-              )}
-            </div>
+            {/* 100% Offline, API-Key-Free — Personal API key input removed for clean public release */}
 
             {/* Secondary Shortcuts (Launch Gate, Android APK on Web, Review, YouTube) */}
             <div className="flex flex-wrap gap-2">
@@ -1231,6 +1287,58 @@ export function PreferencesView({
             </p>
           </div>
         </details>
+
+        {/* ============================================================
+            CREDITS & ACKNOWLEDGMENTS (شكر وتقدير)
+           ============================================================ */}
+        <section
+          data-testid="preferences-credits-card"
+          aria-label={isArabic ? 'شكر وتقدير' : 'Credits & Acknowledgments'}
+          className="pref-card space-y-3"
+        >
+          <div className="flex items-center gap-2">
+            <Heart size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
+            <h2 className="font-black text-base m-0" style={{ color: 'var(--ink)' }}>
+              {isArabic ? 'شكر وتقدير' : 'Credits & Acknowledgments'}
+            </h2>
+          </div>
+
+          <p className="text-xs sm:text-sm leading-relaxed m-0" style={{ color: 'var(--ink)' }}>
+            {isArabic
+              ? 'تطبيق «اقرأ — جسر التفكير» مشروع تعليمي حرّ ومجاني ١٠٠٪ للأبد، بلا إعلانات وبلا تتبّع، يعمل بدون إنترنت؛ من تصميم وتطوير عمرو شريف (الإسكندرية، مصر) ليكون جسراً حقيقياً لتعلّم اللغات والقرآن والمعرفة لكل متعلّم في العالم العربي.'
+              : 'Thinking Bridge is a 100% free, ad-free, offline-first educational project built by Amr Sherif (Alexandria, Egypt) to make languages, Quran study, and joyful learning accessible to everyone.'}
+          </p>
+
+          <div
+            className="rounded-xl border p-3 space-y-1.5 text-xs leading-relaxed"
+            style={{
+              backgroundColor: 'var(--surface-2)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            <div>
+              <strong style={{ color: 'var(--ink)' }}>
+                {isArabic ? 'المصادر المفتوحة والمجتمع: ' : 'Open Resources & Community: '}
+              </strong>
+              <span>
+                {isArabic
+                  ? 'الشكر الجزيل لكل من ساهم بنشر العلم المفتوح — مشروع Tanzil للنص القرآني، خط Amiri Quran، قواميس Wiktionary / Kaikki المفتوحة، ومجتمع البرمجيات الحرة (AGPLv3).'
+                  : 'Deep gratitude to the open-knowledge community — Tanzil Quranic text, Amiri Quran typography, open Wiktionary/Kaikki lexicons, and open-source contributors (AGPLv3).'}
+              </span>
+            </div>
+            <div>
+              <strong style={{ color: 'var(--ink)' }}>
+                {isArabic ? 'رسالة التعلّم: ' : 'Spirit of Learning: '}
+              </strong>
+              <span>
+                {isArabic
+                  ? 'خيرُ العلمِ ما نُشِرَ وتُعلِّمَ وعُلِّمَ — شارك التطبيق مع من تحب ليبقى الأثر مستمراً.'
+                  : 'Knowledge grows when shared freely — pass it on to anyone beginning their learning journey.'}
+              </span>
+            </div>
+          </div>
+        </section>
       </main>
 
       <TabTutorialModal

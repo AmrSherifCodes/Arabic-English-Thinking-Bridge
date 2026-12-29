@@ -107,28 +107,40 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
   return (
     <section
       data-testid={`story-forge-${beat.id}`}
-      className="rounded-3xl bg-[#131C31] border-2 border-cyan-400/40 p-4 space-y-3.5 shadow-xl"
+      className="rounded-3xl border-2 p-4 space-y-3.5 shadow-sm"
+      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+          <span
+            className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+          >
             <Puzzle size={20} />
           </span>
           <div className="min-w-0">
-            <span className="text-xs font-black text-cyan-300 block">
+            <span className="text-xs font-black block" style={{ color: 'var(--accent)' }}>
               كوّن ردّك بنفسك · لـ {beat.speakerName}
             </span>
-            <h3 className="text-sm font-black text-[#F8FAFC] leading-snug">{beat.promptAr}</h3>
+            <h3 className="text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
+              {beat.promptAr}
+            </h3>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-[11px] font-black text-cyan-200 shrink-0">
+        <span
+          className="px-2.5 py-1 rounded-full border text-[11px] font-black shrink-0"
+          style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+        >
           +{beat.xpBonus} نقطة
         </span>
       </div>
 
       {showSubtitles && (
-        <div className="rounded-2xl bg-[#0B1120]/70 border border-slate-500/20 px-3 py-2 text-xs font-bold text-slate-300">
-          المعنى المطلوب: <span className="text-[#F8FAFC]">{beat.translationAr}</span>
+        <div
+          className="rounded-2xl border px-3 py-2 text-xs font-bold"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+        >
+          المعنى المطلوب: <span style={{ color: 'var(--ink)' }}>{beat.translationAr}</span>
         </div>
       )}
 
@@ -136,16 +148,18 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
       <div
         dir="ltr"
         data-testid={`story-forge-tray-${beat.id}`}
-        className={`min-h-[60px] rounded-2xl border-2 border-dashed p-2.5 flex flex-wrap items-center gap-2 text-left transition ${
-          isSolved
-            ? 'bg-emerald-500/15 border-emerald-400/60'
-            : 'bg-[#0B1120]/85 border-slate-500/40'
-        }`}
+        className="min-h-[60px] rounded-2xl border-2 border-dashed p-2.5 flex flex-wrap items-center gap-2 text-left transition"
+        style={{
+          backgroundColor: isSolved ? 'var(--fever-soft)' : 'var(--bg)',
+          borderColor: isSolved ? 'var(--fever)' : 'var(--border)',
+        }}
       >
         {isSolved ? (
-          <span className="text-base font-black text-emerald-200 px-1">{beat.targetSentence}</span>
+          <span className="text-base font-black px-1" style={{ color: 'var(--fever)' }}>
+            {beat.targetSentence}
+          </span>
         ) : placedTiles.length === 0 ? (
-          <span dir="rtl" className="w-full text-center text-xs font-bold text-slate-400">
+          <span dir="rtl" className="w-full text-center text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
             اضغط على الكلمات تحت لتركيب جملتك هنا…
           </span>
         ) : (
@@ -154,13 +168,13 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
               key={`placed-${tile.id}`}
               type="button"
               onClick={() => handleToggleTile(tile)}
-              className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-sm font-black cursor-pointer active:scale-95 transition flex flex-col items-start ${getArticleBadgeStyle(
+              className={`min-h-[48px] px-3 py-1.5 rounded-xl border text-sm font-black cursor-pointer active:scale-95 transition flex flex-col items-start ${getArticleBadgeStyle(
                 tile.articleGender
               )}`}
             >
               <span>{tile.text}</span>
               {tile.grammarBadge && (
-                <span dir="rtl" className="text-[9px] font-bold opacity-85">
+                <span dir="rtl" className="text-[9px] font-bold">
                   {tile.grammarBadge}
                 </span>
               )}
@@ -184,15 +198,18 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
                   onClick={() => handleToggleTile(tile)}
                   className={`min-h-[48px] px-3.5 py-2 rounded-2xl border text-sm font-black transition flex flex-col items-start ${
                     used
-                      ? 'bg-[#0B1120]/40 border-slate-700/40 text-slate-600 cursor-default'
-                      : `cursor-pointer active:scale-95 hover:brightness-110 ${getArticleBadgeStyle(
-                          tile.articleGender
-                        )}`
+                      ? 'opacity-40 cursor-default'
+                      : `cursor-pointer active:scale-95 ${getArticleBadgeStyle(tile.articleGender)}`
                   }`}
+                  style={
+                    used
+                      ? { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                      : undefined
+                  }
                 >
                   <span>{tile.text}</span>
                   {tile.grammarBadge && (
-                    <span dir="rtl" className="text-[10px] font-bold opacity-85">
+                    <span dir="rtl" className="text-[10px] font-bold">
                       {tile.grammarBadge}
                     </span>
                   )}
@@ -207,7 +224,12 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
               data-testid={`story-forge-check-${beat.id}`}
               disabled={placedTiles.length === 0}
               onClick={handleCheck}
-              className="flex-1 min-h-[48px] px-4 rounded-2xl bg-cyan-400 hover:bg-cyan-300 disabled:bg-[#1B2742] disabled:text-slate-400 text-[#071318] font-black text-sm cursor-pointer disabled:cursor-not-allowed transition"
+              className="flex-1 min-h-[48px] px-4 rounded-2xl font-black text-sm cursor-pointer disabled:cursor-not-allowed transition"
+              style={
+                placedTiles.length === 0
+                  ? { backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }
+                  : { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
+              }
             >
               تحقق من الرد ✓
             </button>
@@ -215,7 +237,8 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
             <button
               type="button"
               onClick={handleHint}
-              className="min-h-[48px] px-3.5 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-amber-400/35 text-amber-200 text-xs font-black flex items-center gap-1 cursor-pointer"
+              className="min-h-[48px] px-3.5 rounded-2xl border text-xs font-black flex items-center gap-1 cursor-pointer"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
             >
               <Lightbulb size={15} />
               <span>تلميح</span>
@@ -228,7 +251,8 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
                 setFeedbackAr(null);
               }}
               aria-label="مسح الكلمات"
-              className="min-h-[48px] min-w-[48px] px-3 rounded-2xl bg-[#1B2742] border border-slate-500/30 text-slate-300 flex items-center justify-center cursor-pointer"
+              className="min-h-[48px] min-w-[48px] px-3 rounded-2xl border flex items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               <RotateCcw size={16} />
             </button>
@@ -239,7 +263,8 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
       {feedbackAr && !isSolved && (
         <div
           data-testid={`story-forge-hint-${beat.id}`}
-          className="rounded-2xl bg-amber-500/15 border border-amber-400/40 px-3.5 py-2.5 text-xs font-bold text-amber-100 leading-relaxed"
+          className="rounded-2xl border px-3.5 py-2.5 text-xs font-bold leading-relaxed"
+          style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
         >
           💬 {feedbackAr}
         </div>
@@ -248,17 +273,18 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
       {isSolved && (
         <div
           data-testid={`story-forge-success-${beat.id}`}
-          className="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-3.5 space-y-2.5"
+          className="rounded-2xl border p-3.5 space-y-2.5"
+          style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)' }}
         >
-          <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
+          <div className="flex items-center gap-1.5 text-xs font-black" style={{ color: 'var(--fever)' }}>
             <CheckCircle2 size={16} />
             <span>عاش! كوّنت الجملة صح (+{beat.xpBonus} نقطة)</span>
           </div>
-          <p dir="ltr" className="text-left text-sm font-black text-[#F8FAFC]">
+          <p dir="ltr" className="text-left text-sm font-black" style={{ color: 'var(--ink)' }}>
             {beat.speakerEmoji} {beat.successReactionTarget}
           </p>
           {showSubtitles && (
-            <p className="text-xs font-bold text-slate-200">{beat.successReactionAr}</p>
+            <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>{beat.successReactionAr}</p>
           )}
           <ShadowingControls
             text={beat.targetSentence}
@@ -277,44 +303,14 @@ export const SentenceForgeCard: React.FC<SentenceForgeCardProps> = ({
 
 const PROP_STYLE_META: Record<
   StoryPropBeat['propType'],
-  { icon: string; frameClass: string; headerBg: string; tagLabelAr: string }
+  { icon: string; tagLabelAr: string }
 > = {
-  baggage_tag: {
-    icon: '🏷️',
-    frameClass: 'border-amber-400/45 bg-gradient-to-br from-amber-500/10 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-amber-500/20 text-amber-200 border-amber-400/35',
-    tagLabelAr: 'بطاقة أمتعة رسمية',
-  },
-  metro_ticket: {
-    icon: '🚇',
-    frameClass: 'border-sky-400/45 bg-gradient-to-br from-sky-500/10 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-sky-500/20 text-sky-200 border-sky-400/35',
-    tagLabelAr: 'شاشة تذكرة المترو',
-  },
-  cafe_pharmacy: {
-    icon: '☕',
-    frameClass: 'border-emerald-400/45 bg-gradient-to-br from-emerald-500/10 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35',
-    tagLabelAr: 'قائمة وملصق صيدلي',
-  },
-  rental_email: {
-    icon: '📩',
-    frameClass: 'border-indigo-400/45 bg-gradient-to-br from-indigo-500/10 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/35',
-    tagLabelAr: 'رسالة وإشعار رسمي',
-  },
-  presentation: {
-    icon: '📊',
-    frameClass: 'border-violet-400/45 bg-gradient-to-br from-violet-500/10 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-violet-500/20 text-violet-200 border-violet-400/35',
-    tagLabelAr: 'شريحة عرض تنفيذي',
-  },
-  contract_agenda: {
-    icon: '📜',
-    frameClass: 'border-amber-300/50 bg-gradient-to-br from-amber-500/15 via-[#0B1120] to-[#131C31]',
-    headerBg: 'bg-amber-400/20 text-amber-100 border-amber-300/40',
-    tagLabelAr: 'وثيقة وبند عقد رسمي',
-  },
+  baggage_tag: { icon: '🏷️', tagLabelAr: 'بطاقة أمتعة رسمية' },
+  metro_ticket: { icon: '🚇', tagLabelAr: 'شاشة تذكرة المترو' },
+  cafe_pharmacy: { icon: '☕', tagLabelAr: 'قائمة وملصق صيدلي' },
+  rental_email: { icon: '📩', tagLabelAr: 'رسالة وإشعار رسمي' },
+  presentation: { icon: '📊', tagLabelAr: 'شريحة عرض تنفيذي' },
+  contract_agenda: { icon: '📜', tagLabelAr: 'وثيقة وبند عقد رسمي' },
 };
 
 export interface InteractivePropCardProps {
@@ -344,45 +340,50 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
   return (
     <section
       data-testid={`story-prop-${beat.id}`}
-      className={`rounded-3xl border-2 p-4 space-y-3.5 shadow-xl ${style.frameClass}`}
+      className="rounded-3xl border-2 p-4 space-y-3.5 shadow-sm"
+      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 rounded-2xl bg-[#1B2742] border border-slate-400/30 flex items-center justify-center text-xl shrink-0">
+          <span
+            className="w-10 h-10 rounded-2xl border flex items-center justify-center text-xl shrink-0"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }}
+          >
             {style.icon}
           </span>
           <div className="min-w-0">
-            <span className="text-xs font-black text-amber-300 flex items-center gap-1">
+            <span className="text-xs font-black flex items-center gap-1" style={{ color: 'var(--gold)' }}>
               <Eye size={13} />
               <span>افحص المشهد · {style.tagLabelAr}</span>
             </span>
-            <h3 className="text-sm font-black text-[#F8FAFC] truncate">{beat.titleAr}</h3>
+            <h3 className="text-sm font-black truncate" style={{ color: 'var(--ink)' }}>
+              {beat.titleAr}
+            </h3>
           </div>
         </div>
         <span
           dir="ltr"
-          className={`px-2.5 py-1 rounded-xl border text-[11px] font-black tracking-wider ${style.headerBg}`}
+          className="px-2.5 py-1 rounded-xl border text-[11px] font-black tracking-wider"
+          style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
         >
           {beat.badgeCode}
         </span>
       </div>
 
       {/* Physical Document / Prop Frame */}
-      <div className="rounded-2xl bg-[#0B1120]/90 border border-dashed border-slate-400/35 p-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-600/30 pb-2">
-          <span dir="ltr" className="text-left text-xs font-black text-slate-200">
+      <div
+        className="rounded-2xl border border-dashed p-3 space-y-2.5"
+        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      >
+        <div
+          className="flex items-center justify-between gap-2 border-b pb-2"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <span dir="ltr" className="text-left text-xs font-black" style={{ color: 'var(--ink)' }}>
             {beat.titleTarget}
           </span>
-          {beat.propType === 'presentation' && (
-            <svg viewBox="0 0 64 20" className="w-14 h-5 shrink-0" aria-hidden="true">
-              <rect x="4" y="10" width="10" height="10" rx="2" fill="#38BDF8" />
-              <rect x="20" y="6" width="10" height="14" rx="2" fill="#A78BFA" />
-              <rect x="36" y="2" width="10" height="18" rx="2" fill="#34D399" />
-              <rect x="52" y="0" width="10" height="20" rx="2" fill="#FBBF24" />
-            </svg>
-          )}
           {beat.propType === 'baggage_tag' && (
-            <span dir="ltr" className="font-mono text-[11px] tracking-widest text-slate-400">
+            <span dir="ltr" className="font-mono text-[11px] tracking-widest" style={{ color: 'var(--ink-muted)' }}>
               ||| || ||| ||
             </span>
           )}
@@ -400,17 +401,18 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
                   setInspectedFieldId(field.id);
                   void speakText(field.value, ttsLang, speechRate);
                 }}
-                className={`min-h-[54px] rounded-xl border p-2.5 text-start cursor-pointer transition ${
-                  active
-                    ? 'bg-[#1B2742] border-amber-400/65 shadow-md'
-                    : 'bg-[#131C31]/80 border-slate-600/35 hover:border-slate-400/50'
-                }`}
+                className="min-h-[54px] rounded-xl border p-2.5 text-start cursor-pointer transition"
+                style={{
+                  backgroundColor: active ? 'var(--gold-soft)' : 'var(--surface)',
+                  borderColor: active ? 'var(--gold)' : 'var(--border)',
+                  color: 'var(--ink)',
+                }}
               >
-                <div className="flex items-center justify-between gap-1 text-[10px] font-black text-slate-400">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-black" style={{ color: 'var(--ink-muted)' }}>
                   <span>{field.labelAr}</span>
                   <span dir="ltr">{field.labelTarget}</span>
                 </div>
-                <div dir="ltr" className="text-left text-xs sm:text-sm font-black text-[#F8FAFC] mt-0.5">
+                <div dir="ltr" className="text-left text-xs sm:text-sm font-black mt-0.5" style={{ color: 'var(--ink)' }}>
                   {field.value}
                 </div>
               </button>
@@ -419,21 +421,25 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
         </div>
 
         {inspectedField && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-100 flex items-center justify-between gap-2">
+          <div
+            className="rounded-xl border px-3 py-2 text-xs font-bold flex items-center justify-between gap-2"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+          >
             <span>🔍 {inspectedField.revealHintAr}</span>
             <button
               type="button"
               onClick={() => void speakText(inspectedField.value, ttsLang, speechRate)}
               aria-label="استمع للنص"
-              className="min-h-[36px] min-w-[36px] rounded-lg bg-[#0B1120]/70 text-emerald-300 flex items-center justify-center cursor-pointer shrink-0"
+              className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
             >
-              <Volume2 size={15} />
+              <Volume2 size={16} />
             </button>
           </div>
         )}
       </div>
 
-      <p className="text-xs sm:text-sm font-black text-[#F8FAFC]">{beat.promptAr}</p>
+      <p className="text-xs sm:text-sm font-black" style={{ color: 'var(--ink)' }}>{beat.promptAr}</p>
 
       <div className="space-y-2">
         {beat.options.map((opt) => {
@@ -445,19 +451,20 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
               data-testid={`story-prop-option-${opt.id}`}
               disabled={isSolved}
               onClick={() => onSelectOption(beat, opt)}
-              className={`w-full min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-start transition cursor-pointer disabled:cursor-default ${
+              className="w-full min-h-[52px] rounded-2xl border px-3.5 py-2.5 text-start transition cursor-pointer disabled:cursor-default"
+              style={
                 isPicked && opt.isCorrect
-                  ? 'bg-emerald-500/20 border-emerald-400 text-[#F8FAFC]'
+                  ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }
                   : isPicked && !opt.isCorrect
-                    ? 'bg-amber-500/15 border-amber-400/60 text-amber-100'
-                    : 'bg-[#1B2742] hover:bg-[#233254] border-slate-500/30 text-[#F8FAFC]'
-              }`}
+                    ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }
+                    : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+              }
             >
-              <div dir="ltr" className="text-left text-sm font-black">
-                {opt.text}
-              </div>
+              <div dir="ltr" className="text-left text-sm font-black">{opt.text}</div>
               {showSubtitles && (
-                <div className="text-xs font-bold text-slate-300 mt-0.5">{opt.translationAr}</div>
+                <div className="text-xs font-bold mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                  {opt.translationAr}
+                </div>
               )}
             </button>
           );
@@ -467,11 +474,12 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
       {resolvedOption && (
         <div
           data-testid={resolvedOption.isCorrect ? `story-prop-success-${beat.id}` : `story-prop-hint-${beat.id}`}
-          className={`rounded-2xl border p-3 text-xs font-bold space-y-1.5 ${
+          className="rounded-2xl border p-3 text-xs font-bold space-y-1.5"
+          style={
             resolvedOption.isCorrect
-              ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-100'
-              : 'bg-amber-500/15 border-amber-400/40 text-amber-100'
-          }`}
+              ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }
+              : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }
+          }
         >
           <div>
             {resolvedOption.isCorrect
@@ -479,7 +487,7 @@ export const InteractivePropCard: React.FC<InteractivePropCardProps> = ({
               : `💡 ${resolvedOption.feedbackAr}`}
           </div>
           {resolvedOption.isCorrect && resolvedOption.reactionTarget && (
-            <div dir="ltr" className="text-left text-sm font-black text-[#F8FAFC]">
+            <div dir="ltr" className="text-left text-sm font-black" style={{ color: 'var(--ink)' }}>
               {resolvedOption.reactionTarget}
             </div>
           )}
@@ -515,35 +523,45 @@ export const CulturalTrapCard: React.FC<CulturalTrapCardProps> = ({
   return (
     <section
       data-testid={`story-trap-${beat.id}`}
-      className="rounded-3xl bg-gradient-to-br from-amber-500/12 via-[#131C31] to-emerald-500/10 border-2 border-amber-400/45 p-4 space-y-3.5 shadow-xl"
+      className="rounded-3xl border-2 p-4 space-y-3.5 shadow-sm"
+      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-amber-300 shrink-0">
+          <span
+            className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+          >
             <Brain size={20} />
           </span>
           <div className="min-w-0">
-            <span className="text-xs font-black text-amber-300 block">
+            <span className="text-xs font-black block" style={{ color: 'var(--gold)' }}>
               {beat.badgeLabelAr ?? 'فخ الترجمة الحرفية 🧠'}
             </span>
-            <h3 className="text-sm font-black text-[#F8FAFC]">{beat.promptAr}</h3>
+            <h3 className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+              {beat.promptAr}
+            </h3>
           </div>
         </div>
 
         <span
-          className={`px-2.5 py-1 rounded-full text-[11px] font-black border shrink-0 ${
+          className="px-2.5 py-1 rounded-full text-[11px] font-black border shrink-0"
+          style={
             isSolved
-              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-              : 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-          }`}
+              ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }
+              : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+          }
         >
           🧠 إنقاذ ثقافي (+{beat.xpReward} نقطة)
         </span>
       </div>
 
       {/* Egyptian Thought Bubble */}
-      <div className="rounded-2xl bg-[#0B1120]/80 border border-amber-400/25 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-100">
-        💭 في دماغك بالمصري: <span className="text-[#F8FAFC]">{beat.egyptianThoughtAr}</span>
+      <div
+        className="rounded-2xl border px-3.5 py-2.5 text-xs sm:text-sm font-bold"
+        style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+      >
+        💭 في دماغك بالمصري: <span className="font-black">{beat.egyptianThoughtAr}</span>
       </div>
 
       <div className="space-y-2.5">
@@ -556,13 +574,14 @@ export const CulturalTrapCard: React.FC<CulturalTrapCardProps> = ({
                 data-testid={`story-trap-option-${opt.id}`}
                 disabled={isSolved}
                 onClick={() => onSelectOption(beat, opt)}
-                className={`flex-1 min-h-[54px] rounded-2xl border px-4 py-3 text-start transition cursor-pointer disabled:cursor-default ${
+                className="flex-1 min-h-[54px] rounded-2xl border px-4 py-3 text-start transition cursor-pointer disabled:cursor-default"
+                style={
                   isPicked && opt.isNatural
-                    ? 'bg-emerald-500/20 border-emerald-400 text-[#F8FAFC]'
+                    ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }
                     : isPicked && !opt.isNatural
-                      ? 'bg-amber-500/15 border-amber-400/60 text-amber-100'
-                      : 'bg-[#1B2742] hover:bg-[#233254] border-slate-500/30 text-[#F8FAFC]'
-                }`}
+                      ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }
+                      : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                }
               >
                 <div dir="ltr" className="text-left text-sm sm:text-base font-black">
                   {opt.text}
@@ -573,7 +592,8 @@ export const CulturalTrapCard: React.FC<CulturalTrapCardProps> = ({
                 type="button"
                 onClick={() => void speakText(opt.text, ttsLang, speechRate)}
                 aria-label="استمع للتعبير"
-                className="min-h-[54px] min-w-[48px] rounded-2xl bg-[#1B2742] border border-slate-500/30 text-emerald-300 flex items-center justify-center cursor-pointer shrink-0"
+                className="min-h-[54px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer shrink-0"
+                style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
               >
                 <Volume2 size={18} />
               </button>
@@ -585,26 +605,30 @@ export const CulturalTrapCard: React.FC<CulturalTrapCardProps> = ({
       {resolvedOption && (
         <div
           data-testid={isSolved ? `story-trap-success-${beat.id}` : `story-trap-hint-${beat.id}`}
-          className={`rounded-2xl border p-3.5 space-y-2.5 ${
+          className="rounded-2xl border p-3.5 space-y-2.5"
+          style={
             isSolved
-              ? 'bg-emerald-500/15 border-emerald-400/50'
-              : 'bg-amber-500/15 border-amber-400/40'
-          }`}
+              ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)' }
+              : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }
+          }
         >
           {isSolved ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-xs font-black text-emerald-200">
-              <Sparkles size={14} className="text-amber-300" />
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-black"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
+            >
+              <Sparkles size={14} style={{ color: 'var(--gold)' }} />
               <span>
                 🧠 إنقاذ ثقافي {alreadyAwarded ? '(مكتسب مسبقاً)' : `(+${beat.xpReward} نقطة)`}
               </span>
             </div>
           ) : (
-            <div className="text-xs font-black text-amber-300">
+            <div className="text-xs font-black" style={{ color: 'var(--gold)' }}>
               😄 فخ ظريف! ({resolvedOption.literalTrapAr}) — جرّب التاني:
             </div>
           )}
 
-          <p className="text-xs sm:text-sm font-bold text-[#F8FAFC] leading-relaxed">
+          <p className="text-xs sm:text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
             {resolvedOption.explanationAr}
           </p>
 

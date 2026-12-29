@@ -77,8 +77,10 @@ import type { CommsMission } from './features/commsTimeline/types';
 // Focused workspace entry & switcher — tiny, zero module code pulled upfront.
 import { LazyRouteOverlays, InlineFallback } from './app/LazyRouteOverlays';
 import { useAppNavigation, moduleForView, type AppTab } from './app/useAppNavigation';
+import { saveSelectedModules } from './app/modules';
 import { ModuleLauncher, ModulePicker } from './app/ModuleEntry';
 import { FocusPickerModal } from './app/FocusPickerModal';
+import { resetConfetti } from './utils/devicePerf';
 import {
   moduleIdToWorkspace,
   useWorkspaceStore,
@@ -148,6 +150,7 @@ export default function App() {
     goHome,
     openQuran,
     openHadith,
+    openHadithVault,
     openNahw,
     openLiteracy,
     openStory,
@@ -202,12 +205,27 @@ export default function App() {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
     return detectInAppBrowser().isInApp && !isInAppBannerDismissed();
   });
-  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(false);
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return false;
+      const done = window.localStorage.getItem('tb.onboardingComplete') === 'true';
+      const hasProg = Boolean(window.localStorage.getItem('tb.progressionState') || window.localStorage.getItem('tb.cognitivePath.v1'));
+      const hasModules = Boolean(window.localStorage.getItem('tb.selectedModules.v1'));
+      return !done && !hasProg && !hasModules;
+    } catch {
+      return false;
+    }
+  });
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [pathResetSignal, setPathResetSignal] = useState(0);
 
+  useEffect(() => {
+    resetConfetti();
+  }, [view.name]);
+
   const handleSelectTab = (tab: AppTab) => {
+    resetConfetti();
     setActiveTab(tab);
     if (tab === 'path') {
       setPathResetSignal((n) => n + 1);
@@ -217,7 +235,7 @@ export default function App() {
   const handleSelectWorkspace = (workspace: WorkspaceId) => {
     pickWorkspace(workspace);
     modals.setLaunchGateOpen(false);
-    chooseModules([workspaceToModuleId(workspace)]);
+    openModule(workspaceToModuleId(workspace));
   };
 
   const stageFlashcardDecks =
@@ -578,8 +596,8 @@ export default function App() {
             <a
               href={buildAndroidChromeIntentUrl()}
               data-testid="inapp-open-chrome-btn"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap"
-              style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
+              className="min-h-[48px] px-3 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
             >
               <ExternalLink size={13} className="shrink-0" />
               <span>افتح في Chrome</span>
@@ -595,7 +613,7 @@ export default function App() {
                 }
                 showToast(T('تم نسخ الرابط', 'Link copied'));
               }}
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              className="min-h-[48px] px-3 py-1.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               style={{
                 backgroundColor: 'var(--surface-2)',
                 borderColor: 'var(--border)',
@@ -613,7 +631,7 @@ export default function App() {
                 dismissInAppBanner();
                 setInAppBannerOpen(false);
               }}
-              className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center cursor-pointer opacity-75 hover:opacity-100"
+              className="min-h-[48px] min-w-[48px] rounded-xl flex items-center justify-center cursor-pointer opacity-75 hover:opacity-100"
               style={{ color: 'var(--ink-muted)' }}
             >
               <X size={15} />
@@ -748,6 +766,7 @@ export default function App() {
                     onOpenTeacherMode={() => setView({ name: 'teacher' })}
                     onOpenExam={() => setView({ name: 'exam' })}
                     onOpenChess={() => setView({ name: 'chess-bridge' })}
+                    onOpenBubbleArcade={() => setView({ name: 'bubble-arcade' })}
                     isArabic={isArabic}
                     progress={progress}
                     flashcardDeckIds={stageFlashcardDecks}
@@ -969,7 +988,15 @@ export default function App() {
         onSelectModule={(moduleId) => {
           modals.setLaunchGateOpen(false);
           pickWorkspace(moduleIdToWorkspace(moduleId));
-          chooseModules([moduleId]);
+          openModule(moduleId);
+        }}
+        onLockedModuleTap={(_moduleId, done, req) => {
+          showToast(
+            T(
+              `🔒 يُفتح بعد إكمال ${req} مستويات في اللغات (${done}/${req}) — أو من الإعدادات المتقدمة`,
+              `🔒 Unlocks after ${req} Languages levels (${done}/${req}) — or toggle in Advanced Settings`
+            )
+          );
         }}
         onClose={() => {
           modals.setLaunchGateOpen(false);
@@ -980,34 +1007,10 @@ export default function App() {
         }}
         onQuickTool={(tool) => {
           modals.setLaunchGateOpen(false);
-          switch (tool) {
-            case 'name-forge':
-              setView({ name: 'name-forge' });
-              break;
-            case 'dictionary':
-              setView({ name: 'dictionary' });
-              break;
-            case 'word-bank':
-              openModule('languages');
-              modals.setWordBankOpen(true);
-              break;
-            case 'bubble-arcade':
-              setView({ name: 'bubble-arcade' });
-              break;
-            case 'lightning-blitz':
-              openModule('languages');
-              modals.setLightningBlitzOpen(true);
-              break;
-            case 'live-translator':
-              openModule('languages');
-              modals.setLiveTranslatorOpen(true);
-              break;
-            case 'story':
-              openStory();
-              break;
-            case 'exam':
-              setView({ name: 'exam' });
-              break;
+          if (tool === 'dictionary') {
+            setView({ name: 'dictionary' });
+          } else if (tool === 'exam') {
+            setView({ name: 'exam' });
           }
         }}
       />
@@ -1042,6 +1045,9 @@ export default function App() {
           try {
             localStorage.setItem('tb.onboardingComplete', 'true');
           } catch { }
+          if (res.selectedModules?.length) {
+            saveSelectedModules(res.selectedModules);
+          }
           saveAgeProfile(res.ageBand);
           setPair(res.sourceLang, res.targetLang);
           setGuideMode(res.guideMode);
@@ -1060,6 +1066,8 @@ export default function App() {
           });
           updateProgression((prev) => ({
             ...prev,
+            xp: (prev.xp || 0) + (res.bonusXp || 0),
+            weeklyXp: (prev.weeklyXp || 0) + (res.bonusXp || 0),
             currentLevelId: res.startingLevel,
             currentStage: res.startingStage,
             currentUnitId: `${res.startingStage.toLowerCase()}-unit-1`,
@@ -1107,7 +1115,14 @@ export default function App() {
       <AlexandrianEasterEggModal isOpen={showAlexandrianModal} onClose={closeAlexandrianModal} />
       {modals.shopOpen && (
         <Suspense fallback={null}>
-          <ThemeShopModal isOpen={modals.shopOpen} onClose={() => modals.setShopOpen(false)} isPro={true} isArabic={isArabic} onToast={(msg) => showToast(T(msg, msg))} />
+          <ThemeShopModal
+            isOpen={modals.shopOpen}
+            onClose={() => modals.setShopOpen(false)}
+            isPro={true}
+            isArabic={isArabic}
+            onToast={(msg) => showToast(T(msg, msg))}
+            onOpenHadithVault={openHadithVault}
+          />
         </Suspense>
       )}
       {activeCommsMission && (

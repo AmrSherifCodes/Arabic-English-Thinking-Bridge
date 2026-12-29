@@ -1,9 +1,9 @@
-// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+﻿// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../../utils/devicePerf';
 import { Flame, RotateCcw, Share2, Trophy, X, Zap } from 'lucide-react';
 import { AmrGuide } from '../../components/AmrGuide';
 import { fisherYatesShuffle } from '../../utils/shuffle';

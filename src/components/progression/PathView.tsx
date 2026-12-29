@@ -14,10 +14,10 @@ import {
   calculateLevelSkillNodes,
 } from '../../progression/courseData';
 import { getTargetDictionary, getTargetDictionaryAsync } from '../../data/dictionaries';
-import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench, Crown, RotateCcw } from 'lucide-react';
+import { Map, CheckCircle, Play, X, Volume2, BookmarkCheck, SlidersHorizontal, FastForward, Wrench, RotateCcw } from 'lucide-react';
 import {
   MISTAKE_BANK_CHANGE_EVENT,
-  loadMistakes,
+  getDueMistakeTraps,
   type MistakeItem,
 } from '../../lib/mistakeBank';
 import { MistakeBankDrillModal } from '../../features/languages/components/MistakeBankDrillModal';
@@ -37,7 +37,6 @@ const PlacementTestModal = lazy(() =>
   import('./PlacementTestModal').then((m) => ({ default: m.PlacementTestModal }))
 );
 import { CapstoneRunnerModal } from './CapstoneRunnerModal';
-import { NameForge } from '../NameForge';
 import { AmrGuide } from '../AmrGuide';
 import { LanguageFlag } from '../LanguageFlag';
 import { useUiMode, useUiPreset } from '../../utils/uiMode';
@@ -63,6 +62,7 @@ import {
 } from '../../engine/orAdaptiveEngine';
 import { generateOfflineOrCefrLesson } from '../../data/curriculumRegistry';
 import {
+  cefrBadgeToBandKey,
   getLevelRecord,
   isSupportedCognitiveLang,
   useCognitivePath,
@@ -76,8 +76,6 @@ import type {
 import { VerticalProgressionRoad } from '../../features/languages/components/VerticalProgressionRoad';
 import { CognitiveStageRunner } from '../../features/languages/components/CognitiveStageRunner';
 import { DailyGoalsWidget } from '../../features/gamification/DailyGoalsWidget';
-import { AmrDailyBridgeCard } from '../AmrDailyBridgeCard';
-import { isChildProfile } from '../../utils/ageProfile';
 
 const langNamesAr: Record<string, string> = {
   ar: 'العربية',
@@ -125,6 +123,7 @@ interface PathViewProps {
   onOpenLeaderboard?: () => void;
   onOpenDictionary?: () => void;
   onOpenChess?: () => void;
+  onOpenBubbleArcade?: () => void;
   travelReadinessPct?: number;
   wordBankCount?: number;
   isPro?: boolean;
@@ -206,18 +205,17 @@ export function PathView({
   onOpenFlashcards,
   onOpenPronunciation,
   onOpenStory,
-  onOpenTeacherMode,
+  onOpenTeacherMode: _onOpenTeacherMode,
   onOpenExam,
   onOpenChess,
+  onOpenBubbleArcade,
   onOpenWordBank,
   onOpenModeSettings,
   onOpenPreferences,
   onOpenTravelSprint,
   onOpenLiveTranslator,
   onOpenLightningBlitz,
-  onOpenLeaderboard,
   onOpenDictionary,
-  travelReadinessPct = 0,
   wordBankCount = 0,
   isArabic = true,
   learnerTrack = 'starter',
@@ -236,14 +234,18 @@ export function PathView({
     : trackMeta.labelEn;
   const [uiMode, setUiMode] = useUiMode();
   const [uiPreset] = useUiPreset();
-  const [mistakeItems, setMistakeItems] = useState<MistakeItem[]>(() => loadMistakes(targetLang));
+  const [mistakeItems, setMistakeItems] = useState<MistakeItem[]>(() => getDueMistakeTraps(targetLang));
   const [mistakeModalOpen, setMistakeModalOpen] = useState(false);
 
   useEffect(() => {
-    const sync = () => setMistakeItems(loadMistakes(targetLang));
+    const sync = () => setMistakeItems(getDueMistakeTraps(targetLang));
     sync();
     window.addEventListener(MISTAKE_BANK_CHANGE_EVENT, sync);
-    return () => window.removeEventListener(MISTAKE_BANK_CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(MISTAKE_BANK_CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, [targetLang]);
   const classicNodePx = uiPreset === 'beginner_big' ? 76 : uiPreset === 'pro_compact' ? 58 : 66;
   const { economy } = useEconomy();
@@ -272,7 +274,6 @@ export function PathView({
   const [canDoOpen, setCanDoOpen] = useState(false);
   const [levelMapOpen, setLevelMapOpen] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
-  const [nameForgeOpen, setNameForgeOpen] = useState(false);
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [statsExpanded, setStatsExpanded] = useState(false);
   const [capstoneModalTarget, setCapstoneModalTarget] = useState<{
@@ -449,8 +450,8 @@ export function PathView({
   // Build winding S-curve items (lessons + milestone chests after every 3rd node + final crown chest)
   const { mapItems, totalHeight, svgPathD, completedPathD } = useMemo(() => {
     const items: MapItem[] = [];
-    const ROW_STEP = 124;
-    const TOP_PAD = 76;
+    const ROW_STEP = 148;
+    const TOP_PAD = 92;
     let rowIdx = 0;
     let milestoneCount = 0;
 
@@ -549,6 +550,9 @@ export function PathView({
   };
 
   const handleCompletePlacement = (levelId: CefrLevelId, phaseId: PhaseId, score: number) => {
+    if (isSupportedCognitiveLang(targetLang)) {
+      cognitive.unlockBand(cefrBadgeToBandKey(levelId));
+    }
     if (onUpdateState) {
       const allLessons = hierarchy.flatMap((l) =>
         l.phases.flatMap((p) => p.modules.flatMap((m) => m.units.flatMap((u) => u.lessons)))
@@ -591,15 +595,7 @@ export function PathView({
   };
 
   const targetNameAr = langNamesAr[targetLang] || TARGET_LANGUAGE_META[targetLang]?.nameAr || targetLang;
-  const targetNameEn = TARGET_LANGUAGE_META[targetLang]?.nameEn || targetLang;
-  const nameForgeBtnLabel =
-    targetLang === 'en'
-      ? isArabic
-        ? 'اسمك بالإنجليزي'
-        : 'Name Forge'
-      : isArabic
-        ? `اسمك باللغة ${targetNameAr}`
-        : `${targetNameEn} Name Forge`;
+  const toolsSubtitleAr = `القاموس الناطق وتحديد مستواك باللغة ${targetNameAr}`;
 
   // ============================================================
   // CALM, DIGNIFIED SIMPLE MODE HOME (uiMode === 'simple')
@@ -689,7 +685,7 @@ export function PathView({
               <button
                 type="button"
                 onClick={onOpenShop}
-                className="min-h-[46px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
+                className="min-h-[48px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
                 style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
               >
                 🪙 {isArabic ? 'متجر المتعة' : 'Fun Coin Shop'}
@@ -709,7 +705,7 @@ export function PathView({
                       : '🧭 Guided mode restored'
                 );
               }}
-              className="min-h-[46px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
+              className="min-h-[48px] px-3 rounded-2xl border font-bold text-xs cursor-pointer transition active:scale-[0.98]"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               🔓 {timeline.allMissionsUnlocked
@@ -758,7 +754,7 @@ export function PathView({
                 data-testid="path-open-story-btn-simple"
                 onClick={onOpenStory}
                 className="w-full min-h-[54px] px-5 rounded-full font-black text-[18px] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
-                style={{ backgroundColor: 'var(--gold)', color: '#111827' }}
+                style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
               >
                 <span>{isArabic ? '🎬 ابدأ القصة الآن' : '🎬 Start Story Now'}</span>
               </button>
@@ -868,51 +864,90 @@ export function PathView({
       <div key={pathViewMode} className="tb-tab-panel">
       {isShowingCognitive ? (
         <div className="space-y-4">
-          {mistakeItems.length > 0 && (
-            <button
-              type="button"
-              data-testid="mistake-bank-pill"
-              onClick={() => setMistakeModalOpen(true)}
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border border-b-[3px] active:translate-y-[2px] transition-transform duration-150 flex items-center justify-between gap-2 text-xs sm:text-sm font-black cursor-pointer"
-              style={{
-                backgroundColor: 'var(--gold-soft)',
-                borderColor: 'var(--gold)',
-                color: 'var(--ink)',
-              }}
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <RotateCcw size={15} style={{ color: 'var(--gold)' }} className="shrink-0" />
-                <span className="truncate">
-                  {isArabic
-                    ? `مراجعة أخطائك (${mistakeItems.length})`
-                    : `Review Mistakes (${mistakeItems.length})`}
-                </span>
-              </span>
-              <span
-                className="px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+          {mistakeItems.length > 0 && (() => {
+            const dueCount = mistakeItems.length;
+            const arCountLabel =
+              dueCount === 1
+                ? 'خطأ واحد'
+                : dueCount === 2
+                  ? 'خطآن'
+                  : dueCount <= 10
+                    ? `${dueCount} أخطاء`
+                    : `${dueCount} خطأ`;
+            return (
+              <section
+                data-testid="todays-fix-card"
+                aria-label={isArabic ? 'إصلاح اليوم السريع' : "Today's 3-Minute Fix"}
+                className="tb-card-elevated rounded-3xl border-2 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-start"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--gold)',
+                  color: 'var(--ink)',
+                }}
               >
-                {isArabic ? 'تدريب سريع' : 'Quick Drill'}
-              </span>
-            </button>
-          )}
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 mt-0.5"
+                    style={{
+                      backgroundColor: 'var(--gold-soft)',
+                      borderColor: 'var(--gold)',
+                      color: 'var(--gold)',
+                    }}
+                  >
+                    <RotateCcw size={20} />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <h2 className="text-sm sm:text-base font-black leading-snug break-words" style={{ color: 'var(--ink)' }}>
+                      {isArabic
+                        ? `إصلاح اليوم السريع (${arCountLabel}) · 3 دقائق`
+                        : `Today's 3-Minute Fix (${dueCount} ${dueCount === 1 ? 'trap' : 'traps'})`}
+                    </h2>
+                    <p className="text-xs font-semibold leading-relaxed break-words" style={{ color: 'var(--ink-muted)' }}>
+                      {isArabic
+                        ? 'راجع أخطاءك المستحقة النهاردة بضغطة واحدة قبل ما تنساها.'
+                        : 'Review your due traps in 1 tap before they fade.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-testid="todays-fix-launch-btn"
+                  onClick={() => setMistakeModalOpen(true)}
+                  className="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-2xl border-b-[3px] active:translate-y-[2px] transition-transform duration-150 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    borderBottomColor: 'var(--accent-lip)',
+                    color: 'var(--accent-ink)',
+                  }}
+                >
+                  <span>{isArabic ? 'ابدأ الإصلاح الآن' : 'Fix Now'}</span>
+                </button>
+              </section>
+            );
+          })()}
 
           <VerticalProgressionRoad
             lang={targetLang}
-            curriculum={cognitive.readyCurriculum}
+            getBandLevels={cognitive.getBandLevels}
+            packReady={cognitive.packReady}
+            totalLevels={cognitive.totalLevels}
             pathState={cognitive.pathState}
             activeLevelNumber={cognitive.activeLevelNumber}
             xp={state.xp || 0}
             streak={state.streak || 0}
             isArabic={isArabic}
             onLaunchLevel={(level, stage) => setActiveCognitiveLaunch({ level, stage })}
+            onUnlockBand={(band) => cognitive.unlockBand(band)}
             onGenerateFreshLevel={handleGenerateOrLevel}
             onOpenFlashcards={onOpenFlashcards ? () => onOpenFlashcards() : undefined}
             onOpenWordBank={onOpenWordBank}
             onOpenPronunciation={onOpenPronunciation}
             onOpenVoice={onOpenVoice}
             onOpenStory={onOpenStory}
+            onOpenBubbleArcade={onOpenBubbleArcade}
             onOpenLightningBlitz={onOpenLightningBlitz}
+            onOpenLiveTranslator={onOpenLiveTranslator}
+            onOpenChess={onOpenChess}
             onOpenTravelSprint={onOpenTravelSprint}
             onOpenExam={onOpenExam}
             onToast={onToast}
@@ -920,57 +955,12 @@ export function PathView({
 
           <DailyGoalsWidget isArabic={isArabic} onToast={onToast} onOpenShop={onOpenShop} />
 
-          <AmrDailyBridgeCard
-            targetLang={targetLang}
-            isArabic={isArabic}
-            onOpenTeacherMode={onOpenTeacherMode}
-            onToast={onToast}
-          />
-
-          {onOpenChess && (
-            <button
-              type="button"
-              data-testid="path-breakroom-chess-btn"
-              onClick={() => onOpenChess()}
-              className="w-full min-h-[60px] rounded-3xl border border-b-4 active:translate-y-[3px] transition-transform duration-150 p-4 flex items-center justify-between gap-3 text-start cursor-pointer"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
-                borderBottomColor: 'var(--accent-lip)',
-                color: 'var(--ink)',
-              }}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                >
-                  <Crown size={22} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-black truncate" style={{ color: 'var(--ink)' }}>
-                    {isArabic ? 'استراحة العقل · شطرنج اللغات' : 'Brain Break · Chess Bridge'}
-                  </div>
-                  <div className="text-xs font-medium truncate" style={{ color: 'var(--ink-muted)' }}>
-                    {isArabic ? '٥ ألغاز تكتيكية + لعب حر ومفردات الشطرنج' : '5 tactical puzzles + Free Play & bilingual piece rules'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className="px-3 py-1.5 rounded-xl text-xs font-black shrink-0"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-              >
-                {isArabic ? 'العب' : 'Play'}
-              </span>
-            </button>
-          )}
-
           {mistakeModalOpen && mistakeItems.length > 0 && (
             <MistakeBankDrillModal
               items={mistakeItems}
               isArabic={isArabic}
               onClose={() => setMistakeModalOpen(false)}
-              onResolved={() => setMistakeItems(loadMistakes(targetLang))}
+              onResolved={() => setMistakeItems(getDueMistakeTraps(targetLang))}
             />
           )}
         </div>
@@ -1042,7 +1032,7 @@ export function PathView({
                   type="button"
                   onClick={() => setLevelMapOpen(true)}
                   aria-label={isArabic ? 'خريطة المستويات' : 'Level Map'}
-                  className="min-h-[46px] min-w-[46px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+                  className="min-h-[48px] min-w-[48px] px-2.5 py-1.5 rounded-2xl text-xs font-black border flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderColor: 'var(--border)',
@@ -1117,11 +1107,11 @@ export function PathView({
           }}
         >
           <span className="flex items-center gap-2">
-            <Wrench size={16} className="text-cyan-400 shrink-0" />
+            <Wrench size={16} className="shrink-0" style={{ color: 'var(--accent)' }} />
             <span>{isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}</span>
           </span>
-          <span className="text-xs font-bold text-slate-400">
-            {isArabic ? 'مترجم · قاموس · تحديات' : 'Translator · Dict · Drills'}
+          <span className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+            {isArabic ? 'القاموس الناطق · تحديد المستوى' : 'Dictionary · Level Check'}
           </span>
         </button>
 
@@ -1135,22 +1125,33 @@ export function PathView({
               type="button"
               data-testid="path-open-story-btn"
               onClick={onOpenStory}
-              className={`w-full min-h-[72px] p-4 rounded-3xl border bg-gradient-to-l ${storyCity.accentGradient} border-amber-400/40 text-start flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition shadow-lg shadow-amber-500/10`}
+              className="w-full min-h-[72px] p-4 rounded-3xl border text-start flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition shadow-sm"
+              style={{
+                backgroundColor: 'var(--surface-2)',
+                borderColor: 'var(--gold)',
+                color: 'var(--ink)',
+              }}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0">
+                <div
+                  className="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shrink-0"
+                  style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }}
+                >
                   🎬
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm sm:text-base font-black text-[#F8FAFC]">
+                    <span className="text-sm sm:text-base font-black" style={{ color: 'var(--ink)' }}>
                       {isArabic ? 'وضع القصة التفاعلي' : 'Interactive Story Mode'}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 border border-amber-400/40 text-amber-200">
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-black border"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                    >
                       {storyCity.flag} {isArabic ? storyCity.cityAr : storyCity.cityTarget} · {storyDone}/6
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-slate-300 truncate mt-0.5">
+                  <p className="text-xs font-bold truncate mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                     {isArabic
                       ? `رحلة المسافر في ${storyCity.cityAr} (A0 - C1) · اضغط على أي كلمة`
                       : `Traveler’s Journey in ${storyCity.cityTarget} (A0 - C1)`}
@@ -1158,7 +1159,10 @@ export function PathView({
                 </div>
               </div>
 
-              <span className="min-h-[40px] px-3.5 rounded-xl bg-amber-400 text-[#0B1120] font-black text-xs flex items-center justify-center shrink-0">
+              <span
+                className="min-h-[48px] px-3.5 rounded-xl font-black text-xs flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
+              >
                 {isArabic ? 'ابدأ الرحلة' : 'Play'}
               </span>
             </button>
@@ -1351,11 +1355,12 @@ export function PathView({
               return (
                 <div
                   key={item.id}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 w-[62px] h-[62px]"
                   style={{
                     left: `${item.xPct}%`,
                     top: `${item.yPx}px`,
                     overflow: 'visible',
+                    zIndex: 12,
                   }}
                 >
                   <button
@@ -1376,7 +1381,7 @@ export function PathView({
                       setActiveChest({ id: item.id, tier: item.tier });
                     }}
                     aria-label={tierLabel}
-                    className={`relative min-h-[60px] min-w-[60px] w-[62px] h-[62px] rounded-2xl border-2 flex flex-col items-center justify-center cursor-pointer transition active:scale-95 ${item.unlocked && !item.opened ? 'tb-active-node-glow' : ''
+                    className={`relative w-full h-full min-h-[60px] min-w-[60px] rounded-2xl border-2 flex flex-col items-center justify-center cursor-pointer transition active:scale-95 ${item.unlocked && !item.opened ? 'tb-active-node-glow' : ''
                       }`}
                     style={{
                       backgroundColor: item.opened
@@ -1398,7 +1403,7 @@ export function PathView({
                     </span>
                   </button>
                   <span
-                    className="mt-1 px-2 py-0.5 rounded-full text-[10px] font-black border text-center max-w-[136px] break-words leading-snug"
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black border text-center w-max max-w-[136px] break-words leading-snug pointer-events-none"
                     style={{
                       backgroundColor: 'var(--surface)',
                       borderColor: item.unlocked && !item.opened ? 'var(--gold)' : 'var(--border)',
@@ -1428,79 +1433,78 @@ export function PathView({
             return (
               <div
                 key={item.id}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+                className="absolute -translate-x-1/2 -translate-y-1/2"
                 style={{
                   left: `${item.xPct}%`,
                   top: `${item.yPx}px`,
+                  width: `${classicNodePx}px`,
+                  height: `${classicNodePx}px`,
                   overflow: 'visible',
                   zIndex: isActive ? 20 : 10,
                 }}
               >
-                {/* Active "You are here" pill */}
-                {isActive && (
-                  <div
-                    className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border"
-                    style={{
-                      backgroundColor: 'var(--accent)',
-                      color: 'var(--accent-ink)',
-                      borderColor: 'var(--accent)',
-                    }}
-                  >
-                    📍 {isArabic ? 'أنت هنا الآن' : 'You are here'}
-                  </div>
-                )}
+                {/* Top Floating Badges + Star Arc (anchored above circular button center) */}
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 flex flex-col items-center pointer-events-none">
+                  {isActive && (
+                    <div
+                      className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border"
+                      style={{
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-ink)',
+                        borderColor: 'var(--accent)',
+                      }}
+                    >
+                      📍 {isArabic ? 'أنت هنا الآن' : 'You are here'}
+                    </div>
+                  )}
 
-                {/* Golden Fast-Forward Placement Badge */}
-                {isMasteredViaPlacement && !isActive && (
-                  <div
-                    data-testid={`node-fastforward-${item.index}`}
-                    className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border flex items-center gap-1"
-                    style={{
-                      backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                      color: '#FBBF24',
-                      borderColor: '#F59E0B',
-                    }}
-                  >
-                    <FastForward size={11} />
-                    <span>{isArabic ? 'تم التجاوز' : 'Fast-Forwarded'}</span>
-                  </div>
-                )}
+                  {isMasteredViaPlacement && !isActive && (
+                    <div
+                      data-testid={`node-fastforward-${item.index}`}
+                      className="mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border flex items-center gap-1"
+                      style={{
+                        backgroundColor: 'var(--surface)',
+                        color: 'var(--gold)',
+                        borderColor: 'var(--gold)',
+                      }}
+                    >
+                      <FastForward size={11} />
+                      <span>{isArabic ? 'تم التجاوز' : 'Fast-Forwarded'}</span>
+                    </div>
+                  )}
 
-                {/* Boss Gate Marker */}
-                {item.isBoss && !isActive && !isMasteredViaPlacement && (
-                  <div
-                    className="mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border"
-                    style={{
-                      backgroundColor: 'var(--gold)',
-                      color: 'var(--gold-ink)',
-                      borderColor: 'var(--gold)',
-                    }}
-                  >
-                    ⚔️ {isArabic ? 'بوابة الزعيم' : 'Boss Gate'}
-                  </div>
-                )}
+                  {item.isBoss && !isActive && !isMasteredViaPlacement && (
+                    <div
+                      className="mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap border"
+                      style={{
+                        backgroundColor: 'var(--gold)',
+                        color: 'var(--gold-ink)',
+                        borderColor: 'var(--gold)',
+                      }}
+                    >
+                      ⚔️ {isArabic ? 'بوابة الزعيم' : 'Boss Gate'}
+                    </div>
+                  )}
 
-                {/* 0-3 Star Arc */}
-                <StarArc stars={displayStars} />
+                  <StarArc stars={displayStars} />
+                </div>
 
-                {/* Circular Level Node Button (min 48px touch target, preset-aware, overflow: visible) */}
+                {/* Circular Level Node Button (centered directly on SVG road waypoint) */}
                 <button
                   type="button"
                   onClick={() => onSelectLesson({ ...item.lesson, isBossGate: item.isBoss })}
                   aria-label={`${isArabic ? 'المرحلة' : 'Level'} ${item.index}: ${isArabic ? item.lesson.titleAr : item.lesson.titleEn
                     }`}
-                  className={`relative rounded-full border-[3px] flex flex-col items-center justify-center font-black cursor-pointer tb-node-press ${isActive ? 'tb-active-node-glow animate-anticipate' : ''
+                  className={`relative w-full h-full rounded-full border-[3px] flex flex-col items-center justify-center font-black cursor-pointer tb-node-press ${isActive ? 'tb-active-node-glow animate-anticipate' : ''
                     }`}
                   style={{
-                    width: `${classicNodePx}px`,
-                    height: `${classicNodePx}px`,
                     minWidth: '48px',
                     minHeight: '48px',
                     overflow: 'visible',
                     backgroundColor: isActive
                       ? 'var(--accent)'
                       : isMasteredViaPlacement
-                        ? 'rgba(245, 158, 11, 0.18)'
+                        ? 'var(--gold-soft)'
                         : isCompleted
                           ? 'var(--surface)'
                           : item.isBoss
@@ -1526,16 +1530,16 @@ export function PathView({
                     />
                   )}
                   <span className="text-lg leading-none">
-                    {item.isBoss ? '⚔️' : isMasteredViaPlacement ? <CheckCircle size={22} style={{ color: '#FBBF24' }} /> : isCompleted ? <CheckCircle size={22} style={{ color: isActive ? 'var(--accent-ink)' : 'var(--accent)' }} /> : isUnstartedFuture ? '🔒' : item.index}
+                    {item.isBoss ? '⚔️' : isMasteredViaPlacement ? <CheckCircle size={22} style={{ color: 'var(--gold)' }} /> : isCompleted ? <CheckCircle size={22} style={{ color: isActive ? 'var(--accent-ink)' : 'var(--accent)' }} /> : isUnstartedFuture ? '🔒' : item.index}
                   </span>
                   <span className="text-[10px] font-black leading-none mt-0.5">
                     {isArabic ? `م${item.index}` : `L${item.index}`}
                   </span>
                 </button>
 
-                {/* Lesson Title Pill */}
+                {/* Lesson Title Pill (floated below button center so multi-line Arabic never shifts road alignment) */}
                 <div
-                  className="mt-1 px-2.5 py-0.5 rounded-xl border text-[11px] font-bold text-center max-w-[144px] leading-snug"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 px-2.5 py-0.5 rounded-xl border text-[11px] font-bold text-center w-max max-w-[144px] leading-snug pointer-events-none"
                   style={{
                     backgroundColor: 'var(--surface)',
                     borderColor: isActive ? 'var(--accent)' : 'var(--border)',
@@ -1571,11 +1575,16 @@ export function PathView({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-1">
-              <div className="flex items-center gap-2">
-                <Wrench size={20} style={{ color: 'var(--fever)' }} className="shrink-0" />
-                <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
-                  {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
-                </h3>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <Wrench size={20} style={{ color: 'var(--fever)' }} className="shrink-0" />
+                  <h3 className="text-lg font-black" style={{ color: 'var(--ink)' }}>
+                    {isArabic ? 'أدوات وممارسة' : 'Practice & Tools'}
+                  </h3>
+                </div>
+                <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic ? toolsSubtitleAr : 'Dictionary & quick placement check'}
+                </p>
               </div>
               <button
                 type="button"
@@ -1589,62 +1598,10 @@ export function PathView({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              {onOpenLiveTranslator && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLiveTranslator(); }}
-                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  <span>🎙️ {isArabic ? 'المترجم الفوري' : 'Live Translator'}</span>
-                </button>
-              )}
-              {onOpenTravelSprint && (
-                <button
-                  type="button"
-                  data-testid="path-travel-sprint-btn"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenTravelSprint(); }}
-                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
-                >
-                  <span>✈️ {isArabic ? 'تحدي السفر 21 يوم' : 'Travel Sprint'}</span>
-                  <span className="text-[11px]" style={{ color: 'var(--fever)' }}>{travelReadinessPct}%</span>
-                </button>
-              )}
-              {onOpenLightningBlitz && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLightningBlitz(); }}
-                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
-                >
-                  <span>⚡ {isArabic ? 'تحدي 60 ثانية' : '60s Blitz'}</span>
-                </button>
-              )}
-              {onOpenWordBank && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenWordBank(); }}
-                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-0.5 cursor-pointer active:scale-[0.98] transition"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
-                >
-                  <span>🔖 {isArabic ? 'بنك الكلمات' : 'Word Bank'}</span>
-                  <span className="text-[11px]" style={{ color: 'var(--accent)' }}>{wordBankCount} {isArabic ? 'كلمة' : 'words'}</span>
-                </button>
-              )}
-              {onOpenLeaderboard && !state.isUnder13 && !isChildProfile() && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenLeaderboard(); }}
-                  className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                >
-                  <span>🏆 {isArabic ? 'لوحة الصدارة' : 'Leaderboard'}</span>
-                </button>
-              )}
               {onOpenDictionary && (
                 <button
                   type="button"
+                  data-testid="drawer-tool-dictionary"
                   onClick={() => { setToolsDrawerOpen(false); onOpenDictionary(); }}
                   className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
                   style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
@@ -1654,58 +1611,18 @@ export function PathView({
               )}
               <button
                 type="button"
-                onClick={() => { setToolsDrawerOpen(false); setPlacementOpen(true); }}
+                data-testid="drawer-tool-exam"
+                onClick={() => {
+                  setToolsDrawerOpen(false);
+                  if (onOpenExam) onOpenExam();
+                  else setPlacementOpen(true);
+                }}
                 className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
                 style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                <span>🎯 {isArabic ? 'تحديد المستوى' : '60s Level Test'}</span>
+                <span>🧭 {isArabic ? 'تحديد المستوى' : 'Level Check'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => { setToolsDrawerOpen(false); setNameForgeOpen(true); }}
-                className="min-h-[60px] p-3 rounded-2xl border font-bold text-xs sm:text-sm flex flex-col items-start justify-center gap-1 cursor-pointer active:scale-[0.98] transition"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                <span>✨ {nameForgeBtnLabel}</span>
-              </button>
-              {learnerTrack === 'teacher' && onOpenTeacherMode && (
-                <button
-                  type="button"
-                  onClick={() => { setToolsDrawerOpen(false); onOpenTeacherMode(); }}
-                  className="col-span-2 min-h-[54px] p-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
-                >
-                  <span>🏫 {isArabic ? 'افتح وضع المعلم' : 'Open Teacher Mode'}</span>
-                </button>
-              )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* NameForge Modal */}
-      {nameForgeOpen && (
-        <div
-          className="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4 pt-safe pb-safe"
-          dir={isArabic ? 'rtl' : 'ltr'}
-        >
-          <div className="relative w-full max-w-lg">
-            <button
-              type="button"
-              onClick={() => setNameForgeOpen(false)}
-              aria-label={isArabic ? 'إغلاق' : 'Close'}
-              className="absolute top-3 end-3 min-h-[48px] min-w-[48px] flex items-center justify-center p-2 rounded-xl bg-stone-800 text-stone-300 hover:text-white z-10 cursor-pointer"
-            >
-              ✕
-            </button>
-            <NameForge
-              targetLang={targetLang}
-              onComplete={() => {
-                setNameForgeOpen(false);
-                if (onUpdateState) {
-                  onUpdateState((prev) => ({ ...prev, xp: prev.xp + 50 }));
-                }
-              }}
-            />
           </div>
         </div>
       )}
@@ -1771,13 +1688,7 @@ export function PathView({
           key={activeCognitiveLaunch.level.id}
           level={activeCognitiveLaunch.level}
           initialStage={activeCognitiveLaunch.stage}
-          hasNextLevel={
-            Boolean(
-              cognitive.curriculum.find(
-                (l) => l.levelNumber === activeCognitiveLaunch.level.levelNumber + 1 && l.status === 'ready'
-              )
-            )
-          }
+          hasNextLevel={Boolean(cognitive.getLevelByNumber(activeCognitiveLaunch.level.levelNumber + 1))}
           isArabic={isArabic}
           onStageCompleted={(stageKey) => {
             const prevRec = getLevelRecord(cognitive.pathState, targetLang, activeCognitiveLaunch.level.id);
@@ -1801,21 +1712,10 @@ export function PathView({
             const prevRec = getLevelRecord(cognitive.pathState, targetLang, activeCognitiveLaunch.level.id);
             const isReplayLevel = prevRec.stars >= 1;
             const completedLevelId = activeCognitiveLaunch.level.id;
-            const nextUnlockedLevel = Math.min(10, activeCognitiveLaunch.level.levelNumber + 1);
+            const nextUnlockedLevel = Math.min(cognitive.totalLevels, activeCognitiveLaunch.level.levelNumber + 1);
             onUpdateState?.((prev) => {
               const withStreak = updateStreakAndShields(prev);
               const nextXp = (withStreak.xp || 0) + xpEarned;
-              const nextRank = Math.floor(nextXp / 120) + 1;
-              if (!isReplayLevel) {
-                setLevelUpCelebration({
-                  titleAr: `أتقنت المستوى ${activeCognitiveLaunch.level.levelNumber}!`,
-                  titleEn: `Level ${activeCognitiveLaunch.level.levelNumber} Mastered!`,
-                  xpEarned,
-                  coinsEarned,
-                  starsEarned,
-                  rank: nextRank,
-                });
-              }
               return {
                 ...withStreak,
                 xp: nextXp,
@@ -1836,9 +1736,7 @@ export function PathView({
             );
           }}
           onAdvanceNextLevel={() => {
-            const nextLvl = cognitive.curriculum.find(
-              (l) => l.levelNumber === activeCognitiveLaunch.level.levelNumber + 1 && l.status === 'ready'
-            );
+            const nextLvl = cognitive.getLevelByNumber(activeCognitiveLaunch.level.levelNumber + 1);
             if (nextLvl) {
               setActiveCognitiveLaunch({ level: nextLvl, stage: 'mental_model' });
             } else {

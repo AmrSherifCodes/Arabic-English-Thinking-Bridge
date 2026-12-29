@@ -15,10 +15,11 @@ export const TeaCups: React.FC<TeaCupsProps> = ({ teaCups, supporterMode = false
 
   return (
     <div
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900/80 border border-amber-900/40 backdrop-blur-sm"
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border backdrop-blur-sm"
+      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
       aria-label={`الشاي: ${teaCups} من 3`}
     >
-      <span className="text-xs text-amber-300 font-bold ml-1 font-arabic">الشاي:</span>
+      <span className="text-xs font-bold ml-1 font-arabic" style={{ color: 'var(--gold)' }}>الشاي:</span>
       {Array.from({ length: maxCups }).map((_, i) => {
         const isFilled = i < teaCups;
 
@@ -26,18 +27,15 @@ export const TeaCups: React.FC<TeaCupsProps> = ({ teaCups, supporterMode = false
           <div
             key={i}
             className={`relative transition-all duration-300 ${
-              isFilled ? 'opacity-100 scale-100' : 'opacity-30 scale-90 grayscale'
+              isFilled ? 'opacity-100 scale-100' : 'opacity-35 scale-90 grayscale'
             }`}
             data-supporter={supporterMode ? 'true' : undefined}
           >
             <svg
-              className={`w-5 h-5 ${
-                supporterMode && isFilled
-                  ? 'text-amber-400 drop-shadow-[0_0_6px_rgba(212,169,74,0.6)]'
-                  : isFilled
-                  ? 'text-amber-500'
-                  : 'text-stone-600'
-              }`}
+              className="w-5 h-5"
+              style={{
+                color: isFilled ? 'var(--gold)' : 'var(--ink-muted)',
+              }}
               viewBox="0 0 24 24"
               fill="currentColor"
             >

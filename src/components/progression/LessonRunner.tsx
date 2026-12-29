@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../../utils/devicePerf';
 import { LessonNode, ExerciseItem } from '../../progression/types';
 import {
   CheckCircle2,
@@ -1006,7 +1006,8 @@ export function LessonRunner({
                 setShowExitConfirm(true);
               }
             }}
-            className={`${uiMode === 'simple' ? 'px-4 h-11 rounded-full text-sm' : 'px-3 py-2 min-h-[46px] min-w-[46px] rounded-2xl text-xs sm:text-sm'} flex items-center justify-center gap-1 bg-[#1B2742] border border-slate-400/25 text-[#F8FAFC] hover:text-white font-bold transition cursor-pointer shrink-0 whitespace-nowrap`}
+            className={`${uiMode === 'simple' ? 'px-4 h-12 rounded-full text-sm' : 'px-3 py-2 min-h-[48px] min-w-[48px] rounded-2xl text-xs sm:text-sm'} flex items-center justify-center gap-1 border font-bold transition cursor-pointer shrink-0 whitespace-nowrap`}
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             aria-label={isArabic ? 'رجوع' : 'Back'}
           >
             <span>{isArabic ? '→ رجوع' : '← Back'}</span>
@@ -1020,7 +1021,8 @@ export function LessonRunner({
           {uiMode === 'simple' && (
             <span
               data-testid="lesson-step-counter"
-              className="text-sm font-bold text-[#CBD5E1] tabular-nums whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full bg-[#131C31] border border-slate-400/20"
+              className="text-sm font-bold tabular-nums whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full border"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               dir="ltr"
             >
               {currentIndex + 1} / {exercises.length}
@@ -1032,7 +1034,8 @@ export function LessonRunner({
               {sessionStreak < 2 ? (
                 <span
                   data-testid="unlimited-hearts-badge"
-                  className="px-2 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-black flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 py-1 rounded-full border text-xs font-black flex items-center gap-1 whitespace-nowrap"
+                  style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--danger)', color: 'var(--danger)' }}
                   title={isArabic ? 'قلوب لا محدودة مجاناً — أخطئ وتعلم بحرية' : 'Unlimited free hearts — zero paywalls'}
                 >
                   <span>❤️</span>
@@ -1042,10 +1045,12 @@ export function LessonRunner({
               ) : (
                 <span
                   data-testid="combo-flame"
-                  className={`px-2 py-1 rounded-full border text-xs font-black whitespace-nowrap ${isGoldFever
-                    ? 'bg-amber-400/25 border-amber-400 text-amber-200'
-                    : 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
-                    }`}
+                  className="px-2 py-1 rounded-full border text-xs font-black whitespace-nowrap"
+                  style={
+                    isGoldFever
+                      ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                      : { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }
+                  }
                 >
                   🔥 x{sessionStreak >= 5 ? 5 : sessionStreak >= 3 ? 3 : 2}
                 </span>
@@ -1055,11 +1060,12 @@ export function LessonRunner({
                 data-testid="lesson-auto-guide-btn"
                 onClick={handleToggleAutoGuide}
                 aria-pressed={autoGuidePlaying}
-                className={`p-2 min-h-[44px] px-2.5 flex items-center justify-center gap-1 rounded-xl border text-xs font-black transition active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                className="p-2 min-h-[48px] px-2.5 flex items-center justify-center gap-1 rounded-xl border text-xs font-black transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                style={
                   autoGuidePlaying
-                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
-                    : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/20'
-                }`}
+                    ? { backgroundColor: 'var(--fever)', borderColor: 'var(--fever)', color: 'var(--accent-ink)' }
+                    : { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }
+                }
                 title={isArabic ? 'شغّلها لي تلقائياً' : 'Auto-Guide'}
               >
                 <span>{autoGuidePlaying ? '⏸' : '▶'}</span>
@@ -1069,17 +1075,19 @@ export function LessonRunner({
                 type="button"
                 data-testid="lesson-hint-btn"
                 onClick={() => setHintDrawerOpen((open) => !open)}
-                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 hover:bg-amber-500/25 text-xs font-bold transition active:scale-[0.98] cursor-pointer"
+                className="p-2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border text-xs font-bold transition active:scale-[0.98] cursor-pointer"
+                style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                 title={isArabic ? 'تلميح' : 'Hint'}
                 aria-label={isArabic ? 'تلميح' : 'Hint'}
               >
-                <Brain size={16} className="text-amber-300 shrink-0" />
+                <Brain size={16} className="shrink-0" />
                 <span className="hidden sm:inline ms-1.5">{isArabic ? 'تلميح' : 'Hint'}</span>
               </button>
               <button
                 type="button"
                 onClick={handleShuffleExercises}
-                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 text-xs font-bold transition active:scale-95 cursor-pointer"
+                className="p-2 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border text-xs font-bold transition active:scale-95 cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                 title={isArabic ? 'إعادة ترتيب التمارين عشوائياً' : 'Randomize exercise order'}
                 aria-label={isArabic ? 'إعادة ترتيب التمارين عشوائياً' : 'Randomize exercise order'}
               >
@@ -1093,16 +1101,16 @@ export function LessonRunner({
         {isArcadeJuicy && (
           <div
             data-testid="lesson-story-action-bar"
-            className="px-4 py-1.5 border-b flex items-center justify-between gap-2.5 shrink-0 bg-[#0D1526]"
-            style={{ borderColor: 'rgba(148, 163, 184, 0.16)' }}
+            className="px-4 py-1.5 border-b flex items-center justify-between gap-2.5 shrink-0"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
           >
-            <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-black text-slate-200 truncate">
+            <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-black truncate" style={{ color: 'var(--ink)' }}>
               <span aria-hidden="true">{storyChapter.emoji}</span>
               <span className="truncate">
                 {isArabic ? storyChapter.cityAr : storyChapter.cityEn}
               </span>
-              <span className="text-slate-500">·</span>
-              <span className="text-amber-300 shrink-0">
+              <span style={{ color: 'var(--ink-muted)' }}>·</span>
+              <span className="shrink-0" style={{ color: 'var(--gold)' }}>
                 {storyChapter.npcEmoji} {isArabic ? storyChapter.npcRoleAr : storyChapter.npcRoleEn}
               </span>
             </div>
@@ -1110,18 +1118,16 @@ export function LessonRunner({
             <div className="flex items-center gap-2 shrink-0">
               {/* Live Reflex Speed Bonus Bar */}
               <div
-                className="w-16 h-2 rounded-full bg-[#0B1120] border border-cyan-400/30 overflow-hidden"
+                className="w-16 h-2 rounded-full border overflow-hidden"
+                style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
                 title={isArabic ? 'شريط السرعة لـ XP إضافي' : 'Speed bonus bar'}
               >
                 <div
-                  className={`h-full rounded-full transition-all duration-100 ${
-                    reflexPct > 45
-                      ? 'bg-gradient-to-r from-cyan-400 to-emerald-400'
-                      : reflexPct > 15
-                        ? 'bg-amber-400'
-                        : 'bg-slate-600'
-                  }`}
-                  style={{ width: `${reflexPct}%` }}
+                  className="h-full rounded-full transition-all duration-100"
+                  style={{
+                    width: `${reflexPct}%`,
+                    backgroundColor: reflexPct > 45 ? 'var(--fever)' : reflexPct > 15 ? 'var(--gold)' : 'var(--ink-muted)',
+                  }}
                 />
               </div>
 
@@ -1130,11 +1136,12 @@ export function LessonRunner({
                 type="button"
                 data-testid="turbo-auto-advance-toggle"
                 onClick={() => setTurboAutoAdvance((v) => !v)}
-                className={`px-2 py-0.5 rounded-full text-[10px] font-black border cursor-pointer transition ${
+                className="px-2 py-0.5 rounded-full text-[10px] font-black border cursor-pointer transition"
+                style={
                   turboAutoAdvance
-                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                    : 'bg-slate-800 border-slate-600/50 text-slate-400'
-                }`}
+                    ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }
+                    : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                }
               >
                 {turboAutoAdvance
                   ? isArabic
@@ -1300,7 +1307,8 @@ export function LessonRunner({
             <div className="flex justify-center">
               <span
                 data-testid="mistake-repair-badge"
-                className="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 text-xs font-black"
+                className="px-3 py-1 rounded-full border text-xs font-black"
+                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
               >
                 🔄 {isArabic ? 'إصلاح خطأ سابق · Mistake Repair' : 'Mistake Repair · Master It Now'}
               </span>
@@ -1309,20 +1317,24 @@ export function LessonRunner({
 
           {/* Milestone Reward Chest Celebration (every 5 mastered words) */}
           {milestoneBanner !== null && (
-            <div className="p-3.5 rounded-2xl border-2 border-[#F59E0B] bg-[#F59E0B]/15 flex items-center justify-between gap-3 tb-pop-bounce">
+            <div
+              className="p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 tb-pop-bounce"
+              style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }}
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <AmrGuide mood="cheer" isArabic={isArabic} size={52} />
                 <div className="text-start min-w-0">
-                  <div className="text-xs font-black text-[#FBBF24]">
+                  <div className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                     {isArabic ? `🎁 صندوق مكافأة! وصلت لـ ${milestoneBanner} كلمات!` : `🎁 Milestone Chest! ${milestoneBanner} Words Mastered!`}
                   </div>
-                  <div className="text-[11px] font-bold text-[#F8FAFC]">+25 XP Bonus</div>
+                  <div className="text-[11px] font-bold" style={{ color: 'var(--ink)' }}>+25 XP Bonus</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMilestoneBanner(null)}
-                className="px-4 py-2 min-h-[48px] rounded-xl bg-[#F59E0B] text-[#0B1120] text-xs font-black cursor-pointer shrink-0"
+                className="px-4 py-2 min-h-[48px] rounded-xl text-xs font-black cursor-pointer shrink-0"
+                style={{ backgroundColor: 'var(--gold)', color: 'var(--gold-ink)' }}
               >
                 {isArabic ? 'رائع!' : 'Claim!'}
               </button>
@@ -1542,11 +1554,19 @@ export function LessonRunner({
                               }
                             }}
                             dir={isTargetRtl ? 'rtl' : 'ltr'}
-                            style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
-                            className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border border-emerald-400/40 bg-emerald-500/15 text-[#F8FAFC]' : 'px-3.5 py-2 min-h-[50px] text-sm rounded-2xl font-black tb-btn-3d ' + (deArticleShield ? deArticleShield.borderClass : deGenderClass ? deGenderClass : 'bg-[#22D3EE]/20 border border-[#22D3EE] text-[#F8FAFC]')} flex flex-col items-center justify-center cursor-pointer transition active:scale-[0.97]`}
+                            style={{
+                              unicodeBidi: 'isolate',
+                              touchAction: 'manipulation',
+                              ...(deArticleShield || deGenderClass
+                                ? {}
+                                : uiMode === 'simple'
+                                  ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }
+                                  : { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }),
+                            }}
+                            className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border' : 'px-3.5 py-2 min-h-[50px] text-sm rounded-2xl font-black tb-btn-3d border ' + (deArticleShield ? deArticleShield.borderClass : deGenderClass ? deGenderClass : '')} flex flex-col items-center justify-center cursor-pointer transition active:scale-[0.97]`}
                           >
                             <span>{chip}</span>
-                            {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold text-[#CBD5E1] mt-0.5 leading-none" dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
+                            {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold mt-0.5 leading-none" style={{ color: 'var(--ink-muted)' }} dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
                           </button>
                         );
                       })
@@ -1557,7 +1577,8 @@ export function LessonRunner({
                         data-testid="clear-placed-tiles"
                         onClick={() => setPlacedTileIds([])}
                         aria-label={isArabic ? 'مسح الكلمات المختارة' : 'Clear selected words'}
-                        className="ms-auto px-2.5 py-2 min-h-[48px] rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                        className="ms-auto px-2.5 py-2 min-h-[48px] rounded-xl border text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                       >
                         <RotateCcw size={13} />
                         <span>{isArabic ? 'مسح' : 'Clear'}</span>
@@ -1779,16 +1800,24 @@ export function LessonRunner({
                           );
                         }}
                         dir={isTargetRtl ? 'rtl' : 'ltr'}
-                        style={{ unicodeBidi: 'isolate', touchAction: 'manipulation' }}
+                        style={{
+                          unicodeBidi: 'isolate',
+                          touchAction: 'manipulation',
+                          ...(isSelected
+                            ? { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                            : uiMode === 'simple' && !deArticleShield && !deGenderClass
+                              ? { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                              : {}),
+                        }}
                         className={`${uiMode === 'simple' ? 'px-5 py-2.5 min-h-[54px] text-[18px] font-bold rounded-2xl border' : 'px-4 py-2.5 min-h-[52px] text-sm rounded-2xl font-black tb-btn-3d'} flex flex-col items-center justify-center transition cursor-pointer active:scale-[0.97] ${isSelected
-                          ? 'opacity-30 bg-[#131C31] border-slate-500/20 text-[#CBD5E1] cursor-not-allowed'
+                          ? 'opacity-40 cursor-not-allowed'
                           : deArticleShield
                             ? `${deArticleShield.borderClass} hover:opacity-90`
                             : deGenderClass
                               ? `${deGenderClass} hover:opacity-90`
                               : uiMode === 'simple'
-                                ? 'bg-[#1B2742] border-slate-400/20 text-[#F8FAFC] hover:border-emerald-400/45'
-                                : 'tb-btn-surface hover:border-[#10B981]/60'
+                                ? ''
+                                : 'tb-btn-surface hover:border-[var(--fever)]'
                           }`}
                       >
                         <span className="flex items-center gap-1">
@@ -1799,7 +1828,7 @@ export function LessonRunner({
                             </span>
                           )}
                         </span>
-                        {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold text-[#CBD5E1] mt-0.5 leading-none" dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
+                        {showGlosses && gloss && <span className="text-[11px] sm:text-xs font-bold mt-0.5 leading-none" style={{ color: 'var(--ink-muted)' }} dir={!isTargetRtl ? 'rtl' : 'ltr'}>{gloss}</span>}
                       </button>
                     );
                   })}

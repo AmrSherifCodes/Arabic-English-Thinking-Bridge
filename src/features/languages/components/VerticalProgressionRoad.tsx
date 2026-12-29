@@ -1,22 +1,21 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Blocks,
   BookOpen,
-  Briefcase,
   Check,
   Crown,
-  Dumbbell,
+  FastForward,
   Flame,
   Loader2,
   Lock,
   MapPin,
   Mic,
   Play,
-  RefreshCw,
+  Share2,
   Shuffle,
   Sprout,
   Star,
@@ -26,10 +25,22 @@ import {
 import { renderBidiText } from '../../../utils/bidiText';
 import {
   STAGE_ORDER,
+  getBandCompletedCount,
+  getLanguageBandCurriculum,
   getLevelRecord,
+  isBandUnlocked,
   isLevelUnlocked,
 } from '../engine/cognitiveEngine';
+import {
+  CEFR_BAND_DEFINITIONS,
+  LEVELS_PER_BAND,
+  TOTAL_CEFR_LEVELS,
+  getBandDefinition,
+  getCefrBandForLevelNumber,
+  type CefrBandDefinition,
+} from '../engine/cefrLevelSynthesizer';
 import type {
+  CefrBandKey,
   CognitiveLevelDefinition,
   CognitivePathState,
   CognitiveStageKey,
@@ -38,23 +49,35 @@ import { RELEASE_FLAGS } from '../../../config/releaseFlags';
 import { haptics } from '../../../utils/haptics';
 import { soundFX } from '../../../utils/soundFX';
 import { useUiPreset, type UiPreset } from '../../../utils/uiMode';
+import { BandJumpTestModal } from './BandJumpTestModal';
+import { shareAchievementCard } from '../../../utils/shareAchievementCard';
+import { consumeBandJumpToken, useEconomy } from '../../gamification/economy';
 
 export interface VerticalProgressionRoadProps {
   lang: string;
-  curriculum: readonly CognitiveLevelDefinition[];
+  /** Optional pre-loaded curriculum slice; when omitted, levels are lazily hydrated per active band */
+  curriculum?: readonly CognitiveLevelDefinition[];
+  /** Lazy band loader (preferred for 100-level performance) */
+  getBandLevels?: (band: CefrBandKey) => readonly CognitiveLevelDefinition[];
+  packReady?: boolean;
+  totalLevels?: number;
   pathState: CognitivePathState;
   activeLevelNumber: number;
   xp?: number;
   streak?: number;
   isArabic: boolean;
   onLaunchLevel: (level: CognitiveLevelDefinition, startStage: CognitiveStageKey) => void;
+  onUnlockBand?: (band: CefrBandKey) => void;
   onGenerateFreshLevel?: () => void;
   onOpenFlashcards?: () => void;
   onOpenWordBank?: () => void;
   onOpenPronunciation?: () => void;
   onOpenVoice?: () => void;
   onOpenStory?: () => void;
+  onOpenBubbleArcade?: () => void;
   onOpenLightningBlitz?: () => void;
+  onOpenLiveTranslator?: () => void;
+  onOpenChess?: () => void;
   onOpenTravelSprint?: () => void;
   onOpenExam?: () => void;
   onToast?: (msg: string) => void;
@@ -78,7 +101,9 @@ type TimelineNode =
       anchorLevel: CognitiveLevelDefinition;
       unlocked: boolean;
       completed: boolean;
-      variant: 'flashcards' | 'speaking' | 'wordbank';
+      variant: 'bubbles' | 'translator';
+      emoji: string;
+      xpReward: number;
       titleAr: string;
       titleEn: string;
     }
@@ -88,30 +113,12 @@ type TimelineNode =
       anchorLevel: CognitiveLevelDefinition;
       unlocked: boolean;
       completed: boolean;
-      variant: 'blitz' | 'story' | 'workplace' | 'final';
+      variant: 'blitz' | 'story' | 'chess' | 'final';
+      emoji: string;
+      xpReward: number;
       titleAr: string;
       titleEn: string;
     };
-
-interface ChapterMeta {
-  id: number;
-  startLevel: number;
-  endLevel: number;
-  ar: string;
-  en: string;
-}
-
-const CHAPTERS: readonly ChapterMeta[] = [
-  { id: 1, startLevel: 1, endLevel: 3, ar: 'الفصل ١ · الأساسيات وبناء الجملة', en: 'Chapter 1 · Core Foundations' },
-  { id: 2, startLevel: 4, endLevel: 7, ar: 'الفصل ٢ · الحياة اليومية والزمن', en: 'Chapter 2 · Daily Life & Tenses' },
-  { id: 3, startLevel: 8, endLevel: 10, ar: 'الفصل ٣ · العمل والطلاقة الكاملة', en: 'Chapter 3 · Workplace & Mastery' },
-];
-
-function getChapterForLevel(levelNumber: number): ChapterMeta {
-  if (levelNumber <= 3) return CHAPTERS[0];
-  if (levelNumber <= 7) return CHAPTERS[1];
-  return CHAPTERS[2];
-}
 
 const S_CURVE_PATTERN = [0, 1, 0, -1] as const;
 
@@ -129,7 +136,7 @@ interface PresetMetrics {
 
 const PRESET_METRICS: Record<UiPreset, PresetMetrics> = {
   beginner_big: {
-    offsetPct: 14,
+    offsetPct: 8,
     nodePx: 80,
     bossPx: 86,
     connectorH: 44,
@@ -140,7 +147,7 @@ const PRESET_METRICS: Record<UiPreset, PresetMetrics> = {
     bossIconSize: 32,
   },
   standard: {
-    offsetPct: 18,
+    offsetPct: 10,
     nodePx: 68,
     bossPx: 74,
     connectorH: 36,
@@ -151,7 +158,7 @@ const PRESET_METRICS: Record<UiPreset, PresetMetrics> = {
     bossIconSize: 28,
   },
   pro_compact: {
-    offsetPct: 15,
+    offsetPct: 9,
     nodePx: 56,
     bossPx: 60,
     connectorH: 28,
@@ -163,59 +170,175 @@ const PRESET_METRICS: Record<UiPreset, PresetMetrics> = {
   },
 };
 
+function BandProgressRing({
+  completed,
+  total,
+  accentColor,
+  locked,
+}: {
+  completed: number;
+  total: number;
+  accentColor: string;
+  locked: boolean;
+}) {
+  const radius = 6;
+  const circumference = 2 * Math.PI * radius;
+  const pct = total > 0 ? Math.min(1, completed / total) : 0;
+  const dashOffset = circumference * (1 - pct);
+
+  if (locked) {
+    return (
+      <span
+        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+        style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }}
+        aria-hidden="true"
+      >
+        <Lock size={10} strokeWidth={2.5} />
+      </span>
+    );
+  }
+
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" className="shrink-0 -rotate-90" aria-hidden="true">
+      <circle
+        cx="8"
+        cy="8"
+        r={radius}
+        fill="none"
+        stroke="var(--border)"
+        strokeWidth="2.2"
+      />
+      {pct > 0 && (
+        <circle
+          cx="8"
+          cy="8"
+          r={radius}
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+        />
+      )}
+    </svg>
+  );
+}
+
 export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = ({
   lang,
   curriculum,
+  getBandLevels,
+  packReady = true,
+  totalLevels = TOTAL_CEFR_LEVELS,
   pathState,
   activeLevelNumber,
   xp = 0,
   streak = 0,
   isArabic,
   onLaunchLevel,
+  onUnlockBand,
   onGenerateFreshLevel,
   onOpenFlashcards,
   onOpenWordBank,
-  onOpenPronunciation,
   onOpenVoice,
   onOpenStory,
+  onOpenBubbleArcade,
   onOpenLightningBlitz,
+  onOpenLiveTranslator,
+  onOpenChess,
   onOpenTravelSprint,
   onOpenExam,
   onToast,
 }) => {
   const [uiPreset] = useUiPreset();
+  const { economy } = useEconomy();
   const metrics = PRESET_METRICS[uiPreset];
+  const activeBandKey = getCefrBandForLevelNumber(activeLevelNumber);
 
-  const visibleCurriculum = useMemo(
+  const [selectedBandKey, setSelectedBandKey] = useState<CefrBandKey>(activeBandKey);
+  const [jumpModalBand, setJumpModalBand] = useState<CefrBandDefinition | null>(null);
+  const tabButtonRefs = useRef<Partial<Record<CefrBandKey, HTMLButtonElement | null>>>({});
+
+  // Sync selected band when switching target language
+  const prevLangRef = useRef(lang);
+  useEffect(() => {
+    if (prevLangRef.current !== lang) {
+      prevLangRef.current = lang;
+      setSelectedBandKey(getCefrBandForLevelNumber(activeLevelNumber));
+    }
+  }, [lang, activeLevelNumber]);
+
+  const selectedBand = useMemo(() => getBandDefinition(selectedBandKey), [selectedBandKey]);
+
+  // Lazily load ONLY the selected 20-level band (zero 100-node DOM overhead)
+  const selectedBandLevels = useMemo(() => {
+    if (!packReady) return [];
+    const raw = getBandLevels
+      ? getBandLevels(selectedBandKey)
+      : curriculum && curriculum.length > 0
+        ? curriculum.filter(
+            (l) => l.levelNumber >= selectedBand.startLevel && l.levelNumber <= selectedBand.endLevel
+          )
+        : getLanguageBandCurriculum(lang, selectedBandKey);
+    return RELEASE_FLAGS.SHOW_WIP_LANGUAGES ? raw : raw.filter((l) => l.status === 'ready');
+  }, [packReady, getBandLevels, selectedBandKey, curriculum, selectedBand, lang]);
+
+  // Lazily retrieve active level metadata from the active band only
+  const activeLvl = useMemo(() => {
+    if (!packReady) return null;
+    const activeBandLevels =
+      selectedBandKey === activeBandKey
+        ? selectedBandLevels
+        : getBandLevels
+          ? getBandLevels(activeBandKey)
+          : getLanguageBandCurriculum(lang, activeBandKey);
+    return (
+      activeBandLevels.find((l) => l.levelNumber === activeLevelNumber) ||
+      activeBandLevels[0] ||
+      selectedBandLevels[0] ||
+      null
+    );
+  }, [packReady, selectedBandKey, activeBandKey, selectedBandLevels, getBandLevels, lang, activeLevelNumber]);
+
+  const bandSummaries = useMemo(
     () =>
-      RELEASE_FLAGS.SHOW_WIP_LANGUAGES
-        ? curriculum
-        : curriculum.filter((lvl) => lvl.status === 'ready'),
-    [curriculum]
+      CEFR_BAND_DEFINITIONS.map((band) => ({
+        band,
+        completed: getBandCompletedCount(pathState, lang, band.key),
+        total: LEVELS_PER_BAND,
+        unlocked: isBandUnlocked(pathState, lang, band.key),
+      })),
+    [pathState, lang]
   );
 
-  const totalLevels = visibleCurriculum.length || 1;
-  const activeLvl =
-    visibleCurriculum.find((l) => l.levelNumber === activeLevelNumber) || visibleCurriculum[0];
-  const completedLevelsCount = visibleCurriculum.filter(
-    (lvl) => getLevelRecord(pathState, lang, lvl.id).stars >= 1
-  ).length;
+  const completedLevelsCount = useMemo(
+    () => bandSummaries.reduce((sum, b) => sum + b.completed, 0),
+    [bandSummaries]
+  );
+
+  const selectedBandSummary = useMemo(
+    () => bandSummaries.find((s) => s.band.key === selectedBandKey) || bandSummaries[0],
+    [bandSummaries, selectedBandKey]
+  );
+
   const playerRank = Math.floor(xp / 120) + 1;
   const rankProgressPct = xp === 0 ? 0 : Math.min(100, Math.round(((xp % 120) / 120) * 100));
   const stageMilestones = [
     { id: 'm1', minDone: 1, Icon: Sprout, ar: 'أول خطوة', en: 'First Step' },
-    { id: 'm2', minDone: 3, Icon: Blocks, ar: 'باني الجمل', en: 'Builder' },
-    { id: 'm3', minDone: 5, Icon: Mic, ar: 'متحدث واثق', en: 'Speaker' },
-    { id: 'm4', minDone: Math.min(8, totalLevels), Icon: Crown, ar: 'بطل اللغة', en: 'Master' },
+    { id: 'm2', minDone: 20, Icon: Blocks, ar: 'خريج A1', en: 'A1 Done' },
+    { id: 'm3', minDone: 40, Icon: Mic, ar: 'متحدث A2', en: 'A2 Done' },
+    { id: 'm4', minDone: 80, Icon: Crown, ar: 'بطل اللغة', en: 'Master' },
   ];
 
   const prevCompletedRef = useRef<number>(completedLevelsCount);
   const activeNodeRef = useRef<HTMLDivElement | null>(null);
-  const [recentlyUnlockedLevel, setRecentlyUnlockedLevel] = React.useState<number | null>(null);
+  const [recentlyUnlockedLevel, setRecentlyUnlockedLevel] = useState<number | null>(null);
 
   useEffect(() => {
     if (completedLevelsCount > prevCompletedRef.current) {
       setRecentlyUnlockedLevel(activeLevelNumber);
+      setSelectedBandKey(getCefrBandForLevelNumber(activeLevelNumber));
       const scrollTimer = window.setTimeout(() => {
         activeNodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 220);
@@ -229,13 +352,38 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     prevCompletedRef.current = completedLevelsCount;
   }, [completedLevelsCount, activeLevelNumber]);
 
+  const handleSelectBand = (bandKey: CefrBandKey) => {
+    haptics.tap();
+    soundFX.playChipSelect();
+    setSelectedBandKey(bandKey);
+    const btn = tabButtonRefs.current[bandKey];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    }
+  };
+
+  const handleBandTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const isNext = isArabic ? e.key === 'ArrowLeft' : e.key === 'ArrowRight';
+    const isPrev = isArabic ? e.key === 'ArrowRight' : e.key === 'ArrowLeft';
+    if (!isNext && !isPrev && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    let targetIdx = idx;
+    if (isNext) targetIdx = (idx + 1) % CEFR_BAND_DEFINITIONS.length;
+    else if (isPrev) targetIdx = (idx - 1 + CEFR_BAND_DEFINITIONS.length) % CEFR_BAND_DEFINITIONS.length;
+    else if (e.key === 'Home') targetIdx = 0;
+    else if (e.key === 'End') targetIdx = CEFR_BAND_DEFINITIONS.length - 1;
+    const nextBand = CEFR_BAND_DEFINITIONS[targetIdx];
+    handleSelectBand(nextBand.key);
+    tabButtonRefs.current[nextBand.key]?.focus();
+  };
+
   const handleLaunchLesson = (lvl: CognitiveLevelDefinition, nextStage: CognitiveStageKey) => {
     haptics.tap();
     soundFX.playChipSelect();
     onLaunchLevel(lvl, nextStage);
   };
 
-  const [lockedShakeId, setLockedShakeId] = React.useState<string | null>(null);
+  const [lockedShakeId, setLockedShakeId] = useState<string | null>(null);
   const handleLockedLessonTap = (lvl: CognitiveLevelDefinition) => {
     haptics.gentleNudge();
     setLockedShakeId(lvl.id);
@@ -248,13 +396,13 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     );
   };
 
-  const timelineNodes = useMemo<TimelineNode[]>(() => {
+  // Build ONLY the 20 levels + 1 distributed special milestone for the active band
+  const bandTimelineNodes = useMemo<TimelineNode[]>(() => {
     const nodes: TimelineNode[] = [];
-    const lastIdx = visibleCurriculum.length - 1;
 
-    visibleCurriculum.forEach((lvl, idx) => {
+    selectedBandLevels.forEach((lvl) => {
       const rec = getLevelRecord(pathState, lang, lvl.id);
-      const unlocked = isLevelUnlocked(pathState, lang, lvl, visibleCurriculum);
+      const unlocked = isLevelUnlocked(pathState, lang, lvl, selectedBandLevels);
       const completed = rec.stars >= 1;
       const isCurrent = lvl.levelNumber === activeLevelNumber && lvl.status === 'ready';
       const nextStage =
@@ -272,109 +420,95 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         nextStage,
       });
 
-      const isThird = lvl.levelNumber % 3 === 0;
-      const isFinal = idx === lastIdx && visibleCurriculum.length >= 2;
-      const isEvenPractice = lvl.levelNumber % 2 === 0 && !isThird && !isFinal;
-
-      if (isEvenPractice) {
-        if (lvl.levelNumber === 2) {
-          nodes.push({
-            kind: 'practice',
-            id: `practice-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'flashcards',
-            titleAr: 'تدريب المفردات والبطاقات',
-            titleEn: 'Vocab & Flashcards Drill',
-          });
-        } else if (lvl.levelNumber === 4) {
-          nodes.push({
-            kind: 'practice',
-            id: `practice-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'speaking',
-            titleAr: 'تدريب النطق والمحادثة',
-            titleEn: 'Speaking & Context Drill',
-          });
-        } else {
-          nodes.push({
-            kind: 'practice',
-            id: `practice-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'wordbank',
-            titleAr: 'مراجعة بنك الكلمات',
-            titleEn: 'Word Bank Review',
-          });
-        }
-      }
-
-      if (isThird || isFinal) {
-        if (isFinal && !isThird) {
-          nodes.push({
-            kind: 'boss',
-            id: `boss-final-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'final',
-            titleAr: 'تحدي الإتقان النهائي',
-            titleEn: 'Final Mastery Boss',
-          });
-        } else if (lvl.levelNumber === 3) {
-          nodes.push({
-            kind: 'boss',
-            id: `boss-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'blitz',
-            titleAr: 'تحدي السرعة ٦٠ ثانية',
-            titleEn: '60s Lightning Boss',
-          });
-        } else if (lvl.levelNumber === 6) {
-          nodes.push({
-            kind: 'boss',
-            id: `boss-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'story',
-            titleAr: 'تحدي القصة والسفر',
-            titleEn: 'Story & Travel Challenge',
-          });
-        } else if (lvl.levelNumber === 9) {
-          nodes.push({
-            kind: 'boss',
-            id: `boss-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'workplace',
-            titleAr: 'تحدي بيئة العمل',
-            titleEn: 'Workplace Boss',
-          });
-        } else {
-          nodes.push({
-            kind: 'boss',
-            id: `boss-${lvl.id}`,
-            anchorLevel: lvl,
-            unlocked,
-            completed,
-            variant: 'final',
-            titleAr: 'تحدي الإتقان النهائي',
-            titleEn: 'Final Mastery Boss',
-          });
-        }
+      // 5 Integrated Special Milestone Nodes distributed cleanly 1-per-band:
+      // A1 -> Word Bubbles (after Lv 10)
+      // A2 -> 60s Blitz (after Lv 30)
+      // B1 -> Interactive Story (after Lv 50)
+      // B2 -> Travel Translator (after Lv 70)
+      // C1 -> Chess Language Trainer (after Lv 90) + Final Mastery Boss (after Lv 100)
+      if (lvl.levelNumber === 10) {
+        nodes.push({
+          kind: 'practice',
+          id: `milestone-bubbles-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'bubbles',
+          emoji: '🫧',
+          xpReward: 25,
+          titleAr: 'فقاعات الكلمات',
+          titleEn: 'Word Bubbles',
+        });
+      } else if (lvl.levelNumber === 30) {
+        nodes.push({
+          kind: 'boss',
+          id: `milestone-blitz-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'blitz',
+          emoji: '⚡',
+          xpReward: 40,
+          titleAr: 'تحدي ٦٠ ثانية',
+          titleEn: '60-Second Blitz',
+        });
+      } else if (lvl.levelNumber === 50) {
+        nodes.push({
+          kind: 'boss',
+          id: `milestone-story-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'story',
+          emoji: '✈️',
+          xpReward: 50,
+          titleAr: 'القصة التفاعلية',
+          titleEn: 'Interactive Story',
+        });
+      } else if (lvl.levelNumber === 70) {
+        nodes.push({
+          kind: 'practice',
+          id: `milestone-translator-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'translator',
+          emoji: '🎙️',
+          xpReward: 45,
+          titleAr: 'مترجم السفر',
+          titleEn: 'Travel Translator',
+        });
+      } else if (lvl.levelNumber === 90) {
+        nodes.push({
+          kind: 'boss',
+          id: `milestone-chess-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'chess',
+          emoji: '♟️',
+          xpReward: 60,
+          titleAr: 'مدرب الشطرنج اللغوي',
+          titleEn: 'Chess Language Trainer',
+        });
+      } else if (lvl.levelNumber === TOTAL_CEFR_LEVELS) {
+        nodes.push({
+          kind: 'boss',
+          id: `boss-final-${lvl.id}`,
+          anchorLevel: lvl,
+          unlocked,
+          completed,
+          variant: 'final',
+          emoji: '👑',
+          xpReward: 100,
+          titleAr: 'تحدي الإتقان النهائي',
+          titleEn: 'Final Mastery Boss',
+        });
       }
     });
 
     return nodes;
-  }, [visibleCurriculum, pathState, lang, activeLevelNumber]);
+  }, [selectedBandLevels, pathState, lang, activeLevelNumber]);
 
   const handleLaunchPractice = (node: Extract<TimelineNode, { kind: 'practice' }>) => {
     if (!node.unlocked) {
@@ -390,17 +524,17 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     haptics.tap();
     soundFX.playChipSelect();
 
-    if (node.variant === 'flashcards') {
+    if (node.variant === 'bubbles') {
+      if (onOpenBubbleArcade) return onOpenBubbleArcade();
       if (onOpenFlashcards) return onOpenFlashcards();
       if (onOpenWordBank) return onOpenWordBank();
       return onLaunchLevel(node.anchorLevel, 'micro_pattern');
     }
-    if (node.variant === 'speaking') {
-      if (onOpenPronunciation) return onOpenPronunciation();
+    if (node.variant === 'translator') {
+      if (onOpenLiveTranslator) return onOpenLiveTranslator();
       if (onOpenVoice) return onOpenVoice();
       return onLaunchLevel(node.anchorLevel, 'living_context');
     }
-    if (onOpenWordBank) return onOpenWordBank();
     return onLaunchLevel(node.anchorLevel, 'micro_pattern');
   };
 
@@ -427,12 +561,16 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
       if (onOpenTravelSprint) return onOpenTravelSprint();
       return onLaunchLevel(node.anchorLevel, 'boss_recall');
     }
+    if (node.variant === 'chess') {
+      if (onOpenChess) return onOpenChess();
+      return onLaunchLevel(node.anchorLevel, 'boss_recall');
+    }
     if (onOpenExam) return onOpenExam();
     if (onOpenLightningBlitz) return onOpenLightningBlitz();
     return onLaunchLevel(node.anchorLevel, 'boss_recall');
   };
 
-  if (visibleCurriculum.length === 0) {
+  if (!packReady || selectedBandLevels.length === 0) {
     return (
       <div
         data-testid="cognitive-pack-loading"
@@ -452,8 +590,12 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     );
   }
 
+  const rangeLabel = isArabic
+    ? `المستويات ${selectedBand.startLevel}–${selectedBand.endLevel}`
+    : `Levels ${selectedBand.startLevel}–${selectedBand.endLevel}`;
+
   return (
-    <div data-testid="vertical-progression-road" className="relative space-y-4">
+    <div data-testid="vertical-progression-road" className="relative space-y-3.5">
       {/* Compact Unified Progress Strip (Active Level + CTA + Rank XP Bar + Milestones) */}
       <section
         data-testid="progression-momentum-strip"
@@ -545,10 +687,48 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 <span className="hidden sm:inline">{isArabic ? 'مستوى جديد' : 'Fresh'}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              data-testid="road-share-progress-btn"
+              onClick={async () => {
+                const outcome = await shareAchievementCard({
+                  kind: 'band-mastery',
+                  titleAr: `رحلتي في جسر التفكير · مسار ${selectedBand.badge}`,
+                  titleEn: `My Thinking Bridge Journey · ${selectedBand.badge}`,
+                  headline: isArabic
+                    ? `المستوى ${activeLevelNumber} من ${totalLevels}`
+                    : `Level ${activeLevelNumber} of ${totalLevels}`,
+                  subtitle: isArabic ? selectedBand.titleAr : selectedBand.titleEn,
+                  stats: [
+                    { label: isArabic ? 'المكتمل' : 'Done', value: `${completedLevelsCount}/${totalLevels}` },
+                    { label: isArabic ? 'الرتبة' : 'Rank', value: `${playerRank}` },
+                    { label: isArabic ? 'السلسلة' : 'Streak', value: `${streak}d` },
+                  ],
+                  isArabic,
+                });
+                if (outcome === 'downloaded') {
+                  onToast?.(isArabic ? 'تم حفظ بطاقة إنجازك كصورة!' : 'Achievement card PNG saved!');
+                } else if (outcome === 'copied') {
+                  onToast?.(isArabic ? 'تم نسخ نص إنجازك للمشاركة!' : 'Achievement summary copied!');
+                }
+              }}
+              aria-label={isArabic ? 'شارك بطاقة تقدمك' : 'Share Progress Card'}
+              title={isArabic ? 'شارك بطاقة تقدمك' : 'Share Progress Card'}
+              className="min-h-[48px] min-w-[48px] px-2.5 rounded-2xl border border-b-4 active:translate-y-[3px] font-black text-xs flex items-center justify-center cursor-pointer transition-transform duration-150 shrink-0"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderBottomColor: 'var(--gold)',
+                color: 'var(--gold)',
+              }}
+            >
+              <Share2 size={16} className="shrink-0" />
+            </button>
           </div>
         </div>
 
-        {/* XP Bar (0 XP renders 0% fill) + Streak + Milestones */}
+        {/* XP Bar + Streak + Milestones */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
@@ -611,144 +791,354 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         </div>
       </section>
 
-      {/* Winding Vertical Timeline grouped into 3 Chapters */}
+      {/* Sticky Single-Row Band Switcher Bar (A1 | A2 | B1 | B2 | C1) */}
+      <nav
+        aria-label={isArabic ? 'مراحل المسار اللغوي' : 'Language Progression Bands'}
+        data-testid="cefr-band-switcher"
+        className="sticky top-0 z-20 py-1.5 backdrop-blur-md"
+        style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
+      >
+        <div
+          role="tablist"
+          aria-label={isArabic ? 'اختيار المرحلة' : 'Select Level Band'}
+          className="grid grid-cols-5 gap-1 w-full"
+        >
+          {bandSummaries.map(({ band, completed, total, unlocked }, idx) => {
+            const isSelected = band.key === selectedBandKey;
+            const isComplete = completed >= total;
+            return (
+              <button
+                key={band.key}
+                ref={(el) => {
+                  tabButtonRefs.current[band.key] = el;
+                }}
+                id={`band-tab-${band.key}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                data-testid={`band-tab-${band.key}`}
+                onClick={() => handleSelectBand(band.key)}
+                onKeyDown={(e) => handleBandTabKeyDown(e, idx)}
+                className="relative min-w-0 min-h-[48px] px-1 py-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: isSelected ? band.bgVar : 'var(--surface)',
+                  borderColor: isSelected ? band.accentVar : 'var(--border)',
+                  color: isSelected ? band.accentVar : unlocked ? 'var(--ink)' : 'var(--ink-muted)',
+                }}
+              >
+                <div className="flex items-center justify-center gap-0.5 max-w-full">
+                  <BandProgressRing
+                    completed={completed}
+                    total={total}
+                    accentColor={band.accentVar}
+                    locked={!unlocked}
+                  />
+                  <span dir="ltr" className="text-[11px] font-black tracking-tight leading-none">
+                    {band.badge}
+                  </span>
+                </div>
+                <span
+                  dir="ltr"
+                  className="text-[10px] font-black tabular-nums leading-none"
+                  style={{
+                    color: isSelected
+                      ? band.accentVar
+                      : isComplete
+                        ? 'var(--fever)'
+                        : 'var(--ink-muted)',
+                  }}
+                >
+                  {completed}/{total}
+                </span>
+                {/* Non-color-only active shape indicator (WCAG 1.4.1) */}
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-[3px] rounded-full"
+                    style={{ backgroundColor: band.accentVar }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Active 20-Level Band Zone ONLY (Zero 100-node scroll fatigue) */}
       <div
         data-testid="unified-timeline"
         data-ui-preset={uiPreset}
         dir="ltr"
-        className="tb-timeline-scroll tb-card-surface rounded-[28px] border px-3 py-5 max-w-[440px] w-full mx-auto overflow-x-clip"
-        style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
-        }}
+        role="tabpanel"
+        aria-labelledby={`band-tab-${selectedBand.key}`}
+        className="tb-timeline-scroll max-w-[440px] w-full mx-auto overflow-x-clip"
       >
-        <div className="flex flex-col items-center w-full">
-          {timelineNodes.map((node, idx) => {
-            const levelNum = node.kind === 'lesson' ? node.level.levelNumber : node.anchorLevel.levelNumber;
-            const prevNode = idx > 0 ? timelineNodes[idx - 1] : null;
-            const prevLevelNum = prevNode
-              ? prevNode.kind === 'lesson'
-                ? prevNode.level.levelNumber
-                : prevNode.anchorLevel.levelNumber
-              : -1;
-            const chapter = getChapterForLevel(levelNum);
-            const showChapterHeader = idx === 0 || getChapterForLevel(prevLevelNum).id !== chapter.id;
+        <section
+          key={selectedBand.key}
+          data-testid={`cefr-band-section-${selectedBand.key}`}
+          aria-label={`${selectedBand.badge} — ${isArabic ? selectedBand.titleAr : selectedBand.titleEn}`}
+          className="rounded-[28px] border-2 px-3 py-5 transition-colors"
+          style={{
+            backgroundColor: selectedBand.bgVar,
+            borderColor: selectedBand.borderVar,
+          }}
+        >
+          {/* Band Header */}
+          <div
+            dir={isArabic ? 'rtl' : 'ltr'}
+            data-testid={`chapter-header-${selectedBand.key}`}
+            className="w-full flex items-center justify-between gap-2 px-2 pb-4 mb-3 border-b"
+            style={{ borderColor: selectedBand.borderVar }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                data-testid={`cefr-badge-${selectedBand.key}`}
+                dir="ltr"
+                className="px-2.5 py-1 rounded-xl border-2 text-xs font-black tracking-wide shrink-0"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: selectedBand.accentVar,
+                  color: selectedBand.accentVar,
+                }}
+              >
+                {selectedBand.badge}
+              </span>
+              <span
+                className="text-xs sm:text-sm font-black leading-snug break-words"
+                style={{ color: 'var(--ink)' }}
+              >
+                {isArabic ? selectedBand.titleAr : selectedBand.titleEn}
+              </span>
+            </div>
+            <span
+              className="text-[11px] font-bold shrink-0 tabular-nums"
+              style={{ color: selectedBand.accentVar }}
+            >
+              {rangeLabel}
+            </span>
+          </div>
 
-            const patternOffset = S_CURVE_PATTERN[idx % S_CURVE_PATTERN.length];
-            const shiftPct = patternOffset * metrics.offsetPct;
-            const nextNode = timelineNodes[idx + 1];
-            const nextPatternOffset =
-              nextNode !== undefined ? S_CURVE_PATTERN[(idx + 1) % S_CURVE_PATTERN.length] : 0;
-            const nextShiftPct = nextPatternOffset * metrics.offsetPct;
-
-            const startX = 160 + (shiftPct / 100) * 320;
-            const endX = 160 + (nextShiftPct / 100) * 320;
-            const midY = metrics.connectorH / 2;
-            const nextLevelNum = nextNode
-              ? nextNode.kind === 'lesson'
-                ? nextNode.level.levelNumber
-                : nextNode.anchorLevel.levelNumber
-              : 999;
-            const pathReached = node.completed || nextLevelNum <= activeLevelNumber;
-            const isUnlockAnimating =
-              recentlyUnlockedLevel !== null && nextLevelNum === recentlyUnlockedLevel;
-
-            return (
-              <React.Fragment key={node.id}>
-                {showChapterHeader && (
-                  <div
-                    dir={isArabic ? 'rtl' : 'ltr'}
-                    data-testid={`chapter-header-${chapter.id}`}
-                    className={`w-full flex items-center gap-2 px-2 ${idx === 0 ? 'mb-3' : 'mt-4 mb-3'}`}
-                  >
-                    <span className="h-px flex-1" style={{ backgroundColor: 'var(--border)' }} />
-                    <span
-                      className="px-3 py-1 rounded-full border text-[11px] font-black tracking-tight"
-                      style={{
-                        backgroundColor: 'var(--bg)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--accent)',
-                      }}
-                    >
-                      {isArabic ? chapter.ar : chapter.en}
-                    </span>
-                    <span className="h-px flex-1" style={{ backgroundColor: 'var(--border)' }} />
-                  </div>
-                )}
-
+          {/* Locked Band Jump / Test-Out Banner (A2 / B1 / B2 / C1 when locked) */}
+          {!selectedBandSummary.unlocked && selectedBand.startLevel > 1 && (
+            <div
+              dir={isArabic ? 'rtl' : 'ltr'}
+              data-testid={`locked-band-banner-${selectedBand.key}`}
+              className="mx-1 mb-5 p-3.5 rounded-2xl border-2 space-y-3 text-start"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: selectedBand.accentVar,
+                color: 'var(--ink)',
+              }}
+            >
+              <div className="flex items-start gap-2.5">
                 <div
-                  ref={node.kind === 'lesson' && node.isCurrent ? activeNodeRef : undefined}
-                  className="w-full flex flex-col items-center"
-                  style={
-                    shiftPct !== 0
-                      ? { transform: `translateX(${shiftPct}%)` }
-                      : undefined
-                  }
+                  className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: selectedBand.bgVar,
+                    borderColor: selectedBand.borderVar,
+                    color: selectedBand.accentVar,
+                  }}
                 >
-                  {node.kind === 'lesson' && (
-                    <LessonTimelineNode
-                      node={node}
-                      metrics={metrics}
-                      isArabic={isArabic}
-                      isShaking={lockedShakeId === node.level.id}
-                      onLaunch={handleLaunchLesson}
-                      onLockedTap={handleLockedLessonTap}
-                    />
-                  )}
-
-                  {node.kind === 'practice' && (
-                    <PracticeTimelineNode
-                      node={node}
-                      metrics={metrics}
-                      isArabic={isArabic}
-                      onLaunch={handleLaunchPractice}
-                    />
-                  )}
-
-                  {node.kind === 'boss' && (
-                    <BossTimelineNode
-                      node={node}
-                      metrics={metrics}
-                      isArabic={isArabic}
-                      onLaunch={handleLaunchBoss}
-                    />
-                  )}
+                  <FastForward size={18} />
                 </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <h3 className="text-xs sm:text-sm font-black leading-snug" style={{ color: 'var(--ink)' }}>
+                    {isArabic
+                      ? `هل تتقن ما قبل ${selectedBand.badge} بالفعل؟`
+                      : `Already comfortable before ${selectedBand.badge}?`}
+                  </h3>
+                  <p className="text-[11px] font-semibold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                    {isArabic
+                      ? `اجتز اختباراً سريعاً من ٤ أسئلة لفتح مسار ${selectedBand.badge} فوراً، أو أكمل المستويات السابقة بالترتيب.`
+                      : `Pass a quick 4-question check to unlock ${selectedBand.badge} immediately, or complete prior levels in order.`}
+                  </p>
+                </div>
+              </div>
 
-                {nextNode && (
-                  <svg
-                    viewBox={`0 0 320 ${metrics.connectorH}`}
-                    preserveAspectRatio="none"
-                    className="w-full pointer-events-none block"
-                    style={{ height: `${metrics.connectorH}px` }}
-                    aria-hidden="true"
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  data-testid={`band-jump-test-btn-${selectedBand.key}`}
+                  onClick={() => {
+                    haptics.tap();
+                    soundFX.playChipSelect();
+                    setJumpModalBand(selectedBand);
+                  }}
+                  className="flex-1 min-h-[48px] px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer border-b-4 active:translate-y-[2px] active:border-b-0 transition-transform"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    borderBottomColor: 'var(--accent-lip)',
+                    color: 'var(--accent-ink)',
+                  }}
+                >
+                  <FastForward size={15} className="shrink-0" />
+                  <span>
+                    {isArabic
+                      ? `تجاوز إلى ${selectedBand.badge} · اختبار سريع`
+                      : `Jump to ${selectedBand.badge} · Test Out`}
+                  </span>
+                </button>
+
+                {economy.bandJumpTokens > 0 && (
+                  <button
+                    type="button"
+                    data-testid={`band-jump-token-use-btn-${selectedBand.key}`}
+                    onClick={() => {
+                      const consumed = consumeBandJumpToken();
+                      if (!consumed.ok) return;
+                      haptics.success();
+                      soundFX.playCorrect();
+                      onUnlockBand?.(selectedBand.key);
+                      setSelectedBandKey(selectedBand.key);
+                      onToast?.(
+                        isArabic
+                          ? `🎫 تم استخدام تذكرة القفز وفتح مسار ${selectedBand.badge} فوراً!`
+                          : `🎫 Band-Jump Token used — ${selectedBand.badge} unlocked!`
+                      );
+                    }}
+                    className="min-h-[48px] px-4 py-2.5 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                    style={{
+                      backgroundColor: 'var(--gold)',
+                      borderColor: 'var(--gold)',
+                      color: 'var(--gold-ink)',
+                    }}
                   >
-                    <path
-                      d={`M ${startX} 0 C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH}`}
-                      fill="none"
-                      stroke="var(--border)"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      strokeDasharray="7 7"
-                    />
-                    {pathReached && (
-                      <path
-                        d={`M ${startX} 0 C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH}`}
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="6"
-                        strokeLinecap="round"
-                        pathLength={100}
-                        className={isUnlockAnimating ? 'tb-road-stroke-unlock' : 'tb-road-stroke-active'}
+                    <span>🎫</span>
+                    <span>
+                      {isArabic
+                        ? `استخدم تذكرة القفز (${economy.bandJumpTokens})`
+                        : `Use Jump Token (${economy.bandJumpTokens})`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 20-Level Winding S-Curve Nodes */}
+          <div className="flex flex-col items-center w-full">
+            {bandTimelineNodes.map((node, idx) => {
+              const patternOffset = S_CURVE_PATTERN[idx % S_CURVE_PATTERN.length];
+              const shiftPct = patternOffset * metrics.offsetPct;
+              const nextNode = bandTimelineNodes[idx + 1];
+              const nextPatternOffset =
+                nextNode !== undefined ? S_CURVE_PATTERN[(idx + 1) % S_CURVE_PATTERN.length] : 0;
+              const nextShiftPct = nextPatternOffset * metrics.offsetPct;
+
+              const startX = 160 + (shiftPct / 100) * 320;
+              const endX = 160 + (nextShiftPct / 100) * 320;
+              const padY = 4;
+              const midY = metrics.connectorH / 2;
+              const nextLevelNum = nextNode
+                ? nextNode.kind === 'lesson'
+                  ? nextNode.level.levelNumber
+                  : nextNode.anchorLevel.levelNumber
+                : 999;
+              const pathReached =
+                node.completed || (nextNode?.kind === 'lesson' && nextLevelNum <= activeLevelNumber);
+              const isUnlockAnimating =
+                recentlyUnlockedLevel !== null && nextLevelNum === recentlyUnlockedLevel;
+
+              return (
+                <React.Fragment key={node.id}>
+                  <div
+                    ref={node.kind === 'lesson' && node.isCurrent ? activeNodeRef : undefined}
+                    className="w-full flex flex-col items-center overflow-visible"
+                    style={
+                      shiftPct !== 0
+                        ? { transform: `translateX(${shiftPct}%)` }
+                        : undefined
+                    }
+                  >
+                    {node.kind === 'lesson' && (
+                      <LessonTimelineNode
+                        node={node}
+                        metrics={metrics}
+                        isArabic={isArabic}
+                        isShaking={lockedShakeId === node.level.id}
+                        onLaunch={handleLaunchLesson}
+                        onLockedTap={handleLockedLessonTap}
                       />
                     )}
-                  </svg>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
+
+                    {node.kind === 'practice' && (
+                      <PracticeTimelineNode
+                        node={node}
+                        bandAccent={selectedBand.accentVar}
+                        metrics={metrics}
+                        isArabic={isArabic}
+                        onLaunch={handleLaunchPractice}
+                      />
+                    )}
+
+                    {node.kind === 'boss' && (
+                      <BossTimelineNode
+                        node={node}
+                        bandAccent={selectedBand.accentVar}
+                        metrics={metrics}
+                        isArabic={isArabic}
+                        onLaunch={handleLaunchBoss}
+                      />
+                    )}
+                  </div>
+
+                  {nextNode && (
+                    <svg
+                      viewBox={`0 0 320 ${metrics.connectorH}`}
+                      preserveAspectRatio="none"
+                      className="w-full pointer-events-none block my-0.5"
+                      style={{ height: `${metrics.connectorH}px` }}
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={`M ${startX} ${padY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH - padY}`}
+                        fill="none"
+                        stroke={selectedBand.borderVar}
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray="7 7"
+                      />
+                      {pathReached && (
+                        <path
+                          d={`M ${startX} ${padY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${metrics.connectorH - padY}`}
+                          fill="none"
+                          stroke={selectedBand.accentVar}
+                          strokeWidth="6"
+                          strokeLinecap="round"
+                          pathLength={100}
+                          className={isUnlockAnimating ? 'tb-road-stroke-unlock' : 'tb-road-stroke-active'}
+                        />
+                      )}
+                    </svg>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </section>
       </div>
+
+      {/* Band Jump / Test-Out Modal */}
+      {jumpModalBand && (
+        <BandJumpTestModal
+          isOpen={Boolean(jumpModalBand)}
+          lang={lang}
+          targetBand={jumpModalBand}
+          isArabic={isArabic}
+          onClose={() => setJumpModalBand(null)}
+          onPassed={(bandKey) => {
+            onUnlockBand?.(bandKey);
+            setSelectedBandKey(bandKey);
+            const targetDef = getBandDefinition(bandKey);
+            onToast?.(
+              isArabic
+                ? `تم فتح مسار ${targetDef.badge} بنجاح! ابدأ من المستوى ${targetDef.startLevel}`
+                : `${targetDef.badge} unlocked! Start at Level ${targetDef.startLevel}`
+            );
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -779,7 +1169,7 @@ function LessonTimelineNode({
       {isCurrent && (
         <div
           data-testid="you-are-here-beacon"
-          className="tb-beacon-float mb-2.5 px-3.5 py-1 rounded-full text-xs font-black border-2 whitespace-nowrap shadow-sm inline-flex items-center gap-1.5"
+          className="tb-beacon-float mb-2.5 px-3 py-1 rounded-full text-xs font-black border-2 whitespace-nowrap max-w-[calc(100%-16px)] shadow-sm inline-flex items-center gap-1.5"
           style={{
             backgroundColor: 'var(--accent)',
             color: 'var(--accent-ink)',
@@ -887,7 +1277,7 @@ function LessonTimelineNode({
 
       {/* Crisp elevated title card */}
       <div
-        className={`mt-2 px-3.5 py-2 rounded-2xl border-2 font-black text-center max-w-[210px] leading-snug break-words shadow-sm ${metrics.labelClass}`}
+        className={`mt-2 px-3 py-2 rounded-2xl border-2 font-black text-center max-w-[min(210px,calc(100%-24px))] leading-snug break-words shadow-sm ${metrics.labelClass}`}
         style={{
           backgroundColor: isCurrent ? 'var(--surface-2)' : 'var(--surface)',
           borderColor: isCurrent ? 'var(--accent)' : completed ? 'var(--fever)' : 'var(--border)',
@@ -903,53 +1293,68 @@ function LessonTimelineNode({
 
 function PracticeTimelineNode({
   node,
+  bandAccent,
   metrics,
   isArabic,
   onLaunch,
 }: {
   node: Extract<TimelineNode, { kind: 'practice' }>;
+  bandAccent: string;
   metrics: PresetMetrics;
   isArabic: boolean;
   onLaunch: (node: Extract<TimelineNode, { kind: 'practice' }>) => void;
 }) {
-  const Icon = node.variant === 'wordbank' ? RefreshCw : Dumbbell;
-
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
       className="relative flex flex-col items-center text-center"
     >
-      <span
-        className="mb-1.5 px-3 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap"
-        style={{
-          backgroundColor: node.unlocked ? 'var(--fever-soft)' : 'var(--surface)',
-          borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
-          color: node.unlocked ? 'var(--fever)' : 'var(--ink-muted)',
-        }}
-      >
-        {isArabic ? 'التدريب' : 'Practice'}
-      </span>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <span
+          className="px-2.5 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: node.unlocked ? bandAccent : 'var(--border)',
+            color: node.unlocked ? bandAccent : 'var(--ink-muted)',
+          }}
+        >
+          {isArabic ? 'محطة خاصة' : 'Special Milestone'}
+        </span>
+        <span
+          dir="ltr"
+          className="px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap tabular-nums"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: node.unlocked ? 'var(--gold)' : 'var(--border)',
+            color: node.unlocked ? 'var(--gold)' : 'var(--ink-muted)',
+          }}
+        >
+          +{node.xpReward} XP
+        </span>
+      </div>
 
       <button
         type="button"
-        data-testid={`timeline-node-practice-${node.id}`}
+        data-testid={`timeline-node-practice-${node.variant}`}
         aria-disabled={!node.unlocked}
         onClick={() => onLaunch(node)}
-        aria-label={isArabic ? node.titleAr : node.titleEn}
+        aria-label={`${isArabic ? node.titleAr : node.titleEn} (+${node.xpReward} XP)`}
         className="relative rounded-2xl border-2 flex flex-col items-center justify-center font-black cursor-pointer transition-transform duration-150 active:translate-y-[4px]"
         style={{
           width: `${metrics.nodePx}px`,
           height: `${metrics.nodePx}px`,
           minWidth: '52px',
           minHeight: '52px',
-          backgroundColor: node.unlocked ? 'var(--fever-soft)' : 'var(--surface-2)',
-          borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
-          boxShadow: node.unlocked ? '0 5px 0 var(--fever-lip)' : '0 4px 0 var(--border)',
-          color: node.unlocked ? 'var(--fever)' : 'var(--ink-muted)',
+          backgroundColor: node.unlocked ? 'var(--surface)' : 'var(--surface-2)',
+          borderColor: node.unlocked ? bandAccent : 'var(--border)',
+          boxShadow: node.unlocked ? `0 5px 0 ${bandAccent}` : '0 4px 0 var(--border)',
+          color: node.unlocked ? bandAccent : 'var(--ink-muted)',
         }}
       >
         {node.unlocked ? (
-          <Icon size={metrics.iconSize} />
+          <span aria-hidden="true" className="text-2xl leading-none">
+            {node.emoji}
+          </span>
         ) : (
           <Lock size={Math.max(18, metrics.iconSize - 4)} />
         )}
@@ -968,15 +1373,16 @@ function PracticeTimelineNode({
       </button>
 
       <div
-        className={`mt-2.5 px-3.5 py-1.5 rounded-2xl border-2 font-bold text-center max-w-[190px] leading-snug break-words ${metrics.subLabelClass}`}
+        className={`mt-2.5 px-3 py-1.5 rounded-2xl border-2 font-black text-center max-w-[min(200px,calc(100%-24px))] leading-snug break-words ${metrics.subLabelClass}`}
         style={{
           backgroundColor: 'var(--surface)',
-          borderColor: node.unlocked ? 'var(--fever)' : 'var(--border)',
+          borderColor: node.unlocked ? bandAccent : 'var(--border)',
           borderStyle: node.unlocked ? 'solid' : 'dashed',
           color: node.unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
-        {isArabic ? node.titleAr : node.titleEn}
+        <span aria-hidden="true" className="me-1">{node.emoji}</span>
+        <span>{isArabic ? node.titleAr : node.titleEn}</span>
       </div>
     </div>
   );
@@ -984,55 +1390,75 @@ function PracticeTimelineNode({
 
 function BossTimelineNode({
   node,
+  bandAccent,
   metrics,
   isArabic,
   onLaunch,
 }: {
   node: Extract<TimelineNode, { kind: 'boss' }>;
+  bandAccent: string;
   metrics: PresetMetrics;
   isArabic: boolean;
   onLaunch: (node: Extract<TimelineNode, { kind: 'boss' }>) => void;
 }) {
-  const Icon =
-    node.variant === 'final' ? Crown : node.variant === 'workplace' ? Briefcase : Trophy;
+  const FallbackIcon = node.variant === 'final' ? Crown : Trophy;
 
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
       className="relative flex flex-col items-center text-center"
     >
-      <span
-        className="mb-1.5 px-3 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap inline-flex items-center gap-1"
-        style={{
-          backgroundColor: 'var(--gold)',
-          borderColor: 'var(--gold)',
-          color: 'var(--gold-ink)',
-        }}
-      >
-        <Swords size={11} className="shrink-0" />
-        <span>{isArabic ? 'التحديات' : 'Boss Challenge'}</span>
-      </span>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <span
+          className="px-2.5 py-0.5 rounded-full text-[11px] font-black border-2 whitespace-nowrap inline-flex items-center gap-1"
+          style={{
+            backgroundColor: 'var(--gold)',
+            borderColor: 'var(--gold)',
+            color: 'var(--gold-ink)',
+          }}
+        >
+          <Swords size={11} className="shrink-0" />
+          <span>{isArabic ? 'تحدي خاص' : 'Special Challenge'}</span>
+        </span>
+        <span
+          dir="ltr"
+          className="px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap tabular-nums"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: node.unlocked ? bandAccent : 'var(--border)',
+            color: node.unlocked ? bandAccent : 'var(--ink-muted)',
+          }}
+        >
+          +{node.xpReward} XP
+        </span>
+      </div>
 
       <button
         type="button"
-        data-testid={`timeline-node-boss-${node.id}`}
+        data-testid={`timeline-node-boss-${node.variant}`}
         aria-disabled={!node.unlocked}
         onClick={() => onLaunch(node)}
-        aria-label={isArabic ? node.titleAr : node.titleEn}
+        aria-label={`${isArabic ? node.titleAr : node.titleEn} (+${node.xpReward} XP)`}
         className="relative rounded-[26px] border-2 flex flex-col items-center justify-center font-black cursor-pointer transition-transform duration-150 active:translate-y-[4px]"
         style={{
           width: `${metrics.bossPx}px`,
           height: `${metrics.bossPx}px`,
           minWidth: '56px',
           minHeight: '56px',
-          backgroundColor: node.unlocked ? 'var(--gold-soft)' : 'var(--surface-2)',
+          backgroundColor: node.unlocked ? 'var(--surface)' : 'var(--surface-2)',
           borderColor: node.unlocked ? 'var(--gold)' : 'var(--border)',
           boxShadow: node.unlocked ? '0 5px 0 var(--gold)' : '0 4px 0 var(--border)',
           color: node.unlocked ? 'var(--gold)' : 'var(--ink-muted)',
         }}
       >
         {node.unlocked ? (
-          <Icon size={metrics.bossIconSize} />
+          node.emoji ? (
+            <span aria-hidden="true" className="text-2xl leading-none">
+              {node.emoji}
+            </span>
+          ) : (
+            <FallbackIcon size={metrics.bossIconSize} />
+          )
         ) : (
           <Lock size={Math.max(18, metrics.bossIconSize - 4)} />
         )}
@@ -1051,7 +1477,7 @@ function BossTimelineNode({
       </button>
 
       <div
-        className={`mt-2.5 px-3.5 py-1.5 rounded-2xl border-2 font-black text-center max-w-[196px] leading-snug break-words ${metrics.subLabelClass}`}
+        className={`mt-2.5 px-3 py-1.5 rounded-2xl border-2 font-black text-center max-w-[min(204px,calc(100%-24px))] leading-snug break-words ${metrics.subLabelClass}`}
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: node.unlocked ? 'var(--gold)' : 'var(--border)',
@@ -1059,7 +1485,8 @@ function BossTimelineNode({
           color: node.unlocked ? 'var(--ink)' : 'var(--ink-muted)',
         }}
       >
-        {isArabic ? node.titleAr : node.titleEn}
+        <span aria-hidden="true" className="me-1">{node.emoji}</span>
+        <span>{isArabic ? node.titleAr : node.titleEn}</span>
       </div>
     </div>
   );

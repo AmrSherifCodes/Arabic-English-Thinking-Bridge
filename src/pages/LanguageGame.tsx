@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, Star, Flame, Trophy, PlayCircle } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../utils/devicePerf';
 import { VOCAB, VocabWord } from './vocab';
 import { soundFX } from '../utils/soundFX';
 import { speakUnified } from '../utils/offlineTts';

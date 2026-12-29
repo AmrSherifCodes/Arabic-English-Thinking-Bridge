@@ -3,6 +3,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { ThemeId, THEME_MAP, setActiveTheme } from './themeStore';
+import {
+  HADITH_SECRET_VAULT_COST,
+  isHadithVaultUnlocked,
+  setHadithVaultUnlocked,
+} from '../../app/modules';
 
 export const ECONOMY_STORAGE_KEY = 'tb.economy.v1';
 export const ECONOMY_UPDATED_EVENT = 'tb:economy-updated';
@@ -11,12 +16,66 @@ export type StarRating = 0 | 1 | 2 | 3;
 export type ChestTier = 'wooden' | 'silver' | 'golden' | 'crown';
 export type AvatarFrameId = 'classic' | 'nile-gold' | 'emerald-crest' | 'obsidian-crown';
 export type PowerUpId = 'hint-pack' | 'shield-pack' | 'double-coin-boost';
+export type BoosterId = 'streak-freeze' | 'double-xp-15m' | 'band-jump-token';
 export type CommsBadgeId =
   | 'rookie-signal'
   | 'street-connector'
   | 'global-envoy'
   | 'boardroom-ace'
   | 'zenith-master';
+
+export const STREAK_FREEZE_COST = 150;
+export const DOUBLE_XP_BOOST_COST = 250;
+export const DOUBLE_XP_DURATION_MS = 15 * 60 * 1000;
+export const BAND_JUMP_TOKEN_COST = 400;
+
+export interface BoosterDef {
+  id: BoosterId;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  cost: number;
+}
+
+export const STORE_BOOSTERS: readonly BoosterDef[] = [
+  {
+    id: 'streak-freeze',
+    icon: '❄️',
+    nameAr: 'تجميد السلسلة اليومية',
+    nameEn: 'Streak Freeze',
+    descAr: 'يحمي سلسلتك تلقائياً إذا فاتك يوم بدون تدريب (يُضاف لدرع السلسلة فوراً)',
+    descEn: 'Auto-protects your daily streak if you miss a day (wired to streak shields)',
+    cost: STREAK_FREEZE_COST,
+  },
+  {
+    id: 'double-xp-15m',
+    icon: '⚡',
+    nameAr: 'مضاعف الخبرة 2× XP (١٥ دقيقة)',
+    nameEn: '2× XP Boost (15 Min)',
+    descAr: 'يضاعف كل نقاط الخبرة XP المكتسبة من الدروس والتحديات لمدة ١٥ دقيقة',
+    descEn: 'Doubles all XP earned from lessons and challenges for 15 minutes',
+    cost: DOUBLE_XP_BOOST_COST,
+  },
+  {
+    id: 'band-jump-token',
+    icon: '🎫',
+    nameAr: 'تذكرة القفز للمستوى التالي',
+    nameEn: 'Band-Jump Token',
+    descAr: 'تفتح أي مرحلة CEFR مقفلة (A2 / B1 / B2 / C1) فوراً من المسار بدون انتظار',
+    descEn: 'Instantly unlocks any locked CEFR band (A2 / B1 / B2 / C1) on your path',
+    cost: BAND_JUMP_TOKEN_COST,
+  },
+];
+
+export const STORE_BOOSTER_MAP: Record<BoosterId, BoosterDef> = STORE_BOOSTERS.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<BoosterId, BoosterDef>
+);
 
 export interface CoinTransaction {
   id: string;
@@ -40,11 +99,11 @@ export interface PowerUpDef {
 export const POWER_UPS: PowerUpDef[] = [
   {
     id: 'hint-pack',
-    icon: '💡',
-    nameAr: 'حزمة تلميحات (×3)',
-    nameEn: 'Hint Pack (×3)',
-    descAr: 'تحذف خياراً خاطئاً أو تضع الكلمة التالية في بناء الجملة داخل المهمة',
-    descEn: 'Eliminates a trap choice or places the next word chip during missions',
+    icon: '🎯',
+    nameAr: 'قناص الكومبو (×3)',
+    nameEn: 'Combo Sniper (×3)',
+    descAr: 'يحمي مضاعف الكومبو (x3) ويحذف الفخاخ في اختبارات الزعيم والتحدي السريع',
+    descEn: 'Protects your x3 XP combo multiplier and clears traps in Boss & Blitz drills',
     cost: 45,
     grantQty: 3,
   },
@@ -212,6 +271,9 @@ export interface EconomyState {
   shields: number;
   hintTokens: number;
   doubleCoinBoosts: number;
+  streakFreezes: number;
+  doubleXpExpiresAt: number | null;
+  bandJumpTokens: number;
   fastTrackedMissionIds: string[];
   levelStars: Record<string, StarRating>;
   openedChests: string[];
@@ -245,6 +307,7 @@ export const MISSION_STAR_BONUS_COINS = 25;
 export const MISSION_FIRST_CLEAR_BONUS = 15;
 export const MISSION_FAST_TRACK_COST = 75;
 export const MISSION_BOSS_FAST_TRACK_COST = 120;
+export const HADITH_VAULT_COST = HADITH_SECRET_VAULT_COST;
 
 const MAX_COIN_HISTORY = 40;
 
@@ -271,6 +334,9 @@ export function createDefaultEconomyState(): EconomyState {
     shields: 1,
     hintTokens: 3,
     doubleCoinBoosts: 0,
+    streakFreezes: 0,
+    doubleXpExpiresAt: null,
+    bandJumpTokens: 0,
     fastTrackedMissionIds: [],
     levelStars: {},
     openedChests: [],
@@ -338,6 +404,12 @@ export function loadEconomyState(): EconomyState {
       shields: typeof parsed.shields === 'number' && Number.isFinite(parsed.shields) ? Math.max(0, Math.floor(parsed.shields)) : defaults.shields,
       hintTokens: typeof parsed.hintTokens === 'number' && Number.isFinite(parsed.hintTokens) ? Math.max(0, Math.floor(parsed.hintTokens)) : defaults.hintTokens,
       doubleCoinBoosts: typeof parsed.doubleCoinBoosts === 'number' && Number.isFinite(parsed.doubleCoinBoosts) ? Math.max(0, Math.floor(parsed.doubleCoinBoosts)) : defaults.doubleCoinBoosts,
+      streakFreezes: typeof parsed.streakFreezes === 'number' && Number.isFinite(parsed.streakFreezes) ? Math.max(0, Math.floor(parsed.streakFreezes)) : defaults.streakFreezes,
+      doubleXpExpiresAt:
+        typeof parsed.doubleXpExpiresAt === 'number' && Number.isFinite(parsed.doubleXpExpiresAt) && parsed.doubleXpExpiresAt > 0
+          ? parsed.doubleXpExpiresAt
+          : null,
+      bandJumpTokens: typeof parsed.bandJumpTokens === 'number' && Number.isFinite(parsed.bandJumpTokens) ? Math.max(0, Math.floor(parsed.bandJumpTokens)) : defaults.bandJumpTokens,
       fastTrackedMissionIds: Array.isArray(parsed.fastTrackedMissionIds)
         ? Array.from(new Set(parsed.fastTrackedMissionIds.filter((id): id is string => typeof id === 'string')))
         : [],
@@ -673,6 +745,99 @@ export function consumeShield(): { ok: boolean; state: EconomyState } {
   return { ok: true, state: next };
 }
 
+export function isDoubleXpActive(nowMs = Date.now()): boolean {
+  const econ = loadEconomyState();
+  return Boolean(econ.doubleXpExpiresAt && econ.doubleXpExpiresAt > nowMs);
+}
+
+export function getDoubleXpRemainingSeconds(nowMs = Date.now()): number {
+  const econ = loadEconomyState();
+  if (!econ.doubleXpExpiresAt || econ.doubleXpExpiresAt <= nowMs) return 0;
+  return Math.ceil((econ.doubleXpExpiresAt - nowMs) / 1000);
+}
+
+export function purchaseBooster(
+  boosterId: BoosterId,
+  nowMs = Date.now()
+): { ok: boolean; reason?: 'insufficient_coins' | 'invalid_item'; state: EconomyState } {
+  const prev = loadEconomyState();
+  const def = STORE_BOOSTER_MAP[boosterId];
+  if (!def) {
+    return { ok: false, reason: 'invalid_item', state: prev };
+  }
+  if (prev.coins < def.cost) {
+    return { ok: false, reason: 'insufficient_coins', state: prev };
+  }
+
+  let nextStreakFreezes = prev.streakFreezes;
+  let nextDoubleXpExpiresAt = prev.doubleXpExpiresAt;
+  let nextBandJumpTokens = prev.bandJumpTokens;
+
+  if (boosterId === 'streak-freeze') {
+    nextStreakFreezes += 1;
+    // Sync immediately into progression streakShields & gamification streakFreezeShields
+    try {
+      const progRaw = localStorage.getItem('tb.progressionState');
+      if (progRaw) {
+        const prog = JSON.parse(progRaw) as { streakShields?: number };
+        prog.streakShields = (Number(prog.streakShields) || 0) + 1;
+        localStorage.setItem('tb.progressionState', JSON.stringify(prog));
+      }
+      const gamRaw = localStorage.getItem('tb.gamification.v1');
+      if (gamRaw) {
+        const gam = JSON.parse(gamRaw) as { streakFreezeShields?: number };
+        gam.streakFreezeShields = (Number(gam.streakFreezeShields) || 0) + 1;
+        localStorage.setItem('tb.gamification.v1', JSON.stringify(gam));
+      }
+    } catch {
+      // Ignore storage sync errors
+    }
+  } else if (boosterId === 'double-xp-15m') {
+    const baseMs = prev.doubleXpExpiresAt && prev.doubleXpExpiresAt > nowMs ? prev.doubleXpExpiresAt : nowMs;
+    nextDoubleXpExpiresAt = baseMs + DOUBLE_XP_DURATION_MS;
+  } else if (boosterId === 'band-jump-token') {
+    nextBandJumpTokens += 1;
+  }
+
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins - def.cost,
+    streakFreezes: nextStreakFreezes,
+    doubleXpExpiresAt: nextDoubleXpExpiresAt,
+    bandJumpTokens: nextBandJumpTokens,
+    coinHistory: appendCoinTx(prev.coinHistory, -def.cost, `شراء ${def.nameAr}`, `Bought ${def.nameEn}`),
+  };
+
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function consumeStreakFreeze(): { ok: boolean; state: EconomyState } {
+  const prev = loadEconomyState();
+  if (prev.streakFreezes <= 0) {
+    return { ok: false, state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    streakFreezes: prev.streakFreezes - 1,
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
+export function consumeBandJumpToken(): { ok: boolean; state: EconomyState } {
+  const prev = loadEconomyState();
+  if (prev.bandJumpTokens <= 0) {
+    return { ok: false, state: prev };
+  }
+  const next: EconomyState = {
+    ...prev,
+    bandJumpTokens: prev.bandJumpTokens - 1,
+  };
+  saveEconomyState(next);
+  return { ok: true, state: next };
+}
+
 export function purchaseMissionFastTrack(
   missionId: string,
   cost = MISSION_FAST_TRACK_COST
@@ -802,6 +967,44 @@ export function equipAvatarFrame(frameId: AvatarFrameId): EconomyState {
   const next: EconomyState = { ...prev, equippedFrame: frameId };
   saveEconomyState(next);
   return next;
+}
+
+/**
+ * Secret Vault Easter egg: unlocks the hidden Sahih al-Bukhari workspace for 2,500 earned Bridge Coins.
+ * Keeps Hadith hidden from default pickers/launchers while letting dedicated learners open it from the Vault.
+ */
+export function purchaseHadithSecretVault(): {
+  ok: boolean;
+  alreadyUnlocked?: boolean;
+  reason?: 'insufficient_coins';
+  remainingCoinsNeeded?: number;
+  state: EconomyState;
+} {
+  const prev = loadEconomyState();
+  if (isHadithVaultUnlocked()) {
+    return { ok: true, alreadyUnlocked: true, state: prev };
+  }
+  if (prev.coins < HADITH_VAULT_COST) {
+    return {
+      ok: false,
+      reason: 'insufficient_coins',
+      remainingCoinsNeeded: HADITH_VAULT_COST - prev.coins,
+      state: prev,
+    };
+  }
+  const next: EconomyState = {
+    ...prev,
+    coins: prev.coins - HADITH_VAULT_COST,
+    coinHistory: appendCoinTx(
+      prev.coinHistory,
+      -HADITH_VAULT_COST,
+      'فتح الخزنة السرية: صحيح البخاري',
+      'Unlocked Secret Vault: Sahih al-Bukhari'
+    ),
+  };
+  setHadithVaultUnlocked(true);
+  saveEconomyState(next);
+  return { ok: true, alreadyUnlocked: false, state: next };
 }
 
 export function useEconomy() {

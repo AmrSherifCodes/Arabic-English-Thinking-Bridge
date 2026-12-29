@@ -9,10 +9,14 @@ import {
   calculateBossStars,
   completeBossGate,
   diagnoseArabicOrderSlip,
+  getBandCompletedCount,
+  getLanguageBandCurriculum,
   getLanguageCurriculum,
   gradeActiveRecall,
+  isBandUnlocked,
   isLevelUnlocked,
   normalizeRecallText,
+  unlockCognitivePathToBand,
 } from './cognitiveEngine';
 import {
   EXPERIMENTAL_PACK_LANGS,
@@ -51,10 +55,10 @@ function createMemoryStorage(): Storage {
 }
 
 describe('Cognitive Rotation Engine v14', () => {
-  it('provides 10 complete ready levels for EN, AR, and DE across all 4 stages with phonetics', () => {
+  it('provides 100 complete ready levels for EN, AR, and DE across all 4 stages with phonetics', () => {
     for (const lang of ['en', 'ar', 'de'] as const) {
       const levels = getLanguageCurriculum(lang);
-      assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
+      assert.equal(levels.length, 100, `${lang} must expose 100 levels`);
       for (let i = 0; i < levels.length; i += 1) {
         const lvl = levels[i];
         assert.equal(lvl.levelNumber, i + 1);
@@ -73,10 +77,10 @@ describe('Cognitive Rotation Engine v14', () => {
     }
   });
 
-  it('exposes all 10 ready levels (Pre-A0 to C1+) for FR, ES, TR, IT', () => {
+  it('exposes all 100 ready levels (A1 1-20 to C1 81-100) for FR, ES, TR, IT', () => {
     for (const lang of ['fr', 'es', 'tr', 'it'] as const) {
       const levels = getLanguageCurriculum(lang);
-      assert.equal(levels.length, 10, `${lang} must expose 10 levels`);
+      assert.equal(levels.length, 100, `${lang} must expose 100 levels`);
       for (const lvl of levels) {
         assert.equal(lvl.status, 'ready', `${lang} level ${lvl.levelNumber} should be ready`);
         assert.ok(lvl.stage1.contrastCards.length >= 1);
@@ -86,6 +90,21 @@ describe('Cognitive Rotation Engine v14', () => {
         assert.ok(lvl.stage4.recallPrompts.length >= 1);
       }
     }
+  });
+
+  it('unlocks target CEFR band cleanly via unlockCognitivePathToBand', () => {
+    const storage = createMemoryStorage();
+    const b1Levels = getLanguageBandCurriculum('de', 'b1');
+    assert.equal(b1Levels[0].levelNumber, 41);
+
+    const unlocked = unlockCognitivePathToBand('de', 'b1', storage);
+    assert.equal(isBandUnlocked(unlocked, 'de', 'a1'), true);
+    assert.equal(isBandUnlocked(unlocked, 'de', 'a2'), true);
+    assert.equal(isBandUnlocked(unlocked, 'de', 'b1'), true);
+    assert.equal(isBandUnlocked(unlocked, 'de', 'b2'), false);
+    assert.equal(getBandCompletedCount(unlocked, 'de', 'a1'), 20);
+    assert.equal(getBandCompletedCount(unlocked, 'de', 'a2'), 20);
+    assert.equal(isLevelUnlocked(unlocked, 'de', b1Levels[0], b1Levels), true);
   });
 
   it('grades boss recall into 0-3 stars with exact accuracy and hint thresholds', () => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   X,
   KeyRound,
@@ -10,7 +10,7 @@ import {
   Crown,
   Landmark,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../utils/devicePerf';
 import { INSTAPAY_HANDLE, EntitlementTier } from '../types/entitlement';
 import { useEntitlement } from '../hooks/useEntitlement';
 

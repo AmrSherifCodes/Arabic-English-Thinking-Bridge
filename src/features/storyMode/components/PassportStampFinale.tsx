@@ -43,21 +43,26 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
   return (
     <section
       data-testid="story-episode-finale"
-      className="rounded-3xl bg-gradient-to-br from-emerald-500/20 via-[#131C31] to-amber-500/20 border-2 border-emerald-400/55 p-5 space-y-4 shadow-2xl"
+      className="rounded-3xl border-2 p-5 space-y-4 shadow-lg"
+      style={{
+        backgroundColor: 'var(--surface)',
+        borderColor: 'var(--fever)',
+        color: 'var(--ink)',
+      }}
     >
       {/* Passport Stamp Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="space-y-1 min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-300">
-            <Sparkles size={14} className="text-amber-300" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-black" style={{ color: 'var(--fever)' }}>
+            <Sparkles size={14} style={{ color: 'var(--gold)' }} />
             <span>
               ختم جواز السفر · الحلقة {episode.episodeNumber} ({episode.band})
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-black text-[#F8FAFC]">
+          <h2 className="text-lg sm:text-xl font-black" style={{ color: 'var(--ink)' }}>
             عاش! خلّصت &ldquo;{episode.titleAr}&rdquo;
           </h2>
-          <p className="text-xs font-bold text-slate-300">
+          <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
             {isFirstCompletion
               ? 'اتفتحلك ختم جديد في جواز سفرك وزادت ثقة أصدقائك فيك!'
               : 'مراجعة رائعة! حافظت على مستواك وزوّدت رصيدك.'}
@@ -68,12 +73,17 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
         <div
           data-testid="story-passport-stamp-seal"
           dir="ltr"
-          className="tb-stamp-drop px-4 py-2.5 rounded-2xl border-4 border-double border-emerald-400 bg-emerald-500/15 text-center shadow-lg shrink-0"
+          className="tb-stamp-drop px-4 py-2.5 rounded-2xl border-4 border-double text-center shadow-sm shrink-0"
+          style={{
+            backgroundColor: 'var(--fever-soft)',
+            borderColor: 'var(--fever)',
+            color: 'var(--ink)',
+          }}
         >
-          <div className="text-[10px] font-black tracking-widest text-emerald-200">
+          <div className="text-[10px] font-black tracking-widest" style={{ color: 'var(--fever)' }}>
             {season.flag} PASSPORT STAMP
           </div>
-          <div className="text-sm font-black tracking-wider text-[#F8FAFC]">
+          <div className="text-sm font-black tracking-wider" style={{ color: 'var(--ink)' }}>
             {cityTheme.stampCityLabel} · {episode.band} ✓
           </div>
         </div>
@@ -81,36 +91,49 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
 
       {/* Points & Cast Trust */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-[#0B1120]/80 border border-emerald-400/35 p-3 text-center">
-          <div className="text-xs text-slate-300 font-bold">نقاط الحلقة</div>
-          <div className="text-xl font-black text-emerald-300 tabular-nums">+{awardedXp} نقطة</div>
+        <div
+          className="rounded-2xl border p-3 text-center"
+          style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)' }}
+        >
+          <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>نقاط الحلقة</div>
+          <div className="text-xl font-black tabular-nums" style={{ color: 'var(--fever)' }}>+{awardedXp} نقطة</div>
         </div>
-        <div className="rounded-2xl bg-[#0B1120]/80 border border-rose-400/35 p-3 text-center">
-          <div className="text-xs text-slate-300 font-bold">ثقة المشهد</div>
-          <div className="text-xl font-black text-rose-300 tabular-nums">{trustScore}٪ ❤️</div>
+        <div
+          className="rounded-2xl border p-3 text-center"
+          style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)' }}
+        >
+          <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>ثقة المشهد</div>
+          <div className="text-xl font-black tabular-nums" style={{ color: 'var(--accent)' }}>{trustScore}٪ ❤️</div>
         </div>
       </div>
 
       {/* Cast Bond Level-up Strip */}
       {episodeCast.length > 0 && (
-        <div className="rounded-2xl bg-[#0B1120]/70 border border-slate-500/25 p-3 space-y-2">
-          <div className="text-xs font-black text-amber-300">علاقتك بشخصيات الحلقة:</div>
+        <div
+          className="rounded-2xl border p-3 space-y-2"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="text-xs font-black" style={{ color: 'var(--gold)' }}>علاقتك بشخصيات الحلقة:</div>
           <div className="flex flex-wrap gap-2">
             {episodeCast.map((member: StoryCastMember) => {
               const bond = getCastBond(progress, member.id);
               return (
                 <div
                   key={member.id}
-                  className="flex-1 min-w-[130px] rounded-xl bg-[#131C31] border border-slate-600/35 px-3 py-2 flex items-center justify-between gap-2"
+                  className="flex-1 min-w-[130px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-base">{member.emoji}</span>
-                    <span className="text-xs font-black text-[#F8FAFC] truncate">
+                    <span className="text-xs font-black truncate" style={{ color: 'var(--ink)' }}>
                       {member.nameAr}
                     </span>
                   </div>
-                  <span className="text-xs font-black text-rose-300 flex items-center gap-1 tabular-nums shrink-0">
-                    <Heart size={11} className="fill-rose-400 text-rose-400" />
+                  <span
+                    className="text-xs font-black flex items-center gap-1 tabular-nums shrink-0"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    <Heart size={11} style={{ fill: 'var(--accent)' }} />
                     {bond}٪
                   </span>
                 </div>
@@ -124,27 +147,36 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
       {keySentences.length > 0 && (
         <div
           data-testid="story-top-sentences-strip"
-          className="rounded-2xl bg-[#0B1120]/75 border border-slate-500/25 p-3 space-y-2"
+          className="rounded-2xl border p-3 space-y-2"
+          style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
         >
-          <div className="text-xs font-black text-sky-300">أهم ٣ جمل من الحلقة — اسمعها قبل ما تمشي:</div>
+          <div className="text-xs font-black" style={{ color: 'var(--accent)' }}>
+            أهم ٣ جمل من الحلقة — اسمعها قبل ما تمشي:
+          </div>
           <div className="space-y-2">
             {keySentences.map((item, idx) => (
               <div
                 key={`${episode.id}-top-${idx}`}
-                className="rounded-xl bg-[#131C31] border border-slate-600/30 p-2.5 flex items-center justify-between gap-2"
+                className="rounded-xl border p-2.5 flex items-center justify-between gap-2"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-[10px] font-black text-amber-300">{item.tagAr}</div>
-                  <div dir="ltr" className="text-left text-xs sm:text-sm font-black text-[#F8FAFC]">
+                  <div className="text-[10px] font-black" style={{ color: 'var(--gold)' }}>{item.tagAr}</div>
+                  <div dir="ltr" className="text-left text-xs sm:text-sm font-black" style={{ color: 'var(--ink)' }}>
                     {item.text}
                   </div>
-                  <div className="text-[11px] font-bold text-slate-300">{item.translationAr}</div>
+                  <div className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>{item.translationAr}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => void speakText(item.text, season.ttsLang, speechRate)}
                   aria-label="استمع للجملة"
-                  className="min-h-[48px] min-w-[48px] rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center cursor-pointer shrink-0"
+                  className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--fever-soft)',
+                    borderColor: 'var(--fever)',
+                    color: 'var(--fever)',
+                  }}
                 >
                   <Volume2 size={18} />
                 </button>
@@ -161,7 +193,12 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
             type="button"
             data-testid="story-next-episode-btn"
             onClick={() => onNextEpisode(nextEpisode)}
-            className="flex-1 min-h-[54px] px-4 rounded-2xl bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition shadow-lg shadow-emerald-500/25"
+            className="flex-1 min-h-[54px] px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform"
+            style={{
+              backgroundColor: 'var(--accent)',
+              borderBottomColor: 'var(--accent-lip)',
+              color: 'var(--accent-ink)',
+            }}
           >
             <Play size={18} className="fill-current" />
             <span>الحلقة التالية ({nextEpisode.band}) ←</span>
@@ -172,7 +209,12 @@ export const PassportStampFinale: React.FC<PassportStampFinaleProps> = ({
           type="button"
           data-testid="story-back-to-city-btn"
           onClick={onBackToCity}
-          className="flex-1 min-h-[54px] px-4 rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-400/30 text-[#F8FAFC] font-black text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+          className="flex-1 min-h-[54px] px-4 rounded-2xl border font-black text-sm flex items-center justify-center gap-2 cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--surface-2)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
         >
           <Film size={18} />
           <span>رجوع للمدينة</span>

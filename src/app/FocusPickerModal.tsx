@@ -9,13 +9,19 @@ import {
   FlaskConical,
   GraduationCap,
   Languages,
+  Lock,
   PenLine,
   ScrollText,
   Settings,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { MODULE_IDS, MODULE_META, type ModuleId } from './modules';
+import {
+  MODULE_META,
+  getDisplayedModuleIds,
+  getModuleAccessState,
+  type ModuleId,
+} from './modules';
 import { workspaceToModuleId, type WorkspaceId } from './workspaceStore';
 import { AmrGuide } from '../components/AmrGuide';
 import { haptics } from '../utils/haptics';
@@ -46,19 +52,10 @@ export interface FocusPickerModalProps {
   dismissible: boolean;
   onSelectWorkspace: (workspace: WorkspaceId) => void;
   onSelectModule?: (moduleId: ModuleId) => void;
+  onLockedModuleTap?: (moduleId: ModuleId, progress: number, required: number) => void;
   onClose?: () => void;
   onOpenSettings?: () => void;
-  onQuickTool?: (
-    tool:
-      | 'name-forge'
-      | 'dictionary'
-      | 'word-bank'
-      | 'bubble-arcade'
-      | 'lightning-blitz'
-      | 'live-translator'
-      | 'story'
-      | 'exam'
-  ) => void;
+  onQuickTool?: (tool: 'dictionary' | 'exam') => void;
 }
 
 /**
@@ -73,6 +70,7 @@ export function FocusPickerModal({
   dismissible,
   onSelectWorkspace,
   onSelectModule,
+  onLockedModuleTap,
   onClose,
   onOpenSettings,
   onQuickTool,
@@ -99,6 +97,12 @@ export function FocusPickerModal({
   const currentModuleId: ModuleId = activeModule ?? workspaceToModuleId(activeWorkspace);
 
   const handlePickModule = (id: ModuleId) => {
+    const access = getModuleAccessState(id);
+    if (!access.unlocked) {
+      haptics.gentleNudge();
+      onLockedModuleTap?.(id, access.progress, access.required);
+      return;
+    }
     haptics.tap();
     if (onSelectModule) {
       onSelectModule(id);
@@ -158,8 +162,8 @@ export function FocusPickerModal({
               </h2>
               <p className="text-xs font-medium leading-relaxed break-words" style={{ color: 'var(--ink-muted)' }}>
                 {isArabic
-                  ? 'اختار القسم اللي عايز تركز فيه دلوقتي — كل الـ ٦ أقسام قدامك.'
-                  : 'Pick one focused section — all 6 modules are 1 tap away.'}
+                  ? 'ركّز على اللغات والقرآن الآن، والتخصصات الإضافية تُفتح تلقائياً بعد المستوى ٣.'
+                  : 'Focus on Languages & Quran now — specialty tracks unlock after Level 3.'}
               </p>
             </div>
           </div>
@@ -182,13 +186,15 @@ export function FocusPickerModal({
           )}
         </div>
 
-        {/* All 6 Core Modules */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {MODULE_IDS.map((id) => {
+        {/* Tailored Active & Unlockable Modules */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tb-ai-reveal">
+          {getDisplayedModuleIds().map((id) => {
             const meta = MODULE_META[id];
             const Icon = MODULE_ICONS[id];
             const tint = MODULE_TINTS[id];
-            const isSelected = dismissible && currentModuleId === id;
+            const access = getModuleAccessState(id);
+            const isLocked = !access.unlocked;
+            const isSelected = dismissible && !isLocked && currentModuleId === id;
 
             return (
               <button
@@ -196,40 +202,83 @@ export function FocusPickerModal({
                 type="button"
                 data-testid={`focus-card-${id}`}
                 aria-pressed={isSelected}
+                aria-disabled={isLocked || undefined}
                 onClick={() => handlePickModule(id)}
                 className="relative p-3.5 min-h-[72px] rounded-2xl border-2 text-start flex items-center gap-3 cursor-pointer tb-pressable"
                 style={{
-                  backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--surface)',
+                  backgroundColor: isSelected
+                    ? 'var(--accent-soft)'
+                    : isLocked
+                      ? 'var(--surface-2)'
+                      : 'var(--surface)',
                   borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
+                  borderStyle: isLocked ? 'dashed' : 'solid',
                   color: 'var(--ink)',
+                  opacity: isLocked ? 0.85 : 1,
                 }}
               >
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: isSelected ? 'var(--accent)' : tint.bg,
-                    color: isSelected ? 'var(--accent-ink)' : tint.color,
+                    backgroundColor: isLocked
+                      ? 'var(--surface)'
+                      : isSelected
+                        ? 'var(--accent)'
+                        : tint.bg,
+                    color: isLocked
+                      ? 'var(--ink-muted)'
+                      : isSelected
+                        ? 'var(--accent-ink)'
+                        : tint.color,
                   }}
                 >
-                  <Icon size={20} strokeWidth={2} />
+                  {isLocked ? <Lock size={18} strokeWidth={2.2} /> : <Icon size={20} strokeWidth={2} />}
                 </div>
 
                 <div className="space-y-1 min-w-0 flex-1">
-                  <span className="text-sm font-black block leading-snug break-words" style={{ color: 'var(--ink)' }}>
-                    {isArabic ? meta.ar : meta.en}
-                  </span>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-sm font-black block leading-snug break-words" style={{ color: 'var(--ink)' }}>
+                      {isArabic ? meta.ar : meta.en}
+                    </span>
+                    {isLocked && (
+                      <span
+                        data-testid={`focus-card-lock-badge-${id}`}
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black border shrink-0 tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--surface)',
+                          borderColor: 'var(--border)',
+                          color: 'var(--ink-muted)',
+                        }}
+                      >
+                        <Lock size={10} />
+                        <span>{access.progress}/{access.required}</span>
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs font-medium block leading-snug break-words" style={{ color: 'var(--ink-muted)' }}>
-                    {isArabic ? meta.subAr : meta.subEn}
+                    {isLocked
+                      ? isArabic
+                        ? `أكمل ${access.required} مستويات في اللغات للفتح (أو من الإعدادات المتقدمة)`
+                        : `Complete ${access.required} Languages levels to unlock (or in Advanced Settings)`
+                      : isArabic
+                        ? meta.subAr
+                        : meta.subEn}
                   </span>
-                  <span
-                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
-                    style={{
-                      backgroundColor: meta.offlineTone === 'full' ? 'var(--accent-soft)' : 'var(--gold-soft)',
-                      color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
-                    }}
-                  >
-                    {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
-                  </span>
+                  {!isLocked && (
+                    <span
+                      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight"
+                      style={{
+                        backgroundColor: isSelected
+                          ? 'var(--surface)'
+                          : meta.offlineTone === 'full'
+                            ? 'var(--accent-soft)'
+                            : 'var(--gold-soft)',
+                        color: meta.offlineTone === 'full' ? 'var(--accent)' : 'var(--gold)',
+                      }}
+                    >
+                      {isArabic ? meta.offlineBadgeAr : meta.offlineBadgeEn}
+                    </span>
+                  )}
                 </div>
 
                 {isSelected && (
@@ -251,17 +300,11 @@ export function FocusPickerModal({
             <h3 className="text-xs font-black px-0.5" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'أدوات سريعة (مجاني ١٠٠٪)' : 'Quick Practice Tools (100% Free)'}
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: 'story' as const, emoji: '✈️', ar: 'القصة التفاعلية', en: 'Interactive Story' },
-                  { id: 'bubble-arcade' as const, emoji: '🫧', ar: 'فقاعات الكلمات', en: 'Bubble Arcade' },
-                  { id: 'exam' as const, emoji: '🧭', ar: 'تحديد المستوى', en: 'Level Check' },
                   { id: 'dictionary' as const, emoji: '📖', ar: 'القاموس الناطق', en: 'Dictionary' },
-                  { id: 'word-bank' as const, emoji: '🔖', ar: 'بنك الكلمات', en: 'Word Bank' },
-                  { id: 'name-forge' as const, emoji: '✨', ar: 'مصنع الاسم', en: 'Name Forge' },
-                  { id: 'lightning-blitz' as const, emoji: '⚡', ar: 'تحدي ٦٠ ثانية', en: '60s Blitz' },
-                  { id: 'live-translator' as const, emoji: '🎙️', ar: 'مترجم السفر', en: 'Translator' },
+                  { id: 'exam' as const, emoji: '🧭', ar: 'تحديد المستوى', en: 'Level Check' },
                 ] as const
               ).map((tool) => (
                 <button

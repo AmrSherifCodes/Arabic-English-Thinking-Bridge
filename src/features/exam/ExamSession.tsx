@@ -66,7 +66,7 @@ export const ExamSession: React.FC<ExamSessionProps> = ({
   }
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 p-4 font-arabic">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 p-4 font-arabic" style={{ color: 'var(--ink)' }}>
       {/* Confetti Animation */}
       <Confetti
         trigger={triggerConfetti}
@@ -74,16 +74,29 @@ export const ExamSession: React.FC<ExamSessionProps> = ({
       />
 
       {/* Top Header Bar (Exit, Streak, Tea Cups) */}
-      <div className="w-full flex items-center justify-between text-xs font-bold text-stone-300 px-2">
+      <div className="w-full flex items-center justify-between text-xs font-bold px-1">
         <button
+          type="button"
           onClick={onExit}
-          className="text-stone-400 hover:text-stone-200 bg-stone-900 px-3 py-1.5 rounded-full border border-stone-800"
+          className="min-h-[48px] px-4 py-2 rounded-full border font-bold cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--surface)',
+            borderColor: 'var(--border)',
+            color: 'var(--ink)',
+          }}
         >
           ✕ إنهاء
         </button>
 
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1 bg-amber-500/10 text-amber-400 px-3 py-1 rounded-full border border-amber-500/30">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full border font-black"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: 'var(--accent)',
+            }}
+          >
             سلسلة: {state.currentStreak} 🔥
           </span>
           <TeaCups teaCups={state.teaCups} supporterMode={supporterMode} />
@@ -96,19 +109,14 @@ export const ExamSession: React.FC<ExamSessionProps> = ({
         supporterMode={supporterMode}
       />
 
-      {/* Level Up Toast Notification with Neutral Cairo Skyline Backdrop */}
+      {/* Level Up Toast Notification */}
       {showLevelUpToast && (
-        <div className="relative overflow-hidden bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-bold px-6 py-3 rounded-2xl shadow-xl animate-bounce flex items-center gap-2">
-          {/* Neutral Cairo Skyline SVG Silhouette */}
-          <svg
-            className="absolute bottom-0 left-0 right-0 h-10 w-full opacity-15 pointer-events-none fill-stone-950"
-            viewBox="0 0 500 100"
-            preserveAspectRatio="none"
-          >
-            <path d="M0,100 L0,70 L20,70 L20,40 L30,20 L40,40 L40,70 L80,70 L80,50 L100,20 L120,50 L120,70 L200,70 L200,30 L220,10 L240,30 L240,70 L300,70 L320,45 L340,70 L400,70 L420,35 L440,70 L500,70 L500,100 Z" />
-          </svg>
+        <div
+          className="relative overflow-hidden font-bold px-6 py-3 rounded-2xl shadow-lg animate-bounce flex items-center gap-2"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+        >
           <span className="text-xl">📈</span>
-          <span>طلعت مستوى يا باشا! كمل</span>
+          <span>طلعت مستوى! كمل</span>
         </div>
       )}
 
@@ -121,7 +129,7 @@ export const ExamSession: React.FC<ExamSessionProps> = ({
           supporterMode={supporterMode}
         />
       ) : (
-        <div className="p-8 text-center text-stone-400 font-arabic">
+        <div className="p-8 text-center font-arabic" style={{ color: 'var(--ink-muted)' }}>
           جاري تجهيز الأسئلة...
         </div>
       )}

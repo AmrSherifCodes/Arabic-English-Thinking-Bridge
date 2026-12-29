@@ -4,7 +4,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MODULE_IDS, MODULE_META, moduleFromPath, normalizeModules } from './modules';
+import {
+  MODULES_CUSTOMIZED_STORAGE_KEY,
+  MODULE_IDS,
+  MODULE_META,
+  SELECTED_MODULES_STORAGE_KEY,
+  getDisplayedModuleIds,
+  loadSelectedModules,
+  moduleFromPath,
+  normalizeModules,
+} from './modules';
 import { viewForSelection, viewForModule } from './useAppNavigation';
 import { THEME_CATALOG } from '../features/gamification/themeStore';
 import {
@@ -185,6 +194,64 @@ describe('All 6 Thinking Bridge Sections — Local Stability & Integrity Suite',
       assert.deepEqual(viewForSelection(['languages', 'quran']), { name: 'launcher' });
     } finally {
       (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+  });
+
+  it('Primary modules default to Languages + Quran and one-time migration restores stuck ["languages"] unless customized', () => {
+    const makeStore = (initial: Record<string, string>) => {
+      const map = new Map(Object.entries(initial));
+      return {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          map.set(k, v);
+        },
+      };
+    };
+
+    const emptyStore = makeStore({});
+    assert.deepEqual(getDisplayedModuleIds(emptyStore), ['languages', 'quran']);
+
+    const stuckStore = makeStore({ [SELECTED_MODULES_STORAGE_KEY]: JSON.stringify(['languages']) });
+    assert.deepEqual(loadSelectedModules(stuckStore), ['languages', 'quran']);
+    assert.deepEqual(getDisplayedModuleIds(stuckStore), ['languages', 'quran']);
+
+    const customStore = makeStore({
+      [SELECTED_MODULES_STORAGE_KEY]: JSON.stringify(['languages']),
+      [MODULES_CUSTOMIZED_STORAGE_KEY]: 'true',
+    });
+    assert.deepEqual(loadSelectedModules(customStore), ['languages']);
+    assert.deepEqual(getDisplayedModuleIds(customStore), ['languages']);
+  });
+
+  it('CEFR-banded chapter zone tokens pass WCAG AA (>= 4.5:1) in both Light and Dark modes', () => {
+    const lightInk = parseColor('#1C1917');
+    const lightBands = [
+      { id: 'A1', bg: '#ECF8F1', accent: '#0F6A43' },
+      { id: 'A2', bg: '#EDF6FC', accent: '#0B5D8C' },
+      { id: 'B1', bg: '#EFF2FC', accent: '#3743A6' },
+      { id: 'B2', bg: '#FCF3E8', accent: '#9A4109' },
+      { id: 'C1', bg: '#F9EFF6', accent: '#822061' },
+    ];
+    for (const band of lightBands) {
+      const bg = parseColor(band.bg);
+      const accent = parseColor(band.accent);
+      assert.ok(contrastRatio(lightInk, bg) >= 4.5, `Light ${band.id} ink/bg failed AA`);
+      assert.ok(contrastRatio(accent, bg) >= 4.5, `Light ${band.id} accent/bg failed AA`);
+    }
+
+    const darkInk = parseColor('#F6EFE6');
+    const darkBands = [
+      { id: 'A1', bg: '#13231C', accent: '#6EE7B7' },
+      { id: 'A2', bg: '#11202B', accent: '#7DD3FC' },
+      { id: 'B1', bg: '#161A2E', accent: '#A5B4FC' },
+      { id: 'B2', bg: '#261B12', accent: '#FBBF77' },
+      { id: 'C1', bg: '#251524', accent: '#F0ABFC' },
+    ];
+    for (const band of darkBands) {
+      const bg = parseColor(band.bg);
+      const accent = parseColor(band.accent);
+      assert.ok(contrastRatio(darkInk, bg) >= 4.5, `Dark ${band.id} ink/bg failed AA`);
+      assert.ok(contrastRatio(accent, bg) >= 4.5, `Dark ${band.id} accent/bg failed AA`);
     }
   });
 });

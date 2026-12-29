@@ -104,7 +104,7 @@ export const RescueSheetModal: React.FC<RescueSheetModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isArabic ? 'إغلاق' : 'Close'}
-            className="h-11 w-11 rounded-2xl flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
+            className="min-h-[48px] min-w-[48px] h-12 w-12 rounded-2xl flex items-center justify-center cursor-pointer active:scale-[0.98] transition shrink-0"
             style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)' }}
           >
             <X size={20} />

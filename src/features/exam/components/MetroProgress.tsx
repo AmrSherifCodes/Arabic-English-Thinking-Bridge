@@ -30,11 +30,18 @@ export const MetroProgress: React.FC<MetroProgressProps> = ({
   const isFinished = answeredCount >= totalQuestions;
 
   return (
-    <div className="w-full bg-stone-900/90 rounded-2xl p-3 border border-teal-900/40 backdrop-blur-md shadow-lg font-arabic">
+    <div
+      className="w-full rounded-2xl p-3 border shadow-sm font-arabic"
+      style={{
+        backgroundColor: 'var(--surface)',
+        borderColor: 'var(--border)',
+        color: 'var(--ink)',
+      }}
+    >
       {/* Metro Line Header */}
-      <div className="flex items-center justify-between text-xs text-stone-400 mb-2 px-1">
-        <span className="font-bold text-teal-400">خط مترو الإسكندرية 🚉</span>
-        <span className="font-mono text-stone-300">
+      <div className="flex items-center justify-between text-xs mb-2 px-1">
+        <span className="font-black" style={{ color: 'var(--accent)' }}>خط مترو الإسكندرية 🚉</span>
+        <span className="font-mono font-bold" style={{ color: 'var(--ink-muted)' }}>
           {answeredCount} / {totalQuestions}
         </span>
       </div>
@@ -42,15 +49,15 @@ export const MetroProgress: React.FC<MetroProgressProps> = ({
       {/* Metro Station Nodes Bar */}
       <div className="relative flex items-center justify-between px-2 my-2">
         {/* Track Line */}
-        <div className="absolute top-1/2 left-4 right-4 h-1.5 -translate-y-1/2 bg-stone-800 rounded-full overflow-hidden">
+        <div
+          className="absolute top-1/2 left-4 right-4 h-1.5 -translate-y-1/2 rounded-full overflow-hidden"
+          style={{ backgroundColor: 'var(--surface-2)' }}
+        >
           <div
-            className={`h-full transition-all duration-500 rounded-full ${
-              supporterMode
-                ? 'bg-gradient-to-r from-teal-500 via-amber-400 to-amber-300 shadow-[0_0_8px_#D4A94A]'
-                : 'bg-teal-500'
-            }`}
+            className="h-full transition-all duration-500 rounded-full"
             style={{
               width: `${Math.min((answeredCount / totalQuestions) * 100, 100)}%`,
+              backgroundColor: supporterMode ? 'var(--gold)' : 'var(--accent)',
             }}
             data-supporter={supporterMode ? 'true' : undefined}
           />
@@ -68,22 +75,22 @@ export const MetroProgress: React.FC<MetroProgressProps> = ({
               className="relative z-10 flex flex-col items-center group cursor-default"
             >
               <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-300 ${
-                  isPassed
-                    ? 'bg-teal-500 text-stone-950 ring-4 ring-teal-950 font-bold text-[10px]'
-                    : isCurrent
-                    ? 'bg-amber-400 text-stone-950 ring-4 ring-amber-950/80 animate-pulse font-bold text-[10px]'
-                    : 'bg-stone-800 text-stone-500 border border-stone-700'
+                className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-300 font-bold text-[10px] border ${
+                  isCurrent ? 'animate-pulse' : ''
                 }`}
+                style={
+                  isPassed
+                    ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : isCurrent
+                    ? { backgroundColor: 'var(--gold)', borderColor: 'var(--gold)', color: 'var(--gold-ink)' }
+                    : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+                }
               >
                 {isPassed ? '✓' : idx + 1}
               </div>
               <span
-                className={`text-[10px] mt-1 font-arabic transition-colors ${
-                  isCurrent || isPassed
-                    ? 'text-teal-300 font-bold'
-                    : 'text-stone-500'
-                }`}
+                className="text-[10px] mt-1 font-arabic font-bold transition-colors"
+                style={{ color: isCurrent || isPassed ? 'var(--accent)' : 'var(--ink-muted)' }}
               >
                 {station.nameAr}
               </span>
@@ -94,20 +101,20 @@ export const MetroProgress: React.FC<MetroProgressProps> = ({
         {/* Destination Node: القاهرة (Cairo Arrival) */}
         <div className="relative z-10 flex flex-col items-center">
           <div
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-500 ${
-              isFinished
-                ? 'bg-amber-400 text-stone-950 ring-4 ring-amber-400/50 shadow-[0_0_12px_#D4A94A] font-bold text-xs animate-bounce'
-                : 'bg-stone-800 text-stone-500 border border-amber-900/40'
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-500 border font-bold text-xs ${
+              isFinished ? 'animate-bounce' : ''
             }`}
+            style={
+              isFinished
+                ? { backgroundColor: 'var(--gold)', borderColor: 'var(--gold)', color: 'var(--gold-ink)' }
+                : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }
+            }
           >
             {isFinished ? '🏆' : '📍'}
           </div>
           <span
-            className={`text-xs mt-1 font-arabic transition-colors ${
-              isFinished
-                ? 'text-amber-300 font-black tracking-wide'
-                : 'text-stone-500'
-            }`}
+            className="text-xs mt-1 font-arabic font-bold transition-colors"
+            style={{ color: isFinished ? 'var(--accent)' : 'var(--ink-muted)' }}
           >
             {isFinished ? 'وصلت القاهرة 🚉' : 'القاهرة'}
           </span>

@@ -72,21 +72,25 @@ function buildWebVoiceCacheUrl(lang: string, text: string): string {
 
 export interface VoicePackIndex {
   enabledLangs: Record<string, { updatedAt: number; clips: number }>;
+  cachedKeys?: Record<string, true>;
 }
 
 function loadVoicePackIndex(): VoicePackIndex {
   try {
-    if (typeof localStorage === 'undefined') return { enabledLangs: {} };
+    if (typeof localStorage === 'undefined') return { enabledLangs: {}, cachedKeys: {} };
     const raw = localStorage.getItem(VOICE_PACK_INDEX_KEY);
-    if (!raw) return { enabledLangs: {} };
+    if (!raw) return { enabledLangs: {}, cachedKeys: {} };
     const parsed = JSON.parse(raw) as Partial<VoicePackIndex> | null;
     if (parsed && parsed.enabledLangs && typeof parsed.enabledLangs === 'object') {
-      return { enabledLangs: parsed.enabledLangs };
+      return {
+        enabledLangs: parsed.enabledLangs,
+        cachedKeys: parsed.cachedKeys && typeof parsed.cachedKeys === 'object' ? parsed.cachedKeys : {},
+      };
     }
   } catch {
     // Ignore storage errors
   }
-  return { enabledLangs: {} };
+  return { enabledLangs: {}, cachedKeys: {} };
 }
 
 function saveVoicePackIndex(index: VoicePackIndex): void {
@@ -104,7 +108,11 @@ export function isServerVoiceEnabledForLang(lang: string): boolean {
   return Boolean(idx.enabledLangs[base]);
 }
 
-export function markServerVoiceEnabledForLang(lang: string): void {
+function buildVoiceClipIndexKey(lang: string, text: string): string {
+  return `${getBaseLang(lang)}/${hashVoiceKey(lang, text)}`;
+}
+
+export function markServerVoiceEnabledForLang(lang: string, text?: string): void {
   const base = getBaseLang(lang);
   const idx = loadVoicePackIndex();
   const prev = idx.enabledLangs[base];
@@ -112,6 +120,11 @@ export function markServerVoiceEnabledForLang(lang: string): void {
     updatedAt: Date.now(),
     clips: (prev?.clips ?? 0) + 1,
   };
+  if (text && text.trim()) {
+    const cachedKeys = idx.cachedKeys ?? {};
+    cachedKeys[buildVoiceClipIndexKey(lang, text)] = true;
+    idx.cachedKeys = cachedKeys;
+  }
   saveVoicePackIndex(idx);
 }
 
@@ -179,7 +192,7 @@ async function saveVerifiedVoiceClip(lang: string, text: string, bytes: Uint8Arr
         recursive: true,
       });
       const uriRes = await Filesystem.getUri({ path: relPath, directory: Directory.Data });
-      markServerVoiceEnabledForLang(lang);
+      markServerVoiceEnabledForLang(lang, text);
       return Capacitor.convertFileSrc(uriRes.uri);
     } catch {
       // Fall through to in-memory Blob URL if filesystem is restricted
@@ -202,7 +215,7 @@ async function saveVerifiedVoiceClip(lang: string, text: string, bytes: Uint8Arr
     }
   }
 
-  markServerVoiceEnabledForLang(lang);
+  markServerVoiceEnabledForLang(lang, text);
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return URL.createObjectURL(new Blob([copy.buffer], { type: 'audio/mpeg' }));
@@ -220,6 +233,9 @@ export async function getCachedServerVoiceUrl(
   if (!clean) return null;
 
   if (Capacitor.isNativePlatform()) {
+    // Fast-path: avoid noisy Capacitor Filesystem.stat (OS-PLUG-FILE-0008) IPC rejections
+    // when no offline server voice clips have been downloaded for this language yet.
+    if (!isServerVoiceEnabledForLang(lang)) return null;
     try {
       const relPath = buildNativeVoicePath(lang, clean);
       const stat = await Filesystem.stat({ path: relPath, directory: Directory.Data });
@@ -244,6 +260,53 @@ export async function getCachedServerVoiceUrl(
       }
     } catch {
       // Ignore cache errors
+    }
+  }
+  return null;
+}
+
+/**
+ * Silent, zero-error preload lookup for already-downloaded offline voice clips.
+ * Never triggers network requests and never calls Capacitor Filesystem.stat unless
+ * the clip's exact hash was recorded in the local VoicePackIndex.
+ */
+export async function peekCachedServerVoiceUrl(
+  text: string,
+  lang: string
+): Promise<{ url: string; revokeOnEnd: boolean } | null> {
+  const clean = (text || '').trim();
+  if (!clean) return null;
+  if (!isServerVoiceEnabledForLang(lang)) return null;
+
+  if (Capacitor.isNativePlatform()) {
+    const idx = loadVoicePackIndex();
+    if (!idx.cachedKeys?.[buildVoiceClipIndexKey(lang, clean)]) {
+      return null;
+    }
+    try {
+      const relPath = buildNativeVoicePath(lang, clean);
+      const uriRes = await Filesystem.getUri({ path: relPath, directory: Directory.Data });
+      if (uriRes?.uri) {
+        return { url: Capacitor.convertFileSrc(uriRes.uri), revokeOnEnd: false };
+      }
+    } catch {
+      // Ignore native uri errors during silent preload
+    }
+    return null;
+  }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(VOICE_PACK_CACHE_NAME);
+      const match = await cache.match(buildWebVoiceCacheUrl(lang, clean));
+      if (match) {
+        const blob = await match.blob();
+        if (blob.size >= 256 && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          return { url: URL.createObjectURL(blob), revokeOnEnd: true };
+        }
+      }
+    } catch {
+      // Ignore cache lookup errors during silent preload
     }
   }
   return null;

@@ -147,7 +147,7 @@ import { LibraryTab, QuranLibrarySheet } from './QuranLibrarySheet';
 import { RescueHelpButton } from '../../components/RescueSheetModal';
 import { MadaniMushafPageView, type MushafVisualTheme, type PageMaskMode } from './MadaniMushafPageView';
 import { useThemeStore } from '../gamification/themeStore';
-import { findPageForSurahAyah, getMushafPageMeta } from './mushafPageMap';
+import { clampMushafPage, findPageForSurahAyah, getMushafPageMeta } from './mushafPageMap';
 
 interface QuranSanctuaryViewProps {
   onBack: () => void;
@@ -464,6 +464,7 @@ export function QuranSanctuaryView({
     return loadHifzState().mushafTheme === 'light' ? 'parchment' : 'midnight';
   });
   const muqriRangeRef = useRef<{ surah: number; start: number; end: number } | null>(null);
+  const manualPageTurnTargetRef = useRef<{ surah: number; ayah: number } | null>(null);
   const loadRequestIdRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -1712,6 +1713,7 @@ export function QuranSanctuaryView({
   };
 
   const handleJumpTo = (surahNum: number, ayahNum = 1, autoPlay = false) => {
+    manualPageTurnTargetRef.current = null;
     setIndexOpen(false);
     setSearchQuery('');
     setVerseHits([]);
@@ -1826,22 +1828,37 @@ export function QuranSanctuaryView({
 
   const handleMushafPageTurn = useCallback(
     (nextPage: number) => {
-      setMushafPage(nextPage);
-      const meta = getMushafPageMeta(nextPage);
+      const clamped = clampMushafPage(nextPage);
+      setMushafPage(clamped);
+      const meta = getMushafPageMeta(clamped);
       const firstSeg = meta.segments[0];
       if (firstSeg && !isPlaying) {
+        manualPageTurnTargetRef.current = { surah: firstSeg.surah, ayah: firstSeg.startAyah };
         if (firstSeg.surah !== selectedSurahNumber) {
           void loadSurahDataOnly(firstSeg.surah, firstSeg.startAyah);
         } else {
           setActiveAyahNumber(firstSeg.startAyah);
+          updateHifzState((prev) => ({
+            ...prev,
+            lastSurahNumber: firstSeg.surah,
+            lastAyahNumber: firstSeg.startAyah,
+          }));
         }
       }
     },
-    [isPlaying, loadSurahDataOnly, selectedSurahNumber]
+    [isPlaying, loadSurahDataOnly, selectedSurahNumber, updateHifzState]
   );
 
   // Sync Madani Mushaf page when Surah/Ayah changes externally (Jump or Audio Playback)
   useEffect(() => {
+    const manualTarget = manualPageTurnTargetRef.current;
+    if (manualTarget) {
+      if (manualTarget.surah === selectedSurahNumber && manualTarget.ayah === activeAyahNumber) {
+        manualPageTurnTargetRef.current = null;
+      }
+      // Never snap back while a manual Mushaf page flip is settling
+      return;
+    }
     const targetPage = findPageForSurahAyah(selectedSurahNumber, activeAyahNumber);
     setMushafPage((prev) => (prev === targetPage ? prev : targetPage));
   }, [selectedSurahNumber, activeAyahNumber]);
@@ -1866,14 +1883,23 @@ export function QuranSanctuaryView({
     );
   }, [activePage, currentSurahMeta, updateHifzBuckets]);
 
-  const handleMushafTouchStart = useCallback((e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    const t = e.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY };
-  }, []);
+  const handleMushafTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      // Madani Mushaf handles its own horizontal swipe turns; never run list-mode pagination on top of it
+      if (readerLayout !== 'list') return;
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
+    },
+    [readerLayout]
+  );
 
   const handleMushafTouchEnd = useCallback(
     (e: React.TouchEvent) => {
+      if (readerLayout !== 'list') {
+        touchStartRef.current = null;
+        return;
+      }
       const start = touchStartRef.current;
       touchStartRef.current = null;
       if (!start || e.changedTouches.length !== 1) return;
@@ -1890,7 +1916,7 @@ export function QuranSanctuaryView({
         else goToPrevPage();
       }
     },
-    [goToNextPage, goToPrevPage, isArabic]
+    [goToNextPage, goToPrevPage, isArabic, readerLayout]
   );
 
   const { isDark: isGlobalDark, toggleLightDark } = useThemeStore();
@@ -2306,13 +2332,8 @@ export function QuranSanctuaryView({
           />
         )}
 
-        {/* Tiny Collapsible 4-Color Tajweed Legend + Compact Waqf Guide Pill */}
+        {/* Compact Waqf Guide + Share Pills (Tajweed Legend now sits cleanly BELOW the Mushaf page) */}
         <div className="flex flex-wrap items-start gap-2 mb-2">
-          {tajweedEnabled && (
-            <div className="flex-1 min-w-[200px] [&>div]:mb-0">
-              <QuranTajweedLegend isArabic={isArabic} />
-            </div>
-          )}
           <button
             type="button"
             data-testid="quran-waqf-guide-btn"
@@ -2536,6 +2557,17 @@ export function QuranSanctuaryView({
           />
         )}
 
+        {/* Tajweed Color Legend sits cleanly UNDER the Mushaf page so the Mushaf stays front and center */}
+        {readerLayout === 'mushaf' && (
+          <div className="mt-3">
+            <QuranTajweedLegend
+              isArabic={isArabic}
+              tajweedEnabled={tajweedEnabled}
+              onToggleTajweed={() => setTajweedEnabled((v) => !v)}
+            />
+          </div>
+        )}
+
         {/* Crisp Uthmani Ayahs — Page-by-Page Mushaf Reader (zero DOM lag on Al-Baqarah) */}
         {readerLayout === 'list' && surahData && activePage && (
           <div data-testid="quran-ayah-list" className="divide-y divide-transparent">
@@ -2673,6 +2705,15 @@ export function QuranSanctuaryView({
                 </span>
                 {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
               </button>
+            </div>
+
+            {/* Tajweed Color Legend sits cleanly UNDER the verses in List view as well */}
+            <div className="pt-2">
+              <QuranTajweedLegend
+                isArabic={isArabic}
+                tajweedEnabled={tajweedEnabled}
+                onToggleTajweed={() => setTajweedEnabled((v) => !v)}
+              />
             </div>
 
             {/* Discreet Sadaqah Jariyah Dedication */}

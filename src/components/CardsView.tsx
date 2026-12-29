@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { TabTutorialModal } from './TabTutorialModal';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../utils/devicePerf';
 import { PrebuiltDeck } from '../data/prebuiltDecks';
 import type { UserProfile } from '../hooks/useUserProfile';
 import type { CardSchedule, SourceLanguage, TargetLanguage } from '../types';
@@ -692,10 +692,10 @@ export function ReviewView({
                 <div className="text-5xl sm:text-6xl mb-3 drop-shadow-md select-none animate-bounce">
                   {cardEmoji}
                 </div>
-                <div dir={sourceMeta.direction} style={{ fontFamily: sourceFont }} className="text-2xl sm:text-3xl leading-relaxed font-semibold text-slate-300">
+                <div dir={sourceMeta.direction} style={{ fontFamily: sourceFont, color: 'var(--ink)' }} className="text-2xl sm:text-3xl leading-relaxed font-semibold">
                   {currentCardData.ar}
                 </div>
-                <hr className="my-3 border-slate-700/60" />
+                <hr className="my-3" style={{ borderColor: 'var(--border)' }} />
                 
                 {/* Foreign sentence with interactive tap-to-hear word chips */}
                 <div dir={targetMeta.direction} style={{ fontFamily: targetFont }} translate="no" className="text-2xl sm:text-3xl font-black mb-2 flex flex-wrap items-center justify-center gap-1.5">
@@ -707,7 +707,8 @@ export function ReviewView({
                         e.stopPropagation();
                         speakWithRate(w, 0.9, preferredVoice, targetLang);
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-teal-500/15 hover:bg-teal-500/30 text-teal-300 font-extrabold active:scale-110 active:-translate-y-1 transition-all cursor-pointer shadow-sm border border-teal-500/20"
+                      className="px-2.5 py-1 rounded-xl font-extrabold active:scale-110 active:-translate-y-1 transition-all cursor-pointer shadow-sm border"
+                      style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                       title="اضغط لسماع الكلمة لوحدها"
                     >
                       {w}
@@ -715,24 +716,24 @@ export function ReviewView({
                   ))}
                 </div>
 
-                <div className="flex flex-col gap-2 mt-4 text-sm font-medium opacity-80" dir="ltr">
+                <div className="flex flex-col gap-2 mt-4 text-sm font-medium" dir="ltr" style={{ color: 'var(--ink)' }}>
                   {currentCardData.arabicFallback && currentCardData.arabicFallback !== currentCardData.ar && currentCardData.arabicFallback !== currentCardData.en && (
-                    <div className="bg-stone-800/50 py-1.5 px-3 rounded-lg text-left">🇸🇦 Arabic: {currentCardData.arabicFallback}</div>
+                    <div className="py-1.5 px-3 rounded-lg text-left border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>🇸🇦 Arabic: {currentCardData.arabicFallback}</div>
                   )}
                   {currentCardData.german && currentCardData.german !== currentCardData.ar && currentCardData.german !== currentCardData.en && (
-                    <div className="bg-stone-800/50 py-1.5 px-3 rounded-lg text-left">🇩🇪 German: {currentCardData.german}</div>
+                    <div className="py-1.5 px-3 rounded-lg text-left border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>🇩🇪 German: {currentCardData.german}</div>
                   )}
                   {currentCardData.spanish && currentCardData.spanish !== currentCardData.ar && currentCardData.spanish !== currentCardData.en && (
-                    <div className="bg-stone-800/50 py-1.5 px-3 rounded-lg text-left">🇪🇸 Spanish: {currentCardData.spanish}</div>
+                    <div className="py-1.5 px-3 rounded-lg text-left border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>🇪🇸 Spanish: {currentCardData.spanish}</div>
                   )}
                   {currentCardData.french && currentCardData.french !== currentCardData.ar && currentCardData.french !== currentCardData.en && (
-                    <div className="bg-stone-800/50 py-1.5 px-3 rounded-lg text-left">🇫🇷 French: {currentCardData.french}</div>
+                    <div className="py-1.5 px-3 rounded-lg text-left border" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>🇫🇷 French: {currentCardData.french}</div>
                   )}
                 </div>
 
                 {/* Arabic Phonetic Guide */}
-                <div dir="rtl" className="my-2 inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3 py-1 text-sm font-bold text-amber-300 shadow-sm">
-                  <span className="text-xs text-amber-400/80 font-normal">نطقها بحروف عربي:</span>
+                <div dir="rtl" className="my-2 inline-flex items-center gap-2 rounded-xl border px-3 py-1 text-sm font-bold shadow-sm" style={{ borderColor: 'var(--gold)', backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>نطقها بحروف عربي:</span>
                   <span>{getArabicPhoneticSpelling(currentCardData.en, targetLang)}</span>
                 </div>
 
@@ -815,7 +816,7 @@ export function ReviewView({
                 </button>
               </div>
 
-              <p className="mt-4 block rounded-xl p-3 text-center text-xs font-bold text-stone-300">
+              <p className="mt-4 block rounded-xl p-3 text-center text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                 {t(
                   'No stress! Tap to listen slow, or blast ahead to earn XP toward your 🎁 Mystery Chest.',
                   'بدون توتر! اسمع بالبطيء أو فجّر البطاقة لكسب نقاط الخبرة نحو 🎁 صندوق المكافآت!'

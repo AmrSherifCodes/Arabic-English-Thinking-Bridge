@@ -2,8 +2,9 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, RotateCcw, Volume2, X } from 'lucide-react';
-import { resolveMistake, type MistakeItem } from '../../../lib/mistakeBank';
+import { getDueMistakeTraps, resolveMistake, type MistakeItem } from '../../../lib/mistakeBank';
 import { playCorrectChime, playWrongThud } from '../../../lib/uiSound';
 import { normalizeRecallText } from '../engine/cognitiveEngine';
 import { haptics } from '../../../utils/haptics';
@@ -51,7 +52,8 @@ export function MistakeBankDrillModal({
       playCorrectChime();
       setStatus('correct');
       window.setTimeout(() => {
-        const remaining = resolveMistake(current.id);
+        resolveMistake(current.id);
+        const remaining = getDueMistakeTraps(current.lang);
         onResolved(remaining);
         setInput('');
         setStatus('idle');
@@ -66,12 +68,12 @@ export function MistakeBankDrillModal({
     }
   };
 
-  return (
+  const modalContent = (
     <div
       data-testid="mistake-bank-modal"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[140] flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(20, 18, 16, 0.72)' }}
+      className="fixed inset-0 z-[230] flex items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(20, 18, 16, 0.72)', isolation: 'isolate' }}
       role="dialog"
       aria-modal="true"
       aria-label={isArabic ? 'مراجعة أخطائك' : 'Review Mistakes'}
@@ -111,7 +113,7 @@ export function MistakeBankDrillModal({
               type="button"
               onClick={handleHear}
               aria-label={isArabic ? 'اسمع الإجابة' : 'Hear answer'}
-              className="min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center cursor-pointer tb-pressable shrink-0"
+              className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer tb-pressable shrink-0"
               style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
             >
               <Volume2 size={16} />
@@ -144,14 +146,17 @@ export function MistakeBankDrillModal({
           style={{
             backgroundColor: 'var(--bg)',
             borderColor:
-              status === 'correct' ? 'var(--fever)' : status === 'wrong' ? '#DC2626' : 'var(--border)',
+              status === 'correct' ? 'var(--fever)' : status === 'wrong' ? 'var(--danger)' : 'var(--border)',
             color: 'var(--ink)',
           }}
         />
 
         {status === 'wrong' && (
-          <div className="rounded-2xl border p-3 text-xs font-bold space-y-1" style={{ borderColor: '#DC2626', backgroundColor: 'rgba(220, 38, 38, 0.1)' }}>
-            <span className="block" style={{ color: '#DC2626' }}>
+          <div
+            className="rounded-2xl border p-3 text-xs font-bold space-y-1"
+            style={{ borderColor: 'var(--danger)', backgroundColor: 'var(--danger-soft)' }}
+          >
+            <span className="block font-black" style={{ color: 'var(--danger)' }}>
               {isArabic ? 'الإجابة الصحيحة:' : 'Correct answer:'}
             </span>
             <span dir="ltr" className="block text-sm font-black" style={{ color: 'var(--ink)' }}>
@@ -187,4 +192,6 @@ export function MistakeBankDrillModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

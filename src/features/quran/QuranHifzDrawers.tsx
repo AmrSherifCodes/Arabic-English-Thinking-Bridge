@@ -291,69 +291,150 @@ export function QuranMuqriBar({
 }
 
 /* ==========================================================================
-   2. Tiny Collapsible 4-Color Tajweed Legend (ONLY when Tajweed is ON)
+   2. Crisp Color-to-Rule Tajweed Legend (Positioned BELOW the Mushaf Page)
    ========================================================================== */
 
-export function QuranTajweedLegend({ isArabic }: { isArabic: boolean }) {
-  const [expanded, setExpanded] = useState(false);
+export function QuranTajweedLegend({
+  isArabic,
+  tajweedEnabled = true,
+  onToggleTajweed,
+}: {
+  isArabic: boolean;
+  tajweedEnabled?: boolean;
+  onToggleTajweed?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
 
   const items = [
-    { key: 'qalqalah', color: 'var(--qs-tj-qalqalah)', ar: 'قلقلة (قطب جد)', en: 'Qalqalah' },
-    { key: 'ghunnah', color: 'var(--qs-tj-ghunnah)', ar: 'إدغام / إخفاء', en: 'Idgham / Ikhfa' },
-    { key: 'iqlab_izhar', color: 'var(--qs-tj-iqlab)', ar: 'إقلاب / إظهار', en: 'Iqlab / Izhar' },
-    { key: 'madd', color: 'var(--qs-tj-madd)', ar: 'مد ٤–٦ حركات', en: 'Madd 4–6' },
+    {
+      key: 'ghunnah',
+      color: 'var(--qs-tj-ghunnah)',
+      ar: 'غنة (نّ / مّ)',
+      en: 'Ghunnah (Nasal)',
+    },
+    {
+      key: 'qalqalah',
+      color: 'var(--qs-tj-qalqalah)',
+      ar: 'قلقلة (قطب جد)',
+      en: 'Qalqalah (Echo)',
+    },
+    {
+      key: 'madd',
+      color: 'var(--qs-tj-madd)',
+      ar: 'مد (٤–٦ حركات)',
+      en: 'Madd (4–6 Beats)',
+    },
+    {
+      key: 'ikhfa',
+      color: 'var(--qs-tj-ghunnah)',
+      ar: 'إخفاء (نون ساكنة)',
+      en: 'Ikhfa (Conceal)',
+    },
+    {
+      key: 'idgham',
+      color: 'var(--qs-tj-ghunnah)',
+      ar: 'إدغام (يرملون)',
+      en: 'Idgham (Merge)',
+    },
+    {
+      key: 'iqlab_izhar',
+      color: 'var(--qs-tj-iqlab)',
+      ar: 'إقلاب / إظهار',
+      en: 'Iqlab / Izhar',
+    },
   ] as const;
 
   return (
-    <div
+    <section
       data-testid="quran-tajweed-legend"
-      className="mb-2 rounded-xl border"
+      aria-label={isArabic ? 'دليل ألوان التجويد' : 'Tajweed Color Guide'}
+      className="mb-2 rounded-2xl border overflow-hidden"
       style={{
-        backgroundColor: 'var(--qs-surface-alt)',
-        borderColor: 'var(--qs-border)',
+        backgroundColor: 'var(--qs-surface)',
+        borderColor: tajweedEnabled ? 'var(--qs-accent)' : 'var(--qs-border)',
       }}
     >
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        className="w-full min-h-[48px] px-3 flex items-center justify-between gap-2 text-xs font-black cursor-pointer"
-        style={{ color: 'var(--qs-ink)' }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+        <button
+          type="button"
+          data-testid="quran-tajweed-legend-toggle"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex-1 min-w-0 min-h-[48px] flex items-center gap-2 text-xs font-black text-start cursor-pointer"
+          style={{ color: 'var(--qs-ink)' }}
+        >
           <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-            {items.map((it) => (
-              <span
-                key={it.key}
-                className="w-2.5 h-2.5 rounded-full inline-block"
-                style={{ backgroundColor: it.color }}
-              />
-            ))}
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-ghunnah)' }} />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-qalqalah)' }} />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-madd)' }} />
+            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: 'var(--qs-tj-iqlab)' }} />
           </div>
           <span className="truncate">
-            {isArabic ? 'دليل ألوان التجويد (٤ أحكام)' : 'Tajweed Color Guide (4 Rules)'}
+            {isArabic ? 'دليل ألوان التجويد' : 'Tajweed Color Key'}
           </span>
-        </div>
-        {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-      </button>
+          {expanded ? <ChevronUp size={15} className="shrink-0" /> : <ChevronDown size={15} className="shrink-0" />}
+        </button>
+
+        {onToggleTajweed && (
+          <button
+            type="button"
+            data-testid="quran-tajweed-quick-toggle"
+            aria-pressed={tajweedEnabled}
+            onClick={onToggleTajweed}
+            className="min-h-[48px] px-3 rounded-xl border text-xs font-black whitespace-nowrap shrink-0 cursor-pointer transition"
+            style={
+              tajweedEnabled
+                ? {
+                    backgroundColor: 'var(--qs-accent)',
+                    borderColor: 'var(--qs-accent)',
+                    color: 'var(--qs-accent-ink)',
+                  }
+                : {
+                    backgroundColor: 'var(--qs-surface-alt)',
+                    borderColor: 'var(--qs-border)',
+                    color: 'var(--qs-ink)',
+                  }
+            }
+          >
+            {tajweedEnabled
+              ? isArabic
+                ? 'التلوين مفعّل ✓'
+                : 'Colors On ✓'
+              : isArabic
+                ? 'تفعيل التلوين'
+                : 'Enable Colors'}
+          </button>
+        )}
+      </div>
 
       {expanded && (
         <div
-          className="px-3 pb-3 pt-1 grid grid-cols-2 gap-2 border-t text-xs font-bold"
+          data-testid="quran-tajweed-legend-grid"
+          className="px-3 pb-3 pt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 border-t text-xs font-bold"
           style={{ borderColor: 'var(--qs-border)' }}
         >
           {items.map((it) => (
-            <div key={it.key} className="flex items-center gap-2">
+            <div
+              key={it.key}
+              className="flex items-center gap-2 px-2.5 py-2 rounded-xl border min-w-0"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+              }}
+            >
               <span
-                className="w-3 h-3 rounded-full shrink-0"
+                className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15"
                 style={{ backgroundColor: it.color }}
+                aria-hidden="true"
               />
-              <span style={{ color: 'var(--qs-ink)' }}>{isArabic ? it.ar : it.en}</span>
+              <span className="truncate" style={{ color: 'var(--qs-ink)' }}>
+                {isArabic ? it.ar : it.en}
+              </span>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

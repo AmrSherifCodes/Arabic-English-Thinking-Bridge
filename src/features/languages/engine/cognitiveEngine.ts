@@ -9,19 +9,30 @@ import {
   ITALIAN_COGNITIVE_CURRICULUM,
 } from './multiLangCurricula';
 import {
+  getCachedLanguagePack,
   getCachedPackLevels,
+  getCachedRawPackLevels,
   isExperimentalPackLang,
   loadLanguagePack,
 } from './languagePacks';
+import {
+  CEFR_BAND_DEFINITIONS,
+  TOTAL_CEFR_LEVELS,
+  getBandDefinition,
+  getBandLevelsForLanguage,
+  getCefrBandForLevelNumber,
+  getFull100LevelCurriculum,
+} from './cefrLevelSynthesizer';
 import type {
   BossRecallPrompt,
+  CefrBandKey,
   CognitiveLevelDefinition,
   CognitivePathState,
   CognitiveStageKey,
   LevelProgressRecord,
   SupportedCognitiveLang,
 } from './types';
-import { awardLevelCompletion } from '../../gamification/economy';
+import { awardLevelCompletion, isDoubleXpActive } from '../../gamification/economy';
 import { recordGoalActivity } from '../../gamification/goalsEngine';
 
 export const COGNITIVE_PATH_STORAGE_KEY = 'tb.cognitivePath.v1';
@@ -229,26 +240,135 @@ export function isSupportedCognitiveLang(lang: string): lang is SupportedCogniti
   return lang === 'en' || lang === 'ar' || lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'tr' || lang === 'it';
 }
 
-export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
+function getRawHandCraftedForLang(lang: string): {
+  resolvedLang: SupportedCognitiveLang;
+  handCrafted: readonly CognitiveLevelDefinition[] | null;
+} {
   switch (lang) {
     case 'ar':
-      return ARABIC_COGNITIVE_CURRICULUM;
+      return { resolvedLang: 'ar', handCrafted: ARABIC_COGNITIVE_CURRICULUM };
     case 'de':
-      return GERMAN_COGNITIVE_CURRICULUM;
+      return { resolvedLang: 'de', handCrafted: GERMAN_COGNITIVE_CURRICULUM };
+    case 'it':
+      return { resolvedLang: 'it', handCrafted: ITALIAN_COGNITIVE_CURRICULUM };
     case 'fr':
     case 'es':
     case 'tr':
-      return getCachedPackLevels(lang);
-    case 'it':
-      return ITALIAN_COGNITIVE_CURRICULUM;
+      return {
+        resolvedLang: lang,
+        handCrafted: getCachedLanguagePack(lang) ? getCachedRawPackLevels(lang) : null,
+      };
     case 'en':
     default:
-      return ENGLISH_COGNITIVE_CURRICULUM;
+      return { resolvedLang: 'en', handCrafted: ENGLISH_COGNITIVE_CURRICULUM };
   }
+}
+
+/**
+ * Lazily retrieves & memoizes ONLY the 20 levels of the requested CEFR band
+ * (`a1`: 1–20, `a2`: 21–40, `b1`: 41–60, `b2`: 61–80, `c1`: 81–100) so startup
+ * and band switching stay instant without synthesizing inactive bands.
+ */
+export function getLanguageBandCurriculum(
+  lang: string,
+  band: CefrBandKey
+): readonly CognitiveLevelDefinition[] {
+  const { resolvedLang, handCrafted } = getRawHandCraftedForLang(lang);
+  if (!handCrafted) return [];
+  return getBandLevelsForLanguage(resolvedLang, band, handCrafted);
+}
+
+export function getLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
+  if (isExperimentalPackLang(lang)) {
+    return getCachedPackLevels(lang);
+  }
+  const { resolvedLang, handCrafted } = getRawHandCraftedForLang(lang);
+  if (!handCrafted) return [];
+  return getFull100LevelCurriculum(resolvedLang, handCrafted);
 }
 
 export function getReadyLanguageCurriculum(lang: string): readonly CognitiveLevelDefinition[] {
   return getLanguageCurriculum(lang).filter((lvl) => lvl.status === 'ready');
+}
+
+export function isBandUnlocked(
+  state: CognitivePathState,
+  lang: string,
+  band: CefrBandKey
+): boolean {
+  const bandDef = getBandDefinition(band);
+  if (bandDef.startLevel <= 1) return true;
+  const prevLevelId = `${lang}-lvl-${bandDef.startLevel - 1}`;
+  const prevRec = getLevelRecord(state, lang, prevLevelId);
+  return prevRec.stars >= 1 || prevRec.completedStages.includes('boss_recall');
+}
+
+export function getBandCompletedCount(
+  state: CognitivePathState,
+  lang: string,
+  band: CefrBandKey
+): number {
+  const bandDef = getBandDefinition(band);
+  let completed = 0;
+  for (let n = bandDef.startLevel; n <= bandDef.endLevel; n += 1) {
+    const rec = getLevelRecord(state, lang, `${lang}-lvl-${n}`);
+    if (rec.stars >= 1 || rec.completedStages.includes('boss_recall')) {
+      completed += 1;
+    }
+  }
+  return completed;
+}
+
+export function cefrBadgeToBandKey(badge: string): CefrBandKey {
+  const normalized = badge.trim().toLowerCase();
+  if (normalized.startsWith('c1') || normalized.startsWith('c2')) return 'c1';
+  if (normalized.startsWith('b2')) return 'b2';
+  if (normalized.startsWith('b1')) return 'b1';
+  if (normalized.startsWith('a2')) return 'a2';
+  return 'a1';
+}
+
+/**
+ * Unlocks all levels strictly prior to `targetBand.startLevel` (e.g. via
+ * Placement Test or Band Jump Test) without overwriting higher existing stars.
+ */
+export function unlockCognitivePathToBand(
+  lang: string,
+  targetBand: CefrBandKey,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage()
+): CognitivePathState {
+  const bandDef = getBandDefinition(targetBand);
+  const state = loadCognitivePathState(storage);
+  if (bandDef.startLevel <= 1) return state;
+
+  const langMap = { ...(state.byLang[lang] || {}) };
+  const nowISO = new Date().toISOString();
+
+  for (let levelNum = 1; levelNum < bandDef.startLevel; levelNum += 1) {
+    const levelId = `${lang}-lvl-${levelNum}`;
+    const prev = getLevelRecord(state, lang, levelId);
+    if (prev.stars >= 1 && prev.completedStages.includes('boss_recall')) {
+      continue;
+    }
+    langMap[levelId] = {
+      levelId,
+      completedStages: [...STAGE_ORDER],
+      stars: Math.max(prev.stars, 1) as 0 | 1 | 2 | 3,
+      bestAccuracy: Math.max(prev.bestAccuracy, 80),
+      lastHintsUsed: prev.lastHintsUsed,
+      completedAtISO: prev.completedAtISO || nowISO,
+    };
+  }
+
+  const next: CognitivePathState = {
+    ...state,
+    byLang: {
+      ...state.byLang,
+      [lang]: langMap,
+    },
+  };
+  saveCognitivePathState(next, storage);
+  return next;
 }
 
 export function createDefaultCognitivePathState(): CognitivePathState {
@@ -381,29 +501,39 @@ export function isLevelUnlocked(
   state: CognitivePathState,
   lang: string,
   level: CognitiveLevelDefinition,
-  curriculum: readonly CognitiveLevelDefinition[] = getLanguageCurriculum(lang)
+  curriculum?: readonly CognitiveLevelDefinition[]
 ): boolean {
   if (level.status === 'under_construction') return false;
   if (level.levelNumber <= 1) return true;
-  const prev = curriculum.find((l) => l.levelNumber === level.levelNumber - 1);
-  if (!prev) return true;
-  const prevRec = getLevelRecord(state, lang, prev.id);
+  const prevInSlice = curriculum?.find((l) => l.levelNumber === level.levelNumber - 1);
+  const prevId = prevInSlice?.id ?? `${lang}-lvl-${level.levelNumber - 1}`;
+  const prevRec = getLevelRecord(state, lang, prevId);
   return prevRec.stars >= 1 || prevRec.completedStages.includes('boss_recall');
 }
 
 export function getActiveLevelNumber(
   state: CognitivePathState,
   lang: string,
-  curriculum: readonly CognitiveLevelDefinition[] = getLanguageCurriculum(lang)
+  curriculum?: readonly CognitiveLevelDefinition[]
 ): number {
-  const readyLevels = curriculum.filter((l) => l.status === 'ready');
-  for (const lvl of readyLevels) {
-    const rec = getLevelRecord(state, lang, lvl.id);
+  if (curriculum && curriculum.length > 0) {
+    const readyLevels = curriculum.filter((l) => l.status === 'ready');
+    for (const lvl of readyLevels) {
+      const rec = getLevelRecord(state, lang, lvl.id);
+      if (rec.stars === 0 && !rec.completedStages.includes('boss_recall')) {
+        return lvl.levelNumber;
+      }
+    }
+    return readyLevels[readyLevels.length - 1]?.levelNumber || 1;
+  }
+  // Fast O(100) lookup without forcing synthesis of all 5 bands
+  for (let n = 1; n <= TOTAL_CEFR_LEVELS; n += 1) {
+    const rec = getLevelRecord(state, lang, `${lang}-lvl-${n}`);
     if (rec.stars === 0 && !rec.completedStages.includes('boss_recall')) {
-      return lvl.levelNumber;
+      return n;
     }
   }
-  return readyLevels[readyLevels.length - 1]?.levelNumber || 1;
+  return TOTAL_CEFR_LEVELS;
 }
 
 export function getNextStageForLevel(record: LevelProgressRecord): CognitiveStageKey {
@@ -483,7 +613,10 @@ export function completeBossGate(
   let coinsEarned = 0;
   let xpEarned = 0;
   if (passed) {
-    xpEarned = 40 + starsEarned * 15;
+    const baseXp = 40 + starsEarned * 15;
+    const xpMultiplier =
+      typeof window !== 'undefined' && window.localStorage && isDoubleXpActive() ? 2 : 1;
+    xpEarned = baseXp * xpMultiplier;
     if (typeof window !== 'undefined' && window.localStorage) {
       const econ = awardLevelCompletion(levelId, accuracyPercent, { isPro: false });
       coinsEarned = econ.coinsEarned;
@@ -553,9 +686,23 @@ export function useCognitivePath(lang: string) {
   }, [lang]);
 
   void packVersion;
-  const curriculum = getLanguageCurriculum(lang);
-  const readyCurriculum = getReadyLanguageCurriculum(lang);
-  const activeLevelNumber = getActiveLevelNumber(pathState, lang, curriculum);
+  const packReady = !isExperimentalPackLang(lang) || Boolean(getCachedLanguagePack(lang));
+  const activeLevelNumber = getActiveLevelNumber(pathState, lang);
+  const activeBand = getCefrBandForLevelNumber(activeLevelNumber);
+
+  const getBandLevels = useCallback(
+    (band: CefrBandKey) => getLanguageBandCurriculum(lang, band),
+    [lang, packReady]
+  );
+
+  const getLevelByNumber = useCallback(
+    (levelNumber: number) => {
+      if (!packReady || levelNumber < 1 || levelNumber > TOTAL_CEFR_LEVELS) return null;
+      const band = getCefrBandForLevelNumber(levelNumber);
+      return getLanguageBandCurriculum(lang, band).find((l) => l.levelNumber === levelNumber) ?? null;
+    },
+    [lang, packReady]
+  );
 
   const completeStage = useCallback(
     (levelId: string, stage: CognitiveStageKey) => {
@@ -575,14 +722,28 @@ export function useCognitivePath(lang: string) {
     [lang]
   );
 
+  const unlockBand = useCallback(
+    (targetBand: CefrBandKey) => {
+      const next = unlockCognitivePathToBand(lang, targetBand);
+      setPathState(next);
+      return next;
+    },
+    [lang]
+  );
+
   return {
     pathState,
-    curriculum,
-    readyCurriculum,
+    packReady,
+    totalLevels: TOTAL_CEFR_LEVELS,
+    bands: CEFR_BAND_DEFINITIONS,
+    activeBand,
     activeLevelNumber,
     isLoadingPack,
+    getBandLevels,
+    getLevelByNumber,
     completeStage,
     submitBossGate,
+    unlockBand,
     totalStars: getTotalStarsForLang(pathState, lang),
     completedCount: getCompletedLevelCountForLang(pathState, lang),
   };

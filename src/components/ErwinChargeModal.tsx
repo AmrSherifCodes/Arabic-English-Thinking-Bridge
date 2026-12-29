@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+﻿import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Shield, X } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../utils/devicePerf';
 
 interface ErwinChargeModalProps {
   isOpen: boolean;

@@ -1,7 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Compass, X, Anchor, Waves } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../utils/devicePerf';
 
 interface AlexandrianEasterEggModalProps {
   isOpen: boolean;

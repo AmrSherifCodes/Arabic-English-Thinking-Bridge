@@ -23,36 +23,56 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({
     <div className="w-full mt-3 font-arabic">
       {!isOpen ? (
         <button
+          type="button"
           onClick={onToggle}
-          className="flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 font-bold py-1.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all"
+          className="min-h-[48px] flex items-center gap-1.5 text-xs font-black py-2 px-4 rounded-xl border transition-all cursor-pointer tb-pressable"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+            color: 'var(--accent)',
+          }}
         >
           <HelpCircle className="w-4 h-4" />
           <span>ليه الإجابة دي؟</span>
         </button>
       ) : (
-        <div className="bg-stone-900/95 border border-amber-500/40 rounded-2xl p-4 text-right shadow-xl animate-fadeIn">
-          <div className="flex items-center justify-between border-b border-stone-800 pb-2 mb-3">
+        <div
+          className="border rounded-2xl p-4 text-right shadow-sm animate-fadeIn"
+          style={{
+            backgroundColor: 'var(--surface-2)',
+            borderColor: 'var(--accent)',
+            color: 'var(--ink)',
+          }}
+        >
+          <div className="flex items-center justify-between border-b pb-2 mb-3" style={{ borderColor: 'var(--border)' }}>
             <button
+              type="button"
               onClick={onToggle}
-              className="text-stone-400 hover:text-stone-200 p-1 rounded-lg"
+              className="p-2 rounded-lg cursor-pointer"
+              style={{ color: 'var(--ink-muted)' }}
             >
               <ChevronDown className="w-5 h-5" />
             </button>
-            <span className="text-xs font-bold text-amber-400 flex items-center gap-1">
+            <span className="text-xs font-black flex items-center gap-1" style={{ color: 'var(--accent)' }}>
               <HelpCircle className="w-4 h-4" /> التوضيح بالمصري
             </span>
           </div>
 
-          <p className="text-sm text-stone-200 leading-relaxed font-arabic">
+          <p className="text-sm leading-relaxed font-arabic" style={{ color: 'var(--ink)' }}>
             {explanationArz}
           </p>
 
           {tags && tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-3 pt-2 border-t border-stone-800/60">
+            <div className="flex flex-wrap gap-1.5 mt-3 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-400 border border-stone-700"
+                  className="text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--ink-muted)',
+                  }}
                 >
                   #{tag}
                 </span>

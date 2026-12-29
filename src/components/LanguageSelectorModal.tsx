@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Check, ArrowRight, Share2, Globe, Sparkles } from 'lucide-react';
+import { X, Check, ArrowRight, Globe } from 'lucide-react';
 import { SourceLanguage, TargetLanguage } from '../types';
-import { SOURCE_LANGUAGES, TARGET_LANGUAGE_META, getPairConfig } from '../data/languages';
+import { SOURCE_LANGUAGES, TARGET_LANGUAGE_META } from '../data/languages';
 import { LanguageFlag } from './LanguageFlag';
 
 interface LanguageSelectorModalProps {
@@ -69,7 +69,6 @@ export function LanguageSelectorModal({
   };
 
   const fullTargets: TargetLanguage[] = (isSourceArabic ? FULL_AR_TARGETS : FULL_EN_TARGETS).filter(filterTarget);
-  const activePairConfig = getPairConfig(selectedSource, selectedTarget);
 
   const handleApply = (overrideTarget?: TargetLanguage) => {
     const finalTarget = overrideTarget ?? selectedTarget;
@@ -81,16 +80,6 @@ export function LanguageSelectorModal({
         ? `تم تفعيل مسار: ${targetMeta?.nameAr || finalTarget}`
         : `Activated track: ${targetMeta?.nameEn || finalTarget}`
     );
-  };
-
-  const handleCopyShareLink = () => {
-    if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/?from=${selectedSource}&to=${selectedTarget}`;
-    navigator.clipboard?.writeText(shareUrl).then(() => {
-      onToast?.(isArabic ? 'تم نسخ رابط المشاركة المباشر!' : 'Share link copied!');
-    }).catch(() => {
-      onToast?.(shareUrl);
-    });
   };
 
   const modalContent = (
@@ -151,12 +140,12 @@ export function LanguageSelectorModal({
 
         {/* Scrollable Modal Body */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tb-touch-scroll p-4 sm:p-5 space-y-4">
-          {/* Quick Native Language Switcher */}
+          {/* Quick Native Language Switcher + 1-Tap English -> Arabic */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
               {isArabic ? 'لغتك الأم:' : 'Your native language:'}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {CANONICAL_SOURCE_OPTIONS.map((langKey) => {
                 const meta = SOURCE_LANGUAGES[langKey];
                 if (!meta) return null;
@@ -187,11 +176,11 @@ export function LanguageSelectorModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" data-testid="lang-flagship-row">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 tb-ai-reveal" data-testid="lang-flagship-row">
             {fullTargets.map((code) => {
               const meta = TARGET_LANGUAGE_META[code];
               const isSelected = selectedTarget === code;
-              const primaryLabel = isArabic ? meta.nameAr : meta.nameEn;
+              const primaryLabel = isSourceArabic ? meta.nameAr : meta.nameEn;
               const secondaryLabel =
                 meta.nameNative === meta.nameEn
                   ? meta.nameEn
@@ -205,13 +194,13 @@ export function LanguageSelectorModal({
                   aria-pressed={isSelected}
                   onClick={() => setSelectedTarget(code)}
                   onDoubleClick={() => handleApply(code)}
-                  className="min-h-[104px] flex flex-col items-start p-3.5 rounded-2xl border-2 text-start transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.97] tb-pressable cursor-pointer"
+                  className="min-h-[96px] flex flex-col items-start p-3.5 rounded-2xl border-2 text-start transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.97] tb-pressable cursor-pointer"
                   style={{
                     backgroundColor: isSelected ? 'var(--accent-soft)' : 'var(--bg)',
                     borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
                   }}
                 >
-                  <div className="flex items-center justify-between w-full mb-2 gap-2">
+                  <div className="flex items-center justify-between w-full mb-1.5 gap-2">
                     <LanguageFlag code={code} size={24} />
                     {isSelected && <Check className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />}
                   </div>
@@ -221,66 +210,34 @@ export function LanguageSelectorModal({
                   <span className="text-[11px] font-medium block w-full mt-0.5 break-words" style={{ color: 'var(--ink-muted)' }}>
                     {secondaryLabel}
                   </span>
-                  <span
-                    className="mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black border max-w-full"
-                    style={{
-                      backgroundColor: 'var(--gold-soft)',
-                      color: 'var(--ink)',
-                      borderColor: 'var(--gold)',
-                    }}
-                  >
-                    <span dir="ltr">A0 → C1</span>
-                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Sticky Summary + Footer Actions */}
+        {/* Compact Footer Action */}
         <div
-          className="shrink-0 border-t p-4 space-y-3"
+          className="shrink-0 border-t px-4 py-3.5 space-y-2.5"
           style={{
             backgroundColor: 'var(--surface-2)',
             borderColor: 'var(--border)',
-            paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+            paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))',
           }}
         >
-          <div
-            className="p-3 rounded-2xl border flex items-center justify-between gap-2 flex-wrap"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center gap-2 flex-wrap text-xs font-black" style={{ color: 'var(--ink)' }}>
-              <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--gold)' }} />
-              <span style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'المسار المحدد:' : 'Selected:'}</span>
-              <span className="inline-flex items-center gap-1.5">
-                <LanguageFlag code={selectedSource} size={16} />
-                {isSourceArabic
-                  ? isArabic
-                    ? 'العربية'
-                    : 'Arabic'
-                  : isArabic
-                    ? 'الإنجليزية'
-                    : 'English'}
-              </span>
+          <div className="flex items-center justify-between gap-2 text-xs font-black px-1" style={{ color: 'var(--ink)' }}>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <LanguageFlag code={selectedSource} size={16} />
+              <span>{isSourceArabic ? (isArabic ? 'العربية' : 'Arabic') : 'English'}</span>
               <ArrowRight size={14} className={`shrink-0 ${isArabic ? 'rotate-180' : ''}`} style={{ color: 'var(--accent)' }} />
-              <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+              <span className="inline-flex items-center gap-1.5 truncate" style={{ color: 'var(--accent)' }}>
                 <LanguageFlag code={selectedTarget} size={16} />
-                {isArabic ? TARGET_LANGUAGE_META[selectedTarget]?.nameAr : TARGET_LANGUAGE_META[selectedTarget]?.nameEn}
+                {isSourceArabic ? TARGET_LANGUAGE_META[selectedTarget]?.nameAr : TARGET_LANGUAGE_META[selectedTarget]?.nameEn}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={handleCopyShareLink}
-              className="min-h-[48px] inline-flex items-center gap-1 px-2 py-1 text-xs font-bold underline cursor-pointer"
-              style={{ color: 'var(--accent)' }}
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>{isArabic ? 'مشاركة' : 'Share'}</span>
-            </button>
-            <p className="w-full text-[11px] leading-snug" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic ? activePairConfig.bridgeConceptAr : activePairConfig.bridgeConceptEn}
-            </p>
+            <span className="text-[11px] font-bold shrink-0" style={{ color: 'var(--ink-muted)' }} dir="ltr">
+              A0 → C1
+            </span>
           </div>
 
           <button
@@ -289,7 +246,7 @@ export function LanguageSelectorModal({
             onClick={() => handleApply()}
             className="w-full px-5 py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 min-h-[48px] cursor-pointer tb-btn-3d tb-btn-gold transition-transform duration-150 ease-out active:scale-[0.98]"
           >
-            <span>{isArabic ? 'تأكيد وبدء التعلّم' : 'Confirm & Start Learning'}</span>
+            <span>{isSourceArabic ? 'تأكيد وبدء التعلّم' : 'Confirm & Start Learning'}</span>
           </button>
         </div>
       </div>

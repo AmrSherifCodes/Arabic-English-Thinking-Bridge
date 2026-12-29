@@ -23,7 +23,8 @@ import { getOrCreateDeviceId, hasProAccess, saveCachedEntitlement } from '../../
 import { TrophyCabinet } from '../../features/gamification/TrophyCabinet';
 import { LanguageFlag } from '../LanguageFlag';
 import { PerfModeSetting, usePerfMode } from '../../utils/devicePerf';
-import { AVATAR_FRAME_MAP, EconomyState, loadEconomyState, saveEconomyState, useEconomy } from '../../features/gamification/economy';
+import { AVATAR_FRAME_MAP, COMMS_BADGE_MAP, EconomyState, loadEconomyState, saveEconomyState, useEconomy } from '../../features/gamification/economy';
+import { useStoreCatalog } from '../../features/gamification/storeCatalog';
 import { loadUserProgress, saveUserProgress } from '../../utils/storage';
 import { AcademicSyllabusModal } from '../academic/AcademicSyllabusModal';
 import { StudentProgressReportModal } from '../academic/StudentProgressReportModal';
@@ -287,7 +288,9 @@ export function ProfileView({
   } = useGuidePreferences();
   const { setting: perfSetting, resolved: resolvedPerf, setPerfMode } = usePerfMode();
   const { economy } = useEconomy();
+  const { equippedTitleDef } = useStoreCatalog();
   const activeFrame = AVATAR_FRAME_MAP[economy.equippedFrame] || AVATAR_FRAME_MAP.classic;
+  const activeBadge = COMMS_BADGE_MAP[economy.equippedBadge] || COMMS_BADGE_MAP['rookie-signal'];
   const activeTier = entitlement?.tier || 'free';
   const tierLabel =
     activeTier === 'pro'
@@ -1317,6 +1320,33 @@ export function ProfileView({
             <div className="min-w-0">
               <h3 className="text-lg font-black break-words" style={{ color: 'var(--ink)' }}>{isArabic ? 'الملف الشخصي والإعدادات' : 'Profile & Settings'}</h3>
               <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>{isArabic ? 'بياناتك على موبايلك بس — مفيش أي تجسس' : '100% local-first data & privacy'}</p>
+              <div
+                data-testid="profile-equipped-title-badge"
+                className="flex flex-wrap items-center gap-1.5 mt-1.5"
+              >
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-black"
+                  style={{
+                    backgroundColor: 'var(--gold-soft)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  <span>{equippedTitleDef.badge}</span>
+                  <span>{isArabic ? equippedTitleDef.nameAr : equippedTitleDef.nameEn}</span>
+                </span>
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--surface-2)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  <span>{activeBadge.icon}</span>
+                  <span>{isArabic ? activeBadge.nameAr : activeBadge.nameEn}</span>
+                </span>
+              </div>
             </div>
           </div>
           {onOpenPreferences && (
@@ -1369,9 +1399,9 @@ export function ProfileView({
                     ? `المستوى ${stats.levelNumber} · ${stats.rankTitleAr}`
                     : `Level ${stats.levelNumber} · ${stats.rankTitleEn}`,
                   subtitle: isArabic
-                    ? `${stats.totalXp} XP · سلسلة ${state.streak} يوم`
-                    : `${stats.totalXp} XP · ${state.streak}-day streak`,
-                  badgeText: isArabic ? '100% مجاني وأوفلاين' : '100% Free & Offline',
+                    ? `${equippedTitleDef.badge} ${equippedTitleDef.nameAr} · ${stats.totalXp} XP · سلسلة ${state.streak} يوم`
+                    : `${equippedTitleDef.badge} ${equippedTitleDef.nameEn} · ${stats.totalXp} XP · ${state.streak}-day streak`,
+                  badgeText: `${activeBadge.icon} ${isArabic ? activeBadge.nameAr : activeBadge.nameEn}`,
                   isArabic,
                 });
                 if (outcome === 'downloaded') {

@@ -7,6 +7,9 @@ import { App as CapApp } from '@capacitor/app';
 import type { LessonNode } from '../progression/types';
 import {
   MODULE_META,
+  getModuleAccessState,
+  isHadithVaultUnlocked,
+  isModuleHidden,
   loadSelectedModules,
   moduleFromPath,
   saveSelectedModules,
@@ -116,11 +119,16 @@ export function viewForSelection(selected: readonly ModuleId[]): MainView {
   return { name: 'launcher' };
 }
 
-/** Single entry rule: returning users auto-resume tb_last_section; otherwise 0 saved modules → picker, 1 → that module, 2+ → launcher. */
+/** Single entry rule: returning users auto-resume tb_last_section (if visible & unlocked); new users default cleanly to Languages. */
 export function resolveEntryView(selected: readonly ModuleId[]): MainView {
   const lastSection = loadLastSection();
-  if (lastSection) return viewForModule(lastSection);
-  return viewForSelection(selected);
+  if (lastSection && !isModuleHidden(lastSection) && getModuleAccessState(lastSection).unlocked) {
+    return viewForModule(lastSection);
+  }
+  const accessible = selected.filter((id) => !isModuleHidden(id) && getModuleAccessState(id).unlocked);
+  if (accessible.length === 0) return { name: 'shell' };
+  if (accessible.length === 1) return viewForModule(accessible[0]);
+  return { name: 'launcher' };
 }
 
 export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSelectedModules()): AppView {
@@ -130,7 +138,15 @@ export function resolveViewFromLocation(selected: readonly ModuleId[] = loadSele
       const urlParams = new URLSearchParams(window.location.search);
 
       const moduleId = moduleFromPath(path);
-      if (moduleId) return viewForModule(moduleId);
+      if (moduleId) {
+        if (moduleId === 'hadith' && isHadithVaultUnlocked()) {
+          return { name: 'hadith' };
+        }
+        if (isModuleHidden(moduleId) || !getModuleAccessState(moduleId).unlocked) {
+          return { name: 'shell' };
+        }
+        return viewForModule(moduleId);
+      }
       if (path === '/story' || path.startsWith('/story/')) return { name: 'story' };
       if (path === '/exam') return { name: 'exam' };
       if (path === '/dictionary') return { name: 'dictionary' };
@@ -314,9 +330,13 @@ export function useAppNavigation() {
     setView(next);
   }, []);
 
-  /** Open a module workspace, adding it to the saved selection if new. */
+  /** Open a module workspace, adding it to the saved selection if new. Guards hidden/locked modules cleanly. */
   const openModule = useCallback(
     (id: ModuleId) => {
+      if (isModuleHidden(id) || !getModuleAccessState(id).unlocked) {
+        showMainView({ name: 'shell' });
+        return;
+      }
       if (!selectedRef.current.includes(id)) commitSelection([...selectedRef.current, id]);
       saveLastSection(id);
       showMainView(viewForModule(id));
@@ -457,6 +477,13 @@ export function useAppNavigation() {
   const launchApp = useCallback(() => openModule('languages'), [openModule]);
   const openQuran = useCallback(() => openModule('quran'), [openModule]);
   const openHadith = useCallback(() => openModule('hadith'), [openModule]);
+  const openHadithVault = useCallback(() => {
+    if (!isHadithVaultUnlocked()) return;
+    pushPath('/hadith');
+    setLaunchGateOpen(false);
+    setShopOpen(false);
+    setView({ name: 'hadith' });
+  }, []);
   const openNahw = useCallback(() => openModule('nahw'), [openModule]);
   const openLiteracy = useCallback(() => openModule('literacy'), [openModule]);
   const openScience = useCallback(() => openModule('science'), [openModule]);
@@ -496,6 +523,7 @@ export function useAppNavigation() {
     launchApp,
     openQuran,
     openHadith,
+    openHadithVault,
     openNahw,
     openLiteracy,
     openScience,

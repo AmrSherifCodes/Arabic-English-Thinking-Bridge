@@ -1,8 +1,8 @@
-// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
+﻿// Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../../utils/devicePerf';
 import {
   ArrowLeft,
   ArrowRight,

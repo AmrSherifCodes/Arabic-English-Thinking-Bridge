@@ -20,6 +20,7 @@ import { API_BASE_URL } from './api';
 import { isNativeTtsPlatform, showMissingVoiceToast, speakUnified, stopUnifiedTts } from './offlineTts';
 import {
   getCachedServerVoiceUrl,
+  peekCachedServerVoiceUrl,
   playVerifiedAudioUrl,
   stopVerifiedVoiceAudio,
 } from './voicePackDownloader';
@@ -82,6 +83,100 @@ let cachedManifest: AudioManifest | null = null;
 let manifestPromise: Promise<AudioManifest> | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
 let sharedReusableAudio: HTMLAudioElement | null = null;
+
+interface PreloadedAudioEntry {
+  audio: HTMLAudioElement;
+  url: string;
+  revokeOnEnd: boolean;
+}
+
+const MAX_PRELOADED_CLIPS = 10;
+const preloadedAudioByKey = new Map<string, PreloadedAudioEntry>();
+const preloadedAudioByUrl = new Map<string, HTMLAudioElement>();
+
+function clearPreloadedAudioCache(): void {
+  for (const entry of preloadedAudioByKey.values()) {
+    if (entry.revokeOnEnd && entry.url.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(entry.url);
+      } catch {}
+    }
+  }
+  preloadedAudioByKey.clear();
+  preloadedAudioByUrl.clear();
+}
+
+function storePreloadedAudio(cacheKey: string, url: string, revokeOnEnd: boolean): void {
+  if (typeof Audio === 'undefined') return;
+  if (preloadedAudioByKey.has(cacheKey)) return;
+
+  if (preloadedAudioByKey.size >= MAX_PRELOADED_CLIPS) {
+    const oldestKey = preloadedAudioByKey.keys().next().value;
+    if (oldestKey !== undefined) {
+      const oldest = preloadedAudioByKey.get(oldestKey);
+      preloadedAudioByKey.delete(oldestKey);
+      if (oldest) {
+        preloadedAudioByUrl.delete(oldest.url);
+        if (oldest.revokeOnEnd && oldest.url.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(oldest.url);
+          } catch {}
+        }
+      }
+    }
+  }
+
+  try {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.setAttribute?.('playsinline', '');
+    audio.onerror = () => {
+      preloadedAudioByKey.delete(cacheKey);
+      preloadedAudioByUrl.delete(url);
+      if (revokeOnEnd && url.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {}
+      }
+    };
+    audio.src = url;
+    audio.load?.();
+    preloadedAudioByKey.set(cacheKey, { audio, url, revokeOnEnd });
+    preloadedAudioByUrl.set(url, audio);
+  } catch {
+    // Preload must never throw
+  }
+}
+
+/**
+ * Silently warms the offline/cached audio asset for a future card/drill (`i + 1`)
+ * so playback starts with zero buffering lag. Strictly local-only: never hits
+ * `/api/tts` and never calls `Filesystem.stat` when offline packs aren't downloaded.
+ */
+export async function preloadSpeechClip(text: string, lang?: string): Promise<void> {
+  const cleanText = (text || '').trim();
+  if (!cleanText || typeof Audio === 'undefined') return;
+
+  try {
+    const locale = normalizeSpeechLang(lang);
+    const cacheKey = `${locale}::${normalizeSpeechKey(cleanText)}`;
+    if (preloadedAudioByKey.has(cacheKey)) return;
+
+    const manifest = await loadAudioManifest();
+    const clipUrl = resolveManifestClipUrl(manifest, cleanText, locale);
+    if (clipUrl) {
+      storePreloadedAudio(cacheKey, clipUrl, false);
+      return;
+    }
+
+    const cachedVoice = await peekCachedServerVoiceUrl(cleanText, locale);
+    if (cachedVoice) {
+      storePreloadedAudio(cacheKey, cachedVoice.url, cachedVoice.revokeOnEnd);
+    }
+  } catch {
+    // Silent best-effort preload
+  }
+}
 
 export function normalizeArabicVoiceId(raw: unknown): ArabicVoiceId {
   if (typeof raw !== 'string') return 'female';
@@ -173,6 +268,7 @@ export function setAudioManifestForTests(manifest: AudioManifest | null): void {
 
 export function resetSpeechEngineForTests(): void {
   stopSpeech();
+  clearPreloadedAudioCache();
   cachedManifest = null;
   manifestPromise = null;
   customProviders.length = 0;
@@ -390,7 +486,13 @@ async function playTier1Clip(
 
   return new Promise<boolean>((resolve) => {
     try {
-      const audio = createAudio(url);
+      const preloaded = !env.createAudio ? preloadedAudioByUrl.get(url) : undefined;
+      const audio = preloaded ?? createAudio(url);
+      if (preloaded) {
+        try {
+          audio.currentTime = 0;
+        } catch {}
+      }
       activeHtmlAudio = audio;
       const clampedRate = Math.min(2.0, Math.max(0.5, req.rate ?? 1.0));
       try {

@@ -114,6 +114,7 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
   const [selectedLang, setSelectedLang] = useState<StoryLanguage>(initialLang);
   const [season, setSeason] = useState<StorySeason | null>(null);
   const [loadingSeason, setLoadingSeason] = useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const [progress, setProgress] = useState<StoryProgressState>(() => loadStoryProgress());
   const [journal, setJournal] = useState<StoryJournalEntry[]>(() => loadStoryJournal());
   const [journalOpen, setJournalOpen] = useState<boolean>(false);
@@ -125,7 +126,7 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
   const [liveMood, setLiveMood] = useState<NpcMood>('friendly');
   const [lastBondDelta, setLastBondDelta] = useState<number | null>(null);
   const [showSubtitles, setShowSubtitles] = useState<boolean>(true);
-  const [autoSpeak, setAutoSpeak] = useState<boolean>(false); // Never auto-play on mount
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
   const [speechRate, setSpeechRate] = useState<0.8 | 1.0>(1.0);
   const [activeWord, setActiveWord] = useState<PopoverWordState | null>(null);
 
@@ -146,17 +147,50 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
   const lastAutoSpokenBeatRef = useRef<string | null>(null);
   const pendingResumeRef = useRef<{ episodeId: string; beatCount: number } | null>(null);
 
-  // Sync initial language if targetLang changes externally before opening an episode
+  // Hardware back & Escape support: Journal -> Episode -> Road
+  useEffect(() => {
+    const handleBack = (e: Event) => {
+      if (journalOpen) {
+        e.preventDefault();
+        setJournalOpen(false);
+        return;
+      }
+      if (activeEpisode) {
+        e.preventDefault();
+        setActiveEpisode(null);
+        setActiveWord(null);
+        return;
+      }
+      e.preventDefault();
+      onBack();
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (journalOpen) setJournalOpen(false);
+        else if (activeEpisode) {
+          setActiveEpisode(null);
+          setActiveWord(null);
+        }
+      }
+    };
+    window.addEventListener('tb:hardware-back', handleBack);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('tb:hardware-back', handleBack);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [journalOpen, activeEpisode, onBack]);
+
   useEffect(() => {
     if (!activeEpisode) {
       setSelectedLang(resolveStoryLanguage(targetLang));
     }
   }, [targetLang, activeEpisode]);
 
-  // Lazy-load only the active language's story dataset
   useEffect(() => {
     let cancelled = false;
     setLoadingSeason(true);
+    setLoadFailed(false);
     void loadStorySeason(selectedLang)
       .then((loaded) => {
         if (!cancelled) {
@@ -173,9 +207,18 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
           }
         }
       })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadingSeason(false);
+      .catch(async () => {
+        try {
+          const fallbackSeason = await loadStorySeason('en');
+          if (!cancelled) {
+            setSeason(fallbackSeason);
+            setLoadingSeason(false);
+          }
+        } catch {
+          if (!cancelled) {
+            setLoadFailed(true);
+            setLoadingSeason(false);
+          }
         }
       });
     return () => {
@@ -218,7 +261,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
     }
   }, [currentBeat]);
 
-  // Scroll smoothly when new beats appear
   useEffect(() => {
     if (activeEpisode && streamEndRef.current) {
       try {
@@ -237,7 +279,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
     episodeCompletedSummary,
   ]);
 
-  // Optional auto-speak ONLY when user explicitly turned on `تشغيل تلقائي`
   useEffect(() => {
     if (!autoSpeak || !season || !currentBeat) return;
     if (lastAutoSpokenBeatRef.current === currentBeat.id) return;
@@ -443,7 +484,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
       return;
     }
 
-    // Complete Episode
     if (!episodeCompletedSummary) {
       soundFX.playFanfare();
       triggerLightHaptic();
@@ -482,11 +522,11 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
     if (!activeEpisode) return <span>{text}</span>;
     const tokens = tokenizeDialogueLine(text, activeEpisode.glossary, lineGlossary, selectedLang);
     return (
-      <span dir="ltr" className="inline-flex flex-wrap items-baseline gap-x-1 gap-y-1 text-left leading-relaxed">
+      <span dir="ltr" className="inline-flex flex-wrap items-center gap-x-1 gap-y-1 text-left leading-relaxed">
         {tokens.map((tok, idx) => {
           if (!tok.isWord || !tok.gloss) {
             return (
-              <span key={`${beatId}-t-${idx}`} className="text-slate-200 select-none">
+              <span key={`${beatId}-t-${idx}`} className="select-none" style={{ color: 'var(--ink-muted)' }}>
                 {tok.raw}
               </span>
             );
@@ -509,11 +549,12 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                   });
                 }
               }}
-              className={`px-1 py-0.5 rounded-lg text-[15px] sm:text-base font-bold transition cursor-pointer border-b-2 border-dotted ${
+              className="min-h-[48px] px-1.5 rounded-lg text-[15px] sm:text-base font-bold transition cursor-pointer border-b-2 border-dotted"
+              style={
                 isSelected
-                  ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400'
-                  : 'border-slate-500/50 text-[#F8FAFC] hover:bg-slate-700/60 hover:border-emerald-400/70'
-              }`}
+                  ? { backgroundColor: 'var(--fever-soft)', color: 'var(--fever)', borderColor: 'var(--fever)' }
+                  : { color: 'var(--ink)', borderColor: 'var(--border)' }
+              }
             >
               {tok.raw}
             </button>
@@ -529,11 +570,12 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
     return (
       <div
         data-testid="story-word-popover"
-        className="rounded-2xl bg-[#1B2742] border border-emerald-400/45 p-3.5 space-y-2.5 shadow-xl"
+        className="rounded-2xl border-2 p-3.5 space-y-2.5 shadow-md"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <span dir="ltr" className="text-base font-black text-emerald-300">
+            <span dir="ltr" className="text-base font-black" style={{ color: 'var(--fever)' }}>
               {activeWord.gloss.word}
             </span>
             {activeWord.gloss.grammarBadge && (
@@ -551,7 +593,8 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
               type="button"
               onClick={() => handleSpeakLine(activeWord.gloss.word)}
               aria-label="نطق الكلمة"
-              className="min-h-[48px] min-w-[48px] rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center cursor-pointer"
+              className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
             >
               <Volume2 size={18} />
             </button>
@@ -559,27 +602,29 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
               type="button"
               onClick={() => setActiveWord(null)}
               aria-label="إغلاق"
-              className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center cursor-pointer"
+              className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
               <X size={18} />
             </button>
           </div>
         </div>
-        <p className="text-sm font-bold text-[#F8FAFC]">{activeWord.gloss.meaningAr}</p>
+        <p className="text-sm font-bold" style={{ color: 'var(--ink)' }}>{activeWord.gloss.meaningAr}</p>
         {activeWord.gloss.noteAr && (
-          <p className="text-xs text-amber-200">{activeWord.gloss.noteAr}</p>
+          <p className="text-xs font-bold" style={{ color: 'var(--gold)' }}>{activeWord.gloss.noteAr}</p>
         )}
         <button
           type="button"
           data-testid="story-save-word-btn"
           onClick={() => handleToggleSaveWord(activeWord)}
-          className={`w-full min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+          className="w-full min-h-[48px] px-3.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition"
+          style={
             isSaved
-              ? 'bg-amber-500/25 border-amber-400/60 text-amber-200'
-              : 'bg-[#0B1120]/80 hover:bg-[#131C31] border-amber-400/40 text-amber-300'
-          }`}
+              ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+              : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+          }
         >
-          <Bookmark size={15} className={isSaved ? 'fill-amber-300' : ''} />
+          <Bookmark size={15} />
           <span>{isSaved ? 'محفوظة في مذكرتي ✓ (اضغط للإزالة)' : 'احفظ في مذكرتي 📌'}</span>
         </button>
       </div>
@@ -601,7 +646,8 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
       <div
         data-testid="story-episode-player"
         dir="rtl"
-        className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#0B1120] text-[#F8FAFC] flex flex-col"
+        className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip flex flex-col"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
       >
         <AtmosphericStageHeader
           season={season}
@@ -626,10 +672,13 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
           onOpenJournal={() => setJournalOpen(true)}
         />
 
-        {/* Scene Dialogue & 4 Varied Interactive Game Mechanics Stream */}
+        {/* Scene Dialogue & Interactive Game Mechanics Stream */}
         <main className="flex-1 w-full max-w-2xl mx-auto px-3 sm:px-5 py-4 space-y-4 pb-32">
-          <div className="rounded-2xl bg-[#131C31]/70 border border-slate-500/20 px-3.5 py-2.5 text-xs text-slate-300 flex items-center gap-2">
-            <BookOpen size={15} className="text-emerald-400 shrink-0" />
+          <div
+            className="rounded-2xl border px-3.5 py-2.5 text-xs font-bold flex items-center gap-2"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink-muted)' }}
+          >
+            <BookOpen size={15} style={{ color: 'var(--fever)' }} className="shrink-0" />
             <span>
               اضغط على أي كلمة في الحوار لمعرفة معناها وحفظها في مذكرتك، أو اضغط على 🔊 / 🎙️ للتدريب على النطق.
             </span>
@@ -661,16 +710,17 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                 <article
                   key={beat.id}
                   data-testid={`story-beat-${beat.id}`}
-                  className={`rounded-3xl border p-4 space-y-3 ${
-                    isNarrator
-                      ? 'bg-[#131C31]/80 border-amber-400/25'
-                      : 'bg-[#131C31] border-slate-400/20 shadow-lg'
-                  }`}
+                  className="rounded-3xl border p-4 space-y-3 shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: isNarrator ? 'var(--gold)' : 'var(--border)',
+                  }}
                 >
                   {memoryHit && beat.memoryCallback && (
                     <div
                       data-testid="story-memory-callback-pill"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11px] font-black text-amber-200"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-black"
+                      style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
                     >
                       <span>{beat.memoryCallback.badgeAr ?? '✨ الشخصية افتكرت اختيارك السابق!'}</span>
                     </div>
@@ -687,14 +737,17 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                     />
                   ) : (
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-10 h-10 rounded-2xl bg-[#1B2742] border border-slate-400/25 flex items-center justify-center text-xl shrink-0">
+                      <span
+                        className="w-10 h-10 rounded-2xl border flex items-center justify-center text-xl shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                      >
                         {beat.speakerEmoji}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-black text-sm text-[#F8FAFC] truncate">
+                        <div className="font-black text-sm truncate" style={{ color: 'var(--ink)' }}>
                           {beat.speakerName}
                         </div>
-                        <div className="text-[11px] font-bold text-slate-400 truncate">
+                        <div className="text-[11px] font-bold truncate" style={{ color: 'var(--ink-muted)' }}>
                           {beat.speakerRoleAr}
                         </div>
                       </div>
@@ -702,14 +755,17 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                   )}
 
                   {/* Tap-Any-Word Interactive Line */}
-                  <div className="rounded-2xl bg-[#0B1120]/70 border border-slate-500/20 p-3">
+                  <div
+                    className="rounded-2xl border p-3"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                  >
                     {renderClickableTokens(beat.id, lineText, lineTranslation, beat.glossary)}
                   </div>
 
                   {renderWordPopover(beat.id)}
 
                   {showSubtitles && (
-                    <p className="text-sm font-bold text-slate-200 leading-relaxed">
+                    <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink)' }}>
                       {lineTranslation}
                     </p>
                   )}
@@ -723,7 +779,10 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                   )}
 
                   {beat.culturalTipAr && (
-                    <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 px-3 py-2 text-xs font-bold text-amber-200">
+                    <div
+                      className="rounded-xl border px-3 py-2 text-xs font-bold"
+                      style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+                    >
                       💡 {beat.culturalTipAr}
                     </div>
                   )}
@@ -781,35 +840,43 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
               <section
                 key={beat.id}
                 data-testid={`story-choice-${beat.id}`}
-                className="rounded-3xl bg-[#131C31] border-2 border-emerald-400/35 p-4 space-y-3.5 shadow-xl"
+                className="rounded-3xl border-2 p-4 space-y-3.5 shadow-sm"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--ink)' }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center text-lg shrink-0">
+                    <span
+                      className="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0"
+                      style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)' }}
+                    >
                       {beat.speakerEmoji}
                     </span>
                     <div className="min-w-0">
-                      <span className="text-xs font-black text-emerald-300 block">
+                      <span className="text-xs font-black block" style={{ color: 'var(--fever)' }}>
                         دورك تتكلم مع {beat.speakerName}
                       </span>
-                      <span className="text-sm font-black text-[#F8FAFC]">{beat.promptAr}</span>
+                      <span className="text-sm font-black" style={{ color: 'var(--ink)' }}>{beat.promptAr}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleSpeakLine(beat.contextText)}
                     aria-label="استمع لسؤال الشخصية"
-                    className="min-h-[48px] min-w-[48px] rounded-2xl bg-[#1B2742] border border-slate-500/30 text-sky-300 flex items-center justify-center cursor-pointer shrink-0"
+                    className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer shrink-0"
+                    style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
                   >
                     <Volume2 size={18} />
                   </button>
                 </div>
 
                 {/* Context Prompt Bubble */}
-                <div className="rounded-2xl bg-[#0B1120]/75 border border-slate-500/25 p-3 space-y-1">
+                <div
+                  className="rounded-2xl border p-3 space-y-1"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+                >
                   {renderClickableTokens(beat.id, beat.contextText, beat.contextTranslationAr)}
                   {showSubtitles && (
-                    <p className="text-xs font-bold text-slate-300 pt-1">
+                    <p className="text-xs font-bold pt-1" style={{ color: 'var(--ink-muted)' }}>
                       {beat.contextTranslationAr}
                     </p>
                   )}
@@ -828,19 +895,20 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                           data-testid={`story-option-${opt.id}`}
                           disabled={isSolved}
                           onClick={() => handleSelectChoice(beat, opt)}
-                          className={`flex-1 min-h-[54px] rounded-2xl px-4 py-3 text-start border transition cursor-pointer disabled:cursor-default ${
+                          className="flex-1 min-h-[54px] rounded-2xl px-4 py-3 text-start border transition cursor-pointer disabled:cursor-default"
+                          style={
                             isPicked && opt.isCorrect
-                              ? 'bg-emerald-500/20 border-emerald-400 text-[#F8FAFC]'
+                              ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--ink)' }
                               : isPicked && !opt.isCorrect
-                                ? 'bg-amber-500/15 border-amber-400/60 text-amber-100'
-                                : 'bg-[#1B2742] hover:bg-[#233254] border-slate-500/30 text-[#F8FAFC]'
-                          }`}
+                                ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }
+                                : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                          }
                         >
                           <div dir="ltr" className="text-left text-sm sm:text-base font-black leading-snug">
                             {opt.text}
                           </div>
                           {showSubtitles && (
-                            <div className="text-xs font-bold text-slate-300 mt-1">
+                            <div className="text-xs font-bold mt-1" style={{ color: 'var(--ink-muted)' }}>
                               {opt.translationAr}
                             </div>
                           )}
@@ -850,7 +918,8 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                           type="button"
                           onClick={() => handleSpeakLine(opt.text)}
                           aria-label="استمع للخيار"
-                          className="min-h-[54px] min-w-[48px] rounded-2xl bg-[#1B2742] hover:bg-[#233254] border border-slate-500/30 text-emerald-300 flex items-center justify-center cursor-pointer shrink-0"
+                          className="min-h-[54px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer shrink-0"
+                          style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                         >
                           <Volume2 size={18} />
                         </button>
@@ -859,26 +928,27 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                   })}
                 </div>
 
-                {/* Reaction + Warm Coach Hint (NO harsh red error boxes!) */}
+                {/* Reaction + Warm Coach Hint */}
                 {choiceState && (
                   <div
                     data-testid={choiceState.option.isCorrect ? 'story-choice-success' : 'story-choice-hint'}
-                    className={`rounded-2xl p-3.5 border space-y-2 ${
+                    className="rounded-2xl p-3.5 border space-y-2"
+                    style={
                       choiceState.option.isCorrect
-                        ? 'bg-emerald-500/15 border-emerald-400/45'
-                        : 'bg-amber-500/12 border-amber-400/40'
-                    }`}
+                        ? { backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)' }
+                        : { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)' }
+                    }
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1 min-w-0">
-                        <div className="text-xs font-black text-amber-300">
+                        <div className="text-xs font-black" style={{ color: 'var(--gold)' }}>
                           {beat.speakerEmoji} رد {beat.speakerName}:
                         </div>
-                        <p dir="ltr" className="text-left text-sm font-black text-[#F8FAFC]">
+                        <p dir="ltr" className="text-left text-sm font-black" style={{ color: 'var(--ink)' }}>
                           {choiceState.option.reactionTarget}
                         </p>
                         {showSubtitles && (
-                          <p className="text-xs font-bold text-slate-200">
+                          <p className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                             {choiceState.option.reactionAr}
                           </p>
                         )}
@@ -887,14 +957,18 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                         type="button"
                         onClick={() => handleSpeakLine(choiceState.option.reactionTarget)}
                         aria-label="استمع لرد الشخصية"
-                        className="min-h-[48px] min-w-[48px] rounded-xl bg-[#0B1120]/60 text-emerald-300 flex items-center justify-center cursor-pointer shrink-0"
+                        className="min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center cursor-pointer shrink-0"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
                       >
                         <Volume2 size={18} />
                       </button>
                     </div>
 
                     {!choiceState.option.isCorrect && choiceState.option.coachHintAr && (
-                      <div className="rounded-xl bg-[#0B1120]/70 border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-200 leading-relaxed">
+                      <div
+                        className="rounded-xl border px-3 py-2 text-xs font-bold leading-relaxed"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
+                      >
                         💬 {choiceState.option.coachHintAr}
                       </div>
                     )}
@@ -904,7 +978,6 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
             );
           })}
 
-          {/* Netflix-style Passport Stamp Finale */}
           {episodeCompletedSummary && (
             <PassportStampFinale
               season={season}
@@ -925,14 +998,22 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
 
         {/* Bottom Sticky Advance Action */}
         {!episodeCompletedSummary && (
-          <div className="fixed bottom-0 inset-x-0 z-30 bg-[#0B1120]/95 backdrop-blur-md border-t border-slate-500/20 px-4 py-3 pb-safe">
+          <div
+            className="fixed bottom-0 inset-x-0 z-30 border-t px-4 py-3 pb-safe"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          >
             <div className="max-w-2xl mx-auto">
               <button
                 type="button"
                 data-testid="story-advance-btn"
                 disabled={isCurrentBeatPending}
                 onClick={handleAdvanceBeat}
-                className="w-full min-h-[54px] px-5 rounded-2xl bg-[#10B981] hover:bg-[#0ea572] disabled:bg-[#1B2742] disabled:text-slate-400 text-[#071318] font-black text-base flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed active:scale-[0.98] transition shadow-lg shadow-emerald-500/20"
+                className="w-full min-h-[54px] px-5 rounded-2xl font-black text-base flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform"
+                style={
+                  isCurrentBeatPending
+                    ? { backgroundColor: 'var(--surface-2)', borderBottomColor: 'var(--border)', color: 'var(--ink-muted)' }
+                    : { backgroundColor: 'var(--accent)', borderBottomColor: 'var(--accent-lip)', color: 'var(--accent-ink)' }
+                }
               >
                 {isCurrentBeatPending ? (
                   <span>{pendingActionPrompt}</span>
@@ -970,7 +1051,8 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
     <div
       data-testid="story-mode-hub"
       dir="rtl"
-      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#0B1120] text-[#F8FAFC] px-3 sm:px-5 pt-safe pb-12"
+      className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip px-3 sm:px-5 pt-safe pb-12"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
     >
       <div className="max-w-2xl mx-auto space-y-5 pt-3">
         {/* Top Navigation Header */}
@@ -979,24 +1061,28 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
             type="button"
             data-testid="story-hub-back-btn"
             onClick={onBack}
-            className="min-h-[48px] px-4 rounded-2xl bg-[#131C31] hover:bg-[#1B2742] border border-slate-400/25 text-sm font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+            className="min-h-[48px] px-4 rounded-2xl border text-sm font-black flex items-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
           >
             <ArrowRight size={18} />
             <span>العودة</span>
           </button>
 
           <div className="text-center min-w-0">
-            <span className="text-xs font-black text-emerald-300 block">
-              على طريقة Nicos Weg التفاعلية
+            <span className="text-xs font-black block" style={{ color: 'var(--fever)' }}>
+              رحلات تفاعلية بالصوت والترجمة
             </span>
-            <h1 className="text-base sm:text-lg font-black text-[#F8FAFC] truncate">
-              🎬 وضع القصة التفاعلي · رحلة المسافر
+            <h1 className="text-base sm:text-lg font-black truncate" style={{ color: 'var(--ink)' }}>
+              🎬 القصة التفاعلية · رحلة المسافر
             </h1>
           </div>
 
-          <div className="min-h-[48px] px-3 rounded-2xl bg-[#131C31] border border-emerald-400/30 flex items-center gap-1.5 shrink-0">
-            <Sparkles size={16} className="text-amber-300" />
-            <span className="text-xs font-black text-emerald-300 tabular-nums">
+          <div
+            className="min-h-[48px] px-3 rounded-2xl border flex items-center gap-1.5 shrink-0"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--gold)' }}
+          >
+            <Sparkles size={16} style={{ color: 'var(--gold)' }} />
+            <span className="text-xs font-black tabular-nums" style={{ color: 'var(--ink)' }}>
               {progress.totalXp} نقطة
             </span>
           </div>
@@ -1006,7 +1092,7 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
         <div
           role="tablist"
           aria-label="اختر المدينة واللغة"
-          className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+          className="flex flex-wrap items-center gap-2"
         >
           {STORY_LANGUAGES.map((langCode) => {
             const meta = STORY_CITY_META[langCode];
@@ -1020,18 +1106,22 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                 aria-selected={active}
                 data-testid={`story-city-tab-${langCode}`}
                 onClick={() => setSelectedLang(langCode)}
-                className={`min-h-[48px] px-3.5 py-2 rounded-2xl border font-black text-xs sm:text-sm flex items-center gap-2 shrink-0 cursor-pointer transition ${
+                className="min-h-[48px] px-3.5 py-2 rounded-2xl border font-black text-xs sm:text-sm flex items-center gap-2 shrink-0 cursor-pointer tb-pressable"
+                style={
                   active
-                    ? 'bg-[#10B981] text-[#071318] border-[#10B981] shadow-lg shadow-emerald-500/20'
-                    : 'bg-[#131C31] text-[#E2E8F0] border-slate-500/30 hover:bg-[#1B2742]'
-                }`}
+                    ? { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-ink)' }
+                    : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
+                }
               >
                 <span className="text-lg leading-none">{meta.flag}</span>
                 <span>{meta.cityAr}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                    active ? 'bg-[#071318]/15 text-[#071318]' : 'bg-[#0B1120] text-emerald-300'
-                  }`}
+                  className="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--surface)', color: 'var(--accent)' }
+                      : { backgroundColor: 'var(--surface-2)', color: 'var(--fever)' }
+                  }
                 >
                   {doneCount}/6
                 </span>
@@ -1053,59 +1143,90 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
 
         {/* City Premise Hero Banner */}
         <section
-          className={`rounded-3xl border border-emerald-400/30 bg-gradient-to-br ${cityMeta.accentGradient} p-5 space-y-3.5 shadow-xl`}
+          className="rounded-3xl border-2 p-5 space-y-3.5 shadow-sm"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black border bg-[#0B1120]/60 border-emerald-400/30 text-emerald-300">
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black border"
+                style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
+              >
                 <span>{cityMeta.flag}</span>
                 <span>
                   {cityMeta.cityAr} · {cityMeta.langNameAr}
                 </span>
               </div>
-              <h2 className="text-xl font-black text-[#F8FAFC]">
+              <h2 className="text-xl font-black" style={{ color: 'var(--ink)' }}>
                 من الشنطة الضايعة لحد الطلاقة (A0 ➔ C1)
               </h2>
             </div>
 
-            <div className="px-3 py-1.5 rounded-2xl bg-[#0B1120]/70 border border-slate-400/25 text-center shrink-0">
-              <div className="text-[11px] text-slate-300 font-bold">التقدم</div>
-              <div className="text-sm font-black text-emerald-300 tabular-nums">
+            <div
+              className="px-3 py-1.5 rounded-2xl border text-center shrink-0"
+              style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+            >
+              <div className="text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>التقدم</div>
+              <div className="text-sm font-black tabular-nums" style={{ color: 'var(--fever)' }}>
                 {completedCount} / 6 حلقات
               </div>
             </div>
           </div>
 
-          <p className="text-sm font-bold text-[#E2E8F0] leading-relaxed">{cityMeta.hookAr}</p>
+          <p className="text-sm font-bold leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+            {cityMeta.hookAr}
+          </p>
 
           {/* Free-Browse Unlock All Toggle */}
           <button
             type="button"
             data-testid="story-free-browse-toggle"
             onClick={handleToggleFreeBrowse}
-            className={`w-full min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-black flex items-center justify-between gap-2 cursor-pointer transition ${
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-black flex items-center justify-between gap-2 cursor-pointer tb-pressable"
+            style={
               progress.freeBrowseUnlocked
-                ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                : 'bg-[#0B1120]/70 border-slate-500/35 text-slate-200 hover:bg-[#131C31]'
-            }`}
+                ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+                : { backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
+            }
           >
             <span className="flex items-center gap-2">
               {progress.freeBrowseUnlocked ? <Unlock size={16} /> : <Lock size={16} />}
               <span>فتح كل الحلقات للمراجعة</span>
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] bg-[#131C31] border border-slate-500/30">
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[11px] border"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
               {progress.freeBrowseUnlocked ? 'مفتوحة الآن ✓' : 'تلقائي حسب مستواك'}
             </span>
           </button>
         </section>
 
         {/* Episodes List */}
-        {loadingSeason || !season ? (
+        {loadFailed ? (
+          <div
+            className="rounded-3xl border p-6 text-center space-y-3"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          >
+            <p className="text-sm font-black" style={{ color: 'var(--ink)' }}>
+              تعذر تحميل حلقات القصة الآن
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedLang((prev) => (prev === 'en' ? 'de' : 'en'))}
+              className="min-h-[48px] px-5 rounded-2xl font-black text-sm cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        ) : loadingSeason || !season ? (
           <div className="space-y-3" aria-busy="true">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-32 rounded-3xl bg-[#131C31] border border-slate-500/20 animate-pulse"
+                className="h-32 rounded-3xl border animate-pulse"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
               />
             ))}
           </div>
@@ -1126,54 +1247,67 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                 <article
                   key={ep.id}
                   data-testid={`story-episode-card-${ep.id}`}
-                  className={`rounded-3xl border p-4 space-y-3 transition ${
-                    unlocked
-                      ? 'bg-[#131C31] border-slate-400/25 shadow-lg'
-                      : 'bg-[#131C31]/55 border-slate-600/25 opacity-80'
-                  }`}
+                  className="rounded-3xl border p-4 space-y-3 shadow-sm"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: unlocked ? 'var(--border)' : 'var(--border)',
+                    opacity: unlocked ? 1 : 0.85,
+                  }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-[#1B2742] border border-slate-400/25 flex flex-col items-center justify-center shrink-0">
+                      <div
+                        className="w-12 h-12 rounded-2xl border flex flex-col items-center justify-center shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                      >
                         <span className="text-lg leading-none">{ep.leadNpcEmoji}</span>
-                        <span className="text-[10px] font-black text-emerald-300 mt-0.5">
+                        <span className="text-[10px] font-black mt-0.5" style={{ color: 'var(--fever)' }}>
                           {ep.band}
                         </span>
                       </div>
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-black">
-                          <span className="text-amber-300">الحلقة {ep.episodeNumber}</span>
-                          <span className="text-slate-500">·</span>
-                          <span className="text-sky-300">{ep.locationAr}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-[#0B1120] border border-slate-600/40 text-amber-200">
+                          <span style={{ color: 'var(--gold)' }}>الحلقة {ep.episodeNumber}</span>
+                          <span style={{ color: 'var(--ink-muted)' }}>·</span>
+                          <span style={{ color: 'var(--accent)' }}>{ep.locationAr}</span>
+                          <span
+                            className="px-2 py-0.5 rounded-full border"
+                            style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+                          >
                             {timeMeta.emoji} {timeMeta.labelAr}
                           </span>
                           {doneRecord && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+                            <span
+                              className="px-2 py-0.5 rounded-full border"
+                              style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
+                            >
                               مختومة ✓ ({doneRecord.bestTrust}٪)
                             </span>
                           )}
                         </div>
-                        <h3 className="text-base font-black text-[#F8FAFC] leading-snug">
+                        <h3 className="text-base font-black leading-snug" style={{ color: 'var(--ink)' }}>
                           {ep.titleAr}
                         </h3>
-                        <div dir="ltr" className="text-left text-xs font-bold text-slate-400">
+                        <div dir="ltr" className="text-left text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
                           {ep.titleTarget}
                         </div>
                       </div>
                     </div>
 
-                    <span className="px-2.5 py-1 rounded-full bg-[#0B1120] border border-slate-500/30 text-[11px] font-black text-amber-300 shrink-0">
+                    <span
+                      className="px-2.5 py-1 rounded-full border text-[11px] font-black shrink-0"
+                      style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                    >
                       +{ep.xpReward} نقطة
                     </span>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                     {ep.synopsisAr}
                   </p>
 
                   <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                    <div className="text-[11px] font-bold text-slate-400 flex items-center gap-2">
+                    <div className="text-[11px] font-bold flex items-center gap-2" style={{ color: 'var(--ink-muted)' }}>
                       <span>{ep.timeOfDayAr}</span>
                       <span>·</span>
                       <span>🔋 {ep.batteryPct}٪</span>
@@ -1184,7 +1318,12 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                         type="button"
                         data-testid={`story-start-btn-${ep.id}`}
                         onClick={() => startEpisode(ep)}
-                        className="min-h-[48px] px-5 rounded-2xl bg-[#10B981] hover:bg-[#0ea572] text-[#071318] font-black text-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0"
+                        className="min-h-[48px] px-5 rounded-2xl font-black text-sm flex items-center gap-1.5 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform shrink-0"
+                        style={{
+                          backgroundColor: 'var(--accent)',
+                          borderBottomColor: 'var(--accent-lip)',
+                          color: 'var(--accent-ink)',
+                        }}
                       >
                         {doneRecord ? <RotateCcw size={16} /> : <Play size={16} className="fill-current" />}
                         <span>{doneRecord ? 'إعادة اللعب' : 'ابدأ الحلقة'}</span>
@@ -1193,7 +1332,8 @@ export const StoryModeView: React.FC<StoryModeViewProps> = ({
                       <button
                         type="button"
                         onClick={handleToggleFreeBrowse}
-                        className="min-h-[48px] px-4 rounded-2xl bg-[#1B2742] border border-slate-500/35 text-slate-300 font-black text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                        className="min-h-[48px] px-4 rounded-2xl border font-black text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                        style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
                       >
                         <Lock size={14} />
                         <span>أكمل {season.episodes[ep.episodeNumber - 2]?.band} أو افتح الكل</span>

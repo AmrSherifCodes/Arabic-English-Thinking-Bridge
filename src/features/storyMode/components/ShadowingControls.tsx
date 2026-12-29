@@ -73,7 +73,12 @@ export const ShadowingControls: React.FC<ShadowingControlsProps> = ({
           type="button"
           onClick={() => void speakText(text, ttsLang, speechRate)}
           aria-label="استمع للجملة"
-          className="min-h-[48px] px-3.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+          className="min-h-[48px] px-3.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+          style={{
+            backgroundColor: 'var(--fever-soft)',
+            borderColor: 'var(--fever)',
+            color: 'var(--fever)',
+          }}
         >
           <Volume2 size={17} />
           {!compact && <span>استمع</span>}
@@ -83,11 +88,12 @@ export const ShadowingControls: React.FC<ShadowingControlsProps> = ({
           type="button"
           data-testid="story-shadow-btn"
           onClick={handleShadowStart}
-          className={`min-h-[48px] px-3.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition ${
+          className="min-h-[48px] px-3.5 rounded-2xl border text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+          style={
             phase === 'countdown' || phase === 'listening'
-              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
-              : 'bg-[#1B2742] hover:bg-[#233254] border-sky-400/35 text-sky-200'
-          }`}
+              ? { backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--gold)' }
+              : { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }
+          }
         >
           <Mic size={16} />
           <span>ردّد ورايا 🎙️</span>
@@ -97,15 +103,16 @@ export const ShadowingControls: React.FC<ShadowingControlsProps> = ({
       {phase === 'listening' && (
         <div
           data-testid="story-shadow-status"
-          className="rounded-2xl bg-[#0B1120]/80 border border-sky-400/35 px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold text-sky-200"
+          className="rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold"
+          style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           <span>اسمع النطق بتركيز الأول…</span>
           <div className="flex items-end gap-1 h-4" aria-hidden="true">
             {[0, 1, 2, 3].map((i) => (
               <span
                 key={i}
-                className="w-1 h-4 rounded-full bg-sky-400 tb-story-wave-bar"
-                style={{ animationDelay: `${i * 0.12}s` }}
+                className="w-1 h-4 rounded-full tb-story-wave-bar"
+                style={{ backgroundColor: 'var(--accent)', animationDelay: `${i * 0.12}s` }}
               />
             ))}
           </div>
@@ -115,15 +122,16 @@ export const ShadowingControls: React.FC<ShadowingControlsProps> = ({
       {phase === 'countdown' && (
         <div
           data-testid="story-shadow-status"
-          className="rounded-2xl bg-amber-500/15 border border-amber-400/45 px-3 py-2.5 flex items-center justify-between gap-3 text-xs font-black text-amber-100"
+          className="rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-3 text-xs font-black"
+          style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--gold)', color: 'var(--ink)' }}
         >
           <span>دورك الآن! قولها بصوت عالي ({secondsLeft} ثوانٍ)</span>
           <div className="flex items-end gap-1 h-5 shrink-0" aria-hidden="true">
             {[0, 1, 2, 3, 4].map((i) => (
               <span
                 key={i}
-                className="w-1.5 h-5 rounded-full bg-amber-400 tb-story-wave-bar"
-                style={{ animationDelay: `${i * 0.1}s` }}
+                className="w-1.5 h-5 rounded-full tb-story-wave-bar"
+                style={{ backgroundColor: 'var(--gold)', animationDelay: `${i * 0.1}s` }}
               />
             ))}
           </div>
@@ -133,9 +141,10 @@ export const ShadowingControls: React.FC<ShadowingControlsProps> = ({
       {phase === 'done' && (
         <div
           data-testid="story-shadow-done"
-          className="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 px-3 py-2 text-xs font-black text-emerald-200 flex items-center gap-1.5"
+          className="rounded-2xl border px-3 py-2 text-xs font-black flex items-center gap-1.5"
+          style={{ backgroundColor: 'var(--fever-soft)', borderColor: 'var(--fever)', color: 'var(--fever)' }}
         >
-          <Sparkles size={15} className="text-amber-300 shrink-0" />
+          <Sparkles size={15} className="shrink-0" />
           <span>عاش! نطقك بيتحسّن مع كل مشهد</span>
         </div>
       )}

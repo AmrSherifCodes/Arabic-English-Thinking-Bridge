@@ -2,6 +2,10 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import type { CognitiveLevelDefinition } from './types';
+import {
+  clearCefrSynthesizerCacheForTests,
+  getFull100LevelCurriculum,
+} from './cefrLevelSynthesizer';
 
 export const EXPERIMENTAL_PACK_LANGS = ['fr', 'es', 'tr'] as const;
 export type ExperimentalPackLang = (typeof EXPERIMENTAL_PACK_LANGS)[number];
@@ -25,58 +29,7 @@ export interface LanguagePack {
   levels: CognitiveLevelDefinition[];
 }
 
-const UPPER_BLUEPRINTS: ReadonlyArray<{
-  levelNumber: number;
-  cefr: CognitiveLevelDefinition['cefr'];
-  titleAr: string;
-  titleEn: string;
-  subtitleAr: string;
-  subtitleEn: string;
-}> = [
-  { levelNumber: 5, cefr: 'A2', titleAr: 'حكي الماضي وحروف الجر', titleEn: 'Past Narration & Prepositions', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-  { levelNumber: 6, cefr: 'B1', titleAr: 'ربط الأزمنة والخبرات', titleEn: 'Time Bridges & Experience', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-  { levelNumber: 7, cefr: 'B1+', titleAr: 'الروابط والجمل المركبة', titleEn: 'Complex Clauses & Connectors', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-  { levelNumber: 8, cefr: 'B2', titleAr: 'التفكير الشرطي والنقاش', titleEn: 'Conditionals & Structured Debate', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-  { levelNumber: 9, cefr: 'C1', titleAr: 'الطلاقة المهنية والأكاديمية', titleEn: 'Academic & Professional Fluency', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-  { levelNumber: 10, cefr: 'C1+', titleAr: 'بلاغة وإتقان القمة', titleEn: 'C1 Rhetoric & Precision', subtitleAr: 'قيد التوسيع بمنهجية الجسر المعرفي', subtitleEn: 'Under expansion with cognitive contrasts' },
-];
-
-function padPackLevels(lang: ExperimentalPackLang, readyLevels: CognitiveLevelDefinition[]): CognitiveLevelDefinition[] {
-  const existingNumbers = new Set(readyLevels.map((l) => l.levelNumber));
-  const padded = UPPER_BLUEPRINTS.filter((bp) => !existingNumbers.has(bp.levelNumber)).map(
-    (bp): CognitiveLevelDefinition => ({
-      id: `${lang}-lvl-${bp.levelNumber}`,
-      levelNumber: bp.levelNumber,
-      lang,
-      cefr: bp.cefr,
-      status: 'under_construction',
-      titleAr: bp.titleAr,
-      titleEn: bp.titleEn,
-      subtitleAr: bp.subtitleAr,
-      subtitleEn: bp.subtitleEn,
-      stage1: {
-        titleAr: bp.titleAr,
-        titleEn: bp.titleEn,
-        explanationAr: 'هذا المستوى قيد التوسيع والإعداد الدقيق لضمان نفس جودة المنهج بدون تمارين عشوائية.',
-        explanationEn: 'This upper level is currently under structured curriculum expansion.',
-        contrastCards: [],
-      },
-      stage2: { flashcards: [], sentenceDrills: [] },
-      stage3: {
-        sceneTitleAr: bp.titleAr,
-        sceneTitleEn: bp.titleEn,
-        sceneSettingAr: '',
-        sceneSettingEn: '',
-        turns: [],
-      },
-      stage4: { lightningPairs: [], recallPrompts: [] },
-    })
-  );
-  return [...readyLevels, ...padded];
-}
-
 const packCache = new Map<ExperimentalPackLang, LanguagePack>();
-const fullLevelsCache = new Map<ExperimentalPackLang, readonly CognitiveLevelDefinition[]>();
 const inflightLoads = new Map<ExperimentalPackLang, Promise<LanguagePack | null>>();
 
 export function isExperimentalPackLang(lang: string): lang is ExperimentalPackLang {
@@ -88,21 +41,27 @@ export function getCachedLanguagePack(lang: string): LanguagePack | null {
   return packCache.get(lang) ?? null;
 }
 
+export function getCachedRawPackLevels(lang: string): readonly CognitiveLevelDefinition[] {
+  if (!isExperimentalPackLang(lang)) return [];
+  return packCache.get(lang)?.levels ?? [];
+}
+
 export function getCachedPackLevels(lang: string): readonly CognitiveLevelDefinition[] {
   if (!isExperimentalPackLang(lang)) return [];
-  return fullLevelsCache.get(lang) ?? [];
+  const pack = packCache.get(lang);
+  if (!pack) return [];
+  return getFull100LevelCurriculum(lang, pack.levels);
 }
 
 export function hydrateLanguagePackCache(pack: LanguagePack): LanguagePack {
   packCache.set(pack.lang, pack);
-  fullLevelsCache.set(pack.lang, padPackLevels(pack.lang, pack.levels));
   return pack;
 }
 
 export function clearLanguagePackCacheForTests(): void {
   packCache.clear();
-  fullLevelsCache.clear();
   inflightLoads.clear();
+  clearCefrSynthesizerCacheForTests();
 }
 
 function resolvePackUrl(lang: ExperimentalPackLang): string {

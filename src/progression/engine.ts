@@ -1,3 +1,4 @@
+import { consumeStreakFreeze } from '../features/gamification/economy';
 import {
   ProgressionState,
   CefrStage,
@@ -222,6 +223,18 @@ export function updateStreakAndShields(
         streak: streak + 1,
         lastActiveDate: currentDateStr,
       };
+    }
+
+    // Fallback: auto-consume a Coin Store Streak Freeze if owned in localStorage
+    if (typeof localStorage !== 'undefined') {
+      const freezeRes = consumeStreakFreeze();
+      if (freezeRes.ok) {
+        return {
+          ...state,
+          streak: streak + 1,
+          lastActiveDate: currentDateStr,
+        };
+      }
     }
   }
 

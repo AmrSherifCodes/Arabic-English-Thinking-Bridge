@@ -2,6 +2,7 @@
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
 import type { CognitiveLevelDefinition, SupportedCognitiveLang } from './types';
+import { synthesizeMissingUpperLevels } from './cefrLevelSynthesizer';
 
 type UpperBlueprint = {
   levelNumber: number;
@@ -55,10 +56,9 @@ function buildStarterLevels(
   lang: Exclude<SupportedCognitiveLang, 'en' | 'ar'>,
   levels: Omit<CognitiveLevelDefinition, 'status' | 'lang'>[]
 ): CognitiveLevelDefinition[] {
-  return [
-    ...levels.map((lvl) => ({ ...lvl, lang, status: 'ready' as const })),
-    ...makeUnderConstructionLevels(lang),
-  ];
+  const ready = levels.map((lvl) => ({ ...lvl, lang, status: 'ready' as const }));
+  const existing = new Set(ready.map((l) => l.levelNumber));
+  return [...ready, ...synthesizeMissingUpperLevels(lang, existing)];
 }
 
 function buildFullLevels(

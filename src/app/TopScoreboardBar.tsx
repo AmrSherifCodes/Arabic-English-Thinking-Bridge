@@ -131,7 +131,7 @@ export function TopScoreboardBar({
             data-testid="hud-language-btn"
             onClick={onOpenLanguageSelector ?? onOpenLevelSwitcher}
             aria-label={isArabic ? `تغيير اللغة (${targetLangLabel})` : `Change Language (${targetLangLabel})`}
-            className="min-h-[48px] h-12 px-2 sm:px-3.5 rounded-2xl border-2 inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+            className="min-h-[48px] h-12 px-2 sm:px-3.5 rounded-2xl border-2 inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-black whitespace-nowrap min-w-0 max-w-full shrink cursor-pointer tb-pressable"
             style={{
               backgroundColor: 'var(--accent-soft)',
               color: 'var(--ink)',
@@ -139,7 +139,7 @@ export function TopScoreboardBar({
             }}
           >
             <LanguageFlag code={targetLang} size={18} />
-            <span className="max-w-[78px] sm:max-w-none truncate">{targetLangLabel}</span>
+            <span className="min-w-0 max-w-[68px] min-[400px]:max-w-[90px] sm:max-w-none truncate">{targetLangLabel}</span>
             <ChevronDown size={14} className="shrink-0" style={{ color: 'var(--accent)' }} />
           </button>
 
@@ -151,7 +151,7 @@ export function TopScoreboardBar({
               onOpenLevelSwitcher();
             }}
             aria-label={isArabic ? `المستوى الحالي: ${activeLevelLabel}` : `Current Level: ${activeLevelLabel}`}
-            className="hidden min-[360px]:inline-flex min-h-[48px] min-w-0 h-12 px-0.5 sm:px-1 items-center justify-center shrink cursor-pointer tb-pressable"
+            className="hidden min-[400px]:inline-flex min-h-[48px] min-w-0 h-12 px-0.5 sm:px-1 items-center justify-center shrink cursor-pointer tb-pressable"
           >
             <span
               className="px-2 py-1 rounded-lg border text-[11px] font-black leading-none whitespace-nowrap truncate max-w-[88px] sm:max-w-none"
@@ -196,7 +196,7 @@ export function TopScoreboardBar({
                 onOpenShop();
               }}
               aria-label={isArabic ? 'عملات الجسر والمتجر' : 'Bridge Coins & Store'}
-              className="inline-flex min-h-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+              className="inline-flex min-h-[48px] min-w-[48px] h-12 px-2 rounded-2xl border items-center justify-center gap-1 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--gold-soft)',
                 borderColor: 'var(--gold)',
@@ -219,7 +219,7 @@ export function TopScoreboardBar({
               }}
               aria-label={isArabic ? 'دليل الاستخدام' : 'User Guide'}
               title={isArabic ? 'دليل الاستخدام' : 'User Guide'}
-              className="min-h-[48px] min-w-[48px] h-12 px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black shrink-0 cursor-pointer tb-pressable"
+              className="min-h-[48px] min-w-[48px] h-12 w-12 lg:w-auto lg:px-2.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black shrink-0 cursor-pointer tb-pressable"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',

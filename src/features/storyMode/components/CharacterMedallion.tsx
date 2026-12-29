@@ -27,14 +27,11 @@ export const CharacterMedallion: React.FC<CharacterMedallionProps> = ({
   mood = 'friendly',
   bond,
   bondDelta,
-  accentClass,
   compact = false,
   castMember,
 }) => {
   const moodMeta = NPC_MOOD_META[mood];
   const displayName = castMember ? `${castMember.nameAr} (${castMember.name})` : nameAr ? `${nameAr} (${name})` : name;
-  const ringClass =
-    castMember?.accentClass || accentClass || 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200';
 
   return (
     <div
@@ -43,12 +40,18 @@ export const CharacterMedallion: React.FC<CharacterMedallionProps> = ({
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <div
-          className={`relative w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl shrink-0 shadow-inner ${ringClass}`}
+          className="relative w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-xl shrink-0"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+            color: 'var(--ink)',
+          }}
         >
           <span>{castMember?.emoji ?? emoji}</span>
           <span
             aria-hidden="true"
-            className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-[#0B1120] border border-slate-500/40 text-[11px] flex items-center justify-center"
+            className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full border text-[11px] flex items-center justify-center"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             {moodMeta.emoji}
           </span>
@@ -56,7 +59,10 @@ export const CharacterMedallion: React.FC<CharacterMedallionProps> = ({
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-sm font-black text-[#F8FAFC] truncate max-w-[160px] sm:max-w-none">
+            <span
+              className="text-sm font-black truncate max-w-[160px] sm:max-w-none"
+              style={{ color: 'var(--ink)' }}
+            >
               {displayName}
             </span>
             <span
@@ -66,31 +72,39 @@ export const CharacterMedallion: React.FC<CharacterMedallionProps> = ({
               {moodMeta.emoji} {moodMeta.labelAr}
             </span>
           </div>
-          <div className="text-[11px] font-bold text-slate-300 truncate">{castMember?.roleAr ?? roleAr}</div>
+          <div className="text-[11px] font-bold truncate" style={{ color: 'var(--ink-muted)' }}>
+            {castMember?.roleAr ?? roleAr}
+          </div>
         </div>
       </div>
 
       {typeof bond === 'number' && (
         <div className="flex flex-col items-end gap-1 shrink-0">
           <div className="flex items-center gap-1 text-[11px] font-black">
-            <Heart size={12} className="text-rose-400 fill-rose-400" />
-            <span className="text-emerald-300 tabular-nums">{bond}٪</span>
+            <Heart size={12} style={{ color: 'var(--accent)', fill: 'var(--accent)' }} />
+            <span className="tabular-nums" style={{ color: 'var(--fever)' }}>{bond}٪</span>
             {typeof bondDelta === 'number' && bondDelta !== 0 && (
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                  bondDelta > 0
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-amber-500/20 text-amber-200'
-                }`}
+                className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
+                style={{
+                  backgroundColor: bondDelta > 0 ? 'var(--fever-soft)' : 'var(--gold-soft)',
+                  color: bondDelta > 0 ? 'var(--fever)' : 'var(--gold)',
+                }}
               >
                 {bondDelta > 0 ? `+${bondDelta}٪` : `${bondDelta}٪`}
               </span>
             )}
           </div>
-          <div className="w-20 h-2 rounded-full bg-slate-800/90 overflow-hidden border border-slate-500/30">
+          <div
+            className="w-20 h-2 rounded-full overflow-hidden border"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+          >
             <div
-              className="h-full bg-gradient-to-l from-emerald-400 via-teal-400 to-rose-400 transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.max(0, bond))}%` }}
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${Math.min(100, Math.max(0, bond))}%`,
+                backgroundColor: 'var(--fever)',
+              }}
             />
           </div>
         </div>

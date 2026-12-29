@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { fisherYatesShuffle, shuffleMcqOptions } from '../../utils/shuffle';
 import {
   ArrowLeft,
@@ -13,7 +13,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { fireSafeConfetti as confetti } from '../../utils/devicePerf';
 import {
   loadGamificationStore,
   recordArcadeResult,
