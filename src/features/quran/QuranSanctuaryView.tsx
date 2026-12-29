@@ -22,12 +22,12 @@ import {
   Info,
   Infinity as InfinityIcon,
   Layers,
+  LayoutGrid,
   Loader2,
   Moon,
   Pause,
   Pin,
   Play,
-  Plus,
   Repeat,
   Search,
   Settings,
@@ -2046,16 +2046,22 @@ export function QuranSanctuaryView({
                   stopAllAudio();
                   onOpenModules();
                 }}
-                aria-label={isArabic ? 'الأقسام' : 'Sections'}
-                className="h-12 min-h-[48px] min-w-[48px] px-2 sm:px-2.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
+                aria-label={isArabic ? 'الأقسام — القرآن الكريم' : 'Sections — Holy Quran'}
+                className="min-h-[48px] min-w-[48px] h-12 px-2 sm:px-3 rounded-2xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tb-pressable"
                 style={{
                   backgroundColor: 'var(--qs-surface-alt)',
                   borderColor: 'var(--qs-border)',
                   color: 'var(--qs-ink)',
                 }}
               >
-                <Plus size={15} className="shrink-0" style={{ color: 'var(--qs-accent)' }} />
-                <span className="hidden sm:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
+                <LayoutGrid size={16} className="shrink-0" style={{ color: 'var(--qs-accent)' }} />
+                <span className="hidden min-[430px]:inline">{isArabic ? 'الأقسام' : 'Sections'}</span>
+                <span
+                  className="hidden md:inline text-[11px] font-bold opacity-80"
+                  style={{ color: 'var(--qs-ink-muted)' }}
+                >
+                  · {isArabic ? 'القرآن الكريم' : 'Holy Quran'}
+                </span>
               </button>
             )}
             <button
@@ -2130,8 +2136,8 @@ export function QuranSanctuaryView({
         className="flex-1 w-full max-w-3xl lg:max-w-4xl mx-auto px-3 sm:px-5 pt-2.5"
         style={{
           paddingBottom: isMiniPlayerVisible
-            ? 'calc(13.5rem + env(safe-area-inset-bottom, 0px))'
-            : 'calc(7.5rem + env(safe-area-inset-bottom, 0px))',
+            ? 'calc(15.5rem + env(safe-area-inset-bottom, 0px))'
+            : 'calc(10rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
         {/* 1-Tap Continue Listening Banner ("أكمل من حيث توقفت") */}
@@ -2164,7 +2170,7 @@ export function QuranSanctuaryView({
                 </p>
                 <p className="text-[11px] font-bold truncate" style={{ color: 'var(--qs-ink-muted)' }}>
                   {isArabic
-                    ? `سورة ${currentSurahMeta.nameAr} · آية ${activeAyahNumber} · ${sheikhShortName}`
+                    ? `سورة ${currentSurahMeta.nameAr} · آية ${toArabicNumeral(activeAyahNumber)} · ${sheikhShortName}`
                     : `${currentSurahMeta.nameEn} · Ayah ${activeAyahNumber} · ${sheikhShortName}`}
                 </p>
               </div>
@@ -2180,10 +2186,10 @@ export function QuranSanctuaryView({
             </button>
           </div>
         )}
-        {/* Reader Layout Switcher: Authentic 604-Page Madani Mushaf vs Single-Ayah List */}
-        <div className="mb-2.5 flex items-center justify-between gap-2 flex-wrap">
+        {/* Reader Layout Switcher + Compact Waqf Guide & Share Actions on ONE desktop row */}
+        <div className="mb-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2">
           <div
-            className="inline-grid grid-cols-2 gap-1 p-1 rounded-2xl border"
+            className="inline-grid grid-cols-2 gap-1 p-1 rounded-2xl border shrink-0"
             style={{ backgroundColor: 'var(--qs-surface)', borderColor: 'var(--qs-border)' }}
           >
             <button
@@ -2222,17 +2228,66 @@ export function QuranSanctuaryView({
             </button>
           </div>
 
-          {muqriRangeRef.current && muqriOpen && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="quran-waqf-guide-btn"
+              onClick={() => setWaqfDrawerOpen(true)}
+              aria-label={isArabic ? 'دليل علامات الوقف' : 'Waqf Pause Marks Guide'}
+              className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+                color: 'var(--qs-ink)',
+              }}
+            >
+              <span
+                className="text-sm font-black leading-none"
+                style={{ fontFamily: "'Amiri Quran', 'Amiri', serif", color: 'var(--qs-gold)' }}
+                aria-hidden="true"
+              >
+                قلى
+              </span>
+              <span>{isArabic ? 'علامات الوقف' : 'Pause Marks'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="quran-share-surah-btn"
+              onClick={() => {
+                void triggerFamilyShare(
+                  buildQuranSharePayload({
+                    surahNameAr: currentSurahMeta?.nameAr,
+                    surahNameEn: currentSurahMeta?.nameEn,
+                    isArabic,
+                  })
+                );
+              }}
+              aria-label={isArabic ? 'شارك السورة مع العائلة' : 'Share Surah with family'}
+              className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
+              style={{
+                backgroundColor: 'var(--qs-surface-alt)',
+                borderColor: 'var(--qs-border)',
+                color: 'var(--qs-ink)',
+              }}
+            >
+              <Share2 size={14} style={{ color: 'var(--qs-accent)' }} />
+              <span>{isArabic ? 'شارك السورة' : 'Share Surah'}</span>
+            </button>
+          </div>
+        </div>
+
+        {muqriRangeRef.current && muqriOpen && (
+          <div className="mb-2">
             <span
-              className="px-3 py-1 rounded-full text-[11px] font-black border"
+              className="inline-flex px-3 py-1 rounded-full text-[11px] font-black border"
               style={{ backgroundColor: 'var(--qs-gold-soft)', borderColor: 'var(--qs-gold)', color: 'var(--qs-gold)' }}
             >
               {isArabic
-                ? `نطاق المقرئ: ${muqriRangeRef.current.start}–${muqriRangeRef.current.end}`
+                ? `نطاق المقرئ: ${toArabicNumeral(muqriRangeRef.current.start)}–${toArabicNumeral(muqriRangeRef.current.end)}`
                 : `Muqri Range: ${muqriRangeRef.current.start}-${muqriRangeRef.current.end}`}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Ornamental Surah Header on Page 1; Compact Mushaf Page Strip on Pages 2+ */}
         {readerLayout === 'list' && currentSurahMeta && safePageIndex === 0 && (
@@ -2241,9 +2296,24 @@ export function QuranSanctuaryView({
             className="quran-surah-ornament rounded-2xl px-4 py-2 text-center mb-1.5"
           >
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-              <span className="text-xs" style={{ color: 'var(--qs-gold)' }}>
-                ✦
-              </span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+                style={{ color: 'var(--qs-gold)' }}
+              >
+                <path
+                  d="M10 1.5L12.6 7.4L18.5 10L12.6 12.6L10 18.5L7.4 12.6L1.5 10L7.4 7.4L10 1.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  fill="currentColor"
+                  fillOpacity="0.22"
+                />
+                <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+              </svg>
               <h1
                 className="text-base sm:text-lg font-black tracking-tight"
                 style={{ color: 'var(--qs-ink)' }}
@@ -2271,9 +2341,24 @@ export function QuranSanctuaryView({
                   </>
                 )}
               </span>
-              <span className="text-xs" style={{ color: 'var(--qs-gold)' }}>
-                ✦
-              </span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+                style={{ color: 'var(--qs-gold)' }}
+              >
+                <path
+                  d="M10 1.5L12.6 7.4L18.5 10L12.6 12.6L10 18.5L7.4 12.6L1.5 10L7.4 7.4L10 1.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  fill="currentColor"
+                  fillOpacity="0.22"
+                />
+                <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+              </svg>
             </div>
           </div>
         )}
@@ -2331,54 +2416,6 @@ export function QuranSanctuaryView({
             onClose={handleCloseMuqri}
           />
         )}
-
-        {/* Compact Waqf Guide + Share Pills (Tajweed Legend now sits cleanly BELOW the Mushaf page) */}
-        <div className="flex flex-wrap items-start gap-2 mb-2">
-          <button
-            type="button"
-            data-testid="quran-waqf-guide-btn"
-            onClick={() => setWaqfDrawerOpen(true)}
-            aria-label={isArabic ? 'دليل علامات الوقف' : 'Waqf Pause Marks Guide'}
-            className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
-            style={{
-              backgroundColor: 'var(--qs-surface-alt)',
-              borderColor: 'var(--qs-border)',
-              color: 'var(--qs-ink)',
-            }}
-          >
-            <span
-              className="text-sm font-black leading-none"
-              style={{ fontFamily: "'Amiri Quran', 'Amiri', serif", color: 'var(--qs-gold)' }}
-              aria-hidden="true"
-            >
-              قلى
-            </span>
-            <span>{isArabic ? 'علامات الوقف' : 'Pause Marks'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="quran-share-surah-btn"
-            onClick={() => {
-              void triggerFamilyShare(
-                buildQuranSharePayload({
-                  surahNameAr: currentSurahMeta?.nameAr,
-                  surahNameEn: currentSurahMeta?.nameEn,
-                  isArabic,
-                })
-              );
-            }}
-            aria-label={isArabic ? 'شارك السورة مع العائلة' : 'Share Surah with family'}
-            className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition"
-            style={{
-              backgroundColor: 'var(--qs-surface-alt)',
-              borderColor: 'var(--qs-border)',
-              color: 'var(--qs-ink)',
-            }}
-          >
-            <Share2 size={14} style={{ color: 'var(--qs-accent)' }} />
-            <span>{isArabic ? 'شارك السورة' : 'Share Surah'}</span>
-          </button>
-        </div>
 
         {/* Calm 6-Row Waqf (Pause Marks) Reference Drawer */}
         <QuranWaqfGuideDrawer
@@ -2570,7 +2607,11 @@ export function QuranSanctuaryView({
 
         {/* Crisp Uthmani Ayahs — Page-by-Page Mushaf Reader (zero DOM lag on Al-Baqarah) */}
         {readerLayout === 'list' && surahData && activePage && (
-          <div data-testid="quran-ayah-list" className="divide-y divide-transparent">
+          <div
+            data-testid="quran-ayah-list"
+            className="divide-y divide-transparent pb-32"
+            style={{ paddingBottom: 'calc(8rem + env(safe-area-inset-bottom, 0px))' }}
+          >
             {activePage.ayahs.map((ayah) => {
               const isActive = activeAyahNumber === ayah.numberInSurah;
               const isBookmarked = Boolean(
@@ -2768,7 +2809,7 @@ export function QuranSanctuaryView({
                 </p>
                 <p className="text-[11px] font-bold truncate tabular-nums" style={{ color: 'var(--qs-ink-muted)' }}>
                   {isArabic
-                    ? `آية ${activeAyahNumber} من ${currentSurahMeta.ayahCount}`
+                    ? `آية ${toArabicNumeral(activeAyahNumber)} من ${toArabicNumeral(currentSurahMeta.ayahCount)}`
                     : `Ayah ${activeAyahNumber} of ${currentSurahMeta.ayahCount}`}
                   {sleepTimer !== 'off' && (
                     <span style={{ color: 'var(--qs-accent)' }}>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Amr Sherif Abdelaal. All rights reserved.
 // Licensed under GNU AGPLv3 (AGPL-3.0-or-later).
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import {
   MODULE_META,
+  SELECTED_MODULES_EVENT,
+  UNLOCK_SECONDARY_MODULES_EVENT,
   getDisplayedModuleIds,
   getModuleAccessState,
   type ModuleId,
@@ -75,6 +77,18 @@ export function FocusPickerModal({
   onOpenSettings,
   onQuickTool,
 }: FocusPickerModalProps) {
+  const [, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setSyncTick((n) => n + 1);
+    window.addEventListener(SELECTED_MODULES_EVENT, bump);
+    window.addEventListener(UNLOCK_SECONDARY_MODULES_EVENT, bump);
+    return () => {
+      window.removeEventListener(SELECTED_MODULES_EVENT, bump);
+      window.removeEventListener(UNLOCK_SECONDARY_MODULES_EVENT, bump);
+    };
+  }, []);
+
   useEffect(() => {
     if (!isOpen || !dismissible || !onClose) return;
     const onKey = (e: KeyboardEvent) => {
@@ -187,14 +201,18 @@ export function FocusPickerModal({
         </div>
 
         {/* Tailored Active & Unlockable Modules */}
+        {(() => {
+          const displayedIds = getDisplayedModuleIds();
+          return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tb-ai-reveal">
-          {getDisplayedModuleIds().map((id) => {
+          {displayedIds.map((id, idx) => {
             const meta = MODULE_META[id];
             const Icon = MODULE_ICONS[id];
             const tint = MODULE_TINTS[id];
             const access = getModuleAccessState(id);
             const isLocked = !access.unlocked;
             const isSelected = dismissible && !isLocked && currentModuleId === id;
+            const isLastOdd = displayedIds.length % 2 === 1 && idx === displayedIds.length - 1;
 
             return (
               <button
@@ -204,7 +222,9 @@ export function FocusPickerModal({
                 aria-pressed={isSelected}
                 aria-disabled={isLocked || undefined}
                 onClick={() => handlePickModule(id)}
-                className="relative p-3.5 min-h-[72px] rounded-2xl border-2 text-start flex items-center gap-3 cursor-pointer tb-pressable"
+                className={`relative p-3.5 min-h-[72px] rounded-2xl border-2 text-start flex items-center gap-3 cursor-pointer tb-pressable ${
+                  isLastOdd ? 'sm:col-span-2' : ''
+                }`}
                 style={{
                   backgroundColor: isSelected
                     ? 'var(--accent-soft)'
@@ -294,6 +314,8 @@ export function FocusPickerModal({
             );
           })}
         </div>
+          );
+        })()}
 
         {onQuickTool && (
           <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }} data-testid="explore-all-tools-hub">

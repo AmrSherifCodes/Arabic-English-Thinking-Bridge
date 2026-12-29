@@ -590,8 +590,11 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     );
   }
 
+  const toAr = (n: number | string) =>
+    String(n).replace(/\d/g, (d) => ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'][Number(d)] ?? d);
+
   const rangeLabel = isArabic
-    ? `المستويات ${selectedBand.startLevel}–${selectedBand.endLevel}`
+    ? `المستويات ${toAr(selectedBand.startLevel)}–${toAr(selectedBand.endLevel)}`
     : `Levels ${selectedBand.startLevel}–${selectedBand.endLevel}`;
 
   return (
@@ -620,13 +623,13 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
               >
                 <span>
                   {isArabic
-                    ? `المستوى ${activeLevelNumber} من ${totalLevels}`
+                    ? `المستوى ${toAr(activeLevelNumber)} من ${toAr(totalLevels)}`
                     : `Level ${activeLevelNumber} of ${totalLevels}`}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
                   <Award size={12} />
-                  {isArabic ? `الرتبة ${playerRank}` : `Rank ${playerRank}`}
+                  {isArabic ? `الرتبة ${toAr(playerRank)}` : `Rank ${playerRank}`}
                 </span>
               </div>
               <h2

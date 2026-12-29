@@ -6,7 +6,10 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import type { LessonNode } from '../progression/types';
 import {
+  CORE_UNLOCKED_MODULE_IDS,
   MODULE_META,
+  SELECTED_MODULES_EVENT,
+  UNLOCK_SECONDARY_MODULES_EVENT,
   getModuleAccessState,
   isHadithVaultUnlocked,
   isModuleHidden,
@@ -215,6 +218,23 @@ export function useAppNavigation() {
   const selectedRef = useRef(selectedModules);
   selectedRef.current = selectedModules;
 
+  // Keep React state in sync whenever Settings or another view mutates selected modules or secondary gating
+  useEffect(() => {
+    const syncModulesFromStorage = () => {
+      const fresh = loadSelectedModules();
+      selectedRef.current = fresh;
+      setSelectedModulesState(fresh);
+    };
+    window.addEventListener(SELECTED_MODULES_EVENT, syncModulesFromStorage);
+    window.addEventListener(UNLOCK_SECONDARY_MODULES_EVENT, syncModulesFromStorage);
+    window.addEventListener('storage', syncModulesFromStorage);
+    return () => {
+      window.removeEventListener(SELECTED_MODULES_EVENT, syncModulesFromStorage);
+      window.removeEventListener(UNLOCK_SECONDARY_MODULES_EVENT, syncModulesFromStorage);
+      window.removeEventListener('storage', syncModulesFromStorage);
+    };
+  }, []);
+
   // Last entry/workspace view, so sub-views (Settings, Story, Flashcards…) return to where the learner was,
   // and returning launches auto-resume the last active primary section via tb_last_section.
   const lastMainRef = useRef<MainView>(isMainView(view) ? view : resolveEntryView(selectedModules));
@@ -337,7 +357,13 @@ export function useAppNavigation() {
         showMainView({ name: 'shell' });
         return;
       }
-      if (!selectedRef.current.includes(id)) commitSelection([...selectedRef.current, id]);
+      const base =
+        selectedRef.current.length > 0 ? selectedRef.current : [...CORE_UNLOCKED_MODULE_IDS];
+      if (!base.includes(id)) {
+        commitSelection([...base, id]);
+      } else if (selectedRef.current.length === 0) {
+        commitSelection(base);
+      }
       saveLastSection(id);
       showMainView(viewForModule(id));
     },

@@ -120,20 +120,24 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
               : `Included Offline (${footprint.coreMb} MB)`}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {corePacks.map((pack) => (
+            {corePacks.map((pack, idx) => {
+              const isLastOdd = corePacks.length % 2 === 1 && idx === corePacks.length - 1;
+              return (
               <div
                 key={pack.id}
-                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-surface border border-border min-w-0"
+                className={`flex items-start justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-surface border border-border min-w-0 ${
+                  isLastOdd ? 'sm:col-span-2' : ''
+                }`}
               >
-                <div className="min-w-0">
-                  <div className="font-bold text-xs text-text truncate">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="font-bold text-xs text-text break-words leading-snug">
                     {isArabic ? pack.nameAr : pack.nameEn}
                   </div>
-                  <div className="text-[11px] text-muted truncate">
+                  <div className="text-[11px] text-muted break-words leading-snug">
                     {isArabic ? pack.subtitleAr : pack.subtitleEn}
                   </div>
                 </div>
-                <div className="flex flex-col items-end shrink-0">
+                <div className="flex flex-col items-end shrink-0 pt-0.5">
                   <span className="inline-flex items-center gap-1 text-[11px] font-black text-success">
                     <CheckCircle2 size={12} />
                     <span>{isArabic ? 'جاهز' : 'Ready'}</span>
@@ -143,7 +147,8 @@ export const OfflinePacksCard: React.FC<OfflinePacksCardProps> = ({ isArabic, on
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

@@ -35,6 +35,8 @@ import {
 } from 'lucide-react';
 import {
   MODULE_META,
+  SELECTED_MODULES_EVENT,
+  UNLOCK_SECONDARY_MODULES_EVENT,
   VISIBLE_MODULE_IDS,
   getModuleAccessState,
   isModuleHidden,
@@ -158,8 +160,8 @@ function HomeHeroBlock({
         style={{ color: 'var(--ink-muted)' }}
       >
         {isArabic
-          ? 'اتعلم لغات من الصفر، احفظ القرآن، وافهم العلوم — مجاني ١٠٠٪، بدون إعلانات، بدون إنترنت'
-          : 'Learn languages from zero, memorize Quran & understand Science — 100% free, ad-free & offline'}
+          ? 'اتعلم لغات من الصفر واحفظ القرآن الكريم — مجاني ١٠٠٪، بدون إعلانات، بدون إنترنت'
+          : 'Learn languages from zero and memorize the Holy Quran — 100% free, ad-free & offline'}
       </p>
       <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
         <button
@@ -956,6 +958,18 @@ export function ModuleLauncher({
   onOpenSettings,
   onToggleLanguage,
 }: ModuleLauncherProps) {
+  const [, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setSyncTick((n) => n + 1);
+    window.addEventListener(SELECTED_MODULES_EVENT, bump);
+    window.addEventListener(UNLOCK_SECONDARY_MODULES_EVENT, bump);
+    return () => {
+      window.removeEventListener(SELECTED_MODULES_EVENT, bump);
+      window.removeEventListener(UNLOCK_SECONDARY_MODULES_EVENT, bump);
+    };
+  }, []);
+
   const visibleModules = modules.filter((id) => !isModuleHidden(id) && getModuleAccessState(id).unlocked);
   const displayModules: readonly ModuleId[] = visibleModules.length > 0 ? visibleModules : ['languages', 'quran'];
   const singleColumnMobile = displayModules.length <= 3;

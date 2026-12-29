@@ -25,6 +25,8 @@ export const ENGLISH_TO_ARABIC_PHONETICS: Record<string, string> = {
   merci: 'مِيرْسِي',
   salut: 'سَالُو',
   hola: 'أُولَا',
+  josé: 'خوسيه',
+  jose: 'خوسيه',
   gracias: 'جْرَاثِيَاس',
   merhaba: 'مَرْحَبَا',
   nasilsin: 'نَاصِلسِين',
@@ -728,27 +730,27 @@ export function getArabicPhoneticSpelling(text: string, targetLang?: string): st
     });
   }
 
-  // Preserve punctuation while transliterating English words
-  return text.replace(/[a-zA-Z0-9']+/g, (matched) => {
+  // Preserve punctuation while transliterating Latin words (including accented letters like José)
+  return text.replace(/[a-zA-Z\u00C0-\u024F0-9']+/g, (matched) => {
     return transliterateWordToPhonetics(matched);
   });
 }
 
 
 /**
- * Convenience alias for a single English word's Arabic phonetic reading.
+ * Convenience alias for a single English/Latin word's Arabic phonetic reading.
  */
 export function getWordPhoneticAr(word: string): string {
   const clean = word.trim();
-  if (!clean || !/[A-Za-z]/.test(clean)) return '';
+  if (!clean || !/[A-Za-z\u00C0-\u024F]/.test(clean)) return '';
   return getArabicPhoneticSpelling(clean);
 }
 
 /**
- * Convenience alias for a full English phrase/sentence Arabic phonetic reading.
+ * Convenience alias for a full English/Latin phrase/sentence Arabic phonetic reading.
  */
 export function getPhrasePhoneticAr(phrase: string): string {
   const clean = phrase.trim();
-  if (!clean || !/[A-Za-z]/.test(clean)) return '';
+  if (!clean || !/[A-Za-z\u00C0-\u024F]/.test(clean)) return '';
   return getArabicPhoneticSpelling(clean);
 }

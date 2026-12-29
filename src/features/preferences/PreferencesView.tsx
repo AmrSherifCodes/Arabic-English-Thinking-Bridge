@@ -4,27 +4,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
+  AlertTriangle,
   BookOpen,
-  CheckCircle2,
   ChevronDown,
   Database,
   Download,
   Globe,
   Heart,
-  Key,
-  Loader2,
   Moon,
   Palette,
+  RotateCcw,
   Sliders,
   Smartphone,
   Sun,
   Upload,
   Volume2,
   X,
-  XCircle,
   Youtube,
 } from 'lucide-react';
-import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
+import { ANDROID_APK_RELEASE, APP_VERSION_LABEL } from '../../config/releaseFlags';
 import { TabTutorialModal } from '../../components/TabTutorialModal';
 import { LanguageFlag } from '../../components/LanguageFlag';
 import { CATEGORY_LABELS, CATEGORY_LABELS_AR, PreferenceCategory } from './settingsSchema';
@@ -90,7 +88,10 @@ import {
 import { isUiSoundEnabled, playWoodClick, setUiSoundEnabled } from '../../lib/uiSound';
 import {
   CORE_UNLOCKED_MODULE_IDS,
+  GATED_MODULE_IDS,
   MODULE_META,
+  SELECTED_MODULES_EVENT,
+  UNLOCK_SECONDARY_MODULES_EVENT,
   VISIBLE_MODULE_IDS,
   getDisplayedModuleIds,
   isSecondaryModulesOverrideEnabled,
@@ -100,6 +101,19 @@ import {
   type ModuleId,
 } from '../../app/modules';
 import './preferences.css';
+
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
+
+function toArabicDigits(n: number): string {
+  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
+function formatArabicActiveSections(count: number): string {
+  if (count === 1) return 'قسم واحد مفعّل';
+  if (count === 2) return 'قسمين مفعّلين';
+  if (count >= 3 && count <= 10) return `${toArabicDigits(count)} أقسام مفعّلة`;
+  return `${toArabicDigits(count)} قسماً مفعّلاً`;
+}
 
 interface PreferencesViewProps {
   onBack: () => void;
@@ -206,6 +220,20 @@ export function PreferencesView({
     isSecondaryModulesOverrideEnabled()
   );
   const [activeModules, setActiveModules] = useState<ModuleId[]>(() => getDisplayedModuleIds());
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    const syncModules = () => {
+      setActiveModules(getDisplayedModuleIds());
+      setSecondaryUnlocked(isSecondaryModulesOverrideEnabled());
+    };
+    window.addEventListener(SELECTED_MODULES_EVENT, syncModules);
+    window.addEventListener(UNLOCK_SECONDARY_MODULES_EVENT, syncModules);
+    return () => {
+      window.removeEventListener(SELECTED_MODULES_EVENT, syncModules);
+      window.removeEventListener(UNLOCK_SECONDARY_MODULES_EVENT, syncModules);
+    };
+  }, []);
   const { isInstallable, isStandalone, dismissed: pwaDismissed, triggerInstall, dismissInstallPill } =
     usePwaInstall();
 
@@ -242,21 +270,47 @@ export function PreferencesView({
   };
 
   const handleThemeChange = (newTheme: 'warm-daylight' | 'midnight-navy' | 'amoled-obsidian') => {
+    const prevScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     haptics.tap();
     selectTheme(newTheme);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - prevScrollY) > 2) {
+          window.scrollTo({ top: prevScrollY, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+    }
     onToast?.(
       isArabic
         ? newTheme === 'warm-daylight'
           ? 'تم تفعيل الوضع النهاري الدافئ'
           : newTheme === 'amoled-obsidian'
-            ? 'تم تفعيل الأسود الليلي'
+            ? 'تم تفعيل الأسود الداكن جداً (OLED)'
             : 'تم تفعيل الوضع الليلي الدافئ'
         : newTheme === 'warm-daylight'
           ? 'Switched to Warm Light'
           : newTheme === 'amoled-obsidian'
-            ? 'Switched to Deep Black'
+            ? 'Switched to Deep Black (OLED)'
             : 'Switched to Warm Ink Dark'
     );
+  };
+
+  const handleConfirmResetProgress = () => {
+    haptics.warning();
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.clear();
+      }
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.clear();
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setResetConfirmOpen(false);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
   };
 
   const handleSelectUiPreset = (preset: UiPreset) => {
@@ -903,19 +957,31 @@ export function PreferencesView({
                 {isArabic ? 'الحركة والأداء والصوت التفاعلي' : 'Motion, Performance & UI Sounds'}
               </h3>
 
-              <button
-                type="button"
-                onClick={() => handleThemeChange('amoled-obsidian')}
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer"
+              <div
+                className="w-full min-h-[56px] px-3.5 py-2.5 rounded-xl border text-xs font-black flex items-center justify-between gap-3"
                 style={
                   themeId === 'amoled-obsidian'
                     ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--ink)' }
                     : { backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }
                 }
               >
-                <span>{isArabic ? 'مظهر أسود داكن جداً (لتوفير البطارية)' : 'Deep Black Mode (OLED Battery Saver)'}</span>
-                {themeId === 'amoled-obsidian' && <CheckCircle2 size={15} className="text-primary shrink-0" />}
-              </button>
+                <span className="min-w-0 leading-snug">
+                  {isArabic ? 'مظهر أسود داكن جداً (لتوفير البطارية)' : 'Deep Black Mode (OLED Battery Saver)'}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={themeId === 'amoled-obsidian'}
+                  aria-label={isArabic ? 'مظهر أسود داكن جداً (لتوفير البطارية)' : 'Deep Black Mode (OLED Battery Saver)'}
+                  data-testid="pref-theme-oled-toggle"
+                  onClick={() =>
+                    handleThemeChange(themeId === 'amoled-obsidian' ? 'midnight-navy' : 'amoled-obsidian')
+                  }
+                  className={`pref-toggle ${themeId === 'amoled-obsidian' ? 'is-on' : ''}`}
+                >
+                  <span className="pref-toggle__thumb" />
+                </button>
+              </div>
 
               <div className="p-3.5 rounded-xl bg-surface border border-border space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -1028,8 +1094,8 @@ export function PreferencesView({
                           setActiveModules(saved.length > 0 ? saved : [...CORE_UNLOCKED_MODULE_IDS]);
                           onToast?.(
                             isArabic
-                              ? `تم تحديث الأقسام (${saved.length} قسم مفعّل)`
-                              : `Workspace updated (${saved.length} active)`
+                              ? `تم تحديث الأقسام (${formatArabicActiveSections(saved.length)})`
+                              : `Workspace updated (${saved.length} ${saved.length === 1 ? 'section' : 'sections'} active)`
                           );
                         }}
                         className="min-h-[48px] px-3 py-2 rounded-xl border text-xs font-black text-start flex items-center justify-between gap-2 cursor-pointer tb-pressable"
@@ -1068,6 +1134,14 @@ export function PreferencesView({
                     haptics.tap();
                     setSecondaryModulesOverride(next);
                     setSecondaryUnlocked(next);
+                    const currentDisplayed = getDisplayedModuleIds();
+                    const nextModules: ModuleId[] = next
+                      ? Array.from(new Set([...currentDisplayed, ...GATED_MODULE_IDS]))
+                      : currentDisplayed.filter((m) => !GATED_MODULE_IDS.includes(m));
+                    const saved = saveSelectedModules(
+                      nextModules.length > 0 ? nextModules : [...CORE_UNLOCKED_MODULE_IDS]
+                    );
+                    setActiveModules(saved.length > 0 ? saved : [...CORE_UNLOCKED_MODULE_IDS]);
                     onToast?.(
                       isArabic
                         ? next
@@ -1280,10 +1354,55 @@ export function PreferencesView({
               </ParentGateLink>
             </div>
 
-            <p className="text-[11px] text-muted pt-2 border-t border-border m-0 leading-relaxed">
-              {isArabic
-                ? 'مجاني للأبد بدون إعلانات وبدون تتبّع · تصميم وتطوير عمرو شريف — الإسكندرية، مصر.'
-                : '100% free forever, zero ads, zero tracking · Built by Amr Sherif — Alexandria, Egypt.'}
+            {/* Guarded Progress Reset (Fresh Start / QA Support) */}
+            <div className="p-4 rounded-xl bg-surface border border-border flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <span className="font-black text-xs text-text block">
+                  {isArabic ? 'إعادة ضبط التقدم (بداية جديدة)' : 'Reset Progress (Fresh Start)'}
+                </span>
+                <span className="text-[11px] text-muted block leading-snug">
+                  {isArabic
+                    ? 'يمسح تقدمك وإعداداتك المحلية على هذا الجهاز فقط بعد التأكيد.'
+                    : 'Clears local progress and settings on this device after confirmation.'}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="pref-reset-progress-btn"
+                onClick={() => {
+                  haptics.tap();
+                  setResetConfirmOpen(true);
+                }}
+                className="min-h-[48px] px-3.5 py-2 rounded-xl border text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition active:scale-95"
+                style={{
+                  backgroundColor: 'var(--danger-soft)',
+                  borderColor: 'var(--danger)',
+                  color: 'var(--danger)',
+                }}
+              >
+                <RotateCcw size={14} className="shrink-0" />
+                <span>{isArabic ? 'إعادة ضبط التقدم' : 'Reset Progress'}</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-muted pt-2 border-t border-border m-0 leading-relaxed flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {isArabic
+                  ? 'مجاني للأبد بدون إعلانات وبدون تتبّع · تصميم وتطوير عمرو شريف — الإسكندرية، مصر.'
+                  : '100% free forever, zero ads, zero tracking · Built by Amr Sherif — Alexandria, Egypt.'}
+              </span>
+              <span
+                dir="ltr"
+                data-testid="preferences-app-version"
+                className="font-mono font-black px-2 py-0.5 rounded-lg border"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink)',
+                }}
+              >
+                {APP_VERSION_LABEL}
+              </span>
             </p>
           </div>
         </details>
@@ -1296,11 +1415,25 @@ export function PreferencesView({
           aria-label={isArabic ? 'شكر وتقدير' : 'Credits & Acknowledgments'}
           className="pref-card space-y-3"
         >
-          <div className="flex items-center gap-2">
-            <Heart size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
-            <h2 className="font-black text-base m-0" style={{ color: 'var(--ink)' }}>
-              {isArabic ? 'شكر وتقدير' : 'Credits & Acknowledgments'}
-            </h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Heart size={18} style={{ color: 'var(--accent)' }} className="shrink-0" />
+              <h2 className="font-black text-base m-0" style={{ color: 'var(--ink)' }}>
+                {isArabic ? 'شكر وتقدير' : 'Credits & Acknowledgments'}
+              </h2>
+            </div>
+            <span
+              dir="ltr"
+              data-testid="preferences-credits-version"
+              className="text-[11px] font-mono font-black px-2.5 py-1 rounded-full border shrink-0"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink-muted)',
+              }}
+            >
+              {APP_VERSION_LABEL}
+            </span>
           </div>
 
           <p className="text-xs sm:text-sm leading-relaxed m-0" style={{ color: 'var(--ink)' }}>
@@ -1340,6 +1473,78 @@ export function PreferencesView({
           </div>
         </section>
       </main>
+
+      {resetConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-progress-title"
+          data-testid="pref-reset-confirm-modal"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+          dir={isArabic ? 'rtl' : 'ltr'}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/55 backdrop-blur-xs"
+            onClick={() => setResetConfirmOpen(false)}
+          />
+          <div
+            className="relative w-full max-w-sm rounded-3xl border p-5 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+              >
+                <AlertTriangle size={20} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 id="reset-progress-title" className="text-base font-black m-0" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? 'تأكيد إعادة ضبط التقدم؟' : 'Confirm Reset Progress?'}
+                </h3>
+                <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--ink-muted)' }}>
+                  {isArabic
+                    ? 'سيتم مسح جميع الدروس المكتملة، النقاط، الإعدادات المحلية والبدء من جديد على هذا الجهاز. لا يمكن التراجع عن هذا الإجراء.'
+                    : 'This will clear all local progress, XP, and settings on this device and start fresh. This cannot be undone.'}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                data-testid="pref-reset-cancel-btn"
+                onClick={() => setResetConfirmOpen(false)}
+                className="min-h-[48px] px-4 rounded-xl border text-xs font-black cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--surface-2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--ink)',
+                }}
+              >
+                {isArabic ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                data-testid="pref-reset-confirm-btn"
+                onClick={handleConfirmResetProgress}
+                className="min-h-[48px] px-4 rounded-xl border text-xs font-black cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--danger)',
+                  borderColor: 'var(--danger)',
+                  color: '#FFFFFF',
+                }}
+              >
+                {isArabic ? 'نعم، ابدأ من جديد' : 'Yes, Reset All'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <TabTutorialModal
         isOpen={showGuide}

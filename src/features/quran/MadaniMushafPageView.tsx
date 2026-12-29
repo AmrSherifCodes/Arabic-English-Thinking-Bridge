@@ -782,39 +782,47 @@ export const MadaniMushafPageView: React.FC<MadaniMushafPageViewProps> = ({
         const attachAyahTestId = globalWordIdx === 0 ? `mushaf-ayah-${surahNum}-${ayahNum}` : undefined;
 
         renderedWordNodes.push(
-          <span
-            key={`L${lineNum}-s${segIdx}-w${tokIdx}`}
-            role="button"
-            tabIndex={globalWordIdx === 0 ? 0 : -1}
-            data-testid={attachAyahTestId}
-            data-ayah-key={key}
-            data-hifz={highlightColor}
-            data-selected={isSelected ? 'true' : undefined}
-            data-masked={shouldHide ? 'true' : undefined}
-            onClick={(e) => {
-              if (tok.waqf && !shouldHide) {
-                e.stopPropagation();
-                onInspectWaqf(tok.waqf);
-                return;
-              }
-              handleOpenOrPeekAyah(surahNum, ayahNum, segText);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
+          <React.Fragment key={`L${lineNum}-s${segIdx}-w${tokIdx}`}>
+            <span
+              role="button"
+              tabIndex={globalWordIdx === 0 ? 0 : -1}
+              data-testid={attachAyahTestId}
+              data-ayah-key={key}
+              data-hifz={highlightColor}
+              data-selected={isSelected ? 'true' : undefined}
+              data-masked={shouldHide ? 'true' : undefined}
+              onClick={(e) => {
+                if (tok.waqf && !shouldHide) {
+                  e.stopPropagation();
+                  onInspectWaqf(tok.waqf);
+                  return;
+                }
                 handleOpenOrPeekAyah(surahNum, ayahNum, segText);
-              }
-            }}
-            className={`mushaf-word-token ${shouldHide ? 'mushaf-word-masked' : ''}`}
-            style={!shouldHide && tajweedEnabled && tok.bucket ? { color: tajweedColor(tok.bucket) } : undefined}
-          >
-            {tok.word}
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleOpenOrPeekAyah(surahNum, ayahNum, segText);
+                }
+              }}
+              className={`mushaf-word-token ${shouldHide ? 'mushaf-word-masked' : ''}`}
+              style={!shouldHide && tajweedEnabled && tok.bucket ? { color: tajweedColor(tok.bucket) } : undefined}
+            >
+              {tok.word}
+            </span>
             {isLastTokenOfSeg && hasEndMarker === 1 && (
-              <span className="mushaf-ayah-rosette" aria-label={`آية ${ayahNum}`}>
+              <span
+                role="button"
+                tabIndex={-1}
+                data-ayah-key={key}
+                onClick={() => handleOpenOrPeekAyah(surahNum, ayahNum, segText)}
+                className="mushaf-ayah-rosette"
+                aria-label={`آية ${ayahNum}`}
+              >
                 {toArabicNum(ayahNum)}
               </span>
             )}
-          </span>
+          </React.Fragment>
         );
       });
 

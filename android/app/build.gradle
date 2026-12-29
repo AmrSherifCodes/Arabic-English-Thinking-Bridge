@@ -32,8 +32,8 @@ android {
         applicationId "com.amrsherif.thinkingbridge"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20003
-        versionName "20.0.3"
+        versionCode 20004
+        versionName "20.0.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a'

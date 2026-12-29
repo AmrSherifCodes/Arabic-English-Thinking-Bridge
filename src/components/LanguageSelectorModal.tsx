@@ -120,9 +120,23 @@ export function LanguageSelectorModal({
                 {isArabic ? 'اختار اللغة اللي عايز تتعلمها' : 'Choose the language you want to learn'}
               </h2>
               <p className="text-xs font-medium mt-0.5" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic
-                  ? '٦ لغات كاملة من الصفر حتى الاحتراف (A0 → C1) — مجاناً ١٠٠٪ وبدون إنترنت.'
-                  : '6 full A0 → C1 tracks — 100% free & offline.'}
+                {isArabic ? (
+                  <>
+                    ٦ لغات كاملة من الصفر حتى الاحتراف (
+                    <span dir="ltr" className="inline-block" style={{ unicodeBidi: 'isolate' }}>
+                      A0 → C1
+                    </span>
+                    ) — مجاناً ١٠٠٪ وبدون إنترنت.
+                  </>
+                ) : (
+                  <>
+                    6 full{' '}
+                    <span dir="ltr" className="inline-block" style={{ unicodeBidi: 'isolate' }}>
+                      A0 → C1
+                    </span>{' '}
+                    tracks — 100% free &amp; offline.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -235,7 +249,11 @@ export function LanguageSelectorModal({
                 {isSourceArabic ? TARGET_LANGUAGE_META[selectedTarget]?.nameAr : TARGET_LANGUAGE_META[selectedTarget]?.nameEn}
               </span>
             </div>
-            <span className="text-[11px] font-bold shrink-0" style={{ color: 'var(--ink-muted)' }} dir="ltr">
+            <span
+              className="text-[11px] font-bold shrink-0 inline-block"
+              style={{ color: 'var(--ink-muted)', unicodeBidi: 'isolate' }}
+              dir="ltr"
+            >
               A0 → C1
             </span>
           </div>

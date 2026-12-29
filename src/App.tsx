@@ -24,6 +24,7 @@ import {
 } from './features/gamification/economy';
 import { UpdateAvailableBanner } from './components/UpdateAvailableBanner';
 import { IS_PLAY_STORE_BUILD } from './utils/distribution';
+import { ANDROID_APK_RELEASE } from './config/releaseFlags';
 import { isChildProfile, saveAgeProfile } from './utils/ageProfile';
 import { recordFeatureVisit, type DiscoveryFeatureId } from './utils/userPreferences';
 import { resolvePlacementRouting, type OrCefrBand } from './engine/orAdaptiveEngine';
@@ -310,6 +311,17 @@ export default function App() {
   useEffect(() => {
     syncGuideDocumentDirection(guideMode);
   }, [view.name, guideMode]);
+
+  // Keep persisted workspace id synced with the active module route so header track pills never drift stale
+  useEffect(() => {
+    const activeMod = moduleForView(view);
+    if (activeMod) {
+      const targetWs = moduleIdToWorkspace(activeMod);
+      if (targetWs !== activeWorkspace) {
+        pickWorkspace(targetWs);
+      }
+    }
+  }, [view, activeWorkspace, pickWorkspace]);
 
   // Warm the sibling Languages tabs once the workspace is open (keeps tab switches instant).
   useEffect(() => {
@@ -1183,7 +1195,11 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-[260] max-w-[calc(100vw-1.5rem)] px-4 py-2.5 border text-xs font-bold rounded-2xl shadow-xl pointer-events-none text-center break-words"
+          className={`fixed left-1/2 -translate-x-1/2 z-[260] max-w-[calc(100vw-1.5rem)] px-4 py-2.5 border text-xs font-bold rounded-2xl shadow-xl pointer-events-none text-center break-words ${
+            view.name === 'preferences'
+              ? 'top-[calc(4.75rem+env(safe-area-inset-top,0px))]'
+              : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]'
+          }`}
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', color: 'var(--ink)' }}
         >
           {toastMsg}
@@ -1209,7 +1225,7 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <a
               data-testid="banner-apk-download-btn"
-              href="https://github.com/AmrSherifCodes/Arabic-English-Thinking-Bridge/releases/latest/download/ThinkingBridge-v20.0.0.apk"
+              href={ANDROID_APK_RELEASE.downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[48px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center justify-center tb-btn-3d tb-btn-emerald"

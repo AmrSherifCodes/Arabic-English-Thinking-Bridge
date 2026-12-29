@@ -46,21 +46,26 @@ const LiteracyHubView = lazyWithRetry(() => import('../features/literacy/Literac
 const SciencePlusView = lazyWithRetry(() => import('../features/science/SciencePlusView').then((m) => ({ default: m.SciencePlusView })));
 const PrivacyPolicyView = lazyWithRetry(() => import('../pages/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })));
 
-/** Lightweight theme-aware inline skeleton — zero flash on lazy route transitions */
+/** Subtle, theme-aware route transition loader — delayed fade prevents bare skeleton flashes on fast switches */
 export function InlineFallback() {
   return (
     <div
-      className="min-h-[100dvh] w-full p-4 flex flex-col items-center justify-center gap-4"
-      style={{ backgroundColor: 'var(--bg)' }}
+      role="status"
+      aria-live="polite"
+      className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-6"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink-muted)' }}
     >
       <div
-        className="w-full max-w-md h-24 rounded-3xl animate-pulse border"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-      />
-      <div
-        className="w-full max-w-md h-40 rounded-3xl animate-pulse border opacity-80"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-      />
+        className="flex flex-col items-center gap-3 opacity-0 animate-[tbFadeIn_220ms_ease-out_140ms_forwards]"
+      >
+        <div
+          className="w-8 h-8 rounded-full border-2 animate-spin"
+          style={{
+            borderColor: 'var(--border)',
+            borderTopColor: 'var(--accent)',
+          }}
+        />
+      </div>
     </div>
   );
 }

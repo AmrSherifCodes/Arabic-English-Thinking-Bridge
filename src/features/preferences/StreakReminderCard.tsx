@@ -142,15 +142,18 @@ export const StreakReminderCard: React.FC<StreakReminderCardProps> = ({ isArabic
             );
           })}
 
-          <label className="min-h-[48px] px-3 py-2 rounded-xl bg-surface border border-border inline-flex items-center gap-2 text-xs font-bold text-text cursor-pointer">
+          <label className="relative min-h-[48px] px-3 py-2 rounded-xl bg-surface border border-border inline-flex items-center gap-2 text-xs font-bold text-text cursor-pointer">
             <Clock size={14} className="text-primary shrink-0" />
             <span>{isArabic ? 'وقت مخصص' : 'Custom'}</span>
+            <span className="font-black tabular-nums" style={{ color: 'var(--accent)' }}>
+              {formatReminderTime(settings.hour, settings.minute, isArabic)}
+            </span>
             <input
               type="time"
               value={timeValue}
               aria-label={isArabic ? 'اختيار وقت التذكير اليومي' : 'Choose daily reminder time'}
               onChange={(e) => handleTimeInput(e.target.value)}
-              className="bg-transparent text-text font-mono text-xs focus:outline-none"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
           </label>
         </div>

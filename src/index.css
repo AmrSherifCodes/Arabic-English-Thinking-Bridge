@@ -1715,7 +1715,7 @@ html[dir='rtl'] body { line-height: 1.8; }
   align-items: baseline;
   white-space: nowrap;
   border-radius: 0.32rem;
-  padding-inline: 0.06em;
+  padding-inline: 0.12em;
   cursor: pointer;
   transition: background-color 140ms ease;
 }
@@ -1755,10 +1755,11 @@ html[dir='rtl'] body { line-height: 1.8; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.35em;
-  height: 1.35em;
+  min-width: 1.38em;
+  height: 1.38em;
   padding-inline: 0.18em;
-  margin-inline-start: 0.14em;
+  margin-inline-start: 0.3em;
+  margin-inline-end: 0.1em;
   border-radius: 9999px;
   border: 1px solid var(--qs-gold);
   background-color: var(--qs-surface-alt);
@@ -1769,6 +1770,16 @@ html[dir='rtl'] body { line-height: 1.8; }
   line-height: 1;
   vertical-align: middle;
   flex-shrink: 0;
+  cursor: pointer;
+}
+
+@keyframes tbFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes tbGuidancePulse {

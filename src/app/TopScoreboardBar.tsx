@@ -13,6 +13,13 @@ import { LivingFlame } from '../components/StreakExperience';
 import { LanguageFlag } from '../components/LanguageFlag';
 import { haptics } from '../utils/haptics';
 
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
+
+function formatLocaleNumber(n: number, isArabic: boolean): string {
+  const s = String(n);
+  return isArabic ? s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d) : s;
+}
+
 export interface GuideBadgeInfo {
   icon: string;
   shortLabel: string;
@@ -74,7 +81,10 @@ export function TopScoreboardBar({
     : targetMeta?.nameEn || targetLang.toUpperCase();
 
   const liveSectionShort = (() => {
-    if (activeModule && activeModule !== 'languages') {
+    if (activeModule === 'languages') {
+      return targetLangLabel;
+    }
+    if (activeModule) {
       const mod = MODULE_META[activeModule];
       return isArabic ? mod.ar : mod.en;
     }
@@ -184,7 +194,7 @@ export function TopScoreboardBar({
             }}
           >
             <LivingFlame active={(progression.streak || 0) > 0} size={18} />
-            <span className="tabular-nums">{progression.streak || 0}</span>
+            <span className="tabular-nums">{formatLocaleNumber(progression.streak || 0, isArabic)}</span>
           </button>
 
           {onOpenShop && (
@@ -204,7 +214,7 @@ export function TopScoreboardBar({
               }}
             >
               <Coins size={15} aria-hidden="true" className="shrink-0" />
-              <span className="tabular-nums">{economy.coins}</span>
+              <span className="tabular-nums">{formatLocaleNumber(economy.coins, isArabic)}</span>
               <span className="hidden md:inline text-[10px] font-bold">{isArabic ? 'عملة' : 'coins'}</span>
             </button>
           )}

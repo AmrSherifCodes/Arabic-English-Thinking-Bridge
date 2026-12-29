@@ -79,6 +79,12 @@ export interface CognitiveStageRunnerProps {
   onClose: () => void;
 }
 
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
+
+function toArabicDigits(value: number | string): string {
+  return String(value).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
 const STAGE_META: Record<CognitiveStageKey, { num: number; ar: string; en: string }> = {
   mental_model: { num: 1, ar: 'سر التفكير', en: 'Mental Model' },
   micro_pattern: { num: 2, ar: 'البطاقات والنمط', en: 'Cards & Pattern' },
@@ -206,14 +212,24 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
   }, [level.stage4.lightningPairs, matchRoundKey]);
 
   const stage1InlineExamples = useMemo(() => {
-    const matches = level.stage1.explanationAr.match(/\b[A-Za-z]{2,}\b/g) || [];
+    const text = level.stage1.explanationAr;
+    // First harvest any explicit inline pronunciation glosses such as "(Hola تُنطق أولَا)" or "(José = خوسيه)"
+    const explicitPhonetics = new Map<string, string>();
+    const glossRe =
+      /([A-Za-z\u00C0-\u024F]{2,}(?:['’][A-Za-z\u00C0-\u024F]+)*)\s*(?:=|تُنطق|تُلفظ|ينطق|يلفظ)\s*«?([\u0600-\u06FF\u064B-\u065F\u0670]+(?:\s+[\u0600-\u06FF\u064B-\u065F\u0670]+)?)»?/g;
+    let m: RegExpExecArray | null;
+    while ((m = glossRe.exec(text)) !== null) {
+      explicitPhonetics.set(m[1].toLowerCase(), m[2].trim());
+    }
+
+    const matches = text.match(/[A-Za-z\u00C0-\u024F]{2,}(?:['’][A-Za-z\u00C0-\u024F]+)*/g) || [];
     const seen = new Set<string>();
     const out: Array<{ word: string; phoneticAr: string }> = [];
     for (const w of matches) {
       const lower = w.toLowerCase();
       if (seen.has(lower)) continue;
       seen.add(lower);
-      const phoneticAr = getWordPhoneticAr(w);
+      const phoneticAr = explicitPhonetics.get(lower) || getWordPhoneticAr(w);
       if (phoneticAr) out.push({ word: w, phoneticAr });
     }
     return out.slice(0, 6);
@@ -567,15 +583,18 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     const onHardwareBack = (e: Event) => {
       e.preventDefault();
       onClose();
     };
     window.addEventListener('tb:hardware-back', onHardwareBack);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('tb:hardware-back', onHardwareBack);
     };
   }, [onClose]);
@@ -641,7 +660,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     {isArabic
                       ? level.levelNumber === 1
                         ? 'المستوى ١ (البداية)'
-                        : `المستوى ${level.levelNumber}`
+                        : `المستوى ${toArabicDigits(level.levelNumber)}`
                       : `Level ${level.levelNumber}`}
                   </span>
                 </div>
@@ -705,7 +724,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                         : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
                   }
                 >
-                  <span dir="ltr" className="shrink-0">{meta.num}.</span>
+                  <span className="shrink-0 tabular-nums">{isArabic ? `${toArabicDigits(meta.num)}.` : `${meta.num}.`}</span>
                   {!isKeyboardOpen && <span>{isArabic ? meta.ar : meta.en}</span>}
                 </button>
               );
@@ -714,8 +733,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         </div>
       </header>
 
-      {/* Scrollable Middle Body (min-h-0 flex-1 overflow-y-auto overscroll-contain) */}
-      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain w-full max-w-2xl mx-auto px-4 py-4 sm:py-5 space-y-4">
+      {/* Single Full-Width Scrollable Body (zero nested inner scrollbar) */}
+      <div className="min-h-0 flex-1 w-full overflow-y-auto overscroll-contain">
+      <main className="w-full max-w-2xl mx-auto px-4 py-4 sm:py-5 space-y-4">
         {/* =============================================================== */}
         {/* STAGE 1: MENTAL MODEL CONTRAST                                  */}
         {/* =============================================================== */}
@@ -761,7 +781,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 {isArabic ? renderBidiText(level.stage1.titleAr) : level.stage1.titleEn}
               </h2>
               <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                {isArabic ? level.stage1.explanationAr : level.stage1.explanationEn}
+                {isArabic ? renderBidiText(level.stage1.explanationAr) : level.stage1.explanationEn}
               </p>
 
               {isArabic && stage1InlineExamples.length > 0 && (
@@ -830,7 +850,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     : { color: 'var(--ink-muted)' }
                 }
               >
-                {isArabic ? `١. البطاقات (${cardIdx + 1}/${level.stage2.flashcards.length})` : `1. Flashcards (${cardIdx + 1}/${level.stage2.flashcards.length})`}
+                {isArabic
+                  ? `١. البطاقات (${toArabicDigits(cardIdx + 1)}/${toArabicDigits(level.stage2.flashcards.length)})`
+                  : `1. Flashcards (${cardIdx + 1}/${level.stage2.flashcards.length})`}
               </button>
               <button
                 type="button"
@@ -846,7 +868,9 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     : { color: 'var(--ink-muted)' }
                 }
               >
-                {isArabic ? `٢. بناء النمط (${drillIdx + 1}/${level.stage2.sentenceDrills.length})` : `2. Pattern Builder (${drillIdx + 1}/${level.stage2.sentenceDrills.length})`}
+                {isArabic
+                  ? `٢. بناء النمط (${toArabicDigits(drillIdx + 1)}/${toArabicDigits(level.stage2.sentenceDrills.length)})`
+                  : `2. Pattern Builder (${drillIdx + 1}/${level.stage2.sentenceDrills.length})`}
               </button>
             </div>
 
@@ -936,48 +960,6 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                   </div>
 
                   <DualSpeedAudio text={card.exampleTarget} targetLang={level.lang} isArabic={isArabic} />
-
-                  {/* Explicit inline flashcard navigation so learners always see Prev / Next */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      data-testid="flashcard-prev-btn"
-                      disabled={cardIdx === 0}
-                      onClick={() => {
-                        haptics.tap();
-                        setCardIdx((i) => Math.max(0, i - 1));
-                        setCardFlipped(false);
-                      }}
-                      className="min-h-[54px] px-4 rounded-2xl border font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-                    >
-                      <span>{isArabic ? '→ السابقة' : '← Previous'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="flashcard-next-btn"
-                      onClick={() => {
-                        haptics.tap();
-                        setCardFlipped(false);
-                        if (cardIdx + 1 < level.stage2.flashcards.length) {
-                          setCardIdx((i) => i + 1);
-                        } else {
-                          setDrillMode('builder');
-                        }
-                      }}
-                      className="min-h-[54px] px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer tb-tactile-btn tb-btn-emerald"
-                    >
-                      <span>
-                        {cardIdx + 1 < level.stage2.flashcards.length
-                          ? isArabic
-                            ? 'البطاقة التالية ←'
-                            : 'Next Card →'
-                          : isArabic
-                            ? 'بناء الجملة ←'
-                            : 'Build Pattern →'}
-                      </span>
-                    </button>
-                  </div>
                 </div>
               );
             })()}
@@ -1808,6 +1790,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
           </div>
         )}
       </main>
+      </div>
 
       {/* Fixed Bottom Thumb-Zone Action Bar (flex-shrink-0, stays pinned above soft keyboard) */}
       <footer
@@ -1871,32 +1854,21 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                data-testid="flashcard-prev-btn"
                 disabled={cardIdx === 0}
                 onClick={() => {
                   haptics.tap();
                   setCardIdx((i) => Math.max(0, i - 1));
                   setCardFlipped(false);
                 }}
-                className="min-h-[54px] px-3.5 rounded-2xl border font-bold text-sm cursor-pointer tb-tactile-btn disabled:opacity-40 shrink-0"
+                className="min-h-[54px] px-4 rounded-2xl border font-bold text-sm cursor-pointer tb-tactile-btn disabled:opacity-40 shrink-0"
                 style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
               >
-                {isArabic ? 'السابق' : 'Prev'}
+                {isArabic ? '→ السابقة' : '← Prev'}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  haptics.tap();
-                  speakTarget(level.stage2.flashcards[cardIdx].frontTarget);
-                }}
-                aria-label={isArabic ? 'اسمع' : 'Listen'}
-                className="min-h-[54px] min-w-[54px] px-3 rounded-2xl border inline-flex items-center justify-center gap-1 font-black text-xs cursor-pointer tb-tactile-btn shrink-0"
-                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--accent)' }}
-              >
-                <Volume2 size={18} />
-                <span className="hidden sm:inline">{isArabic ? 'اسمع' : 'Listen'}</span>
-              </button>
-              <button
-                type="button"
+                data-testid="flashcard-next-btn"
                 onClick={() => {
                   haptics.tap();
                   setCardFlipped(false);
@@ -1909,7 +1881,7 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                 className="flex-1 min-h-[54px] px-4 rounded-2xl font-black text-sm sm:text-base cursor-pointer tb-tactile-btn tb-btn-emerald"
               >
                 {cardIdx + 1 < level.stage2.flashcards.length
-                  ? (isArabic ? 'البطاقة التالية' : 'Next Card')
+                  ? (isArabic ? 'البطاقة التالية ←' : 'Next Card →')
                   : (isArabic ? 'بناء النمط ←' : 'Pattern Builder →')}
               </button>
             </div>

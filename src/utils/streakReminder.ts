@@ -46,12 +46,18 @@ export function saveStreakReminderSettings(settings: StreakReminderSettings): vo
   }
 }
 
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
+
+function toArabicDigits(input: string): string {
+  return input.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
 export function formatReminderTime(hour: number, minute: number, isArabic: boolean): string {
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   const mm = String(minute).padStart(2, '0');
   const isPm = hour >= 12;
   if (isArabic) {
-    return `${h12}:${mm} ${isPm ? 'مساءً' : 'صباحاً'}`;
+    return `${toArabicDigits(`${h12}:${mm}`)} ${isPm ? 'مساءً' : 'صباحاً'}`;
   }
   return `${h12}:${mm} ${isPm ? 'PM' : 'AM'}`;
 }
