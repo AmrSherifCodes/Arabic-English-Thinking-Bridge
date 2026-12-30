@@ -3,21 +3,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
-  Blocks,
   BookOpen,
   Check,
   Crown,
   FastForward,
-  Flame,
   Loader2,
   Lock,
   MapPin,
-  Mic,
   Play,
-  Share2,
-  Shuffle,
-  Sprout,
   Star,
   Swords,
   Trophy,
@@ -50,7 +43,6 @@ import { haptics } from '../../../utils/haptics';
 import { soundFX } from '../../../utils/soundFX';
 import { useUiPreset, type UiPreset } from '../../../utils/uiMode';
 import { BandJumpTestModal } from './BandJumpTestModal';
-import { shareAchievementCard } from '../../../utils/shareAchievementCard';
 import { consumeBandJumpToken, useEconomy } from '../../gamification/economy';
 
 export interface VerticalProgressionRoadProps {
@@ -127,52 +119,13 @@ const STAGE_GUIDE_LABELS: Record<CognitiveStageKey, { num: number; ar: string; e
   boss_recall: { num: 4, ar: 'الاختبار', en: 'Boss Check' },
 };
 
-function getNextUnlockGoal(completedCount: number, activeLevelNumber: number, isArabic: boolean): {
-  title: string;
-  progressText: string;
-  pct: number;
-} {
-  if (completedCount === 0) {
-    return {
-      title: isArabic
-        ? `أكمل المستوى ${activeLevelNumber} لفتح المستوى ${activeLevelNumber + 1} (+50 عملة)`
-        : `Finish Level ${activeLevelNumber} to unlock Level ${activeLevelNumber + 1} (+50 coins)`,
-      progressText: '0/1',
-      pct: 8,
-    };
-  }
-  const milestones: Array<{ target: number; ar: string; en: string }> = [
-    { target: 3, ar: 'فتح قسم محو الأمية وعلوم+', en: 'Unlock Literacy & Science+' },
-    { target: 10, ar: 'فتح تحدي فقاعات الكلمات (مستوى 10)', en: 'Unlock Word Bubbles (Level 10)' },
-    { target: 20, ar: 'التخرج من المرحلة 1 وفتح المرحلة 2', en: 'Graduate Band 1 & unlock Band 2' },
-    { target: 30, ar: 'فتح تحدي 60 ثانية (مستوى 30)', en: 'Unlock 60-Second Blitz (Level 30)' },
-    { target: 40, ar: 'فتح المرحلة 3 (المتوسط)', en: 'Unlock Band 3 (Intermediate)' },
-    { target: 50, ar: 'فتح القصة التفاعلية (مستوى 50)', en: 'Unlock Interactive Story (Level 50)' },
-    { target: 60, ar: 'فتح المرحلة 4 (فوق المتوسط)', en: 'Unlock Band 4 (Upper-Mid)' },
-    { target: 70, ar: 'فتح مترجم السفر (مستوى 70)', en: 'Unlock Travel Translator (Level 70)' },
-    { target: 80, ar: 'فتح المرحلة 5 (المتقدم)', en: 'Unlock Band 5 (Advanced)' },
-    { target: 90, ar: 'فتح مدرب الشطرنج اللغوي (مستوى 90)', en: 'Unlock Chess Trainer (Level 90)' },
-    { target: TOTAL_CEFR_LEVELS, ar: 'تحدي الإتقان النهائي (مستوى 100)', en: 'Final Mastery Boss (Level 100)' },
-  ];
-
-  const next = milestones.find((m) => completedCount < m.target);
-  if (!next) {
-    return {
-      title: isArabic ? 'أتممت المسار بالكامل — راجع أي مستوى بحرية!' : 'Full path mastered — review any level freely!',
-      progressText: `${TOTAL_CEFR_LEVELS}/${TOTAL_CEFR_LEVELS}`,
-      pct: 100,
-    };
-  }
-  const remaining = Math.max(1, next.target - completedCount);
-  const pct = Math.min(100, Math.max(6, Math.round((completedCount / next.target) * 100)));
-  return {
-    title: isArabic
-      ? `باقي ${remaining} ${remaining === 1 ? 'مستوى' : 'مستويات'}: ${next.ar}`
-      : `${remaining} more ${remaining === 1 ? 'level' : 'levels'}: ${next.en}`,
-    progressText: `${completedCount}/${next.target}`,
-    pct,
-  };
-}
+const HUMAN_BAND_LABELS: Record<CefrBandKey, { ar: string; en: string }> = {
+  a1: { ar: 'البداية', en: 'Start' },
+  a2: { ar: 'الأساس', en: 'Basics' },
+  b1: { ar: 'المحادثة', en: 'Speak' },
+  b2: { ar: 'الطلاقة', en: 'Fluent' },
+  c1: { ar: 'الإتقان', en: 'Master' },
+};
 
 const S_CURVE_PATTERN = [0, 1, 0, -1] as const;
 
@@ -224,75 +177,16 @@ const PRESET_METRICS: Record<UiPreset, PresetMetrics> = {
   },
 };
 
-function BandProgressRing({
-  completed,
-  total,
-  accentColor,
-  locked,
-}: {
-  completed: number;
-  total: number;
-  accentColor: string;
-  locked: boolean;
-}) {
-  const radius = 6;
-  const circumference = 2 * Math.PI * radius;
-  const pct = total > 0 ? Math.min(1, completed / total) : 0;
-  const dashOffset = circumference * (1 - pct);
-
-  if (locked) {
-    return (
-      <span
-        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
-        style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink-muted)' }}
-        aria-hidden="true"
-      >
-        <Lock size={10} strokeWidth={2.5} />
-      </span>
-    );
-  }
-
-  return (
-    <svg width="15" height="15" viewBox="0 0 16 16" className="shrink-0 -rotate-90" aria-hidden="true">
-      <circle
-        cx="8"
-        cy="8"
-        r={radius}
-        fill="none"
-        stroke="var(--border)"
-        strokeWidth="2.2"
-      />
-      {pct > 0 && (
-        <circle
-          cx="8"
-          cy="8"
-          r={radius}
-          fill="none"
-          stroke={accentColor}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-        />
-      )}
-    </svg>
-  );
-}
-
 export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = ({
   lang,
   curriculum,
   getBandLevels,
   packReady = true,
-  totalLevels = TOTAL_CEFR_LEVELS,
   pathState,
   activeLevelNumber,
-  xp = 0,
-  streak = 0,
   isArabic,
   onLaunchLevel,
   onUnlockBand,
-  onGenerateFreshLevel,
   onOpenFlashcards,
   onOpenWordBank,
   onOpenVoice,
@@ -375,15 +269,6 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     () => bandSummaries.find((s) => s.band.key === selectedBandKey) || bandSummaries[0],
     [bandSummaries, selectedBandKey]
   );
-
-  const playerRank = Math.floor(xp / 120) + 1;
-  const rankProgressPct = xp === 0 ? 0 : Math.min(100, Math.round(((xp % 120) / 120) * 100));
-  const stageMilestones = [
-    { id: 'm1', minDone: 1, Icon: Sprout, ar: 'أول خطوة', en: 'First Step' },
-    { id: 'm2', minDone: 20, Icon: Blocks, ar: 'خريج A1', en: 'A1 Done' },
-    { id: 'm3', minDone: 40, Icon: Mic, ar: 'متحدث A2', en: 'A2 Done' },
-    { id: 'm4', minDone: 80, Icon: Crown, ar: 'بطل اللغة', en: 'Master' },
-  ];
 
   const prevCompletedRef = useRef<number>(completedLevelsCount);
   const activeNodeRef = useRef<HTMLDivElement | null>(null);
@@ -652,333 +537,88 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
     STAGE_ORDER.find((s) => !activeCompletedStages.includes(s)) || 'mental_model';
   const activeNextStageLabel = STAGE_GUIDE_LABELS[activeNextStage];
   const activeStagesDoneCount = activeCompletedStages.length;
-  const nextUnlockGoal = getNextUnlockGoal(completedLevelsCount, activeLevelNumber, isArabic);
 
-  const ctaLabel = (() => {
-    if (activeStagesDoneCount === 0) {
-      return isArabic
-        ? `ابدأ المستوى ${toAr(activeLevelNumber)} — ${activeNextStageLabel.ar}`
-        : `Start Level ${activeLevelNumber} — ${activeNextStageLabel.en}`;
-    }
-    if (activeStagesDoneCount < STAGE_ORDER.length) {
-      return isArabic
-        ? `كمّل المستوى ${toAr(activeLevelNumber)} — ${activeNextStageLabel.ar} (${activeStagesDoneCount}/4)`
-        : `Continue Level ${activeLevelNumber} — ${activeNextStageLabel.en} (${activeStagesDoneCount}/4)`;
-    }
-    return isArabic
-      ? `ابدأ المستوى ${toAr(activeLevelNumber)}`
-      : `Start Level ${activeLevelNumber}`;
-  })();
+  const ctaLabel =
+    activeStagesDoneCount > 0 && activeStagesDoneCount < STAGE_ORDER.length
+      ? isArabic
+        ? 'كمّل'
+        : 'Continue'
+      : isArabic
+        ? 'ابدأ'
+        : 'Start';
 
+  const selectedHumanBand = HUMAN_BAND_LABELS[selectedBand.key];
   const rangeLabel = isArabic
     ? `المستويات ${toAr(selectedBand.startLevel)}–${toAr(selectedBand.endLevel)}`
     : `Levels ${selectedBand.startLevel}–${selectedBand.endLevel}`;
 
   return (
-    <div data-testid="vertical-progression-road" className="relative space-y-3.5">
-      {/* Compact Unified Progress Strip (Active Level + 4-Step Guide + CTA + Next Unlock + Milestones) */}
+    <div data-testid="vertical-progression-road" className="relative space-y-2.5">
+      {/* Calm, Single-Action Active Level Bar (keeps Level 1 immediately visible above the fold) */}
       <section
         data-testid="progression-momentum-strip"
-        className="tb-card-elevated rounded-3xl p-4 space-y-3"
+        className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3"
         style={{
-          borderColor: 'var(--accent)',
-          background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))',
+          backgroundColor: 'var(--surface)',
+          borderColor: 'var(--border)',
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              <MapPin size={20} />
-            </div>
-            <div className="min-w-0 flex-1 text-start">
-              <div
-                className="text-xs font-black flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums"
-                style={{ color: 'var(--accent)' }}
-              >
-                <span>
-                  {isArabic
-                    ? `خطوتك الجاية · المستوى ${toAr(activeLevelNumber)} من ${toAr(totalLevels)}`
-                    : `Your Next Step · Level ${activeLevelNumber} of ${totalLevels}`}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Award size={12} />
-                  {isArabic ? `الرتبة ${toAr(playerRank)}` : `Rank ${playerRank}`}
-                </span>
-              </div>
-              <h1
-                className="text-sm sm:text-base font-black break-words leading-snug mt-0.5"
-                style={{ color: 'var(--ink)' }}
-              >
-                {activeLvl
-                  ? isArabic
-                    ? renderBidiText(activeLvl.titleAr)
-                    : activeLvl.titleEn
-                  : ''}
-              </h1>
-            </div>
+        <div className="min-w-0 flex-1 text-start">
+          <div
+            className="text-[11px] font-black tabular-nums leading-tight"
+            style={{ color: 'var(--accent)' }}
+          >
+            {isArabic
+              ? `المستوى ${toAr(activeLevelNumber)} · ${activeNextStageLabel.num} من 4 (${activeNextStageLabel.ar})`
+              : `Level ${activeLevelNumber} · Step ${activeNextStageLabel.num} of 4 (${activeNextStageLabel.en})`}
           </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-            <button
-              type="button"
-              data-testid="beacon-launch-active-level"
-              onClick={() => {
-                if (!activeLvl || activeLvl.status === 'under_construction') return;
-                handleLaunchLesson(activeLvl, activeNextStage);
-              }}
-              className={`${metrics.ctaMinH} flex-1 sm:flex-none justify-center px-4 sm:px-5 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-2 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-150 min-w-0`}
-              style={{
-                backgroundColor: 'var(--accent)',
-                borderBottomColor: 'var(--accent-lip)',
-                color: 'var(--accent-ink)',
-              }}
-            >
-              <Play size={15} className="fill-current shrink-0" />
-              <span className="truncate">{ctaLabel}</span>
-            </button>
-
-            {onGenerateFreshLevel && (
-              <button
-                type="button"
-                data-testid="or-generate-level-btn"
-                onClick={() => {
-                  haptics.tap();
-                  soundFX.playChipSelect();
-                  onGenerateFreshLevel();
-                }}
-                aria-label={isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}
-                title={isArabic ? 'ولّد مستوى جديد' : 'Generate Fresh Level'}
-                className="min-h-[48px] min-w-[48px] px-3 rounded-2xl border border-b-4 active:translate-y-[3px] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-transform duration-150 shrink-0"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  borderBottomColor: 'var(--fever)',
-                  color: 'var(--fever)',
-                }}
-              >
-                <Shuffle size={15} className="shrink-0" />
-                <span className="hidden sm:inline">{isArabic ? 'مستوى جديد' : 'Fresh'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              data-testid="road-share-progress-btn"
-              onClick={async () => {
-                const outcome = await shareAchievementCard({
-                  kind: 'band-mastery',
-                  titleAr: `رحلتي في جسر التفكير · مسار ${selectedBand.badge}`,
-                  titleEn: `My Thinking Bridge Journey · ${selectedBand.badge}`,
-                  headline: isArabic
-                    ? `المستوى ${activeLevelNumber} من ${totalLevels}`
-                    : `Level ${activeLevelNumber} of ${totalLevels}`,
-                  subtitle: isArabic ? selectedBand.titleAr : selectedBand.titleEn,
-                  stats: [
-                    { label: isArabic ? 'المكتمل' : 'Done', value: `${completedLevelsCount}/${totalLevels}` },
-                    { label: isArabic ? 'الرتبة' : 'Rank', value: `${playerRank}` },
-                    { label: isArabic ? 'السلسلة' : 'Streak', value: `${streak}d` },
-                  ],
-                  isArabic,
-                });
-                if (outcome === 'downloaded') {
-                  onToast?.(isArabic ? 'تم حفظ بطاقة إنجازك كصورة!' : 'Achievement card PNG saved!');
-                } else if (outcome === 'copied') {
-                  onToast?.(isArabic ? 'تم نسخ نص إنجازك للمشاركة!' : 'Achievement summary copied!');
-                }
-              }}
-              aria-label={isArabic ? 'شارك بطاقة تقدمك' : 'Share Progress Card'}
-              title={isArabic ? 'شارك بطاقة تقدمك' : 'Share Progress Card'}
-              className="min-h-[48px] min-w-[48px] px-2.5 rounded-2xl border border-b-4 active:translate-y-[3px] font-black text-xs flex items-center justify-center cursor-pointer transition-transform duration-150 shrink-0"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
-                borderBottomColor: 'var(--gold)',
-                color: 'var(--gold)',
-              }}
-            >
-              <Share2 size={16} className="shrink-0" />
-            </button>
-          </div>
+          <h1
+            className="text-sm font-black truncate leading-snug mt-0.5"
+            style={{ color: 'var(--ink)' }}
+          >
+            {activeLvl
+              ? isArabic
+                ? renderBidiText(activeLvl.titleAr)
+                : activeLvl.titleEn
+              : ''}
+          </h1>
         </div>
 
-        {/* Visual 4-Step Level Guide (shows exactly how every level progresses) */}
-        <div
-          data-testid="active-level-stage-guide"
-          role="list"
-          aria-label={isArabic ? 'مراحل المستوى الحالي' : 'Current level stages'}
-          className="grid grid-cols-4 gap-1.5"
+        <button
+          type="button"
+          data-testid="beacon-launch-active-level"
+          onClick={() => {
+            if (!activeLvl || activeLvl.status === 'under_construction') return;
+            handleLaunchLesson(activeLvl, activeNextStage);
+          }}
+          className="min-h-[48px] px-4 rounded-xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer border-b-4 active:translate-y-[3px] active:border-b-0 transition-transform duration-100 shrink-0"
+          style={{
+            backgroundColor: 'var(--accent)',
+            borderBottomColor: 'var(--accent-lip)',
+            color: 'var(--accent-ink)',
+          }}
         >
-          {STAGE_ORDER.map((sKey) => {
-            const meta = STAGE_GUIDE_LABELS[sKey];
-            const done = activeCompletedStages.includes(sKey);
-            const isNext = !done && sKey === activeNextStage;
-            return (
-              <div
-                key={sKey}
-                role="listitem"
-                className="min-w-0 px-1.5 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5"
-                style={{
-                  backgroundColor: done
-                    ? 'var(--fever-soft)'
-                    : isNext
-                      ? 'var(--surface)'
-                      : 'var(--bg)',
-                  borderColor: done
-                    ? 'var(--fever)'
-                    : isNext
-                      ? 'var(--accent)'
-                      : 'var(--border)',
-                }}
-              >
-                <span
-                  className="text-[10px] font-black tabular-nums leading-none"
-                  style={{
-                    color: done
-                      ? 'var(--fever)'
-                      : isNext
-                        ? 'var(--accent)'
-                        : 'var(--ink-muted)',
-                  }}
-                >
-                  {done ? '✓' : `${meta.num}/4`}
-                </span>
-                <span
-                  className="text-[10.5px] font-black leading-tight break-words max-w-full"
-                  style={{
-                    color: done
-                      ? 'var(--fever)'
-                      : isNext
-                        ? 'var(--ink)'
-                        : 'var(--ink-muted)',
-                  }}
-                >
-                  {isArabic ? meta.ar : meta.en}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Concrete Next Unlock Goal + XP Bar + Streak + Milestones */}
-        <div className="space-y-2">
-          <div
-            data-testid="next-unlock-goal-strip"
-            className="px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-start"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div className="min-w-0 flex-1">
-              <span className="text-[10.5px] font-black block leading-tight" style={{ color: 'var(--accent)' }}>
-                {isArabic ? 'الهدف القادم' : 'Next Unlock'}
-              </span>
-              <span className="text-xs font-bold block leading-snug break-words" style={{ color: 'var(--ink)' }}>
-                {nextUnlockGoal.title}
-              </span>
-            </div>
-            <span
-              dir="ltr"
-              className="px-2 py-0.5 rounded-lg text-[11px] font-black tabular-nums shrink-0 border"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent)',
-                color: 'var(--accent)',
-              }}
-            >
-              {nextUnlockGoal.progressText}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-            <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-              {isArabic
-                ? `${toAr(xp % 120)}/${toAr(120)} للرتبة الجاية`
-                : `${xp % 120}/120 to next rank`}
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-black tabular-nums"
-              style={{ color: 'var(--gold)' }}
-            >
-              <Flame size={13} />
-              <span>{isArabic ? `سلسلة ${toAr(streak)} يوم` : `${streak}d streak`}</span>
-            </span>
-          </div>
-
-          <div
-            data-testid="rank-xp-progress-track"
-            className="h-2 w-full rounded-full overflow-hidden border"
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
-          >
-            <div
-              data-testid="rank-xp-progress-fill"
-              className="h-full rounded-full transition-[width] duration-500 ease-out"
-              style={{
-                width: `${rankProgressPct}%`,
-                backgroundColor: 'var(--accent)',
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-            {stageMilestones.map((m) => {
-              const unlocked = completedLevelsCount >= m.minDone;
-              const MilestoneIcon = unlocked ? m.Icon : Lock;
-              const progressCount = Math.min(completedLevelsCount, m.minDone);
-              return (
-                <div
-                  key={m.id}
-                  className="px-2 py-2 rounded-xl border text-center flex items-center justify-between gap-1.5"
-                  style={{
-                    backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
-                    borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
-                    borderStyle: unlocked ? 'solid' : 'dashed',
-                  }}
-                >
-                  <span className="inline-flex items-center gap-1 min-w-0">
-                    <MilestoneIcon
-                      size={13}
-                      style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
-                      className="shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="text-[11px] font-black leading-tight truncate"
-                      style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
-                    >
-                      {isArabic ? m.ar : m.en}
-                    </span>
-                  </span>
-                  <span
-                    dir="ltr"
-                    className="text-[10px] font-black tabular-nums shrink-0"
-                    style={{ color: unlocked ? 'var(--fever)' : 'var(--ink-muted)' }}
-                  >
-                    {unlocked ? '✓' : `${progressCount}/${m.minDone}`}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+          <Play size={14} className="fill-current shrink-0" />
+          <span>{ctaLabel}</span>
+        </button>
       </section>
 
-      {/* Sticky Single-Row Band Switcher Bar (A1 | A2 | B1 | B2 | C1) */}
+      {/* Sleek 1-Line Plain Human Stage Strip (no jargon, no ring-chart clutter) */}
       <nav
-        aria-label={isArabic ? 'مراحل المسار اللغوي' : 'Language Progression Bands'}
+        aria-label={isArabic ? 'مراحل المسار اللغوي' : 'Language Progression Stages'}
         data-testid="cefr-band-switcher"
-        className="sticky top-0 z-20 py-1.5"
+        className="sticky top-0 z-20 py-1"
         style={{ backgroundColor: 'var(--bg)' }}
       >
         <div
           role="tablist"
-          aria-label={isArabic ? 'اختيار المرحلة' : 'Select Level Band'}
-          className="grid grid-cols-5 gap-1 w-full"
+          aria-label={isArabic ? 'اختيار المرحلة' : 'Select Stage'}
+          className="grid grid-cols-5 gap-1 p-1 rounded-2xl border w-full"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          {bandSummaries.map(({ band, completed, total, unlocked }, idx) => {
+          {bandSummaries.map(({ band, unlocked }, idx) => {
             const isSelected = band.key === selectedBandKey;
-            const isComplete = completed >= total;
+            const humanLabel = HUMAN_BAND_LABELS[band.key];
             return (
               <button
                 key={band.key}
@@ -993,43 +633,23 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
                 data-testid={`band-tab-${band.key}`}
                 onClick={() => handleSelectBand(band.key)}
                 onKeyDown={(e) => handleBandTabKeyDown(e, idx)}
-                className="relative min-w-0 min-h-[48px] px-1 py-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
+                className="relative min-w-0 min-h-[48px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors overflow-hidden"
                 style={{
-                  backgroundColor: isSelected ? band.bgVar : 'var(--surface)',
-                  borderColor: isSelected ? band.accentVar : 'var(--border)',
-                  color: isSelected ? band.accentVar : unlocked ? 'var(--ink)' : 'var(--ink-muted)',
+                  backgroundColor: isSelected ? 'var(--accent-soft)' : 'transparent',
+                  color: isSelected ? 'var(--accent)' : unlocked ? 'var(--ink)' : 'var(--ink-muted)',
                 }}
               >
-                <div className="flex items-center justify-center gap-0.5 max-w-full">
-                  <BandProgressRing
-                    completed={completed}
-                    total={total}
-                    accentColor={band.accentVar}
-                    locked={!unlocked}
-                  />
-                  <span dir="ltr" className="text-[11px] font-black tracking-tight leading-none">
-                    {band.badge}
+                <span className="inline-flex items-center justify-center gap-0.5 max-w-full">
+                  {!unlocked && <Lock size={10} className="shrink-0 opacity-75" aria-hidden="true" />}
+                  <span className="text-[10.5px] sm:text-xs font-black leading-tight break-words text-center">
+                    {isArabic ? humanLabel.ar : humanLabel.en}
                   </span>
-                </div>
-                <span
-                  dir="ltr"
-                  className="text-[10px] font-black tabular-nums leading-none"
-                  style={{
-                    color: isSelected
-                      ? band.accentVar
-                      : isComplete
-                        ? 'var(--fever)'
-                        : 'var(--ink-muted)',
-                  }}
-                >
-                  {isArabic ? `${toAr(completed)}/${toAr(total)}` : `${completed}/${total}`}
                 </span>
-                {/* Non-color-only active shape indicator (WCAG 1.4.1) */}
                 {isSelected && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-[3px] rounded-full"
-                    style={{ backgroundColor: band.accentVar }}
+                    className="absolute inset-x-2 bottom-0.5 h-[2.5px] rounded-full"
+                    style={{ backgroundColor: 'var(--accent)' }}
                   />
                 )}
               </button>
@@ -1050,40 +670,28 @@ export const VerticalProgressionRoad: React.FC<VerticalProgressionRoadProps> = (
         <section
           key={selectedBand.key}
           data-testid={`cefr-band-section-${selectedBand.key}`}
-          aria-label={`${selectedBand.badge} — ${isArabic ? selectedBand.titleAr : selectedBand.titleEn}`}
-          className="rounded-[28px] border-2 px-3 py-5 transition-colors"
+          aria-label={`${isArabic ? selectedHumanBand.ar : selectedHumanBand.en} — ${isArabic ? selectedBand.titleAr : selectedBand.titleEn}`}
+          className="rounded-[28px] border px-3 py-4 transition-colors"
           style={{
             backgroundColor: selectedBand.bgVar,
             borderColor: selectedBand.borderVar,
           }}
         >
-          {/* Band Header */}
+          {/* Clean Human Stage Header */}
           <div
             dir={isArabic ? 'rtl' : 'ltr'}
             data-testid={`chapter-header-${selectedBand.key}`}
-            className="w-full flex items-center justify-between gap-2 px-2 pb-4 mb-3 border-b"
+            className="w-full flex items-center justify-between gap-2 px-2 pb-3 mb-2 border-b"
             style={{ borderColor: selectedBand.borderVar }}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                data-testid={`cefr-badge-${selectedBand.key}`}
-                dir="ltr"
-                className="px-2.5 py-1 rounded-xl border-2 text-xs font-black tracking-wide shrink-0"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: selectedBand.accentVar,
-                  color: selectedBand.accentVar,
-                }}
-              >
-                {selectedBand.badge}
-              </span>
-              <span
-                className="text-xs sm:text-sm font-black leading-snug break-words"
-                style={{ color: 'var(--ink)' }}
-              >
-                {isArabic ? selectedBand.titleAr : selectedBand.titleEn}
-              </span>
-            </div>
+            <span
+              className="text-xs sm:text-sm font-black leading-snug break-words"
+              style={{ color: 'var(--ink)' }}
+            >
+              {isArabic
+                ? `${selectedHumanBand.ar} · ${selectedBand.titleAr}`
+                : `${selectedHumanBand.en} · ${selectedBand.titleEn}`}
+            </span>
             <span
               className="text-[11px] font-bold shrink-0 tabular-nums"
               style={{ color: selectedBand.accentVar }}

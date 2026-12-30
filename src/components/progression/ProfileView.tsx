@@ -2,7 +2,8 @@ import React, { Suspense, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ProgressionState } from '../../progression/types';
 import { UserProfile } from '../../types';
-import { Shield, Download, Upload, Trash2, Brain, Cloud, Crown, RefreshCw, Copy, Check, Bug, Send, Gamepad2, Compass, Wrench, Share2, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, Flame, Lock, Shield, Download, Upload, Trash2, Brain, Cloud, Crown, RefreshCw, Copy, Check, Bug, Send, Gamepad2, Compass, Wrench, Share2, Smartphone, Sparkles } from 'lucide-react';
+import { BridgeCoinIcon } from '../../features/gamification/store/BridgeCoinIcon';
 import { ANDROID_APK_RELEASE } from '../../config/releaseFlags';
 import { buildLanguageFamilySharePayload, triggerFamilyShare } from '../../utils/familyShare';
 import { shareAchievementCard } from '../../utils/shareAchievementCard';
@@ -1017,7 +1018,129 @@ export function ProfileView({
   }
 
   return (
-    <div className="space-y-6 max-w-md md:max-w-2xl lg:max-w-3xl mx-auto pb-32 sm:pb-36 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="space-y-5 max-w-md md:max-w-2xl lg:max-w-3xl mx-auto pb-32 sm:pb-36 overflow-x-clip" dir={isArabic ? 'rtl' : 'ltr'}>
+      {/* Clear Back Bar to Path */}
+      {onNavigateToPath && (
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            data-testid="profile-back-btn"
+            onClick={onNavigateToPath}
+            aria-label={isArabic ? 'رجوع للمسار' : 'Back to Path'}
+            className="min-h-[48px] px-3.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer tb-pressable shrink-0"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+          >
+            {isArabic ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+            <span>{isArabic ? 'رجوع للمسار' : 'Back to Path'}</span>
+          </button>
+          <span className="text-xs font-black" style={{ color: 'var(--ink-muted)' }}>
+            {isArabic ? 'ملفي وإنجازاتي' : 'My Profile'}
+          </span>
+        </div>
+      )}
+
+      {/* Clean Progress, Streak, Milestones & Coin Store Summary (progressive disclosure off Home) */}
+      {(() => {
+        const stats = getUnifiedXpStats(state, targetLang);
+        const xp = stats.totalXp || 0;
+        const playerRank = Math.floor(xp / 120) + 1;
+        const rankPct = xp === 0 ? 0 : Math.min(100, Math.round(((xp % 120) / 120) * 100));
+        const doneLevels = Math.max(0, (stats.levelNumber || 1) - 1);
+        const milestones = [
+          { id: 'p-m1', minDone: 1, ar: 'أول خطوة', en: 'First Step' },
+          { id: 'p-m2', minDone: 20, ar: 'الأساس', en: 'Basics' },
+          { id: 'p-m3', minDone: 40, ar: 'المحادثة', en: 'Speaker' },
+          { id: 'p-m4', minDone: 80, ar: 'بطل اللغة', en: 'Master' },
+        ];
+        return (
+          <section
+            data-testid="profile-progress-summary"
+            className="p-4 sm:p-5 rounded-3xl border space-y-3.5 text-start"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-2 text-xs font-black" style={{ color: 'var(--accent)' }}>
+                <Award size={15} aria-hidden="true" />
+                <span>
+                  {isArabic
+                    ? `الرتبة ${playerRank} · المستوى ${stats.levelNumber}`
+                    : `Rank ${playerRank} · Level ${stats.levelNumber}`}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-black tabular-nums" style={{ color: 'var(--gold)' }}>
+                <Flame size={14} aria-hidden="true" />
+                <span>{isArabic ? `سلسلة ${state.streak || 0} يوم` : `${state.streak || 0}d streak`}</span>
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold" style={{ color: 'var(--ink-muted)' }}>
+                <span className="tabular-nums">
+                  {isArabic ? `${xp % 120}/120 للرتبة الجاية` : `${xp % 120}/120 to next rank`}
+                </span>
+                <span className="tabular-nums">{`${xp} XP`}</span>
+              </div>
+              <div
+                className="h-2 w-full rounded-full overflow-hidden border"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+              >
+                <div
+                  className="h-full rounded-full transition-[width] duration-300"
+                  style={{ width: `${rankPct}%`, backgroundColor: 'var(--accent)' }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {milestones.map((m) => {
+                const unlocked = doneLevels >= m.minDone;
+                return (
+                  <div
+                    key={m.id}
+                    className="px-2.5 py-2 rounded-xl border flex items-center justify-between gap-1 text-[11px] font-black"
+                    style={{
+                      backgroundColor: unlocked ? 'var(--fever-soft)' : 'var(--bg)',
+                      borderColor: unlocked ? 'var(--fever)' : 'var(--border)',
+                      color: unlocked ? 'var(--fever)' : 'var(--ink-muted)',
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                      {unlocked ? <Sparkles size={12} className="shrink-0" /> : <Lock size={11} className="shrink-0" />}
+                      <span className="truncate">{isArabic ? m.ar : m.en}</span>
+                    </span>
+                    <span dir="ltr" className="tabular-nums shrink-0 text-[10px]">
+                      {unlocked ? '✓' : `${Math.min(doneLevels, m.minDone)}/${m.minDone}`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {onOpenShop && (
+              <button
+                type="button"
+                data-testid="profile-open-shop-btn"
+                onClick={onOpenShop}
+                className="w-full min-h-[48px] px-4 rounded-2xl border flex items-center justify-between gap-2 text-xs font-black cursor-pointer tb-pressable"
+                style={{
+                  backgroundColor: 'var(--gold-soft)',
+                  borderColor: 'var(--gold)',
+                  color: 'var(--gold)',
+                }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <BridgeCoinIcon size={18} />
+                  <span>{isArabic ? 'متجر عملات الجسر' : 'Bridge Coin Store'}</span>
+                </span>
+                <span className="tabular-nums">
+                  {isArabic ? `${economy.coins} عملة` : `${economy.coins} coins`}
+                </span>
+              </button>
+            )}
+          </section>
+        );
+      })()}
+
       <div
         className="tb-card-surface p-5 rounded-3xl border space-y-4 shadow-xl text-start"
         style={{

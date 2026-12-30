@@ -285,12 +285,29 @@ export const V14OnboardingFlow: React.FC<V14OnboardingFlowProps> = ({
         <div className="shrink-0 px-5 pt-4 pb-3 border-b space-y-3" style={{ borderColor: 'var(--border)' }}>
           <div className="tb-sheet-handle sm:hidden -mt-1 mb-1" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-black min-w-0" style={{ color: 'var(--accent)' }}>
-              <Sparkles size={15} className="shrink-0" />
-              <span className="truncate">
-                {liveIsArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}
-              </span>
-            </div>
+            {step > 1 ? (
+              <button
+                type="button"
+                data-testid="onboarding-back-btn"
+                onClick={() => {
+                  haptics.tap();
+                  setStep((prev) => (prev > 1 ? ((prev - 1) as OnboardingStep) : 1));
+                }}
+                aria-label={liveIsArabic ? 'رجوع' : 'Back'}
+                className="min-h-[48px] px-3 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer tb-pressable shrink-0"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                {liveIsArabic ? <ArrowRight size={15} /> : <ArrowLeft size={15} />}
+                <span>{liveIsArabic ? 'رجوع' : 'Back'}</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 text-xs font-black min-w-0" style={{ color: 'var(--accent)' }}>
+                <Sparkles size={15} className="shrink-0" />
+                <span className="truncate">
+                  {liveIsArabic ? 'اقرأ — جسر التفكير' : 'Iqra — Thinking Bridge'}
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 shrink-0">
               <span

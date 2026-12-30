@@ -766,7 +766,6 @@ export default function App() {
             onOpenRescue={() => modals.setRescueOpen(true)}
             onOpenShop={() => modals.setShopOpen(true)}
             onOpenSettings={() => setView({ name: 'preferences' })}
-            onOpenManual={() => setManualOpen(true)}
           />
 
           <main className="flex-1 min-h-0 w-full max-w-[720px] lg:max-w-[1120px] mx-auto px-4 sm:px-5 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-12 overflow-x-clip">
@@ -802,6 +801,7 @@ export default function App() {
                       embeddedInShell={true}
                       onOpenLanguageSelector={() => modals.setLangSelectorOpen(true)}
                       onOpenLaunchGate={() => modals.setLaunchGateOpen(true)}
+                      onOpenManual={() => setManualOpen(true)}
                       onOpenHome={!Capacitor.isNativePlatform() ? openLanding : undefined}
                     />
                   </div>

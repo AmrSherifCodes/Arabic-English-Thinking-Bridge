@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Check, ArrowRight, Globe } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Globe } from 'lucide-react';
 import { SourceLanguage, TargetLanguage } from '../types';
 import { SOURCE_LANGUAGES, TARGET_LANGUAGE_META } from '../data/languages';
 import { LanguageFlag } from './LanguageFlag';
@@ -144,11 +144,12 @@ export function LanguageSelectorModal({
             type="button"
             data-testid="language-selector-close"
             onClick={onClose}
-            className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-2xl border shrink-0 cursor-pointer transition-transform duration-150 ease-out active:scale-[0.97]"
+            className="min-h-[48px] px-3.5 inline-flex items-center justify-center gap-1.5 rounded-2xl border text-xs font-black shrink-0 cursor-pointer transition-transform duration-150 ease-out active:scale-[0.97]"
             style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
-            aria-label={isArabic ? 'إغلاق' : 'Close'}
+            aria-label={isArabic ? 'رجوع' : 'Back'}
           >
-            <X className="w-5 h-5" />
+            {isArabic ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            <span>{isArabic ? 'رجوع' : 'Back'}</span>
           </button>
         </div>
 

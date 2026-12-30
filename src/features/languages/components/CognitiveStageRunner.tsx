@@ -27,7 +27,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { renderBidiText } from '../../../utils/bidiText';
-import { isLitePerfMode } from '../../../utils/devicePerf';
+import { fireSafeConfetti, isLitePerfMode, resetConfetti } from '../../../utils/devicePerf';
 import { useVisualViewportHeight } from '../../../hooks/useVisualViewportHeight';
 import { normalizeWordKey, useWordBank } from '../../../utils/wordBank';
 import { recordMistake, recordRecallAttempt } from '../../../lib/mistakeBank';
@@ -42,7 +42,6 @@ import {
   PhoneticChipWithCue,
   ThinkingBridgeCard,
 } from './StageVisualCards';
-import confetti from 'canvas-confetti';
 import { DualSpeedAudio } from '../../../components/DualSpeedAudio';
 import { AmrGuide } from '../../../components/AmrGuide';
 import { SceneIllustration } from './SceneIllustration';
@@ -90,10 +89,10 @@ function toArabicDigits(value: number | string): string {
 }
 
 const STAGE_META: Record<CognitiveStageKey, { num: number; ar: string; en: string }> = {
-  mental_model: { num: 1, ar: 'سر التفكير', en: 'Mental Model' },
-  micro_pattern: { num: 2, ar: 'البطاقات والنمط', en: 'Cards & Pattern' },
-  living_context: { num: 3, ar: 'السياق والواقع', en: 'Living Context' },
-  boss_recall: { num: 4, ar: 'تحدي الإتقان', en: 'Boss Recall' },
+  mental_model: { num: 1, ar: 'الفهم', en: 'Understand' },
+  micro_pattern: { num: 2, ar: 'التدريب', en: 'Practice' },
+  living_context: { num: 3, ar: 'الموقف', en: 'Scene' },
+  boss_recall: { num: 4, ar: 'الاختبار', en: 'Check' },
 };
 
 export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
@@ -591,14 +590,32 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         xpEarned: res.xpEarned,
         coinsEarned: res.coinsEarned,
       });
-      try {
-        void confetti({ particleCount: 70, spread: 68, origin: { y: 0.65 } });
-      } catch {
-        // Ignore in headless environments
-      }
+      void fireSafeConfetti({ particleCount: 70, spread: 68, origin: { y: 0.65 } });
     } else {
       haptics.gentleNudge();
     }
+  };
+
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  const hasUnsavedMidLessonProgress =
+    bossStep !== 'summary' &&
+    stage !== 'mental_model' &&
+    (drillIdx > 0 ||
+      placedChipIndices.length > 0 ||
+      turnIdx > 0 ||
+      matchedPairIds.length > 0 ||
+      recallIdx > 0 ||
+      recallInput.trim().length > 0);
+
+  const handleRequestExit = () => {
+    haptics.tap();
+    if (hasUnsavedMidLessonProgress && !exitConfirmOpen) {
+      setExitConfirmOpen(true);
+      return;
+    }
+    setExitConfirmOpen(false);
+    onClose();
   };
 
   useEffect(() => {
@@ -609,7 +626,13 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
     document.documentElement.style.overflow = 'hidden';
     const onHardwareBack = (e: Event) => {
       e.preventDefault();
-      onClose();
+      if (exitConfirmOpen) {
+        setExitConfirmOpen(false);
+      } else if (hasUnsavedMidLessonProgress) {
+        setExitConfirmOpen(true);
+      } else {
+        onClose();
+      }
     };
     window.addEventListener('tb:hardware-back', onHardwareBack);
     return () => {
@@ -617,15 +640,11 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
       document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('tb:hardware-back', onHardwareBack);
     };
-  }, [onClose]);
+  }, [onClose, exitConfirmOpen, hasUnsavedMidLessonProgress]);
 
   useEffect(() => {
     return () => {
-      try {
-        confetti.reset();
-      } catch {
-        // Ignore in headless environments
-      }
+      resetConfetti();
     };
   }, []);
 
@@ -654,69 +673,63 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
         }`}
         style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
       >
-        <div className={`max-w-2xl mx-auto ${isKeyboardOpen ? 'space-y-1' : 'space-y-2.5'}`}>
-          <div className="flex items-center justify-between gap-2">
+        <div className={`max-w-2xl mx-auto ${isKeyboardOpen ? 'space-y-1' : 'space-y-2'}`}>
+          <div className="flex items-center justify-between gap-2.5">
             <button
               type="button"
               data-testid="stage-runner-close-btn"
-              onClick={onClose}
-              aria-label={isArabic ? 'إغلاق الدرس' : 'Close lesson'}
-              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center cursor-pointer tb-pressable shrink-0"
+              onClick={handleRequestExit}
+              aria-label={isArabic ? 'رجوع للمسار' : 'Back to path'}
+              className="min-h-[48px] px-3 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer tb-pressable shrink-0"
               style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
             >
-              <X size={20} />
+              {isArabic ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+              <span>{isArabic ? 'رجوع' : 'Back'}</span>
             </button>
 
-            <div className="min-w-0 flex-1 text-center">
-              {!isKeyboardOpen && (
-                <div className="flex items-center justify-center gap-1.5 text-[11px] font-black" style={{ color: 'var(--accent)' }}>
-                  {!isArabic && (
-                    <>
-                      <span>{level.cefr}</span>
-                      <span>·</span>
-                    </>
-                  )}
-                  <span>
-                    {isArabic
-                      ? level.levelNumber === 1
-                        ? 'المستوى 1 (البداية)'
-                        : `المستوى ${toArabicDigits(level.levelNumber)}`
-                      : `Level ${level.levelNumber}`}
-                  </span>
-                </div>
-              )}
-              <h1 className="text-sm sm:text-base font-black truncate" style={{ color: 'var(--ink)' }}>
-                {isArabic ? renderBidiText(level.titleAr) : level.titleEn}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {comboCount >= 2 && (
-                <span
-                  data-testid="lesson-combo-badge"
-                  className="min-h-[36px] px-2 rounded-xl border flex items-center gap-1 text-xs font-black tb-ai-reveal"
-                  style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
-                >
-                  <span>🔥 x{comboCount}</span>
+            {/* Continuous Duolingo-style Progress Bar */}
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-black">
+                <span className="truncate" style={{ color: 'var(--ink)' }}>
+                  {isArabic ? renderBidiText(level.titleAr) : level.titleEn}
                 </span>
-              )}
+                <span className="tabular-nums shrink-0" style={{ color: 'var(--accent)' }}>
+                  {`${stageIndex + 1}/4`}
+                </span>
+              </div>
               <div
-                data-testid="unlimited-hints-badge"
-                className="min-h-[40px] px-2.5 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
-                style={{ backgroundColor: 'var(--gold-soft)', borderColor: 'var(--border)', color: 'var(--gold)' }}
-                aria-label={isArabic ? 'تلميحات غير محدودة مجاناً' : 'Unlimited free hints'}
-                title={isArabic ? 'التلميحات مفتوحة بدون حدود مجاناً' : 'Unlimited free hints'}
+                data-testid="lesson-continuous-progress"
+                role="progressbar"
+                aria-valuenow={Math.round(((stageIndex + 1) / STAGE_ORDER.length) * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-2 w-full rounded-full overflow-hidden"
+                style={{ backgroundColor: 'var(--surface-2)' }}
               >
-                <Lightbulb size={14} className="shrink-0" />
-                <span>∞</span>
-                <span className="text-[10.5px] sm:text-[11px]">{isArabic ? 'تلميحات' : 'Hints'}</span>
+                <div
+                  className="h-full rounded-full transition-[width] duration-300 ease-out"
+                  style={{
+                    width: `${Math.round(((stageIndex + 1) / STAGE_ORDER.length) * 100)}%`,
+                    backgroundColor: 'var(--accent)',
+                  }}
+                />
               </div>
             </div>
+
+            {comboCount >= 2 && (
+              <span
+                data-testid="lesson-combo-badge"
+                className="min-h-[36px] px-2 rounded-xl border flex items-center gap-1 text-xs font-black shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+              >
+                <span>🔥 x{comboCount}</span>
+              </span>
+            )}
           </div>
 
-          {/* 4-Stage Stepper Pills — compacts automatically when soft keyboard is open */}
+          {/* Flat, Whisper-Quiet Stage Revisitor Strip (compacts automatically when soft keyboard is open) */}
           <div
-            className={`grid grid-cols-4 gap-1 sm:gap-1.5`}
+            className="grid grid-cols-4 gap-1"
             data-testid="stage-stepper-pills"
           >
             {STAGE_ORDER.map((sKey, idx) => {
@@ -734,18 +747,22 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
                     setStage(sKey);
                   }}
                   className={`${
-                    isKeyboardOpen ? 'min-h-[32px] py-1 text-[10px]' : 'min-h-[48px] py-1.5 text-[10.5px] sm:text-xs'
-                  } px-1 sm:px-2 rounded-xl border border-b-[3px] active:translate-y-[2px] active:border-b-0 transition-transform duration-75 font-black leading-[1.2] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-center whitespace-normal break-words cursor-pointer`}
+                    isKeyboardOpen ? 'min-h-[32px] py-1 text-[10px]' : 'min-h-[48px] py-1.5 text-[11px]'
+                  } px-1 rounded-xl font-black leading-tight flex items-center justify-center gap-1 text-center whitespace-normal break-words cursor-pointer transition-colors`}
                   style={
                     isCurrent
-                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' }
+                      ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }
                       : isPast
-                        ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent)', borderColor: 'var(--accent)' }
-                        : { backgroundColor: 'var(--surface)', color: 'var(--ink-muted)', borderColor: 'var(--border)' }
+                        ? { backgroundColor: 'transparent', color: 'var(--fever)' }
+                        : { backgroundColor: 'transparent', color: 'var(--ink-muted)' }
                   }
                 >
-                  <span className="shrink-0 tabular-nums">{isArabic ? `${toArabicDigits(meta.num)}.` : `${meta.num}.`}</span>
-                  {!isKeyboardOpen && <span>{isArabic ? meta.ar : meta.en}</span>}
+                  {isPast ? (
+                    <span aria-hidden="true">✓</span>
+                  ) : (
+                    <span className="shrink-0 tabular-nums">{`${meta.num}.`}</span>
+                  )}
+                  {!isKeyboardOpen && <span className="truncate">{isArabic ? meta.ar : meta.en}</span>}
                 </button>
               );
             })}
@@ -2187,6 +2204,61 @@ export const CognitiveStageRunner: React.FC<CognitiveStageRunnerProps> = ({
           )}
         </div>
       </footer>
+
+      {/* Lightweight 1-Tap Exit Confirmation Sheet (only when mid-exercise with unsaved answers) */}
+      {exitConfirmOpen && (
+        <div
+          data-testid="stage-exit-confirm-modal"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[10000] bg-black/68 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setExitConfirmOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl border-t sm:border p-5 pb-safe space-y-4 text-start shadow-2xl"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h2 className="text-base font-black" style={{ color: 'var(--ink)' }}>
+                {isArabic ? 'ترجع للمسار؟' : 'Leave this lesson?'}
+              </h2>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                {isArabic
+                  ? 'المراحل اللي خلصتها محفوظة، وتقدر ترجع تكمل في أي وقت.'
+                  : 'Stages you already finished are saved—you can jump back in anytime.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="stage-exit-stay-btn"
+                onClick={() => setExitConfirmOpen(false)}
+                className="flex-1 min-h-[48px] px-4 rounded-2xl border font-black text-xs sm:text-sm cursor-pointer"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+              >
+                {isArabic ? 'كمّل الدرس' : 'Keep Going'}
+              </button>
+              <button
+                type="button"
+                data-testid="stage-exit-confirm-btn"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  onClose();
+                }}
+                className="flex-1 min-h-[48px] px-4 rounded-2xl font-black text-xs sm:text-sm cursor-pointer border-b-4 active:translate-y-[2px] active:border-b-0"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  borderBottomColor: 'var(--accent-lip)',
+                  color: 'var(--accent-ink)',
+                }}
+              >
+                {isArabic ? 'رجوع للمسار' : 'Back to Path'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 

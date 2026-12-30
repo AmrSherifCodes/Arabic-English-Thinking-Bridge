@@ -122,6 +122,7 @@ interface PreferencesViewProps {
   isArabic?: boolean;
   onOpenLanguageSelector?: () => void;
   onOpenLaunchGate?: () => void;
+  onOpenManual?: () => void;
   onOpenHome?: () => void;
   embeddedInShell?: boolean;
 }
@@ -140,6 +141,7 @@ export function PreferencesView({
   isArabic: propIsArabic,
   onOpenLanguageSelector,
   onOpenLaunchGate,
+  onOpenManual,
   onOpenHome,
   embeddedInShell = false,
 }: PreferencesViewProps) {
@@ -587,9 +589,15 @@ export function PreferencesView({
 
         <button
           type="button"
-          onClick={() => setShowGuide(true)}
+          data-testid="settings-manual-btn"
+          onClick={() => {
+            haptics.tap();
+            if (onOpenManual) onOpenManual();
+            else setShowGuide(true);
+          }}
           className="pref-header__guide-btn min-h-[48px] min-w-[48px]"
-          aria-label={isArabic ? 'دليل الإعدادات' : 'Settings Guide'}
+          aria-label={isArabic ? 'دليل الاستخدام' : 'User Guide'}
+          title={isArabic ? 'دليل الاستخدام' : 'User Guide'}
         >
           {isArabic ? '؟' : '?'}
         </button>

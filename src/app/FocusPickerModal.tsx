@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   Check,
   FlaskConical,
@@ -13,7 +15,6 @@ import {
   PenLine,
   ScrollText,
   Settings,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -190,15 +191,16 @@ export function FocusPickerModal({
               type="button"
               data-testid="focus-picker-close"
               onClick={onClose}
-              aria-label={isArabic ? 'إغلاق' : 'Close'}
-              className="min-h-[48px] min-w-[48px] rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer tb-pressable"
+              aria-label={isArabic ? 'رجوع' : 'Back'}
+              className="min-h-[48px] px-3.5 rounded-2xl border inline-flex items-center justify-center gap-1.5 text-xs font-black shrink-0 cursor-pointer tb-pressable"
               style={{
-                backgroundColor: 'var(--surface)',
+                backgroundColor: 'var(--surface-2)',
                 borderColor: 'var(--border)',
-                color: 'var(--ink-muted)',
+                color: 'var(--ink)',
               }}
             >
-              <X size={20} />
+              {isArabic ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+              <span>{isArabic ? 'رجوع' : 'Back'}</span>
             </button>
           )}
         </div>
